@@ -36,12 +36,19 @@ export function DescribeDialog({ onClose }: { onClose: () => void }) {
       controller.abort();
     };
   }, [store, t]);
-  if (creating !== null) return <OpenPmapDialog content={creating} onClose={onClose} />;
+  useEffect(() => () => {
+    store.getState().stop();
+  }, [store]);
+  const close = () => {
+    store.getState().stop();
+    onClose();
+  };
+  if (creating !== null) return <OpenPmapDialog content={creating} onClose={close} />;
   return (
-    <Dialog title={t('assistant.panel.describe_title')} testId="describe-dialog" onClose={onClose} wide>
+    <Dialog title={t('assistant.panel.describe_title')} testId="describe-dialog" onClose={close} wide>
       <div className="describe-panel" data-testid="describe-panel">
         {where !== null && <p className="assistant-destination describe-where" data-testid="assistant-destination"><Icon icon={ShieldCheck} size={14} />{where}</p>}
-        <AssistantThread context={{ store, status: null, home: true, createProject: (pmap) => { setCreating(pmap); } }} />
+        <AssistantThread context={{ store, status: null, home: true, createProject: (pmap) => { store.getState().stop(); setCreating(pmap); } }} />
         <div className="assistant-foot">
           <Composer store={store} placeholder={t('assistant.panel.placeholder')} />
           <p className="assistant-note">{t('assistant.panel.note')}</p>

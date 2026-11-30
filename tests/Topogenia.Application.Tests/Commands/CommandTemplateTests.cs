@@ -1,14 +1,18 @@
 // CommandTemplateTests.cs
 // The order and the guarantees of the command template: lock, load, If-Match, domain, writing, log, reply (spec 3.4, 4.6, 4.7).
 
+using Topogenia.Application.Authorization;
 using Topogenia.Application.Commands;
 using Topogenia.Application.OperationLog;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Projects;
 using Topogenia.Application.Tests.Support;
+using Topogenia.Application.Trash;
 using Topogenia.Domain.Errors;
+using Topogenia.Domain.Lanes;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
+using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Tests.Commands;
 
@@ -228,5 +232,53 @@ public sealed class CommandTemplateTests
         await project.Runner.RunAsync(new AddLaneProbe(project.RootMapId, "Visites"), Token);
         Assert.Equal([(0, project.Facilitator.Id), (1, project.Admin.Id)],
             project.Database.Entries.Select(entry => (entry.Sequence, entry.UserId)));
+    }
+
+    [Fact]
+    public async Task A_command_of_the_settings_of_the_project_reads_no_sheet_nor_document_nor_translation()
+    {
+        // F-148: a command that names no map loads its own content only, never the content of a view it does not build.
+        var project = new TestProject();
+        var outcome = await project.Runner.RunAsync(new ChangeClassificationCommand(project.ProjectId, "confidential"), Token);
+        Assert.Equal([WorkspaceContent.None], project.Database.LoadedContents);
+        Assert.Null(outcome.View);
+        Assert.Equal(Classification.Confidential, project.Project.Classification);
+    }
+
+    [Fact]
+    public void The_commands_of_the_settings_of_the_project_and_of_the_trash_say_they_read_no_view_and_a_map_command_does()
+    {
+        var languages = new LanguageSettings(["fr", "en"], "fr", new Dictionary<string, string> { ["fr"] = "Acteur 1" });
+        var id = Guid.NewGuid();
+        Assert.Equal([false, false, false, false, false, false, false], new[]
+        {
+            new ChangeSharingGroupLabelCommand(id, "x").ReadsMapView, new ChangeWorkTimeCommand(id, 7, 151).ReadsMapView,
+            new ChangeClassificationCommand(id, "internal").ReadsMapView, new ChangeTranslationGlossaryCommand(id, null).ReadsMapView,
+            new ChangeOriginLanguageCommand(id, "en", languages).ReadsMapView, new MoveToTrashCommand(id, "PRJ").ReadsMapView,
+            new RestoreProjectCommand(id).ReadsMapView,
+        });
+        Assert.True(new AddLaneProbe(id, "Achats").ReadsMapView);
+    }
+
+    [Fact]
+    public async Task A_command_that_says_it_reads_no_view_and_names_a_map_is_refused_as_a_mistake_of_its_code_and_writes_nothing()
+    {
+        var project = new TestProject();
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => project.Runner.RunAsync(new LaneWithoutViewProbe(project.RootMapId), Token));
+        Assert.Contains(nameof(LaneWithoutViewProbe), failure.Message, StringComparison.Ordinal);
+        Assert.Equal(0, project.Database.Commits);
+        Assert.Empty(project.Database.Entries);
+    }
+
+    /// <summary>A command that adds a lane to a map, yet says it reads no view: a mistake of its code, refused before the domain runs.</summary>
+    [RequiresRole(MemberRole.Facilitator)]
+    private sealed class LaneWithoutViewProbe(Guid mapId) : ProjectCommand<LaneResult>(AccessTarget.Map(mapId))
+    {
+        public override bool ReadsMapView => false;
+
+        public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;
+
+        public override LaneResult Execute(ProjectWorkspace workspace, OperationContext context) =>
+            LaneOperations.Add(workspace, context, new AddLaneRequest(Target.Id, "Achats"));
     }
 }

@@ -1,11 +1,14 @@
 // snapshots.test.tsx
-// The photos and the target state in the panel « Analysis » (Makigami M6, M8, P3e): a photo compared with now, taken and deleted by a facilitator, only read by a reader; the reference of a target state compared, its source said, its refresh offered to a facilitator who sees the source and refused with its reason otherwise.
+// The photos and the target state in the panel « Analysis » (Makigami M6, M8, P3e): a photo compared with now, taken and deleted by a facilitator, only read by a reader; the reference of a target state compared, its source said, its refresh offered to a facilitator who sees the source and refused with its reason otherwise; its « before and after » (contract D 2.6).
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Schema } from '../../../api/client.ts';
 import { i18next } from '../../../shared/i18n/i18n.ts';
 import { formsUnsaved } from '../../../shared/state/pendingWrites.ts';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
+import { CURRENT_STATE } from '../../milestones/api/milestonesApi.ts';
+import { comparisonView } from '../../milestones/comparisonView.ts';
+import { milestonesOf, ORIGIN_ID, oldTargetMilestones, targetMilestones } from '../../../test/milestones.ts';
 import { PROJECT_ID, sampleMap } from '../../../test/maps.ts';
 import { french as t } from '../../../test/translations.ts';
 import { SnapshotsSection } from './SnapshotsSection.tsx';
@@ -125,6 +128,17 @@ describe('the photos of the project (M8)', () => {
   });
 });
 
+describe('the field of a label at the keyboard (neutral audit ERGO-01)', () => {
+  it('« Prendre une photo » and « Relire la référence » give their field the focus', async () => {
+    fakeApi({ [`GET ${url}`]: { json: { ...target('visible'), photos: [photo('p1', 'Avant l’atelier')] } } });
+    render(<SnapshotsSection map={sampleMap()} writing={writing} />);
+    fireEvent.click(await screen.findByTestId('snapshot-take'));
+    expect(document.activeElement).toBe(screen.getByTestId('snapshot-take-form-label'));
+    fireEvent.click(screen.getByTestId('target-refresh'));
+    expect(document.activeElement).toBe(screen.getByTestId('target-refresh-form-label'));
+  });
+});
+
 describe('the label of a photo not sent (R11)', () => {
   it('a label typed and not sent counts as a form not validated, until it is sent or given up (R11, ADR 115)', async () => {
     fakeApi({
@@ -187,5 +201,39 @@ describe('the target state (M6)', () => {
     expect(await screen.findByTestId('target-comparison')).toBeInTheDocument();
     expect(screen.getByTestId('target-source-reason')).toHaveTextContent('Le projet source n’existe plus');
     expect(screen.getByTestId('target-refresh')).toBeDisabled();
+  });
+});
+
+describe('« before and after » of a target state (contract D 2.6)', () => {
+  const milestones = `/api/projects/${PROJECT_ID}/milestones`;
+
+  beforeEach(() => {
+    comparisonView.getState().close();
+  });
+
+  it('offers « Avant et après » when the origin exists and opens it', async () => {
+    fakeApi({ [`GET ${url}`]: { json: target('visible') }, [`GET ${milestones}`]: { json: targetMilestones() } });
+    render(<SnapshotsSection map={sampleMap({ rights: { structure: false, role: 'reader' } })} writing={writing} />);
+    const entry = await within(await screen.findByTestId('target-state')).findByRole('button', { name: 'Avant et après' });
+    expect(entry).toHaveAttribute('title', 'Compare l’état d’origine à l’état actuel.');
+    expect(screen.queryByTestId('target-without-origin')).toBeNull();
+    fireEvent.click(entry);
+    expect(comparisonView.getState().request).toEqual({ projectId: PROJECT_ID, before: ORIGIN_ID, after: CURRENT_STATE, mode: 'before_after' });
+  });
+
+  it('says why it is not offered for a target state made before 3.5', async () => {
+    fakeApi({ [`GET ${url}`]: { json: target('visible') }, [`GET ${milestones}`]: { json: oldTargetMilestones() } });
+    render(<SnapshotsSection map={sampleMap()} writing={writing} />);
+    expect(await screen.findByTestId('target-without-origin')).toHaveTextContent(
+      '« Avant et après » n’est pas disponible : cet état cible a été créé avant la version 3.5. Créez-le de nouveau depuis son projet source.');
+    expect(screen.queryByTestId('target-before-after')).toBeNull();
+  });
+
+  it('offers nothing for a project that is not a target state', async () => {
+    const sent = fakeApi({ [`GET ${url}`]: { json: viewOf() }, [`GET ${milestones}`]: { json: milestonesOf() } });
+    render(<SnapshotsSection map={sampleMap()} writing={writing} />);
+    expect(await screen.findByText('Avant l’atelier')).toBeInTheDocument();
+    expect([screen.queryByTestId('target-state'), screen.queryByTestId('target-before-after'), screen.queryByTestId('target-without-origin')]).toEqual([null, null, null]);
+    expect(callsTo(sent, 'GET', milestones)).toEqual([]);
   });
 });

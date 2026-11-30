@@ -50,6 +50,16 @@ internal static partial class ProviderErrors
     [GeneratedRegex(@"\b(credits?|balance|quota)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Credit();
 
+    /// <summary>
+    /// A message on the format imposed on the reply (F-164): its schema, the parameter that carries it (`response_format`,
+    /// `outputConfig.textFormat`, `output_config`), structured outputs, a grammar compiled from the schema ("The compiled
+    /// grammar is too large", Anthropic, 12/11/2026).
+    /// </summary>
+    [GeneratedRegex(
+        @"\bschemas?\b|json_?schema|json_?object|response_?(format|schema|mime_?type)|structured[ _-]?outputs?|output_?config|output_?format|text_?format|\bgrammar\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Format();
+
     /// <summary>What is said of a redirection, which no connector follows: its status, in the place of the message of the provider.</summary>
     public static string Redirection(int status) => $"HTTP {status}: the provider answered with a redirection, which is never followed.";
 
@@ -74,6 +84,28 @@ internal static partial class ProviderErrors
         if (UnknownModel().IsMatch(said))
             return AssistantFailures.ModelUnknown;
         return Credit().IsMatch(said) ? AssistantFailures.Limited : AssistantFailures.Other;
+    }
+
+    /// <summary>
+    /// Whether a refusal is the one of the format imposed on the reply (F-164): a request refused (400, 422) that is
+    /// neither the key, nor the ceiling, nor the model, nor the credit, and whose message names the format. Only such a
+    /// refusal makes an exchange try once again, without the format; any other is said as it is.
+    /// </summary>
+    public static bool RefusesFormat(int status, string? message) =>
+        status is 400 or 422 && OfBadRequest(message) == AssistantFailures.Other && Format().IsMatch(Line(message));
+
+    /// <summary>
+    /// The outcome of an exchange asked a second time without the format (F-164): what the second attempt gave (a reply, a
+    /// reply cut by its ceiling, a refusal of the model, a redirection, a network that failed), said as it is; the first
+    /// refusal only when the second attempt refused the format too, the cause of both. The tokens of both attempts are
+    /// counted in either case, and the time is the one of the whole exchange.
+    /// </summary>
+    public static AssistantExchangeOutcome AfterSecondAttempt(AssistantExchangeOutcome first, AssistantExchangeOutcome second, bool secondRefusedFormat)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        var said = secondRefusedFormat ? first with { DurationMilliseconds = second.DurationMilliseconds } : second;
+        return said with { Usage = first.Usage.Plus(second.Usage) };
     }
 
     /// <summary>Whether a message refuses the value of the ceiling of the reply (not the name of its parameter).</summary>

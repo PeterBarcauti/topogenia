@@ -47,7 +47,7 @@ public sealed class FrameworkRulesTests
         "Microsoft.Extensions.Logging", "Microsoft.Extensions.Options", "Microsoft.Extensions.Primitives",
         // The base of the framework: values, collections, texts, threads.
         "System", "System.Buffers.Binary", "System.Collections", "System.Collections.Concurrent", "System.Collections.Generic", "System.Collections.ObjectModel",
-        "System.Globalization", "System.Linq", "System.Linq.Expressions", "System.Runtime.CompilerServices", "System.Runtime.Versioning", "System.Text",
+        "System.Globalization", "System.Linq", "System.Linq.Expressions", "System.Numerics", "System.Runtime.CompilerServices", "System.Runtime.Versioning", "System.Text",
         "System.Text.Encodings.Web", "System.Text.Json", "System.Text.Json.Nodes", "System.Text.Json.Serialization", "System.Text.Json.Serialization.Metadata",
         "System.Text.RegularExpressions", "System.Text.Unicode", "System.Threading", "System.Threading.Channels", "System.Threading.Tasks",
         // What reaches outside the process, each held by a rule of its own: the files (`SourceRulesTests`), the processes
@@ -59,6 +59,15 @@ public sealed class FrameworkRulesTests
     ];
 
     /// <summary>
+    /// ADR 133: the binding of the synthesis of the voices of Windows, the only file of the shipped code that reaches WinRT,
+    /// and the namespaces of the projection admitted for it alone: the synthesis, the asynchronous operation it returns and
+    /// the stream of WinRT its WAV file is read from.
+    /// </summary>
+    internal const string SpeechBinding = "src/Topogenia.Host/Speech/WindowsSpeechSynthesis.cs";
+
+    internal static readonly string[] SpeechNamespaces = ["Windows.Foundation", "Windows.Media.SpeechSynthesis", "Windows.Storage.Streams"];
+
+    /// <summary>
     /// S-5.4-13, S-5.4-21: the shipped code uses the namespaces of the list and no other, every type read (the names
     /// resolved and the types of the expressions), and the list holds no namespace that nothing uses any more. No type of
     /// the helpers of Visual Basic, which read files, start processes and make objects of COM under other names.
@@ -67,8 +76,14 @@ public sealed class FrameworkRulesTests
     public void The_shipped_code_uses_the_listed_namespaces_of_the_framework_and_of_its_libraries_and_no_other()
     {
         var uses = Shipped.SelectMany(file => FrameworkUseDetectors.Namespaces(file).Select(space => (Space: space, file.Path))).ToList();
-        var more = uses.Where(use => !AdmittedNamespaces.Contains(use.Space, StringComparer.Ordinal)).Select(use => $"{use.Space} in {use.Path}").Distinct(StringComparer.Ordinal).ToList();
+        var more = uses.Where(use => !AdmittedNamespaces.Contains(use.Space, StringComparer.Ordinal)
+                && !(use.Path == SpeechBinding && SpeechNamespaces.Contains(use.Space, StringComparer.Ordinal)))
+            .Select(use => $"{use.Space} in {use.Path}").Distinct(StringComparer.Ordinal).ToList();
         Assert.True(more.Count == 0, "A namespace that the list does not admit:" + Environment.NewLine + string.Join(Environment.NewLine, more));
+        // ADR 133: the binding uses the namespaces of WinRT admitted for it, all of them; no other file uses one (above).
+        Assert.Equal(SpeechNamespaces.Order(StringComparer.Ordinal),
+            uses.Where(use => use.Path == SpeechBinding && !AdmittedNamespaces.Contains(use.Space, StringComparer.Ordinal)).Select(use => use.Space)
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.Empty(AdmittedNamespaces.Except(uses.Select(use => use.Space), StringComparer.Ordinal));
         Assert.Equal(AdmittedNamespaces.Length, AdmittedNamespaces.Distinct(StringComparer.Ordinal).Count());
         Assert.Empty(SemanticSources.Production.SelectMany(file => NativeCodeDetectors.NamespaceUses(file, "Microsoft.VisualBasic")));
@@ -78,6 +93,9 @@ public sealed class FrameworkRulesTests
     private static readonly string[] ReaderFiles =
     [
         "src/Topogenia.Application/Assistant/AssistantContext.cs", "src/Topogenia.Application/Documents/DocumentCommands.cs",
+        // The addresses a package or a shared file brings, and the documents a refusal names (audit CYB-02, lots 12 and 14).
+        "src/Topogenia.Application/Exchange/ImportPreparation.cs", "src/Topogenia.Application/Exchange/PackageImport.cs",
+        "src/Topogenia.Application/Exchange/RefusedDocuments.cs",
         "src/Topogenia.Application/Maps/MapViewBuilder.cs", "src/Topogenia.Application/OperationLog/ChangeSetJson.cs",
         "src/Topogenia.Application/Search/ProjectSearchWalk.cs",
         "src/Topogenia.Host/Api/Documents/DocumentApi.cs", "src/Topogenia.Host/Api/Documents/DocumentFolderApi.cs", "src/Topogenia.Host/Endpoints/SheetEndpoints.cs",
@@ -98,6 +116,9 @@ public sealed class FrameworkRulesTests
     /// <summary>The namespaces that one of those files uses besides, file by file, exactly: its routes, its options, its tables, its JSON.</summary>
     private static readonly Dictionary<string, string[]> ReaderExtras = new(StringComparer.Ordinal)
     {
+        // The milestones of the package read as JSON, the detail of the audit written as JSON.
+        ["src/Topogenia.Application/Exchange/ImportPreparation.cs"] = ["System.Text.Json"],
+        ["src/Topogenia.Application/Exchange/PackageImport.cs"] = ["System.Text.Json"],
         ["src/Topogenia.Application/OperationLog/ChangeSetJson.cs"] =
             ["System.Reflection", "System.Text.Json", "System.Text.Json.Nodes", "System.Text.Json.Serialization", "System.Text.Json.Serialization.Metadata"],
         ["src/Topogenia.Host/Api/Documents/DocumentFolderApi.cs"] = ["Microsoft.Extensions.Options"],
@@ -122,11 +143,12 @@ public sealed class FrameworkRulesTests
     /// </summary>
     private static readonly Dictionary<string, string[]> ReaderTypes = new(StringComparer.Ordinal)
     {
+        // System.Int64: the bound of the size of the kept contents of the milestones, a value (ModelGuards, ADR 127).
         ["System"] =
         [
             "System.Action", "System.ArgumentException", "System.ArgumentNullException", "System.Boolean", "System.Byte", "System.Char", "System.DateOnly",
             "System.DateTime", "System.DateTimeKind", "System.Decimal", "System.Delegate", "System.Double", "System.Enum", "System.Exception", "System.Func",
-            "System.Guid", "System.IFormatProvider", "System.Int32", "System.InvalidOperationException", "System.Nullable", "System.Object", "System.ReadOnlySpan",
+            "System.Guid", "System.IFormatProvider", "System.Int32", "System.Int64", "System.InvalidOperationException", "System.Nullable", "System.Object", "System.ReadOnlySpan",
             "System.String", "System.StringComparer", "System.StringComparison", "System.Type", "System.ValueTuple", "System.Void",
         ],
         ["System.IO"] = ["System.IO.MemoryStream", "System.IO.Stream"],
@@ -345,8 +367,9 @@ public sealed class FrameworkRulesTests
             "Microsoft.EntityFrameworkCore.Migrations", "Microsoft.EntityFrameworkCore.Migrations.Operations", "Microsoft.EntityFrameworkCore.Migrations.Operations.Builders",
             "System", "System.Collections.Generic", "System.Linq.Expressions"],
             written.SelectMany(FrameworkUseDetectors.Namespaces).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        // System.Int64: the size in bytes of the kept content of a milestone (`content_bytes`, 3.5, ADR 127), a column of the model.
         Assert.Equal(["System.Action", "System.Boolean", "System.DateOnly", "System.DateTime", "System.Decimal", "System.Double", "System.Func", "System.Guid", "System.Int32",
-            "System.Nullable", "System.Object", "System.String", "System.Type", "System.Void"],
+            "System.Int64", "System.Nullable", "System.Object", "System.String", "System.Type", "System.Void"],
             written.SelectMany(file => FrameworkUseDetectors.TypesIn(file, "System")).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.Empty(written.SelectMany(ToolOffences));
     }

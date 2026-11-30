@@ -31,6 +31,15 @@ public static class AuditKinds
     /// </summary>
     public const string OriginLanguageChanged = "project.origin_language_changed";
 
+    /// <summary>
+    /// A file of business rules loaded in place of the rule set of a project (3.5, ADR 118): the details give the numbers
+    /// of rules added, modified and removed and the date the file gives of itself, never a text, a number nor its name.
+    /// </summary>
+    public const string RulesImported = "project.rules_imported";
+
+    /// <summary>The rule set of a project taken away (3.5, ADR 118): the details give the number of rules removed.</summary>
+    public const string RulesRemoved = "project.rules_removed";
+
     public const string ProjectTrashed = "project.trashed";
 
     public const string ProjectRestored = "project.restored";
@@ -73,6 +82,18 @@ public static class AuditKinds
     /// mode (`insert` or `replace`), the step, its new detailed map and what the file held, identifiers and counts only.
     /// </summary>
     public const string FileInserted = "map.file_inserted";
+
+    /// <summary>
+    /// A milestone set (3.5, ADR 120 and 127), or the origin a target state sets at its creation: the details give the
+    /// milestone, its kind and the size of its content, never its name nor its note.
+    /// </summary>
+    public const string MilestoneSet = "project.milestone_set";
+
+    /// <summary>A milestone renamed, only when its name or its note changed: the details give the milestone.</summary>
+    public const string MilestoneRenamed = "project.milestone_renamed";
+
+    /// <summary>A milestone deleted with its content: the details give the milestone.</summary>
+    public const string MilestoneDeleted = "project.milestone_deleted";
 }
 
 /// <summary>
@@ -128,6 +149,11 @@ public static class AuditTrail
         new(Guid.CreateVersion7(), now, userId, AuditKinds.ProjectExported, projectId,
             JsonSerializer.Serialize(new { without_people = withoutPeople }));
 
+    /// <summary>The event of an export of a package that says, besides the people, whether it carries the milestones (3.5, ADR 127).</summary>
+    public static AuditEvent OfExport(DateTime now, Guid userId, Guid projectId, bool withoutPeople, bool withMilestones) =>
+        new(Guid.CreateVersion7(), now, userId, AuditKinds.ProjectExported, projectId,
+            JsonSerializer.Serialize(new { without_people = withoutPeople, with_milestones = withMilestones }));
+
     /// <summary>The event of the `.pmap` copy of a project, written alone like the export of a package; its details say whether it holds the sheets.</summary>
     public static AuditEvent OfPmapCopy(DateTime now, Guid userId, Guid projectId, bool withSheets) =>
         new(Guid.CreateVersion7(), now, userId, AuditKinds.ProjectExported, projectId,
@@ -177,6 +203,33 @@ public static class AuditTrail
             to = change.After.SourceLanguage,
         })).SingleOrDefault();
     }
+
+    /// <summary>
+    /// The details of a load of a rule set, read on what was written: the numbers of rules created, modified and removed,
+    /// and the date the header written says the source gave (null when it gives none, or when the load took the rule set
+    /// away). Never a text of a rule, a number nor the name of the file (spec 5.5).
+    /// </summary>
+    public static string RulesImportedDetails(ChangeSet changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        return JsonSerializer.Serialize(new
+        {
+            added = RuleChanges(changes, ChangeKind.Created),
+            modified = RuleChanges(changes, ChangeKind.Modified),
+            removed = RuleChanges(changes, ChangeKind.Removed),
+            generated_at = changes.Changes.Select(change => change.After).OfType<RuleSet>().SingleOrDefault()?.GeneratedAt,
+        });
+    }
+
+    /// <summary>The details of a removal of a rule set: the number of rules removed.</summary>
+    public static string RulesRemovedDetails(ChangeSet changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        return JsonSerializer.Serialize(new { removed = RuleChanges(changes, ChangeKind.Removed) });
+    }
+
+    private static int RuleChanges(ChangeSet changes, ChangeKind kind) =>
+        changes.Changes.Count(change => change.Kind == kind && (change.After ?? change.Before) is Rule);
 
     /// <summary>
     /// The details of a change of the members: the users added, removed and whose role or flags changed, by identifier;

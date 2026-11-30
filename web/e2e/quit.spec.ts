@@ -52,6 +52,8 @@ test.describe('on a host of its own, which the journey stops', () => {
     await page.goto(host.launchAddress);
     await expect(page).toHaveURL(`${ORIGIN}/`);
     await expect(page.getByTestId('home')).toBeVisible();
+    // A base of its own: its user meets the first-visit tour (3.5), passed as a user does before the header is reached.
+    await page.getByTestId('tour-dialog').getByTestId('tour-skip').click();
     const request = page.context().request;
     expect(await answers(request, `${ORIGIN}/api/me`)).toBe(true);
 

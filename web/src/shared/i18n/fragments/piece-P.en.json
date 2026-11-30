@@ -1,0 +1,29 @@
+{
+  "presenter": {
+    "dive_passed": "The story moved past this step while its detailed map was loading.",
+    "comment": {
+      "saving": "Saving…",
+      "revert": "Revert",
+      "flows": "Handoff {{current}} of {{total}}",
+      "previous_flow": "Previous handoff (Alt+←)",
+      "next_flow": "Next handoff (Alt+→)"
+    },
+    "before_after": {
+      "button": "Before and after",
+      "label": "Presented state",
+      "before_prefix": "Before: {{name}}",
+      "after_title": "After: current state",
+      "gap_short": "Gap",
+      "close_indicators": "Close indicator gap",
+      "close": "Leave Before and after",
+      "say_step_added": "Step added since the original state.",
+      "say_step_removed": "Step removed in the current state.",
+      "say_step_changed_before": "Step modified afterwards.",
+      "say_step_changed_after": "Step modified since the original state.",
+      "say_no_difference": "No difference with the original state.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, {{share}}.",
+      "say_unchanged": "{{name}}: unchanged."
+    }
+  }
+}

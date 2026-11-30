@@ -34,6 +34,11 @@ public sealed class UniqueIndexTests(MigratedDatabases databases) : IClassFixtur
         [IndexNames.PainPointOfUse] = (
             graph => [graph.Use with { StepId = graph.Steps[2].Id }],
             graph => [graph.Use with { StepId = graph.Steps[2].Id, PainPointId = null }, graph.Use with { StepId = graph.Steps[3].Id, PainPointId = null }]),
+        // One origin per project (ADR 127); milestones of the kind milestone as many as the core allows.
+        [IndexNames.OriginOfProject] = (
+            graph => [graph.Origin with { Id = Guid.CreateVersion7() }],
+            graph => [graph.Origin with { Id = Guid.CreateVersion7(), Kind = MilestoneKind.Milestone },
+                graph.Origin with { Id = Guid.CreateVersion7(), Kind = MilestoneKind.Milestone }]),
     };
 
     /// <summary>Unique over every row, deleted ones included: a code is never given twice, a login is one person (spec 4.1, 4.5).</summary>

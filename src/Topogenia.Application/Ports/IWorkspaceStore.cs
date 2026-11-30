@@ -27,7 +27,13 @@ public enum WorkspaceContent
     /// <summary>Members of the project and the users they name.</summary>
     Members = 8,
 
-    All = Sheets | Documents | Translations | Members,
+    /// <summary>The rule set of the project: its header and its rules (3.5, ADR 118).</summary>
+    Rules = 16,
+
+    /// <summary>The headers of the milestones of the project, never their frozen contents (3.5, ADR 120).</summary>
+    Milestones = 32,
+
+    All = Sheets | Documents | Translations | Members | Rules | Milestones,
 }
 
 /// <summary>

@@ -7,6 +7,7 @@ import { i18next } from '../../../../shared/i18n/i18n.ts';
 import type { GridCell } from '../../model/geometry/grid.ts';
 import { hasContent } from '../../model/stepFacts.ts';
 import type { MapEditor } from '../editor.ts';
+import { writeAfterTyping } from './selection.ts';
 
 type StepType = Schema<'StepType'>;
 
@@ -83,9 +84,9 @@ export async function groupSteps(editor: MapEditor, stepIds: readonly string[]):
   if (reply.id !== null) editor.store.setState({ selection: { steps: [reply.id], flows: [] }, editing: reply.id });
 }
 
-/** A detailed step deleted with its map, or its map given to another step; the flow is stitched (B-2.3-39). */
+/** A detailed step deleted with its map, or its map given to another step; the flow is stitched (B-2.3-39); what is typed leaves first (FIAB-05). */
 export async function deleteMacro(editor: MapEditor, stepId: string, choice: 'delete' | 'reattach', to?: string): Promise<void> {
-  await editor.write((map) => {
+  await writeAfterTyping(editor, (map) => {
     const step = map.steps.find((candidate) => candidate.id === stepId);
     if (step === undefined) return null;
     return api.delete('/api/steps/{id}', { path: { id: stepId }, query: { sub_map: choice, to, stitch: true }, version: step.version });

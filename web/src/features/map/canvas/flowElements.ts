@@ -3,6 +3,7 @@
 
 import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react';
 import type { Schema } from '../../../api/client.ts';
+import { i18next } from '../../../shared/i18n/i18n.ts';
 import { LANE_HEADER_WIDTH, STEP_HEIGHT, STEP_WIDTH, STREAM_CARD } from '../model/geometry/constants.ts';
 import type { AnalysisMarks } from '../model/analysis.ts';
 import { middleOf } from '../model/analysis.ts';
@@ -240,12 +241,19 @@ function litSteps(layout: MapLayout, analysis: AnalysisMarks | null, focus: Anal
 }
 
 /** A flow stays in the image of a selection when its two ends are chosen; its label goes with it. */
-function flowEdge(flow: MapLayout['flows'][number], states: ElementStates): FlowEdge {
+/** What a screen reader says of a flow the keyboard reaches: its label and the codes of its two steps (ADR 119, REGLES section 5). */
+const flowNameOf = (flow: MapLayout['flows'][number], codes: ReadonlyMap<string, string>): string => {
+  const ends = { from: codes.get(flow.route.sourceId) ?? '', to: codes.get(flow.route.targetId) ?? '', label: flow.text };
+  return i18next.t(flow.text.trim() === '' ? 'map.flow_name' : 'map.flow_name_labelled', ends);
+};
+
+function flowEdge(flow: MapLayout['flows'][number], states: ElementStates, codes: ReadonlyMap<string, string>): FlowEdge {
   const handoff = states.analysis?.handoffs.get(flow.route.id) ?? null;
   const kept = states.captured === null || (states.captured.has(flow.route.sourceId) && states.captured.has(flow.route.targetId));
   return {
     id: flow.route.id, source: flow.route.sourceId, target: flow.route.targetId, sourceHandle: flow.route.sourceSide, targetHandle: flow.route.targetSide,
     type: flow.route.kind, markerEnd: handoff === null ? ARROW_MARKER : HANDOFF_MARKER, selected: states.selection.flows.includes(flow.route.id), ...leftOut(states, kept),
+    ariaLabel: flowNameOf(flow, codes),
     data: {
       // The label is drawn outside the flow, over the view: a flow left out draws none.
       path: flow.route.path, label: kept ? flow.route.label : null, text: flow.text, untranslated: flow.untranslated, documents: flow.documents, share: flow.share, handoff,
@@ -286,5 +294,6 @@ export function flowElements(layout: MapLayout, states: ElementStates = VIEW_ONL
     ...layout.steps.flatMap((figure) => (figure.stream === null ? [] : [cardNode(figure, figure.stream, states)])),
     ...layout.steps.map((figure) => stepNode(figure, states, { rank: rank.get(figure.step.lane_id) ?? 0, count: layout.lanes.length }, lit)),
   ];
-  return { nodes, edges: layout.flows.map((flow) => flowEdge(flow, states)) };
+  const codes = new Map(layout.steps.map((figure) => [figure.step.id, figure.step.code]));
+  return { nodes, edges: layout.flows.map((flow) => flowEdge(flow, states, codes)) };
 }

@@ -156,6 +156,19 @@ describe('the name first, the code proposed (3.4, lot 3)', () => {
       .toEqual([false, false]);
   });
 
+  it('a translation of the name asked for takes the focus, the list gone with its last language; a change of the language of the process leaves it there (neutral audit ERGO-01)', async () => {
+    start('/projects/new', {}, { is_admin: true, languages: ['fr', 'en'] });
+    await userEvent.click(await screen.findByText('Plus d’options'));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Traduire le nom en…' }), 'en');
+    expect(screen.queryByRole('combobox', { name: 'Traduire le nom en…' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Nom en anglais' }));
+    const language = screen.getByRole('combobox', { name: 'Langue du processus' });
+    await userEvent.selectOptions(language, 'en');
+    await userEvent.selectOptions(language, 'fr');
+    expect(screen.getByRole('textbox', { name: 'Nom en anglais' })).toBeInTheDocument();
+    expect(document.activeElement).toBe(language);
+  });
+
   it('a refusal of the host at creation is said as before, the code proposed kept', async () => {
     start('/projects/new', { ...proposing('ACHATS'), 'POST /api/projects': { refused: 409, code: 'PROJET_CODE_EXISTANT', message: 'Le code ACHATS est déjà pris.' } }, { is_admin: true });
     await userEvent.type(await screen.findByRole('textbox', { name: 'Nom en français' }), 'Achats');

@@ -1,0 +1,12 @@
+{
+  "search": {
+    "kinds": {
+      "flow": "Flèche",
+      "map": "Carte",
+      "summary": "Résumé de carte",
+      "purpose": "Finalité",
+      "procedure": "Déroulé",
+      "free_text": "Description libre"
+    }
+  }
+}

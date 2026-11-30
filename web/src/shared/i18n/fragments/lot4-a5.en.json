@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "loaded": "Rule set loaded.",
+    "removed_done": "Rule set removed."
+  },
+  "menu": {
+    "file_short": {
+      "rules": "Load rules…"
+    }
+  }
+}

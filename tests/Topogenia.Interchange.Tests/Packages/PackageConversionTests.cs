@@ -60,7 +60,7 @@ public sealed class PackageConversionTests
         return schema;
     }
 
-    private static readonly IReadOnlyList<string> Entries19 = [.. PackageFormat.Entries.Where(path => path != PackageFormat.Translations)];
+    private static readonly IReadOnlyList<string> Entries19 = [.. PackageFormat.EntriesBefore25.Where(path => path != PackageFormat.Translations)];
 
     private static readonly PackageDefinition Format19 = new("1.9", Entries19, Validator(Schema19()));
 
@@ -237,7 +237,7 @@ public sealed class PackageConversionTests
         var chain = new PackageChain([new From19()]);
 
         AssertInvalid(Refused(Earlier19().Manifest(manifest => manifest["formatVersion"] = "1.8"), chain), "format", PackageFormat.Manifest);
-        Assert.Equal(ErrorCodes.PackageTooRecent, Refused(Current().Manifest(manifest => manifest["formatVersion"] = "2.5"), chain).Code);
+        Assert.Equal(ErrorCodes.PackageTooRecent, Refused(Current().Manifest(manifest => manifest["formatVersion"] = "2.6"), chain).Code);
     }
 
     [Fact]

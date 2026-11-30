@@ -42,11 +42,15 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
         ["POST /api/projects/code-proposal"] = "the proposal of a free code from a name, read in the body (ADR 111): a read, nothing is written",
         ["POST /api/projects/import-collection/preview"] = "the preview of a collection: everything but the writing, nothing is written (ADR 114)",
         ["POST /api/projects/{id}/import/preview"] = "the preview of a replacement: everything but the writing, nothing is written (AR-38)",
+        ["POST /api/projects/{id}/rules/preview"] = "the preview of a load of rules: everything but the writing, nothing is written (ADR 125)",
         ["POST /api/projects/import-pmap"] = Creation,
         ["POST /api/projects/{id}/duplicate"] = "the creation of a new project from a read of the source, which it does not change",
         ["POST /api/projects/{id}/snapshots"] = Creation,
         ["DELETE /api/projects/{id}/snapshots/{snapshotId}"] = "a photo is frozen, no route changes it: there is no version to have read; the reference of a target state is refused",
         ["POST /api/projects/{id}/target"] = "the creation of a new project from a read of the source, which it does not change",
+        // The milestones (3.5, ADR 127): setting one and opening one as a new project create their objects.
+        ["POST /api/projects/{id}/milestones"] = Creation,
+        ["POST /api/projects/{id}/milestones/{milestoneId}/open"] = Creation,
         ["POST /api/projects/{id}/baseline"] = "the reference read again on the source: a frozen photo replaced by the indicators of now, no content of the client replaced",
         ["PUT /api/projects/{id}/translations"] = "the import of a workbook in one pass (A-2.14-16): one row per text of any object, under the lock of the project",
         ["POST /api/trash/{id}/restore"] = "a project in the trash is frozen, no route changes it (A-2.15-14); a second restore or a purge finds it gone (INTROUVABLE)",
@@ -88,6 +92,7 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
         ["POST /api/assistant/replies"] = "reads a reply pasted from the AI of the person: no record (spec 3.0 section 5)",
         ["POST /api/maps/{id}/assistant/preview"] = "compares a proposal with the map: no record, the structure version it read returned for the application (ADR 079)",
         ["POST /api/maps/{id}/insert-pmap/preview"] = "reads a file to insert: no record, the structure version it read returned for the insertion (ADR 108)",
+        ["POST /api/maps/{id}/speech"] = "the voice of a sentence read by Windows on the computer, returned as a WAV file: no record, no audit event (ADR 133)",
         ["POST /api/desktop/sample-project"] = Creation,
         ["* /api/{**rest}"] = "an unknown route of the API, refused INTROUVABLE: no record",
     };

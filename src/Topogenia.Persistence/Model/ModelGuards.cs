@@ -28,6 +28,7 @@ public static class ModelGuards
         new(typeof(StepRaci), IndexNames.SingleApproverOfStep, new EqualsCode(nameof(StepRaci.Role), Codes.Of(RaciRole.A))),
         new(typeof(Dissolution), IndexNames.OpenDissolutionOfMap, new IsNull(nameof(Dissolution.ClosedAt))),
         new(typeof(DocumentUse), IndexNames.PainPointOfUse, new IsNotNull(nameof(DocumentUse.PainPointId))),
+        new(typeof(Milestone), IndexNames.OriginOfProject, new EqualsCode(nameof(Milestone.Kind), Codes.Of(MilestoneKind.Origin))),
     ];
 
     public static IReadOnlyList<CheckGuard> Checks { get; } =
@@ -38,6 +39,7 @@ public static class ModelGuards
         .. JournalChecks(),
         .. VersionChecks(),
         .. AssistantChecks(),
+        .. RuleChecks(),
         Check<Application.Presentation.PresentationComment>(TableNames.PresentationComment, "version",
             Counted(nameof(Application.Presentation.PresentationComment.Version), 1)),
         ClosedList<Application.Presentation.PresentationComment, Application.Presentation.CommentSource>(TableNames.PresentationComment,
@@ -50,6 +52,7 @@ public static class ModelGuards
         // The voices of the projects (ADR 103): a version that starts at 1, as every line kept beside the closed core.
         Check<Application.Presentation.PresentationVoice>(TableNames.PresentationVoice, "version",
             Counted(nameof(Application.Presentation.PresentationVoice.Version), 1)),
+        .. MilestoneChecks(),
     ];
 
     private static IEnumerable<CheckGuard> ProjectChecks()
@@ -192,6 +195,16 @@ public static class ModelGuards
         yield return Check<Assistant.AssistantSettingsRow>(TableNames.AssistantSettings, "version", Counted(nameof(Assistant.AssistantSettingsRow.Version), 1));
     }
 
+    /// <summary>
+    /// The rules of a project (3.5, ADR 118): a status of its list, a version of its source from 1 to the end of an `int`
+    /// (the core refuses what is outside, SQLite would keep a 64-bit value).
+    /// </summary>
+    private static IEnumerable<CheckGuard> RuleChecks()
+    {
+        yield return ClosedList<Rule, RuleStatus>(TableNames.ProjectRule, nameof(Rule.Status));
+        yield return Check<Rule>(TableNames.ProjectRule, "source_version", Counted(nameof(Rule.SourceVersion), 1));
+    }
+
     /// <summary>The photos of the indicators (Makigami M8): an origin of its list, shares within 0 and 1, counts, times and hours never negative.</summary>
     private static IEnumerable<CheckGuard> SnapshotChecks()
     {
@@ -209,6 +222,13 @@ public static class ModelGuards
             yield return Check<StreamSnapshot>(table, rule, new AtLeast(amount, 0));
     }
 
+    /// <summary>The milestones (ADR 127): a kind of its list, a content of 1 byte to the bound of a whole project.</summary>
+    private static IEnumerable<CheckGuard> MilestoneChecks()
+    {
+        yield return ClosedList<Milestone, MilestoneKind>(TableNames.Milestone, nameof(Milestone.Kind));
+        yield return Check<Milestone>(TableNames.Milestone, "content_bytes", new Between(nameof(Milestone.ContentBytes), 1, Domain.Milestones.MilestoneRules.ContentBytesMax));
+    }
+
     /// <summary>Every modifiable record starts at version 1 and only moves forward (D06).</summary>
     private static IEnumerable<CheckGuard> VersionChecks() =>
         new (Type Record, string Table)[]
@@ -219,13 +239,15 @@ public static class ModelGuards
             (typeof(StepSheet), TableNames.StepSheet), (typeof(Document), TableNames.Document), (typeof(DocumentUse), TableNames.DocumentUse),
             (typeof(PainPoint), TableNames.PainPoint), (typeof(Translation), TableNames.Translation), (typeof(MapSummary), TableNames.MapSummary),
             (typeof(StreamSnapshot), TableNames.StreamSnapshot),
+            (typeof(Milestone), TableNames.Milestone),
         }.Select(item => new CheckGuard(item.Record, $"CK_{item.Table}_version", Counted(nameof(IVersionedRecord.Version), 1)));
 
     /// <summary>
     /// The guard of every column stored as text, codes of the closed lists included (ADR 038): no trailing space, at most
     /// its width (exactly its width for a `char(n)`), printable ASCII for a technical column (`varchar`). SQL Server ignores
     /// the trailing spaces of a comparison and keeps its widths by itself; SQLite compares them and keeps any length: with
-    /// these guards both engines accept and refuse the same texts. Derived from the model, which holds the widths.
+    /// these guards both engines accept and refuse the same texts. Derived from the model, which holds the widths. A column
+    /// of <see cref="StoredTexts.TrailingSpaceKept"/> keeps its trailing spaces: its guard has no rule on them.
     /// </summary>
     public static IEnumerable<CheckGuard> TextChecks(IReadOnlyModel model)
     {
@@ -250,12 +272,19 @@ public static class ModelGuards
 
     private static GuardCondition TextGuard(IReadOnlyProperty property)
     {
-        var conditions = new List<GuardCondition> { new NoTrailingSpace(property.Name) };
+        var conditions = new List<GuardCondition>();
+        if (!StoredTexts.KeepsTrailingSpace(property))
+            conditions.Add(new NoTrailingSpace(property.Name));
         if (property.GetMaxLength() is { } width)
             conditions.Add(new TextLength(property.Name, width, property.IsFixedLength() == true));
         if (property.IsUnicode() == false)
             conditions.Add(new PrintableAscii(property.Name));
-        return conditions.Count == 1 ? conditions[0] : new AllOf(conditions);
+        return conditions.Count switch
+        {
+            0 => throw new InvalidOperationException($"The text column {property.Name} keeps its trailing spaces and has no width to guard."),
+            1 => conditions[0],
+            _ => new AllOf(conditions),
+        };
     }
 
     /// <summary>

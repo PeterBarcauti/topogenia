@@ -51,11 +51,17 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
                 Messages = [new Message { Role = ConversationRole.User, Content = [new ContentBlock { Text = ConnectionTest.QuestionText }] }],
                 InferenceConfig = new InferenceConfiguration { MaxTokens = ConnectionTest.ReplyTokens },
             }, limit.Token);
+            if (IsRedirection(reply.HttpStatusCode))
+                return AssistantTestOutcome.Failed(AssistantFailures.Unreachable, ConnectionTest.Elapsed(clock), ProviderErrors.Redirection((int)reply.HttpStatusCode));
             return new AssistantTestOutcome(true, model, ConnectionTest.Elapsed(clock), reply.Usage?.InputTokens, reply.Usage?.OutputTokens, null, null);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return AssistantTestOutcome.Failed(AssistantFailures.Unreachable, ConnectionTest.Elapsed(clock));
+        }
+        catch (Exception failure) when (ReplyLimit.IsExceeded(failure))
+        {
+            return AssistantTestOutcome.Failed(AssistantFailures.InvalidReply, ConnectionTest.Elapsed(clock), ReplyLimit.DetailOf(failure));
         }
         catch (Exception failure) when (Failure(failure) is { } code)
         {
@@ -67,7 +73,10 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
     /// One exchange of the panel by `Converse`, without a stream (the host tells that the model works while it waits): the
     /// common instruction with the documentation of the formats, then the schema of the project, each followed by a point
     /// of cache, the former turns, the message; the reply constrained to the schema of the reply (structured output of
-    /// Bedrock), the effort set by the practice. A reply cut by its ceiling, or filtered, is a failure said in clear.
+    /// Bedrock), the effort set by the practice. A reply cut by its ceiling, or filtered, is a failure said in clear. A
+    /// format refused by Bedrock is asked once again without it, the schema told (F-164): its reply is read as any other,
+    /// a redirection is refused there too, and its outcome is said as it is, with the tokens of both attempts, the first
+    /// refusal only when it refuses the format too; both attempts share the bound of the exchange.
     /// </summary>
     public async Task<AssistantExchangeOutcome> ExchangeAsync(AssistantConnection connection, AssistantPrompt prompt, IProgress<AssistantProgress> progress,
         CancellationToken cancellationToken)
@@ -82,37 +91,61 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(AnthropicConnector.ExchangeLimit);
         progress.Report(new AssistantProgress(AssistantPhase.Waiting, null, 0));
+        var (first, refused) = await ConverseAsync(settings.AwsProfile, region, model, Request(model, prompt), clock, limit.Token, cancellationToken);
+        if (!refused)
+            return first;
+        var (told, toldRefused) = await ConverseAsync(settings.AwsProfile, region, model, Request(model, prompt, imposed: false), clock, limit.Token, cancellationToken);
+        return ProviderErrors.AfterSecondAttempt(first, told, toldRefused);
+    }
+
+    /// <summary>
+    /// One call of an exchange: a redirection refused whatever its body, every failure of Bedrock or of the credentials
+    /// turned into an outcome, and whether it was a refusal of the format imposed (F-164).
+    /// </summary>
+    private async Task<(AssistantExchangeOutcome Outcome, bool FormatRefused)> ConverseAsync(string? profile, string region, string model, ConverseRequest request,
+        Stopwatch clock, CancellationToken limit, CancellationToken cancellationToken)
+    {
         try
         {
-            if (credentialsOf(settings.AwsProfile) is not { } found)
-                return AssistantExchangeOutcome.Failed(AssistantFailures.ProfileMissing, 0);
+            if (credentialsOf(profile) is not { } found)
+                return (AssistantExchangeOutcome.Failed(AssistantFailures.ProfileMissing, 0), false);
             using var client = new AmazonBedrockRuntimeClient(found, Configuration(region, AnthropicConnector.ExchangeLimit, 2));
-            var reply = await client.ConverseAsync(Request(model, prompt), limit.Token);
+            var reply = await client.ConverseAsync(request, limit);
+            if (IsRedirection(reply.HttpStatusCode))
+                return (AssistantExchangeOutcome.Failed(AssistantFailures.Unreachable, ConnectionTest.Elapsed(clock), null, ProviderErrors.Redirection((int)reply.HttpStatusCode)), false);
             var usage = new AssistantUsage(reply.Usage?.InputTokens ?? 0, reply.Usage?.CacheReadInputTokens ?? 0, reply.Usage?.CacheWriteInputTokens ?? 0,
                 reply.Usage?.OutputTokens ?? 0);
             var stop = reply.StopReason?.Value;
             if (stop == StopReason.Max_tokens.Value)
-                return AssistantExchangeOutcome.Failed(AssistantFailures.Truncated, ConnectionTest.Elapsed(clock), usage) with { Model = model };
+                return (AssistantExchangeOutcome.Failed(AssistantFailures.Truncated, ConnectionTest.Elapsed(clock), usage) with { Model = model }, false);
             if (stop == StopReason.Content_filtered.Value || stop == StopReason.Guardrail_intervened.Value)
-                return AssistantExchangeOutcome.Failed(AssistantFailures.Declined, ConnectionTest.Elapsed(clock), usage, stop);
+                return (AssistantExchangeOutcome.Failed(AssistantFailures.Declined, ConnectionTest.Elapsed(clock), usage, stop), false);
             var text = new StringBuilder();
             foreach (var block in reply.Output?.Message?.Content ?? [])
                 if (block.Text is { } written)
                     text.Append(written);
-            return new AssistantExchangeOutcome(true, model, text.ToString(), usage, ConnectionTest.Elapsed(clock), null, null);
+            return (new AssistantExchangeOutcome(true, model, text.ToString(), usage, ConnectionTest.Elapsed(clock), null, null), false);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return AssistantExchangeOutcome.Failed(AssistantFailures.Unreachable, ConnectionTest.Elapsed(clock));
+            return (AssistantExchangeOutcome.Failed(AssistantFailures.Unreachable, ConnectionTest.Elapsed(clock)), false);
+        }
+        catch (Exception failure) when (ReplyLimit.IsExceeded(failure))
+        {
+            return (AssistantExchangeOutcome.Failed(AssistantFailures.InvalidReply, ConnectionTest.Elapsed(clock), null, ReplyLimit.DetailOf(failure)), false);
         }
         catch (Exception failure) when (Failure(failure) is { } code)
         {
-            return AssistantExchangeOutcome.Failed(code, ConnectionTest.Elapsed(clock), null, Detail(failure));
+            var refused = failure is AmazonServiceException service && ProviderErrors.RefusesFormat((int)service.StatusCode, service.Message);
+            return (AssistantExchangeOutcome.Failed(code, ConnectionTest.Elapsed(clock), null, Detail(failure)), refused);
         }
     }
 
-    /// <summary>The request of an exchange, in the order of the cache.</summary>
-    public static ConverseRequest Request(string model, AssistantPrompt prompt)
+    /// <summary>
+    /// The request of an exchange, in the order of the cache; <paramref name="imposed"/> false, without the format of the
+    /// reply, the schema told after the instructions (F-164).
+    /// </summary>
+    public static ConverseRequest Request(string model, AssistantPrompt prompt, bool imposed = true)
     {
         ArgumentNullException.ThrowIfNull(prompt);
         var system = new List<SystemContentBlock>
@@ -124,6 +157,8 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
             system.Add(new SystemContentBlock { Text = schema });
             system.Add(new SystemContentBlock { CachePoint = new CachePointBlock { Type = CachePointType.Default } });
         }
+        if (!imposed)
+            system.Add(new SystemContentBlock { Text = OpenAiCompatibleConnector.SchemaTold(prompt) });
         var messages = new List<Message>();
         var documents = 0;
         for (var index = 0; index < prompt.History.Count; index++)
@@ -142,15 +177,17 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
             System = system,
             Messages = messages,
             InferenceConfig = new InferenceConfiguration { MaxTokens = prompt.MaxOutputTokens },
-            OutputConfig = new OutputConfig
-            {
-                Effort = AssistantInstructions.EffortOf(prompt.Intent),
-                TextFormat = new OutputFormat
+            OutputConfig = imposed
+                ? new OutputConfig
                 {
-                    Type = OutputFormatType.Json_schema,
-                    Structure = new OutputFormatStructure { JsonSchema = new JsonSchemaDefinition { Name = "reply", Schema = ReplySchema.For(prompt) } },
-                },
-            },
+                    Effort = AssistantInstructions.EffortOf(prompt.Intent),
+                    TextFormat = new OutputFormat
+                    {
+                        Type = OutputFormatType.Json_schema,
+                        Structure = new OutputFormatStructure { JsonSchema = new JsonSchemaDefinition { Name = "reply", Schema = ReplySchema.For(prompt) } },
+                    },
+                }
+                : new OutputConfig { Effort = AssistantInstructions.EffortOf(prompt.Intent) },
         };
     }
 
@@ -209,16 +246,14 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
     /// first failure is said). Its HTTP client follows no redirection (the SDK follows them when it is not told): the
     /// request, signed for Bedrock Runtime of the region, goes there and nowhere else.
     /// </summary>
-    public AmazonBedrockRuntimeConfig Configuration(string region, TimeSpan timeout, int retries)
+    public AmazonBedrockRuntimeConfig Configuration(string region, TimeSpan timeout, int retries) => new()
     {
-        var configuration = new AmazonBedrockRuntimeConfig
-        {
-            RegionEndpoint = RegionEndpoint.GetBySystemName(region), MaxErrorRetry = retries, Timeout = timeout, AllowAutoRedirect = false,
-        };
-        if (http is not null)
-            configuration.HttpClientFactory = http;
-        return configuration;
-    }
+        RegionEndpoint = RegionEndpoint.GetBySystemName(region),
+        MaxErrorRetry = retries,
+        Timeout = timeout,
+        AllowAutoRedirect = false,
+        HttpClientFactory = ReplyLimit.BedrockFactory(http, OpenAiCompatibleConnector.ReplyBytesMax),
+    };
 
     /// <summary>The credentials of the named profile, null when the machine has none of that name; the identity of the host without a profile.</summary>
     private static AWSCredentials? Credentials(string? profile)
@@ -227,6 +262,9 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
             return DefaultAWSCredentialsIdentityResolver.GetCredentials();
         return new CredentialProfileStoreChain().TryGetAWSCredentials(profile, out var credentials) ? credentials : null;
     }
+
+    private static bool IsRedirection(HttpStatusCode status) =>
+        status is >= HttpStatusCode.MultipleChoices and < HttpStatusCode.BadRequest;
 
     /// <summary>The message of a failure of Bedrock, bounded; a redirection, never followed, is said with its status.</summary>
     private static string? Detail(Exception failure) =>

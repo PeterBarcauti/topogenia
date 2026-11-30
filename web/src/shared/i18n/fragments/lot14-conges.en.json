@@ -1,0 +1,11 @@
+{
+  "analysis": {
+    "story": {
+      "under_one": "less than {{value}}",
+      "waits_most": "It waits almost all of its lead time, {{lead}}.",
+      "waits_most_handoff": "It waits almost all of its lead time, {{lead}}, of which {{handoff}}.",
+      "waits_whole": "It waits all of its lead time, {{lead}}.",
+      "waits_whole_handoff": "It waits all of its lead time, {{lead}}, of which {{handoff}}."
+    }
+  }
+}

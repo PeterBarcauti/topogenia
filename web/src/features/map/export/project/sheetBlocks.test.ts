@@ -1,5 +1,5 @@
 // sheetBlocks.test.ts
-// A sheet of the copy of the project as blocks of text for the PDF: the sections of the read view in their order, the filled facts only, the used inputs, the numbered procedure, the actor as the team wrote it, never a location of a document nor the owner of a pain point.
+// A sheet of the copy of the project as blocks of text for the PDF: the sections of the read view in their order, the filled facts only, the used inputs, the numbered procedure, the rules cited, the actor as the team wrote it, never a location of a document nor the owner of a pain point.
 
 import { i18next } from '../../../../shared/i18n/i18n.ts';
 import type { PmapSheet } from '../../../../shared/pmap.ts';
@@ -72,5 +72,24 @@ describe('the blocks of a sheet', () => {
   it('an empty sheet gives no block, whatever its state', () => {
     expect(blocksOf({}, 'validated')).toEqual([]);
     expect(blocksOf({ actor: '', procedure: [{}], tools: ' , ', inputs: [], free_text: '  \n ' }, 'draft')).toEqual([]);
+  });
+});
+
+describe('the rules of a sheet in the PDF (lot 4, C3)', () => {
+  it('a sheet that cites only a rule is written', () => {
+    expect(summary(blocksOf({ rules: ['PRET-001'] }, 'draft'))).toEqual([
+      ['note', '', '', 'État de la fiche : brouillon', ''],
+      ['fact', 'Règles appliquées', '', 'PRET-001', ''],
+    ]);
+  });
+
+  it('the numbers are written in the sheet in their order, after the tools', () => {
+    const blocks = summary(blocksOf({ tools: 'ERP', rules: ['PRET-002', 'ASSUR-7', 'PRET-001'], free_text: 'Notes' }));
+    expect(blocks.map((block) => block[1])).toEqual(['Outils', 'Règles appliquées', '', '']);
+    expect(blocks[1]).toEqual(['fact', 'Règles appliquées', '', 'PRET-002, ASSUR-7, PRET-001', '']);
+  });
+
+  it('a sheet without rule writes no line of rules', () => {
+    expect(summary(blocksOf({ purpose: 'Prêter', rules: [] })).map((block) => block[1])).not.toContain('Règles appliquées');
   });
 });

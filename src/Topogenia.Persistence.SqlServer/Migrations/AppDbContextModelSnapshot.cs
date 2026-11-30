@@ -23,6 +23,46 @@ namespace Topogenia.Persistence.SqlServer.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Topogenia.Application.Milestones.MilestoneDocument", b =>
+                {
+                    b.Property<Guid>("MilestoneId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("milestone_id");
+
+                    b.Property<string>("Entry")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("entry")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("content")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("FormatVersion")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("format_version")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("MilestoneId", "Entry")
+                        .HasName("PK_milestone_content");
+
+                    b.ToTable("milestone_content", "topogenia", t =>
+                        {
+                            t.HasCheckConstraint("CK_milestone_content_content_text", "DATALENGTH([content]) = DATALENGTH(RTRIM([content]))");
+
+                            t.HasCheckConstraint("CK_milestone_content_entry_text", "(DATALENGTH([entry]) = DATALENGTH(RTRIM([entry])) AND LEN([entry]) <= 32 AND [entry] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_milestone_content_format_version_text", "(DATALENGTH([format_version]) = DATALENGTH(RTRIM([format_version])) AND LEN([format_version]) <= 16 AND [format_version] NOT LIKE '%[^ -~]%')");
+                        });
+                });
+
             modelBuilder.Entity("Topogenia.Application.Presentation.FlowPresentationComment", b =>
                 {
                     b.Property<Guid>("FlowId")
@@ -1053,6 +1093,98 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Topogenia.Domain.Model.Milestone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<long>("ContentBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("content_bytes");
+
+                    b.Property<string>("ContentSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .HasColumnName("content_sha256")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(9)")
+                        .HasColumnName("kind")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("name")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("note")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("PK_milestone");
+
+                    b.HasIndex(new[] { "ProjectId" }, "IX_milestone_project_id");
+
+                    b.HasIndex(new[] { "ProjectId" }, "UX_milestone_project_id_origin")
+                        .IsUnique()
+                        .HasFilter("[kind] = 'origin'");
+
+                    b.ToTable("milestone", "topogenia", t =>
+                        {
+                            t.HasCheckConstraint("CK_milestone_content_bytes", "[content_bytes] BETWEEN 1 AND 104857600");
+
+                            t.HasCheckConstraint("CK_milestone_content_sha256_text", "(DATALENGTH([content_sha256]) = DATALENGTH(RTRIM([content_sha256])) AND LEN([content_sha256]) = 64 AND [content_sha256] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_milestone_kind", "[kind] IN ('milestone', 'origin')");
+
+                            t.HasCheckConstraint("CK_milestone_kind_text", "(DATALENGTH([kind]) = DATALENGTH(RTRIM([kind])) AND LEN([kind]) <= 9 AND [kind] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_milestone_name_text", "(DATALENGTH([name]) = DATALENGTH(RTRIM([name])) AND LEN([name]) <= 100)");
+
+                            t.HasCheckConstraint("CK_milestone_note_text", "(DATALENGTH([note]) = DATALENGTH(RTRIM([note])) AND LEN([note]) <= 1000)");
+
+                            t.HasCheckConstraint("CK_milestone_version", "[version] BETWEEN 1 AND 2147483647");
+                        });
+                });
+
             modelBuilder.Entity("Topogenia.Domain.Model.OperationLogEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1653,6 +1785,142 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Topogenia.Domain.Model.Rule", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Id")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("rule_id")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasColumnName("approved_by")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateOnly?>("ApprovedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("approved_on");
+
+                    b.Property<string>("Example")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("example")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<int?>("SourceVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("source_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("status")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("text")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("title")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateOnly?>("UpdatedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("updated_on");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("url")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("ProjectId", "Id")
+                        .HasName("PK_project_rule");
+
+                    b.ToTable("project_rule", "topogenia", t =>
+                        {
+                            t.HasCheckConstraint("CK_project_rule_approved_by_text", "LEN([approved_by]) <= 400");
+
+                            t.HasCheckConstraint("CK_project_rule_example_text", "DATALENGTH([example]) = DATALENGTH(RTRIM([example]))");
+
+                            t.HasCheckConstraint("CK_project_rule_rule_id_text", "(DATALENGTH([rule_id]) = DATALENGTH(RTRIM([rule_id])) AND LEN([rule_id]) <= 40 AND [rule_id] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_project_rule_source_version", "[source_version] BETWEEN 1 AND 2147483647");
+
+                            t.HasCheckConstraint("CK_project_rule_status", "[status] IN ('proposed', 'approved', 'retired')");
+
+                            t.HasCheckConstraint("CK_project_rule_status_text", "(DATALENGTH([status]) = DATALENGTH(RTRIM([status])) AND LEN([status]) <= 8 AND [status] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_project_rule_text_text", "DATALENGTH([text]) = DATALENGTH(RTRIM([text]))");
+
+                            t.HasCheckConstraint("CK_project_rule_title_text", "DATALENGTH([title]) = DATALENGTH(RTRIM([title]))");
+
+                            t.HasCheckConstraint("CK_project_rule_url_text", "(DATALENGTH([url]) = DATALENGTH(RTRIM([url])) AND LEN([url]) <= 2000 AND [url] NOT LIKE '%[^ -~]%')");
+                        });
+                });
+
+            modelBuilder.Entity("Topogenia.Domain.Model.RuleSet", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("DefaultLanguage")
+                        .HasMaxLength(35)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(35)")
+                        .HasColumnName("default_language")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("GeneratedAt")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("generated_at")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime>("LoadedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("loaded_at");
+
+                    b.Property<Guid>("LoadedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("loaded_by");
+
+                    b.Property<string>("SourceName")
+                        .HasMaxLength(510)
+                        .HasColumnType("nvarchar(510)")
+                        .HasColumnName("source_name")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("ProjectId")
+                        .HasName("PK_project_rule_set");
+
+                    b.ToTable("project_rule_set", "topogenia", t =>
+                        {
+                            t.HasCheckConstraint("CK_project_rule_set_default_language_text", "(DATALENGTH([default_language]) = DATALENGTH(RTRIM([default_language])) AND LEN([default_language]) <= 35 AND [default_language] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_project_rule_set_generated_at_text", "(DATALENGTH([generated_at]) = DATALENGTH(RTRIM([generated_at])) AND LEN([generated_at]) <= 40 AND [generated_at] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_project_rule_set_source_name_text", "(DATALENGTH([source_name]) = DATALENGTH(RTRIM([source_name])) AND LEN([source_name]) <= 510)");
+                        });
+                });
+
             modelBuilder.Entity("Topogenia.Domain.Model.SheetOperation", b =>
                 {
                     b.Property<Guid>("SheetId")
@@ -2008,6 +2276,13 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .HasColumnName("purpose")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<string>("RuleIds")
+                        .HasMaxLength(2049)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2049)")
+                        .HasColumnName("rule_ids")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.Property<string>("SourceLanguage")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -2083,6 +2358,8 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                             t.HasCheckConstraint("CK_step_sheet_lead_time_value", "[lead_time] BETWEEN 0 AND 100000");
 
                             t.HasCheckConstraint("CK_step_sheet_purpose_text", "(DATALENGTH([purpose]) = DATALENGTH(RTRIM([purpose])) AND LEN([purpose]) <= 4000)");
+
+                            t.HasCheckConstraint("CK_step_sheet_rule_ids_text", "(DATALENGTH([rule_ids]) = DATALENGTH(RTRIM([rule_ids])) AND LEN([rule_ids]) <= 2049 AND [rule_ids] NOT LIKE '%[^ -~]%')");
 
                             t.HasCheckConstraint("CK_step_sheet_source_language_text", "(DATALENGTH([source_language]) = DATALENGTH(RTRIM([source_language])) AND LEN([source_language]) <= 10 AND [source_language] NOT LIKE '%[^ -~]%')");
 
@@ -2560,6 +2837,16 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Topogenia.Application.Milestones.MilestoneDocument", b =>
+                {
+                    b.HasOne("Topogenia.Domain.Model.Milestone", null)
+                        .WithMany()
+                        .HasForeignKey("MilestoneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_milestone_content_milestone");
+                });
+
             modelBuilder.Entity("Topogenia.Application.Presentation.FlowPresentationComment", b =>
                 {
                     b.HasOne("Topogenia.Domain.Model.Flow", null)
@@ -2882,6 +3169,29 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .HasConstraintName("FK_map_summary_updated_by");
                 });
 
+            modelBuilder.Entity("Topogenia.Domain.Model.Milestone", b =>
+                {
+                    b.HasOne("Topogenia.Domain.Model.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_milestone_created_by");
+
+                    b.HasOne("Topogenia.Domain.Model.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_milestone_project");
+
+                    b.HasOne("Topogenia.Domain.Model.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_milestone_updated_by");
+                });
+
             modelBuilder.Entity("Topogenia.Domain.Model.OperationLogEntry", b =>
                 {
                     b.HasOne("Topogenia.Domain.Model.ProcessMap", null)
@@ -3047,6 +3357,33 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_project_member_user");
+                });
+
+            modelBuilder.Entity("Topogenia.Domain.Model.Rule", b =>
+                {
+                    b.HasOne("Topogenia.Domain.Model.RuleSet", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_project_rule_project");
+                });
+
+            modelBuilder.Entity("Topogenia.Domain.Model.RuleSet", b =>
+                {
+                    b.HasOne("Topogenia.Domain.Model.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("LoadedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_project_rule_set_loaded_by");
+
+                    b.HasOne("Topogenia.Domain.Model.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_project_rule_set_project");
                 });
 
             modelBuilder.Entity("Topogenia.Domain.Model.SheetOperation", b =>

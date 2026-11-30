@@ -3,7 +3,7 @@
 
 import type { Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
-import { LINE_MAX } from '../../map/export/mermaid.ts';
+import { LINE_MAX } from '../../map/export/lineMax.ts';
 import { bounded, doubtOf, FORMAT, plainText, TableError } from './tableImport.ts';
 
 type StepType = Schema<'StepType'>;

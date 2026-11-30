@@ -157,8 +157,8 @@ public sealed class DocumentLocationNeverOpenedTests(ApiHosts hosts) : IClassFix
     /// <summary>
     /// Every route of the table of the rights, played once as the administrator on a project of its own whose document
     /// carries the location; then the routes that table leaves out and that read the base, make a project or answer by the
-    /// mode: the health, the sample project, made once in desktop mode and not found in server mode, and the writes that a
-    /// page declares, held in memory in desktop mode and not found in server mode.
+    /// mode: the health, the sample project, made once in desktop mode and not found in server mode, the writes that a
+    /// page declares, held in memory in desktop mode and not found in server mode, and the voice of a sentence.
     /// </summary>
     private static async Task WholeTableAsync(ApiHost host, LocationWatch watch)
     {
@@ -170,6 +170,11 @@ public sealed class DocumentLocationNeverOpenedTests(ApiHosts hosts) : IClassFix
         // What a page still has to send (ADR 115): held in memory in desktop mode, not found in server mode, nothing read.
         var writes = await watch.CallAsync("POST /api/desktop/writes", () => admin.PostAsync("/api/desktop/writes", new { tab = "tour", waiting = false }));
         Assert.True(writes.Status is 204 or 404, $"The writes of a page: {writes.Status} {writes.Body}");
+        // The voice of a sentence (3.5, lot 13): no synthesis in the hosts of the tests, unavailable in both modes, nothing read.
+        var map = (await ApiProject.CreateAsync(host)).RootMapId;
+        var speech = await watch.CallAsync("POST /api/maps/{id}/speech",
+            () => admin.PostAsync($"/api/maps/{map}/speech", new { text = "Bonjour.", voice = "Microsoft Hortense - French (France)", rate = 1 }));
+        Assert.True(speech.Status == 503, $"The voice of a sentence: {speech.Status} {speech.Body}");
     }
 
     /// <summary>

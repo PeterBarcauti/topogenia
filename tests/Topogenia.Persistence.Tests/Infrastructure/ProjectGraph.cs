@@ -50,6 +50,8 @@ public sealed partial class ProjectGraph
         Dissolutions();
         BuildSheets();
         BuildDocuments();
+        Rules();
+        Milestones();
         Journal();
     }
 

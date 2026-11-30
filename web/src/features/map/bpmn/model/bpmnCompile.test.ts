@@ -7,6 +7,7 @@ import { i18next, loadLanguage, type Translate } from '../../../../shared/i18n/i
 import { PMAP_FORMAT, type PmapDocument } from '../../../../shared/pmap.ts';
 import { geometryFaults, moddleRead, xsdErrors } from '../../../../test/bpmnChecks.ts';
 import { bpmnOf, type BpmnCompileOptions } from './bpmnCompile.ts';
+import { DATA_NAME } from './bpmnLayout.ts';
 import type { BpmnNode } from './bpmnModel.ts';
 import { bpmnXml } from './bpmnXml.ts';
 
@@ -177,5 +178,67 @@ describe('what the .bpmn holds for the modellers (audit of the copy 64, P2-01)',
     const conditions = Object.values(read.elementsById).filter((element) => element.$type === 'bpmn:SequenceFlow')
       .map((flow) => (flow as { conditionExpression?: { $type: string } }).conditionExpression?.$type).filter((type) => type !== undefined);
     expect(conditions).toEqual(['bpmn:FormalExpression', 'bpmn:FormalExpression']);
+  });
+});
+
+describe('multi-row document layout in .bpmn (F-229)', () => {
+  it('draws every document of a step with five documents and a note on multiple rows, valid against the schemas (F-229)', async () => {
+    const dense: PmapDocument = {
+      format: PMAP_FORMAT, version: '1.5', project: { code: 'DOC', name: 'Documents', language: 'fr' },
+      map: {
+        lanes: [{ id: 'L1', name: 'Opérations' }, { id: 'L2', name: 'Validation' }],
+        steps: [
+          {
+            id: 'E1', lane: 'L1', label: 'Constituer le dossier', column: 0,
+            sheet: {
+              outputs: [
+                { id: 'D1', name: 'Bon de commande client' },
+                { id: 'D2', name: 'Facture fournisseur mensuelle' },
+                { id: 'D3', name: 'Registre ERP comptable', medium: 'software' },
+                { id: 'D4', name: 'Attestation fiscale annuelle' },
+                { id: 'D5', name: 'Bordereau de réception signé' },
+              ],
+            },
+          },
+          {
+            id: 'E2', lane: 'L1', label: 'Contrôler les pièces', column: 1,
+            sheet: {
+              uses: [
+                { document: 'D1', pain_point: 'Champs manquants', lost_hours_per_month: 2 },
+                { document: 'D2' },
+                { document: 'D3' },
+              ],
+            },
+          },
+          { id: 'E3', lane: 'L2', label: 'Approuver le dossier', column: 2 },
+        ],
+        flows: [
+          { source: 'E1', target: 'E2' },
+          { source: 'E2', target: 'E3' },
+          { source: 'E2', target: 'E1', label: 'reprise' },
+        ],
+      },
+    };
+    const definitions = bpmnOf(dense, options({ withSubProcesses: false }));
+    const diagram = definitions.diagrams[0];
+    if (diagram === undefined) throw new Error('Expected a root diagram.');
+    // Five outputs on E1 + three uses on E2 = eight document references, none dropped.
+    expect(definitions.process.references).toHaveLength(8);
+    expect(definitions.process.annotations).toHaveLength(1);
+    const dataIds = new Set(definitions.process.references.map((reference) => reference.id));
+    const dataShapes = diagram.shapes.filter((shape) => dataIds.has(shape.elementId));
+    expect(dataShapes).toHaveLength(8);
+    expect(DATA_NAME.width).toBe(90);
+    for (const shape of dataShapes) expect(shape.label?.width).toBe(90);
+    expect(geometryFaults(definitions, diagram)).toEqual([]);
+    const xml = bpmnXml(definitions);
+    expect(await xsdErrors(xml)).toEqual([]);
+    const read = await moddleRead(xml);
+    expect(read.warnings).toEqual([]);
+    const readDataShapes = Object.values(read.elementsById).filter((element) => element.$type === 'bpmndi:BPMNShape')
+      .map((shape) => shape as { bpmnElement?: { $type?: string }; label?: { bounds?: { width?: number; height?: number } } })
+      .filter((shape) => shape.bpmnElement?.$type === 'bpmn:DataObjectReference' || shape.bpmnElement?.$type === 'bpmn:DataStoreReference');
+    expect(readDataShapes).toHaveLength(8);
+    for (const shape of readDataShapes) expect([shape.label?.bounds?.width, shape.label?.bounds?.height]).toEqual([90, 24]);
   });
 });

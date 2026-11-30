@@ -1,11 +1,11 @@
 // AccountMenu.tsx
-// The user in the header: his initials and his name, and his menu: the language of the interface (ADR 083), « Check for updates » for the administrator (ADR 111) and, in desktop mode, the command « Quit », confirmed before the host stops, the confirmation saying a form changed and not validated (spec 5.2, R11).
+// The user in the header: his initials and his name, and his menu: the language of the interface (ADR 083), « Check for updates » for the administrator (ADR 111) and, in desktop mode, the command « Quit », confirmed before the host stops, the confirmation saying a form changed and not validated (spec 5.2, R11) and a shared file behind (ADR 129 point 14).
 
 import { useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { Languages, Power } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { initialsOf } from '../shared/initials.ts';
-import { formsUnsaved, subscribeWrites } from '../shared/state/pendingWrites.ts';
+import { behindProjects, formsUnsaved, subscribeWrites } from '../shared/state/pendingWrites.ts';
 import { Button } from '../shared/ui/Button.tsx';
 import { Confirm } from '../shared/ui/Confirm.tsx';
 import { Menu } from '../shared/ui/Menu.tsx';
@@ -32,12 +32,15 @@ function User({ name }: { name: string }) {
  * The command « Quit » asked, then confirmed: what is typed leaves first, then the host answers and stops; a typing that
  * could not be saved keeps the application open and says so; a failure says how to stop it otherwise. A form changed and
  * not validated never leaves by itself: the confirmation says that its typing is lost and asks « Quit anyway », Cancel
- * keeping the focus first, as the icon near the clock asks, No by default (R11, ADR 115).
+ * keeping the focus first, as the icon near the clock asks, No by default (R11, ADR 115). A project linked to its shared
+ * file and not saved in it is named too: nothing is lost, its file is behind (ADR 129 point 14).
  */
 function QuitConfirm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const [sending, setSending] = useState(false);
   const unsaved = useSyncExternalStore(subscribeWrites, formsUnsaved);
+  const behind = useSyncExternalStore(subscribeWrites, behindProjects);
+  const asks = unsaved || behind.length > 0;
   const quit = async () => {
     setSending(true);
     try {
@@ -51,10 +54,11 @@ function QuitConfirm({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <Confirm title={t('app.quit_title')} testId="quit-confirm" confirmLabel={t(unsaved ? 'app.quit_anyway' : 'app.quit_confirm')} danger={unsaved} ready={!sending}
+    <Confirm title={t('app.quit_title')} testId="quit-confirm" confirmLabel={t(asks ? 'app.quit_anyway' : 'app.quit_confirm')} danger={unsaved} ready={!sending}
       onCancel={onClose} onConfirm={() => void quit()}>
       <p>{t('app.quit_text')}</p>
       {unsaved && <p className="field-error" data-testid="quit-confirm-unsaved">{t('app.quit_text_unsaved')}</p>}
+      {behind.length > 0 && <p className="message-warning" data-testid="quit-confirm-behind">{t('sharing.quit_behind', { count: behind.length, code: behind.join(', ') })}</p>}
     </Confirm>
   );
 }

@@ -14,7 +14,7 @@
     <Deterministic>true</Deterministic>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>3.4.0</Version>
+    <Version>3.5.0</Version>
     <!-- D13: the product name is read from the single C# constant, never written here -->
     <ProductIdentityFile>$(MSBuildThisFileDirectory)src/Topogenia.Application/ProductIdentity.cs</ProductIdentityFile>
     <ProductName>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText($(ProductIdentityFile))), 'Name = "([^"]+)"').Groups[1].Value)</ProductName>
@@ -26,6 +26,13 @@
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+  <!-- ADR 133: the voice of a sentence of the presentation is read by the synthesis of Windows (Windows.Media.SpeechSynthesis,
+       through the projection Microsoft.Windows.SDK.NET): the host and the three test projects that reference it target
+       Windows, from the version the package of the Store declares; every other project stays on the target above -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Topogenia.Host' Or '$(MSBuildProjectName)' == 'Topogenia.Host.Tests' Or '$(MSBuildProjectName)' == 'Topogenia.EndToEnd.Host' Or '$(MSBuildProjectName)' == 'Topogenia.Architecture.Tests'">
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
   </PropertyGroup>
   <!-- ADR 048, ADR 074: the core (the domain) is its source project where its folder is, the Topogenia.Core package
        elsewhere (the public repository), restored from the folder CoreFeed -->

@@ -86,6 +86,31 @@ public sealed class ReadingStoreTests(MigratedDatabases databases) : IClassFixtu
         Assert.Empty(await reader.CodesAsync(firstCode.ToLowerInvariant(), Token));
     }
 
+    /// <summary>
+    /// The level a file that names a project is born at, at least (CONF-01): the classification of the project of that code,
+    /// live or in the trash, whatever the sight of the user; none for a code unknown, or written in another case.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_classification_of_a_project_is_read_by_its_code_live_or_in_the_trash(EngineKind kind)
+    {
+        var database = await databases.OfAsync(kind);
+        var live = await StoreScenario.CreateAsync(database);
+        var trashed = await StoreScenario.CreateAsync(database);
+        await live.RunAsync((workspace, _) => ProjectSettings.ChangeClassification(workspace, "confidential"));
+        await trashed.RunAsync((workspace, _) => ProjectSettings.ChangeClassification(workspace, "strictly_confidential"));
+        await trashed.RunAsync((workspace, context) => TrashRules.MoveToTrash(workspace, context, workspace.Project.Code));
+        var liveCode = (await live.LoadAsync()).Project.Code;
+        var trashedCode = (await trashed.LoadAsync()).Project.Code;
+        await using var session = database.Session();
+        var reader = new ProjectReader(session);
+
+        Assert.Equal((Classification?)Classification.Confidential, await reader.ClassificationOfCodeAsync(liveCode, Token));
+        Assert.Equal((Classification?)Classification.StrictlyConfidential, await reader.ClassificationOfCodeAsync(trashedCode, Token));
+        Assert.Null(await reader.ClassificationOfCodeAsync(ScenarioSteps.NewProjectCode(), Token));
+        Assert.Null(await reader.ClassificationOfCodeAsync(liveCode.ToLowerInvariant(), Token));
+    }
+
     /// <summary>The source of a target state by its code and back (Makigami M6, ADR 095, P3d): a live project the user may see, never one of the trash.</summary>
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]

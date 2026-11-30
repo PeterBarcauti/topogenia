@@ -57,7 +57,8 @@ public sealed record UserPorts(
     AssistantPorts Assistant,
     Presentation.IPresentationCommentStore Comments,
     Presentation.IFlowPresentationCommentStore FlowComments,
-    Presentation.IPresentationVoiceStore Voices);
+    Presentation.IPresentationVoiceStore Voices,
+    Milestones.IMilestoneContentStore Milestones);
 
 /// <summary>
 /// What a user request knows: the user, the project of its target once the right is granted (null without a target),

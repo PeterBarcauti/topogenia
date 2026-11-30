@@ -1,7 +1,7 @@
 // AssistantPanel.tsx
 // The panel of the assistant docked on the right of the map: its scope, the pill of the selection, the line that says where the data go, the thread and the field; the codes of a reply shown on the map (spec 3.0 sections 3.1, 3.4, 6).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { RotateCcw, ShieldCheck, ShieldOff, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { destinationOf } from '../assistantSettings.ts';
@@ -54,13 +54,15 @@ function useReveal(): (objects: readonly AssistantObject[]) => void {
     const map = editor.store.getState().map;
     if (map === null || objects.length === 0) return;
     const here = objects.filter((object) => object.map_id === map.id);
-    const steps = new Set(here.filter((object) => object.kind === 'step').map((object) => object.id));
+    // A pain point names the step whose sheet shows it (F-56): that step is selected, and its sheet opens when it is named alone.
+    const steps = new Set(here.filter((object) => object.kind === 'step' || object.kind === 'pain_point').map((object) => object.id));
     for (const lane of here.filter((object) => object.kind === 'lane'))
       for (const step of map.steps) if (step.lane_id === lane.id) steps.add(step.id);
     if (steps.size > 0) {
       editor.store.setState({ selection: { steps: [...steps], flows: [] } });
       editor.canvas.reveal([...steps]);
     }
+    if (objects.length === 1 && here[0]?.kind === 'pain_point') editor.store.setState({ openSheet: here[0].id });
     const elsewhere = objects.find((object) => object.map_id !== map.id);
     if (here.length === 0 && elsewhere !== undefined)
       notify(t('assistant.panel.other_map', { code: elsewhere.code, label: elsewhere.label }), 'info', {
@@ -136,6 +138,7 @@ export function AssistantPanel() {
   const selected = useMapState((state) => state.selection.steps.length);
   const reveal = useReveal();
   const [creating, setCreating] = useState<{ pmap: string; origin: string } | null>(null);
+  const people = useId();
   const progressDestination = useMemo(() => {
     for (const turn of [...turns].reverse()) if (turn.kind === 'progress') return turn.destination;
     return null;
@@ -159,6 +162,7 @@ export function AssistantPanel() {
     ...(canPropose ? { proposals: proposalsOf(editor) } : {}),
   };
   const blocked = status !== null && !status.allowed;
+  const sends = status?.allowed === true;
   return (
     <aside className="side-panel assistant-panel" aria-label={t('assistant.panel.name')} data-testid="assistant-panel">
       <header className="side-panel-head assistant-head">
@@ -188,11 +192,12 @@ export function AssistantPanel() {
           </span>
         )}
         <DestinationLine status={status} destination={progressDestination} />
+        {sends && <p id={people} className="assistant-note" data-testid="assistant-people">{t('assistant.people_sent')}</p>}
         {statusError !== null && <p className="message-error" role="alert">{messageOf(statusError)}</p>}
       </div>
       <AssistantThread context={context} />
       <footer className="assistant-foot">
-        <Composer store={store} disabled={blocked} onClose={close}
+        <Composer store={store} disabled={blocked} onClose={close} describedBy={sends ? people : undefined}
           placeholder={t(status?.mode === 'copy_paste' ? 'assistant.panel.placeholder_copy' : 'assistant.panel.placeholder')} />
         <p className="assistant-note">{t('assistant.panel.note')}</p>
       </footer>

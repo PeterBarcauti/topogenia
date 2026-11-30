@@ -1,0 +1,7 @@
+{
+  "files": {
+    "target_origin_label": "Original state",
+    "target_origin_help": "This state is kept as the origin milestone, for “Before and after”.",
+    "target_too_large": "This project is too large to keep its original state: the target state was not created."
+  }
+}

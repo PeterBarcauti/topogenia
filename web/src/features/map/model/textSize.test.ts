@@ -22,6 +22,10 @@ describe('the wrapping of a text', () => {
     expect(wrapLines('abcdefghij', 30, six, font)).toEqual(['abcde', 'fghij']);
   });
 
+  it('starts no empty first line when a single character is wider than the width (F-227)', () => {
+    expect(wrapLines('abcd', 4, six, font)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
   it('gives no line for a blank text', () => {
     expect(wrapLines('   ', 96, six, font)).toEqual([]);
   });
@@ -85,5 +89,50 @@ describe('the measure of the browser', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     expect(canvasMeasure()).toBe(estimateMeasure);
     expect(estimateMeasure('abcd', { size: 10, weight: 500 })).toBeCloseTo(22.4);
+  });
+
+  it('counts a Japanese, Chinese or Korean character and a full-width form one em wide, the others as before (F-227)', () => {
+    const ten = { size: 10, weight: 500 };
+    expect(estimateMeasure('受注管理', ten)).toBeCloseTo(40);
+    expect(estimateMeasure('한국어', ten)).toBeCloseTo(30);
+    expect(estimateMeasure('（ERP）', ten)).toBeCloseTo(36.8);
+    expect(estimateMeasure('Excel', ten)).toBeCloseTo(28);
+  });
+
+  it('wraps a long Japanese label within its width where no canvas measures it, as the BPMN view does (F-227)', () => {
+    const label = '受注管理Excelへ手入力・メール連絡';
+    const width = 104;
+    const lines = wrapLines(label, width, estimateMeasure, font);
+    expect(lines.join('')).toBe(label);
+    for (const line of lines) expect(estimateMeasure(line, font)).toBeLessThanOrEqual(width);
+    // Measured as a Japanese reader sees it (one em a character), no line passes the width.
+    const em: TextMeasure = (text, used) => { let width = 0; for (const character of text) width += (character.codePointAt(0) ?? 0) >= 0x3000 ? used.size : used.size * 0.56; return width; };
+    for (const line of lines) expect(em(line, font)).toBeLessThanOrEqual(width);
+  });
+
+  it('never starts a wrapped line with 。, 、, ）, 」 or 』 when breaking a long word (F-227)', () => {
+    const ten: TextMeasure = (text) => text.length * 10;
+    for (const mark of ['。', '、', '）', '」', '』']) {
+      const text = `あいうえお${mark}かきく`;
+      const lines = wrapLines(text, 50, ten, font);
+      expect(lines.join('')).toBe(text);
+      expect(lines.length).toBeGreaterThan(1);
+      for (const line of lines) {
+        expect(ten(line, font)).toBeLessThanOrEqual(50);
+        expect(line.startsWith(mark)).toBe(false);
+      }
+      expect(lines).toEqual(['あいうえ', `お${mark}かきく`]);
+    }
+  });
+
+  it('keeps consecutive closing punctuation off the start of a line and terminates on edge cases (F-227)', () => {
+    const ten: TextMeasure = (text) => text.length * 10;
+    // Two forbidden marks in a row right at the boundary: pulls back to the last allowed character.
+    const paired = wrapLines('あいうえ」。かき', 50, ten, font);
+    expect(paired).toEqual(['あいう', 'え」。かき']);
+    // Leading closing mark before a forbidden break, all-punctuation string, and a 1-char width all terminate without losing text.
+    expect(wrapLines('」あいうえ。', 50, ten, font)).toEqual(['」あいう', 'え。']);
+    expect(wrapLines('」』）」。、', 30, ten, font)).toEqual(['」』）', '」。、']);
+    expect(wrapLines('あ。い', 10, ten, font)).toEqual(['あ', '。', 'い']);
   });
 });

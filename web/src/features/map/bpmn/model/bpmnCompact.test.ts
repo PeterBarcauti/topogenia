@@ -3,8 +3,10 @@
 
 import { i18next, type Translate } from '../../../../shared/i18n/i18n.ts';
 import { PMAP_FORMAT, type PmapDocument } from '../../../../shared/pmap.ts';
-import { CLEARANCE, compacted, cutsOf, liftOf } from './bpmnCompact.ts';
+import { ROW_HEIGHT } from '../../model/geometry/constants.ts';
+import { CLEARANCE, compacted, cutsOf, dropOf, liftOf } from './bpmnCompact.ts';
 import { bpmnOf } from './bpmnCompile.ts';
+import { DATA_ROW_PITCH, DETAIL_BAND, EXPAND_AT, HIGHEST_LOOP_TRACK } from './bpmnLayout.ts';
 import type { BpmnDiagram } from './bpmnModel.ts';
 
 const t: Translate = (key, options) => i18next.t(key, options);
@@ -47,6 +49,11 @@ describe('the cuts of the rows', () => {
     expect([5, 10, 20, 30, 55, 70].map(lift)).toEqual([5, 10, 10, 10, 30, 40]);
   });
 
+  it('drops what sits at or below a row growth by its added height (F-229)', () => {
+    const drop = dropOf([{ at: 173, by: 76 }, { at: 373, by: 152 }]);
+    expect([100, 172, 173, 200, 372, 373, 500].map(drop)).toEqual([100, 172, 249, 276, 448, 601, 728]);
+  });
+
   it('keep two things drawn twice the clearance apart', () => {
     const [cut] = cutsOf([{ span: { top: 0, bottom: 200 }, most: 200 }], [{ top: 0, bottom: 40 }, { top: 150, bottom: 150 }]);
     const lift = liftOf(cut === undefined ? [] : [cut]);
@@ -70,5 +77,97 @@ describe('a drawing with the details', () => {
     const first = (diagram: BpmnDiagram | undefined) => bottomOf(diagram, 'Lane_L1');
     expect(first(high)).toBeGreaterThan(first(low) + 30);
     expect(bottomOf(high, 'Lane_L2') - first(high)).toBe(bottomOf(low, 'Lane_L2') - first(low));
+  });
+
+  it('grows a row for a second and third row of documents while leaving rows without details untouched (F-229)', () => {
+    const many = (count: number): PmapDocument => ({
+      format: PMAP_FORMAT, version: '1.5', project: { name: 'Essai', language: 'fr' },
+      map: {
+        lanes: [{ id: 'L1', name: 'Un' }, { id: 'L2', name: 'Deux' }],
+        steps: [
+          {
+            id: 'E1', lane: 'L1', label: 'Préparer', column: 0,
+            sheet: { outputs: Array.from({ length: count }, (_, index) => ({ id: `E1-S${String(index + 1)}`, name: `Document numéro ${String(index + 1)}`, medium: 'file' as const })) },
+          },
+          { id: 'E2', lane: 'L2', label: 'Valider', column: 1 },
+        ],
+        flows: [{ source: 'E1', target: 'E2' }],
+      },
+    });
+    const [bare] = drawing(many(0), false).diagrams;
+    const [oneRow] = drawing(many(2), true).diagrams;
+    const [twoRows] = drawing(many(4), true).diagrams;
+    const [threeRows] = drawing(many(5), true).diagrams;
+    const bareSecond = bottomOf(bare, 'Lane_L2') - bottomOf(bare, 'Lane_L1');
+    expect(bottomOf(twoRows, 'Lane_L1')).toBe(bottomOf(oneRow, 'Lane_L1') + DATA_ROW_PITCH);
+    expect(bottomOf(threeRows, 'Lane_L1')).toBe(bottomOf(twoRows, 'Lane_L1') + DATA_ROW_PITCH);
+    // The second lane has no document nor note: its height never changes whatever the first lane holds.
+    expect(bottomOf(oneRow, 'Lane_L2') - bottomOf(oneRow, 'Lane_L1')).toBe(bareSecond);
+    expect(bottomOf(twoRows, 'Lane_L2') - bottomOf(twoRows, 'Lane_L1')).toBe(bareSecond);
+    expect(bottomOf(threeRows, 'Lane_L2') - bottomOf(threeRows, 'Lane_L1')).toBe(bareSecond);
+  });
+});
+
+describe('the row growth threshold EXPAND_AT (F-229)', () => {
+  it('keeps EXPAND_AT strictly between row-zero details or gateway labels and the highest bottom loop track', () => {
+    const mapWithGrowth = (firstStepDocs: number): PmapDocument => ({
+      format: PMAP_FORMAT, version: '1.5', project: { name: 'Bornes', language: 'fr' },
+      map: {
+        lanes: [{ id: 'L1', name: 'Un' }, { id: 'L2', name: 'Deux' }],
+        steps: [
+          {
+            id: 'E0', lane: 'L1', label: 'Constituer', column: 0,
+            sheet: { outputs: Array.from({ length: firstStepDocs }, (_, index) => ({ id: `E0-D${String(index + 1)}`, name: `Pièce ${String(index + 1)}` })) },
+          },
+          { id: 'E1', lane: 'L1', label: 'Préparer', column: 1, sheet: { outputs: [{ id: 'D1', name: 'Pièce justificative' }] } },
+          { id: 'E2', lane: 'L1', label: 'Contrôler', column: 2, sheet: { uses: [{ document: 'D1', pain_point: 'À vérifier' }] } },
+          { id: 'G1', lane: 'L1', label: 'Le dossier complet peut-il être transmis sans réserve ?', type: 'decision', column: 3 },
+          { id: 'T2', lane: 'L2', label: 'Archiver', column: 3 },
+        ],
+        flows: [
+          { source: 'E0', target: 'E1' }, { source: 'E1', target: 'E2' }, { source: 'E2', target: 'G1' },
+          { source: 'G1', target: 'T2', label: 'oui' }, { source: 'G1', target: 'E0' },
+        ],
+      },
+    });
+    const oneRow = drawing(mapWithGrowth(2), true);
+    const twoRows = drawing(mapWithGrowth(4), true);
+    const [oneDiagram] = oneRow.diagrams;
+    const [twoDiagram] = twoRows.diagrams;
+    const rowZeroRefIds = new Set(oneRow.process.references.filter((ref) => ref.nodeId !== 'Step_E0').map((ref) => ref.id));
+    const noteIds = new Set(oneRow.process.annotations.map((note) => note.id));
+    const oneShapes = oneDiagram?.shapes ?? [];
+    const docLabelBottom = Math.max(...oneShapes.filter((shape) => rowZeroRefIds.has(shape.elementId))
+      .map((shape) => (shape.label === undefined ? 0 : shape.label.y + shape.label.height)));
+    const noteBottom = Math.max(...oneShapes.filter((shape) => noteIds.has(shape.elementId))
+      .map((shape) => shape.bounds.y + shape.bounds.height));
+    const gatewayLabelBottom = Math.max(...oneShapes.filter((shape) => shape.elementId === 'Step_G1')
+      .map((shape) => (shape.label === undefined ? 0 : shape.label.y + shape.label.height)));
+    expect(docLabelBottom).toBeGreaterThan(0);
+    expect(noteBottom).toBeGreaterThan(0);
+    expect(gatewayLabelBottom).toBeGreaterThan(0);
+    expect(Math.max(docLabelBottom, noteBottom, gatewayLabelBottom)).toBeLessThan(EXPAND_AT);
+    expect(EXPAND_AT).toBeLessThan(ROW_HEIGHT + DETAIL_BAND - HIGHEST_LOOP_TRACK);
+
+    const allRefIds = new Set(twoRows.process.references.map((ref) => ref.id));
+    const twoRowDocBottom = Math.max(...(twoDiagram?.shapes ?? []).filter((shape) => allRefIds.has(shape.elementId))
+      .map((shape) => (shape.label === undefined ? 0 : shape.label.y + shape.label.height)));
+    const rowZeroDocBottom = (diagram: BpmnDiagram | undefined) =>
+      Math.max(...(diagram?.shapes ?? []).filter((shape) => rowZeroRefIds.has(shape.elementId))
+        .map((shape) => (shape.label === undefined ? 0 : shape.label.y + shape.label.height)));
+    const gatewayBottom = (diagram: BpmnDiagram | undefined) =>
+      Math.max(...(diagram?.shapes ?? []).filter((shape) => shape.elementId === 'Step_G1')
+        .map((shape) => (shape.label === undefined ? 0 : shape.label.y + shape.label.height)));
+    const verticalFlowLabelY = (diagram: BpmnDiagram | undefined) =>
+      diagram?.edges.find((edge) => edge.elementId === 'Flow_G1_to_T2')?.label?.y ?? Number.NaN;
+    const loopBottomY = (diagram: BpmnDiagram | undefined) =>
+      Math.max(...(diagram?.edges.find((edge) => edge.elementId === 'Flow_G1_to_E0')?.waypoints.map((point) => point.y) ?? [0]));
+    expect(rowZeroDocBottom(twoDiagram)).toBe(rowZeroDocBottom(oneDiagram));
+    expect(gatewayBottom(twoDiagram)).toBe(gatewayBottom(oneDiagram));
+    expect(verticalFlowLabelY(twoDiagram)).toBe(verticalFlowLabelY(oneDiagram));
+    expect(loopBottomY(twoDiagram)).toBeGreaterThan(twoRowDocBottom);
+    expect(bottomOf(twoDiagram, 'Lane_L2') - bottomOf(twoDiagram, 'Lane_L1')).toBe(
+      bottomOf(oneDiagram, 'Lane_L2') - bottomOf(oneDiagram, 'Lane_L1'),
+    );
   });
 });

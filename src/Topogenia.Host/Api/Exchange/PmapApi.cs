@@ -36,6 +36,9 @@ public sealed class PmapApi(PmapCopyExport copy, MapPmapExport mapCopy, UserRunn
     /// <summary>The header that reports sub-maps left out of a copy beyond 12 levels, or of a duplication beyond the walks of the domain (A-2.17-47).</summary>
     public const string WarningHeader = "X-Pmap-Warning";
 
+    /// <summary>The value of <see cref="WarningHeader"/> for a copy cut at the limit of the depth, so that the entry points name no code of the domain (F-150).</summary>
+    public const string DepthTruncatedWarning = WarningCodes.PmapDepthTruncated;
+
     /// <summary>The copy, with its sheets when <c>with_sheets</c> is `true` (AR-93: off by default); another value is VALEUR_INVALIDE.</summary>
     public Task<PmapCopy> CopyAsync(Guid projectId, string? withSheets, CancellationToken cancellationToken) =>
         copy.RunAsync(projectId, withSheets switch
@@ -92,7 +95,7 @@ public sealed class PmapApi(PmapCopyExport copy, MapPmapExport mapCopy, UserRunn
         {
             Processes = [.. preview.Processes.Select(process => process with
             {
-                Faults = [.. process.Faults.Select(fault => fault with { Message = messages.Format(fault.Code, language, fault.Values) })],
+                Faults = [.. process.Faults.Select(fault => fault with { Message = RefusalWords.Told(messages, fault.Code, language, fault.Values) })],
             })],
         };
     }

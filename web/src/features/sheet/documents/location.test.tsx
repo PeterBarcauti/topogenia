@@ -1,5 +1,5 @@
 // location.test.tsx
-// The two commands of the location of a document on its line: what the copy button copies and says, the folder the host shows on the desktop mode only, for every reader of the sheet (ADR 104).
+// The location of a document on its line: what the copy button copies and says, the folder the host shows on the desktop mode only, for every reader of the sheet (ADR 104); the host a link opens, said before the click (audit CYB-02).
 
 import { fireEvent, screen, within } from '@testing-library/react';
 import { i18next } from '../../../shared/i18n/i18n.ts';
@@ -125,6 +125,34 @@ describe('the folder of a document shown by the host (ADR 104)', () => {
     await renderSheet(sheetViewOf({ inputs: [onShare] }));
     expect(screen.queryByTestId('document-folder-e1')).toBeNull();
     expect(screen.getByTestId('document-copy-e1')).toBeEnabled();
+  });
+});
+
+describe('the host a link opens, seen before the click (audit CYB-02)', () => {
+  /** Credentials before an at sign: the eye reads the first host, the browser opens the second one. */
+  const deceptive = inputOf(documentOf('e3', { direction: 'input', step_id: 's2', name: 'Mode opératoire', location: 'https://localhost:8443@127.0.0.2/doc', location_type: 'url' }), outside);
+  const details = (id: string) => screen.getByTestId(id).querySelector('.entry-details')?.textContent;
+
+  it('says under the name of a link the host the browser opens, never the text before an at sign', async () => {
+    await renderSheet(sheetViewOf({ inputs: [online, deceptive] }));
+    expect([details('input-e2'), details('input-e3')]).toEqual([
+      'extérieur à la carte · localhost · déclaré par Camille Bernard', 'extérieur à la carte · 127.0.0.2 · déclaré par Camille Bernard',
+    ]);
+    // The name stays the link, and the address it opens is the one the person entered.
+    expect(within(screen.getByTestId('input-e3')).getByRole('link', { name: 'Mode opératoire' })).toHaveAttribute('href', 'https://localhost:8443@127.0.0.2/doc');
+  });
+
+  it('names the host on hover of the link, wherever the link is shown', async () => {
+    await renderSheet(sheetViewOf({ inputs: [online, deceptive] }));
+    expect([screen.getByTestId('document-link-e2').getAttribute('title'), screen.getByTestId('document-link-e3').getAttribute('title')])
+      .toEqual(['Ouvrir le document sur localhost (nouvel onglet)', 'Ouvrir le document sur 127.0.0.2 (nouvel onglet)']);
+  });
+
+  it('a path keeps its path under its name, and a document without a link says no host', async () => {
+    await renderSheet(sheetViewOf({ inputs: [onShare], outputs: [unplaced] }));
+    expect([details('input-e1'), details('output-o1')]).toEqual([
+      `extérieur à la carte · ${SHARE} · déclaré par Camille Bernard`, 'pas encore utilisé · déclaré par Camille Bernard',
+    ]);
   });
 });
 

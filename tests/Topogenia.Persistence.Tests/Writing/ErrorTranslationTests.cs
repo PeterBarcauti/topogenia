@@ -94,6 +94,28 @@ public sealed class ErrorTranslationTests(MigratedDatabases databases) : IClassF
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_step_removed_while_a_flow_still_targets_it_is_refused_as_an_integrity_conflict_on_both_engines(EngineKind kind)
+    {
+        // F-117: the removal of a row a foreign key still points to (a broken undo of a creation that deletes the step
+        // instead of parking it in the trash) is a 409 under SQLite as under SQL Server, never an internal error.
+        var scenario = await ScenarioAsync(kind);
+        var loaded = await scenario.LoadAsync();
+        var source = StepAt(loaded, scenario, 0, 0, 906);
+        var target = StepAt(loaded, scenario, 1, 0, 907);
+        var flow = new Flow(Guid.CreateVersion7(), loaded.RootMap.Id, source.Id, target.Id, null, FixedClock.Time, scenario.Actor.Id,
+            null, null, null, null, 1);
+        await scenario.WriteAsync(new ChangeSet([StoreScenario.Created(source), StoreScenario.Created(target), StoreScenario.Created(flow)]));
+
+        var refusal = await RefusedAsync(scenario, new ChangeSet([new RecordChange(ChangeKind.Removed, target, null)]));
+
+        Assert.Equal(ErrorCodes.IntegrityConflict, refusal.Code);
+        Assert.Equal(kind == EngineKind.SqlServer ? "FK_flow_target_step" : null, refusal.Details[StoreRefusals.ConstraintDetail]);
+        var stored = await scenario.LoadAsync();
+        Assert.Equal((2, 1), (stored.All<Step>().Count(), stored.All<Flow>().Count()));
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task A_row_out_of_a_check_constraint_is_refused_as_an_integrity_conflict_naming_the_constraint(EngineKind kind)
     {
         var scenario = await ScenarioAsync(kind);
@@ -202,6 +224,10 @@ public sealed class ErrorTranslationTests(MigratedDatabases databases) : IClassF
         Assert.Equal(new StoreError(StoreErrorKind.Unique, "PK_step_raci"), key);
         Assert.Equal(new StoreError(StoreErrorKind.Check, "CK_step_row_index"), check);
         Assert.Equal(new StoreError(StoreErrorKind.ForeignKey, null), foreignKey);
+        // F-117: a statement with RETURNING runs in SQLite as a trigger, whose foreign key refused at its end comes as 1811.
+        var foreignKeyOfTrigger = dialect.Classify(new SqliteException("SQLite Error 19: 'FOREIGN KEY constraint failed'.", 19, 1811), model);
+        var raisedByTrigger = dialect.Classify(new SqliteException("SQLite Error 19: 'refused by a trigger'.", 19, 1811), model);
+        Assert.Equal((new StoreError(StoreErrorKind.ForeignKey, null), (StoreError?)null), (foreignKeyOfTrigger, raisedByTrigger));
         Assert.Equal((true, true), (busy!.IsTransient, locked!.IsTransient));
         Assert.Null(dialect.Classify(new SqliteException("SQLite Error 1: 'no such table'.", 1, 1), model));
     }

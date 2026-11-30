@@ -38,6 +38,31 @@ public sealed partial class ConfigurationRulesTests
     public void Directory_build_props_sets_the_common_rules(string name, string value) =>
         Assert.Equal(value, Property("Directory.Build.props", name)?.Value);
 
+    /// <summary>
+    /// ADR 133: the target of Windows, which the synthesis of the voices of Windows needs, is written once, in the common
+    /// props, for the host and the projects that reference it, and for no other; from the version of Windows that the package
+    /// of the Store declares. Every other project keeps the common target.
+    /// </summary>
+    [Fact]
+    public void The_host_and_the_projects_that_reference_it_alone_target_windows_from_the_version_of_the_store()
+    {
+        var targets = XDocument.Parse(Read("Directory.Build.props")).Descendants("TargetFramework").ToList();
+        Assert.Equal(["net10.0", "net10.0-windows10.0.19041.0"], targets.Select(target => target.Value));
+        var windows = targets[1].Parent!;
+        var named = WindowsProject().Matches((string?)windows.Attribute("Condition") ?? "").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal);
+        var referencing = RepositoryFiles.Enumerate(["src", "tests", "build"], ".csproj")
+            .Where(file => XDocument.Parse(File.ReadAllText(file)).Descendants("ProjectReference")
+                .Any(reference => ((string?)reference.Attribute("Include") ?? "").EndsWith("/Topogenia.Host/Topogenia.Host.csproj", StringComparison.Ordinal)))
+            .Select(file => Path.GetFileNameWithoutExtension(file)).Append("Topogenia.Host").Order(StringComparer.Ordinal);
+        Assert.Equal(["Topogenia.Architecture.Tests", "Topogenia.EndToEnd.Host", "Topogenia.Host", "Topogenia.Host.Tests"], named);
+        Assert.Equal(named, referencing);
+        var store = XDocument.Parse(Read("build/store/AppxManifest.xml")).Descendants().Single(element => element.Name.LocalName == "TargetDeviceFamily");
+        Assert.Equal((string?)store.Attribute("MinVersion"), windows.Element("SupportedOSPlatformVersion")?.Value);
+    }
+
+    [GeneratedRegex(@"'\$\(MSBuildProjectName\)' == '([^']+)'")]
+    private static partial Regex WindowsProject();
+
     [Fact]
     public void Global_json_pins_the_sdk_10_feature_band_and_the_test_runner()
     {

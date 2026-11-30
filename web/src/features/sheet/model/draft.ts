@@ -43,11 +43,13 @@ export interface SheetDraft {
   readonly leadTimeUnit: LeadTimeUnit;
   readonly procedure: readonly ProcedureLine[];
   readonly freeText: string;
+  /** The numbers of the rules the step applies, as typed and in the order chosen (lot 4): never trimmed nor corrected. */
+  readonly rules: readonly string[];
 }
 
 export const EMPTY_DRAFT: SheetDraft = {
   actor: '', purpose: '', tools: '', frequency: null, duration: '', durationMin: '', durationMax: '', leadTime: '', leadTimeUnit: 'hour',
-  procedure: [], freeText: '',
+  procedure: [], freeText: '', rules: [],
 };
 
 /** A number of the content as its field shows it: empty when there is none. */
@@ -59,7 +61,7 @@ export function draftOf(content: SheetContent): SheetDraft {
     duration: shown(content.duration_minutes), durationMin: shown(content.duration_min_minutes), durationMax: shown(content.duration_max_minutes),
     leadTime: content.lead_time == null ? '' : String(content.lead_time.value), leadTimeUnit: content.lead_time?.unit ?? 'hour',
     procedure: content.procedure.map((task) => ({ text: task.text, tool: task.tool ?? '', nature: task.nature ?? null })),
-    freeText: content.free_text ?? '',
+    freeText: content.free_text ?? '', rules: content.rule_ids ?? [],
   };
 }
 
@@ -70,7 +72,10 @@ export function numberOf(text: string): number | null {
   return Number.isNaN(value) ? null : value;
 }
 
-/** What is sent (B-4-47 to B-4-49): the texts trimmed, the empty fields and the operations without text left out, an empty free text as null. */
+/**
+ * What is sent (B-4-47 to B-4-49): the texts trimmed, the empty fields and the operations without text left out, an empty
+ * free text as null; always the whole list of the rules, empty when none, the sheet being saved whole (contract A, 5.1).
+ */
 export function bodyOf(draft: SheetDraft): SaveSheetBody {
   const fields: Record<string, SheetFieldBody> = {};
   for (const [key, text] of [['actor', draft.actor], ['purpose', draft.purpose], ['tools', draft.tools]] as const) {
@@ -86,7 +91,7 @@ export function bodyOf(draft: SheetDraft): SaveSheetBody {
   if (lead !== null) fields.lead_time = { value: draft.leadTimeUnit, number: lead };
   const procedure = draft.procedure.filter((line) => line.text.trim() !== '')
     .map((line) => ({ text: line.text.trim(), tool: line.tool.trim() === '' ? null : line.tool.trim(), nature: line.nature }));
-  return { fields, procedure, free_text: draft.freeText.trim() === '' ? null : draft.freeText.trim() };
+  return { fields, procedure, free_text: draft.freeText.trim() === '' ? null : draft.freeText.trim(), rules: [...draft.rules] };
 }
 
 /**
@@ -100,11 +105,29 @@ export function boundOutOfOrder(draft: SheetDraft): 'min' | 'max' | null {
   return null;
 }
 
-/** The free text is the only content of the sheet: the panel opens on it (B-4-19). */
+/**
+ * The draft whose bounds of the duration are in order, to be sent while one is not: every value typed that is in order is
+ * kept, the duration first; a faulty bound is replaced by the one the host accepted last when that one is in order with
+ * the values kept, left out otherwise. A valid value typed is never replaced by an old one (second reading, B).
+ */
+export function inOrderDraft(draft: SheetDraft, accepted: SheetContent | undefined): SheetDraft {
+  const duration = numberOf(draft.duration);
+  const fits = (side: 'min' | 'max', value: number | null, other: number | null) => value === null
+    || ([duration, other].every((bound) => bound === null || (side === 'min' ? value <= bound : value >= bound)));
+  const pick = (side: 'min' | 'max', typed: string, other: number | null) => {
+    if (fits(side, numberOf(typed), other)) return typed;
+    const kept = accepted?.[side === 'min' ? 'duration_min_minutes' : 'duration_max_minutes'] ?? null;
+    return kept !== null && fits(side, kept, other) ? String(kept) : '';
+  };
+  const durationMin = pick('min', draft.durationMin, null);
+  return { ...draft, durationMin, durationMax: pick('max', draft.durationMax, numberOf(durationMin)) };
+}
+
+/** The free text is the only content of the sheet: the panel opens on it (B-4-19); a rule cited is a content of the form. */
 export function onlyFreeText(content: SheetContent): boolean {
   const fields = [content.actor, content.purpose, content.tools, content.frequency, content.duration_minutes, content.duration_min_minutes ?? null,
     content.duration_max_minutes ?? null, content.lead_time ?? null];
-  return (content.free_text ?? '') !== '' && fields.every((field) => field === null) && content.procedure.length === 0;
+  return (content.free_text ?? '') !== '' && fields.every((field) => field === null) && content.procedure.length === 0 && (content.rule_ids ?? []).length === 0;
 }
 
 /** The summary the step shows on the map, from the sheet read: its gauge, its frequency, its duration, its lead time (B-4-50, spec 14.2). */

@@ -1,0 +1,23 @@
+{
+  "menu": {
+    "file_cascade": {
+      "sharing": "Shared file"
+    }
+  },
+  "sharing": {
+    "command": {
+      "save": "Save in the shared file",
+      "save_short": "Save",
+      "save_as": "Save as…",
+      "reload_short": "Reload the file",
+      "open": "Open a shared project…",
+      "reload": "Reload the version of the file",
+      "relink": "Link to a file…",
+      "unlink": "Unlink from the file"
+    },
+    "home_open_help": "Open a project kept in a shared or synced folder"
+  },
+  "shortcuts": {
+    "saved_shared": "Save a linked project in its file; otherwise, recall that everything is saved"
+  }
+}

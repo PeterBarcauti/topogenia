@@ -6,7 +6,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Topogenia.Application.Rules;
 using Topogenia.Domain.Model;
+using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.OperationLog;
@@ -37,6 +39,8 @@ public static class ChangeSetJson
         ["translation"] = typeof(Translation),
         ["map_summary"] = typeof(MapSummary),
         ["stream_snapshot"] = typeof(StreamSnapshot),
+        ["rule_set"] = typeof(RuleSet),
+        ["rule"] = typeof(Rule),
         ["audit"] = typeof(AuditEvent),
         ["map"] = typeof(ProcessMap),
         ["lane"] = typeof(Lane),
@@ -46,12 +50,13 @@ public static class ChangeSetJson
         ["dissolution"] = typeof(Dissolution),
         ["dissolution_step"] = typeof(DissolutionStep),
         ["dissolution_object"] = typeof(DissolutionObject),
+        ["milestone"] = typeof(Milestone),
     };
 
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        Converters = { new JsonStringEnumConverter() },
+        Converters = { new JsonStringEnumConverter(), new RuleTextConverter() },
         // Only the fields of a record: its key and its computed properties (IsAlive, IsRoot...) are derived from them.
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { DropComputedProperties } },
     };
@@ -114,5 +119,21 @@ public static class ChangeSetJson
             if (info.Properties[index].AttributeProvider is PropertyInfo { SetMethod: null })
                 info.Properties.RemoveAt(index);
         }
+    }
+
+    /// <summary>
+    /// A text of a rule in the log: the list of its entries by <see cref="RuleTextJson"/>, the one form the database keeps
+    /// too; the empty text is the empty list, the value of a structure being never null.
+    /// </summary>
+    private sealed class RuleTextConverter : JsonConverter<RuleText>
+    {
+        public override RuleText Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+            return RuleTextJson.Read(document.RootElement.GetRawText());
+        }
+
+        public override void Write(Utf8JsonWriter writer, RuleText value, JsonSerializerOptions options) =>
+            writer.WriteRawValue(RuleTextJson.WriteList(value), skipInputValidation: true);
     }
 }

@@ -1,0 +1,7 @@
+{
+  "translations": {
+    "nothing_changed": "Rien n’a changé : 0 traduction écrite.",
+    "unchanged_one": "1 traduction retenue était déjà enregistrée ainsi : inchangée.",
+    "unchanged_other": "{{count}} traductions retenues étaient déjà enregistrées ainsi : inchangées."
+  }
+}

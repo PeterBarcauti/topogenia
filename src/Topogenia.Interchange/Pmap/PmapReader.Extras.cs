@@ -1,5 +1,5 @@
 // PmapReader.Extras.cs
-// What a whole copy carries in a .pmap 1.5 (ADR 105): the comments of presentation of the steps and the flows, the glossary of the project, the code and the status of a pain point; read under their rules, left out of a proposal.
+// What a whole copy carries in a .pmap 1.5 and 1.6 (ADR 105): the comments of presentation of the steps and the flows, the glossary of the project, the code and the status of a pain point; read under their rules, left out of a proposal.
 
 using System.Text.Json;
 using Topogenia.Application.Presentation;
@@ -19,12 +19,12 @@ internal sealed partial class PmapReading
     private static readonly IReadOnlyList<string> PainPointStatuses = Codes.All<PainPointStatus>();
 
     /// <summary>
-    /// The file is of the version 1.5 (ADR 105): it may carry what a whole copy adds. A proposal of the assistant knows the
+    /// The file is of the version 1.5 or 1.6 (ADR 105): it may carry what a whole copy adds. A proposal of the assistant knows the
     /// properties and keeps none of their values: it writes no comment, glossary nor status before the lot that opens it.
     /// </summary>
     private bool extras;
 
-    /// <summary>True when the additions of the 1.5 are read and kept: a file 1.5, not a proposal.</summary>
+    /// <summary>True when the additions of the 1.5 are read and kept: a file 1.5 or 1.6, not a proposal.</summary>
     private bool KeepsExtras => extras && !settings.Proposal;
 
     /// <summary>The glossary of the project (1.5): an entered text of several lines, its bound the one of the setting.</summary>

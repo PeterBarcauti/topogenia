@@ -1,5 +1,5 @@
 // PmapBuild.Sheets.cs
-// The sheet blocks of a document written as drafts, with their documents and their uses, by the rules of the API (AR-93), in the language of the file.
+// The sheet blocks of a document written as drafts, with their documents, their uses and the numbers of the rules they cite, by the rules of the API (AR-93), in the language of the file.
 
 using Topogenia.Domain.Documents;
 using Topogenia.Domain.Model;
@@ -14,7 +14,7 @@ public static partial class PmapBuild
     {
         /// <summary>
         /// The sheets, once every map is built: each block becomes the draft of its step (`SheetWorkflow.Save`, never a
-        /// validated version), its outputs and external inputs are added (`DocumentEdits.Add`), then the uses of the outputs
+        /// validated version), the numbers of the rules it cites with it (1.6, known or not to the rule set), its outputs and external inputs are added (`DocumentEdits.Add`), then the uses of the outputs
         /// of other steps of the same map are ticked (`DocumentUses.Use`), their pain points raised on the producing step
         /// and given the status of the file (`PainPointRules.ChangeStatus`).
         /// </summary>
@@ -36,7 +36,10 @@ public static partial class PmapBuild
                     [SheetContentReader.DurationMinKey] = new(null, sheet.DurationMinMinutes),
                     [SheetContentReader.DurationMaxKey] = new(null, sheet.DurationMaxMinutes),
                     [SheetContentReader.LeadTimeKey] = new(sheet.LeadTime?.Unit, sheet.LeadTime?.Value),
-                }, [.. sheet.Procedure.Select(task => (ProcedureLine?)new ProcedureLine(task.Text, task.Tool, task.Nature))], sheet.FreeText);
+                }, [.. sheet.Procedure.Select(task => (ProcedureLine?)new ProcedureLine(task.Text, task.Tool, task.Nature))], sheet.FreeText)
+                {
+                    Rules = sheet.Rules,
+                };
                 Rule(place, () => SheetWorkflow.Save(workspace, context, id, input));
                 SheetCount++;
                 foreach (var (output, index) in sheet.Outputs.Select((output, index) => (output, index)))

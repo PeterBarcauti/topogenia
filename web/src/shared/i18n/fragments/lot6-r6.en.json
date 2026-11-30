@@ -1,0 +1,12 @@
+{
+  "comparison": {
+    "marks_partial": "The marks on the maps are therefore partial: an element without a mark may have changed."
+  },
+  "milestones": {
+    "usage_count": "{{count}} of {{max}} milestones",
+    "compare_named": "Compare with the current state: {{name}}",
+    "before_after_named": "Before and after: {{name}}",
+    "rename_named": "Rename: {{name}}",
+    "open_named": "Open as a new project: {{name}}"
+  }
+}

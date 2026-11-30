@@ -7,6 +7,7 @@ import { closePlan, planShownIn, readPlan, rootMapOf } from '../../plan/usePlan.
 import { searchStore } from '../../search/searchStore.ts';
 import { closeSearch } from '../../search/useSearch.ts';
 import { sendPendingWrites, writesWaiting } from '../../../../shared/state/pendingWrites.ts';
+import { openRulesPanel, rulesStore } from '../../../rules/rulesStore.ts';
 import type { MapEditor } from '../editor.ts';
 
 /**
@@ -32,8 +33,9 @@ export async function assignStep(editor: MapEditor, stepId: string, userId: stri
  * closes the sheet and the remainder; the value stream layer or the layer « Analysis » turned on closes the three, its
  * panel shown under any of them opened later (spec 3.0 section 15.2, plan 3.1, audit 3.1 V2 5.1). The search opened closes
  * the sheet, the assistant and the remainder; a sheet opened covers the search, which comes back as it closes; the assistant
- * opened or a layer turned on closes the search (ADR 110 point 5). The action plan takes the place of the search: the two
- * exclude each other (ADR 112 point 5, `watchPlan`). Gives the function that stops watching.
+ * opened or a layer turned on closes the search (ADR 110 point 5); a layer turned on closes the rule set too, so that its
+ * panel shows (audit I-08). The action plan takes the place of the search: the two exclude each other (ADR 112 point 5,
+ * `watchPlan`). Gives the function that stops watching.
  */
 export function watchSidePanel(editor: MapEditor): () => void {
   const stopFloating = editor.floating.subscribe((state, before) => {
@@ -72,6 +74,7 @@ export function watchSidePanel(editor: MapEditor): () => void {
     if (editor.floating.getState().floating?.kind === 'remainder') editor.floating.getState().close();
     editor.assistant.getState().setOpen(false);
     if (searchStore.getState().open) closeSearch();
+    if (rulesStore.getState().open) openRulesPanel(null);
   });
   return () => {
     stopFloating();

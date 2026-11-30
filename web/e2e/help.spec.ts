@@ -24,7 +24,7 @@ test('the help: opened from the Help menu of the header in a new tab under the p
   // The title names the product and its version: « Aide de <produit> 3.1.0 ».
   await expect(help).toHaveTitle(/^Aide de \S+ \d+\.\d+\.\d+$/);
   await expect(help.getByRole('heading', { level: 1 })).toContainText('Vos processus');
-  await expect(help.locator('#sidebar .toc-chapter')).toHaveCount(16);
+  await expect(help.locator('#sidebar .toc-chapter')).toHaveCount(17);
 
   // The summary leads to a chapter and marks it as the one read.
   await help.locator('#sidebar .toc-chapter > a', { hasText: 'Raccourcis clavier' }).click();
@@ -37,10 +37,10 @@ test('the help: opened from the Help menu of the header in a new tab under the p
   await help.locator('#search').fill('etat cible');
   await expect(help.locator('.result').first()).toContainText('état cible');
   await help.locator('#search').press('Enter');
-  await expect(help).toHaveURL(/#s9-9$/);
+  await expect(help).toHaveURL(/#s9-6$/);
 
   // A capture enlarged in its dialog, its image drawn, closed by Escape.
-  await help.locator('#s9-9 ~ .shot .zoom').first().click();
+  await help.locator('#s9-6 ~ .shot .zoom').first().click();
   await expect(help.locator('#lightbox')).toBeVisible();
   await expect.poll(() => help.locator('#lightbox-img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   await help.keyboard.press('Escape');
@@ -72,14 +72,14 @@ test('the help in English: opened from the Help menu of an interface in English,
   // The title names the product and its version: « <product> 3.1.0 help ».
   await expect(help).toHaveTitle(/^\S+ \d+\.\d+\.\d+ help$/);
   await expect(help.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(help.locator('#sidebar .toc-chapter')).toHaveCount(16);
+  await expect(help.locator('#sidebar .toc-chapter')).toHaveCount(17);
 
   // The search finds the target state, at the place it has in French, and its capture is drawn.
   await help.locator('#search').fill('target state');
   await expect(help.locator('.result').first()).toContainText(/target state/i);
   await help.locator('#search').press('Enter');
-  await expect(help).toHaveURL(/#s9-9$/);
-  await expect.poll(() => help.locator('#s9-9 ~ .shot img').first().evaluate(async (image: HTMLImageElement) => {
+  await expect(help).toHaveURL(/#s9-6$/);
+  await expect.poll(() => help.locator('#s9-6 ~ .shot img').first().evaluate(async (image: HTMLImageElement) => {
     image.loading = 'eager';
     await image.decode().catch(() => undefined);
     return image.naturalWidth;
@@ -87,9 +87,9 @@ test('the help in English: opened from the Help menu of an interface in English,
 
   // The link of the top bar reads the same section in French.
   await help.locator('.lang-switch').click();
-  await expect(help).toHaveURL(/\/aide\/index\.html#s9-9$/);
+  await expect(help).toHaveURL(/\/aide\/index\.html#s9-6$/);
   await expect(help.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(help.locator('#s9-9')).toContainText('état cible');
+  await expect(help.locator('#s9-6')).toContainText('état cible');
   expect(await help.evaluate(() => window.violations)).toEqual([]);
 
   // F1 in the application opens the help in English as well.

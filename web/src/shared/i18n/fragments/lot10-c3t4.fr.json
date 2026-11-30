@@ -1,0 +1,7 @@
+{
+  "package": {
+    "comments": "Commentaires de présentation : {{total}}",
+    "comments_ignored_one": "Commentaires de présentation : {{total}}, dont {{count}} écarté : sa langue n’est pas configurée ici.",
+    "comments_ignored_other": "Commentaires de présentation : {{total}}, dont {{count}} écartés : leur langue n’est pas configurée ici."
+  }
+}

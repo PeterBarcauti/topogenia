@@ -1,6 +1,7 @@
 // PackageOptions.cs
-// Options and stamp of an export (spec 7.2, 5.4): with or without the members and the authors, the code of the source of a target state, the comments of presentation of the steps and of the flows, the voices of the project, time and author of the export.
+// Options and stamp of an export (spec 7.2, 5.4): with or without the members and the authors, the code of the source of a target state, the comments of presentation of the steps and of the flows, the voices of the project, the frozen contents of its milestones, time and author of the export.
 
+using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
 
 namespace Topogenia.Interchange.Packages;
@@ -35,6 +36,19 @@ public sealed record PackageOptions(bool WithoutPeople)
     /// as the comments: those of the exported project go on it, with or without the people, the others are left out.
     /// </summary>
     public IReadOnlyList<PresentationVoice> Voices { get; init; } = [];
+
+    /// <summary>
+    /// The frozen content of each milestone to carry (format 2.5, ADR 120), by the identifier of its header in the workspace,
+    /// kept beside the core and read by the application; null carries no milestone, whatever headers the workspace holds.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, FrozenContent>? MilestoneContents { get; init; }
+
+    /// <summary>
+    /// For the description given to the assistant: no number of a rule, no rule set (consigne 2.06, ADR 118 point 15). A
+    /// sheet writes no number and each frozen version is written by <c>SheetJson.WithoutRules</c>; lot 3 holds it for
+    /// rules.json and the draft. False for every export.
+    /// </summary>
+    public bool WithoutRules { get; init; }
 }
 
 /// <summary>When and by whom the package was exported (manifest metadata, outside the compared content, spec 7.4).</summary>

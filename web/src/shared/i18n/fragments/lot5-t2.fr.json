@@ -1,0 +1,8 @@
+{
+  "map": {
+    "reconnect": {
+      "refused_loop": "C’est l’autre bout de la flèche.",
+      "refused_duplicate": "Ces étapes sont déjà reliées dans ce sens."
+    }
+  }
+}

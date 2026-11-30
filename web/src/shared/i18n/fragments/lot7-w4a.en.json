@@ -1,0 +1,10 @@
+{
+  "sharing": {
+    "saved": "Saved in {{file}}.",
+    "nothing_to_save": "Nothing to save: {{file}} is up to date.",
+    "form_not_in_file": "A form is still open: what is typed in it is not in the file.",
+    "reloaded_elsewhere": "This project was reloaded in another tab. Open it again to save it. Nothing was written.",
+    "writes_not_sent": "Something typed could not be sent. Nothing was written in the file; try again.",
+    "link_not_kept": "The browser did not keep the link to {{file}}: use “Link to a file…”."
+  }
+}

@@ -1,11 +1,11 @@
 // desktopWrites.test.tsx
-// The tab of the desktop mode tells the host what still waits to be written, so that « Quit » by the icon near the clock waits for it: a typing of a sheet, a document, one declaration at a time, the page left; a form of the sheet changed and not validated, declared apart (R11); nothing in server mode (ADR 115).
+// The tab of the desktop mode tells the host what still waits to be written, so that « Quit » by the icon near the clock waits for it: a typing of a sheet, a document, one declaration at a time, the page left; a form of the sheet changed and not validated, declared apart (R11); a shared file behind, handed over to the host under the code of its project when the page is left (audit FIAB-02); nothing in server mode (ADR 115).
 
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from './App.tsx';
 import { declareWrites } from './desktopWrites.ts';
 import { i18next } from '../shared/i18n/i18n.ts';
-import { formsUnsaved, subscribeWrites, trackUnsavedForm, trackWrites, writesWaiting } from '../shared/state/pendingWrites.ts';
+import { formsUnsaved, subscribeWrites, trackFileBehind, trackUnsavedForm, trackWrites, writesWaiting } from '../shared/state/pendingWrites.ts';
 import { callsTo, fakeApi, heldReply, type SentCall } from '../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { renderSheet } from '../test/sheetPanel.tsx';
@@ -389,5 +389,107 @@ describe('the shell declares in desktop mode only (ADR 115)', () => {
     await wait(50);
     expect([notices.length > 0, declarations(sent)]).toEqual([true, []]);
     unsubscribe();
+  });
+});
+
+/**
+ * The names the host holds a shared file behind under, as `DesktopWrites.Declare` keeps them: the last declaration of
+ * each name wins, a name whose last declaration has no `behind` holds nothing.
+ */
+function heldBehind(sent: readonly SentCall[]): string[] {
+  const last = new Map<string, { readonly behind?: boolean }>();
+  for (const body of declarations(sent) as { readonly tab: string; readonly behind?: boolean }[]) last.set(body.tab, body);
+  return [...last].filter(([, body]) => body.behind === true).map(([name]) => name).sort();
+}
+
+describe('a shared file behind declared to the host (ADR 129 point 14)', () => {
+  it('declares a shared file behind and lifts it, the file of its code lifted on the host too', async () => {
+    const sent = fakeApi({ 'POST /api/desktop/writes': DECLARED });
+    declare();
+    const lift = trackFileBehind('CONGES');
+    await vi.waitFor(() => {
+      expect(declarations(sent)).toEqual([{ tab: 'tab-1', waiting: false, behind: true }]);
+    });
+    lift();
+    await vi.waitFor(() => {
+      expect(declarations(sent)).toEqual([
+        { tab: 'tab-1', waiting: false, behind: true }, { tab: 'tab-1', waiting: false }, { tab: 'file-CONGES', waiting: false },
+      ]);
+    });
+  });
+});
+
+describe('a shared file behind when the page is left (audit FIAB-02)', () => {
+  it('the page left with linked projects behind hands each file over to the host under its code, so that the icon still asks', async () => {
+    const sent = fakeApi({ 'POST /api/desktop/writes': DECLARED });
+    declare();
+    ends.push(trackFileBehind('CONGES'), trackFileBehind('ESSAI'));
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual(['tab-1']);
+    });
+    const before = declarations(sent).length;
+    window.dispatchEvent(new Event('pagehide'));
+    expect(heldBehind(sent)).toEqual(['file-CONGES', 'file-ESSAI']);
+    expect(declarations(sent).slice(before)).toEqual([
+      { tab: 'tab-1', waiting: false }, { tab: 'file-CONGES', waiting: false, behind: true }, { tab: 'file-ESSAI', waiting: false, behind: true },
+    ]);
+    expect(declarationInits().slice(before).map((init) => init?.keepalive)).toEqual([true, true, true]);
+  });
+
+  it('a project saved before the page is left: nothing is handed over, the file of its code is lifted on the host', async () => {
+    const sent = fakeApi({ 'POST /api/desktop/writes': DECLARED });
+    declare();
+    const lift = trackFileBehind('CONGES');
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual(['tab-1']);
+    });
+    lift();
+    await vi.waitFor(() => {
+      expect(declarations(sent).at(-1)).toEqual({ tab: 'file-CONGES', waiting: false });
+    });
+    const before = declarations(sent).length;
+    window.dispatchEvent(new Event('pagehide'));
+    expect([heldBehind(sent), declarations(sent).length]).toEqual([[], before]);
+  });
+
+  it('another tab that saves the project lifts the file handed over by the tab left; up to date, the icon asks nothing', async () => {
+    const sent = fakeApi({ 'POST /api/desktop/writes': DECLARED });
+    const first = declare('tab-1');
+    const seen = trackFileBehind('CONGES');
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual(['tab-1']);
+    });
+    window.dispatchEvent(new Event('pagehide'));
+    // The tab closed is gone, its flag with it: only the host still knows the file is behind.
+    first();
+    seen();
+    expect(heldBehind(sent)).toEqual(['file-CONGES']);
+    declare('tab-2');
+    const again = trackFileBehind('CONGES');
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual(['file-CONGES', 'tab-2']);
+    });
+    again();
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual([]);
+    });
+  });
+
+  it('the page shown again from the cache declares its project again under its tab, and its save lifts both', async () => {
+    const sent = fakeApi({ 'POST /api/desktop/writes': DECLARED });
+    declare();
+    const lift = trackFileBehind('CONGES');
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual(['tab-1']);
+    });
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('pageshow'));
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual(['file-CONGES', 'tab-1']);
+    });
+    lift();
+    await vi.waitFor(() => {
+      expect(heldBehind(sent)).toEqual([]);
+    });
   });
 });

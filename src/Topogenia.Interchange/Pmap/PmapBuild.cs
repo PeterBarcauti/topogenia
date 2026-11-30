@@ -1,5 +1,5 @@
 // PmapBuild.cs
-// A new project built from a .pmap document by the rules of the domain: what an opening and a duplication write (A-2.17-38 to 42).
+// A new project built from a .pmap document by the rules of the domain: what an opening and a duplication write (A-2.17-38 to 42), its rule set with it (1.6).
 
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Errors;
@@ -9,6 +9,7 @@ using Topogenia.Domain.Maps;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Projects;
 using Topogenia.Domain.Raci;
+using Topogenia.Domain.Rules;
 using Topogenia.Domain.Steps;
 using Topogenia.Domain.Structure;
 using Topogenia.Domain.Summaries;
@@ -40,8 +41,8 @@ public sealed record PmapBuilt(Project Project, Guid RootMapId, ChangeSet Change
 /// the rules of the domain, so that a file writes nothing the interface could not write: the project by
 /// <see cref="ProjectCreation"/> (the creator its only facilitator, A-2.17-41), the first lane of each map taken from the
 /// file, the other lanes, the steps numbered in reading order (column, lane, row, A-2.17-40) at their column or at the
-/// automatic one, the flows, the RACI, the translations, the sub-maps, then the sheets as drafts (AR-93, ADR 054). The
-/// built workspace passes <see cref="ImportedProjects.Violations"/>. A refusal of a rule is FICHIER_INVALIDE with its
+/// automatic one, the flows, the RACI, the translations, the sub-maps, then the sheets as drafts with the numbers of the
+/// rules they cite, and the rule set of the file (1.6, ADR 128) (AR-93, ADR 054). The built workspace passes <see cref="ImportedProjects.Violations"/>. A refusal of a rule is FICHIER_INVALIDE with its
 /// place in the file.
 /// </summary>
 public static partial class PmapBuild
@@ -62,6 +63,7 @@ public static partial class PmapBuild
         var builder = new Builder(workspace, context, file.Language, inputs.Languages);
         builder.Fill(created.RootMap.Id, created.FirstLane, document.Map, "map");
         builder.Sheets();
+        WithRules(workspace, context, document.Rules);
         var violations = ImportedProjects.Violations(workspace);
         if (violations.Count > 0)
             throw new InvalidOperationException("A checked file built a project that breaks the rules of the structure: " + string.Join(", ", violations));
@@ -83,6 +85,18 @@ public static partial class PmapBuild
             WorkdayHours = file.WorkdayHours is { } workday ? WorkTime.ParseWorkday(workday) : project.WorkdayHours,
             FteHoursPerMonth = file.FteHoursPerMonth is { } fte ? WorkTime.ParseFte(fte) : project.FteHoursPerMonth,
         });
+
+    /// <summary>
+    /// The rule set of the file becomes the one of the new project (1.6, ADR 128): read again by the core under the
+    /// identifier of the project and loaded by the creator, the name of its file and the instant of its load kept (an
+    /// opening is not a load, 3.15), the instant of the import when the file does not say it. A duplication goes the same
+    /// way: the rule set of its source, its load kept.
+    /// </summary>
+    private static void WithRules(ProjectWorkspace workspace, OperationContext context, PmapRules? rules)
+    {
+        if (rules is not null)
+            RuleSetRules.Replace(workspace, context, rules.ContentFor(workspace.ProjectId), rules.SourceName, rules.LoadedAt);
+    }
 
     /// <summary>FICHIER_INVALIDE with one fault: a rule of the domain refused what the file asks at <paramref name="path"/>.</summary>
     internal static DomainException Refused(string path, DomainException refusal) =>

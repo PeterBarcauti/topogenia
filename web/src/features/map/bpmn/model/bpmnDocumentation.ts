@@ -1,5 +1,5 @@
 // bpmnDocumentation.ts
-// The documentation a .bpmn carries in its own tags (ADR 106): the context of the project on the collaboration, the whole sheet of a step on its node, in Markdown and in the language shown, so that the file says everything without any other file; never the location of a document.
+// The documentation a .bpmn carries in its own tags (ADR 106): the context of the project on the collaboration, the whole sheet of a step on its node, its rules with their titles, in Markdown and in the language shown, so that the file says everything without any other file; never the location of a document.
 
 import type { Translate } from '../../../../shared/i18n/i18n.ts';
 import type { PmapDocument, PmapDocumentEntry, PmapSheet, PmapStep, PmapUse } from '../../../../shared/pmap.ts';
@@ -20,6 +20,8 @@ export interface StepContext {
   readonly documentName: (documentId: string) => string;
   readonly producerCode: (documentId: string) => string | null;
   readonly painPoints: readonly StepPainPoint[];
+  /** The title of a rule as the host gives it in the language shown; null for a number the rule set does not hold. */
+  readonly ruleTitle: (id: string) => string | null;
 }
 
 /** What the documentation of the project says besides the .pmap: the map shown and the classification, from the interface. */
@@ -114,6 +116,17 @@ function painPoint(point: StepPainPoint, t: Translate): string {
   return field(t, title, parts.join(' ; '));
 }
 
+/** The rules the sheet applies, in its order, each with its title; a number without a rule said to define; nothing without one. */
+function rules(sheet: PmapSheet, context: StepContext, t: Translate): string | null {
+  const ids = sheet.rules ?? [];
+  if (ids.length === 0) return null;
+  const cited = ids.map((id) => {
+    const title = context.ruleTitle(id);
+    return title === null ? t('bpmn.rule_unknown', { id }) : `${id} ${title}`;
+  });
+  return t('bpmn.rules_cited', { list: cited.join(' ; ') });
+}
+
 /** The roles of the step: its R, the lane of the step, then the other lanes by their letter. */
 function roles(step: PmapStep, context: StepContext, t: Translate): string {
   const others = Object.entries(step.raci ?? {}).filter(([, letter]) => letter !== 'R').map(([lane, letter]) => field(t, t(`raci.names.${letter}`), context.laneName(lane)));
@@ -131,6 +144,7 @@ export function stepDocumentation(step: PmapStep, context: StepContext, t: Trans
     ...timing(sheet, t),
     line(t, t('sheet.actor'), sheet.actor),
     line(t, t('sheet.tools'), sheet.tools),
+    rules(sheet, context, t),
     line(t, t('sheet.purpose'), sheet.purpose),
     procedure(sheet, t),
     sheet.free_text === undefined ? null : field(t, t('sheet.free_title'), `\n${sheet.free_text}`),

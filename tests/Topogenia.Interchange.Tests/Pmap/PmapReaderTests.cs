@@ -97,10 +97,10 @@ public sealed class PmapReaderTests
         Assert.Equal(FileErrorCodes.NotObject, Assert.Single(Faults("[1, 2]")).Code);
         var format = Assert.Single(Faults("""{ "format": "ariane", "version": "1.0" }"""));
         Assert.Equal(("format", FileErrorCodes.WrongFormat, (object?)"topogenia"), (format.Path, format.Code, format.Values["expected"]));
-        foreach (var version in new[] { "1.0", "1.6", "2.0" })
+        foreach (var version in new[] { "1.0", "1.7", "2.0" })
         {
             var refused = Assert.Single(Faults(Doc($$"""{ "lanes": [{{TwoLanes}}] }""").Replace("\"1.1\"", $"\"{version}\"", StringComparison.Ordinal)));
-            Assert.Equal(("version", FileErrorCodes.WrongVersion, (object?)version, (object?)"1.1, 1.2, 1.3, 1.4, 1.5"),
+            Assert.Equal(("version", FileErrorCodes.WrongVersion, (object?)version, (object?)"1.1, 1.2, 1.3, 1.4, 1.5, 1.6"),
                 (refused.Path, refused.Code, refused.Values["version"], refused.Values["supported"]));
         }
     }

@@ -1,0 +1,6 @@
+{
+  "bpmn": {
+    "rules_cited": "Règles appliquées : {{list}}",
+    "rule_unknown": "{{id}} (règle à définir)"
+  }
+}

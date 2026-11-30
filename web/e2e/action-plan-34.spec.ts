@@ -15,6 +15,9 @@ import { fileEntry } from './support/file-menu.ts';
 // exceljs is a CommonJS module: loaded as such in this ES module.
 const Excel = createRequire(import.meta.url)('exceljs') as typeof ExcelType;
 
+/** A route answer dropped because the page gave up its request (a change of map, the page closed): only that is let go. */
+const ignoreDropped = (error: unknown): void => { if (!/already handled|has been closed/.test(String(error))) throw error; };
+
 type ActionPlanView = components['schemas']['ActionPlanView'];
 
 /** The day of the browser unless a journey sets another: the due dates of the project are all after it. */
@@ -383,14 +386,16 @@ test('the sheet "Plan d’actions" of the workbook of the root map holds the sam
 test('a reader (simulated) has the button and the panel, the lines and the way to the step, and no "Edit the plan"', async ({ page, api }) => {
   const project = await layOut(api, 'PLR');
   // The role of a reader given to the page for the project and for the lines, as the host gives them (the bench is an
-  // administrator; the rights themselves are held by the tests of the host): the line is read by the API of the journey,
-  // since in server mode only a page carries the Windows identity.
+  // administrator; the rights themselves are held by the tests of the host): read once by the API of the journey, since in
+  // server mode only a page carries the Windows identity, and answered at once so an aborted fetch never races with fulfill.
+  const detail = { ...(await api.get<components['schemas']['ProjectDetail']>(`/api/projects/${project.id}`)), role: 'reader' as const };
+  const plan = await api.get<ActionPlanView>(`/api/maps/${project.mapId}/action-plan`);
+  const readerPlan = { ...plan, lines: plan.lines.map((line) => ({ ...line, can_fill: false })) };
   await page.route(`**/api/projects/${project.id}`, async (route) => {
-    await route.fulfill({ json: { ...(await api.get<components['schemas']['ProjectDetail']>(`/api/projects/${project.id}`)), role: 'reader' } });
+    await route.fulfill({ json: detail }).catch(ignoreDropped);
   });
   await page.route(`**/api/maps/${project.mapId}/action-plan`, async (route) => {
-    const plan = await api.get<ActionPlanView>(`/api/maps/${project.mapId}/action-plan`);
-    await route.fulfill({ json: { ...plan, lines: plan.lines.map((line) => ({ ...line, can_fill: false })) } });
+    await route.fulfill({ json: readerPlan }).catch(ignoreDropped);
   });
   await openMap(page, project.mapId, project.enter);
   const button = page.getByTestId('ribbon-plan');
@@ -409,6 +414,6 @@ test('a reader (simulated) has the button and the panel, the lines and the way t
   await expect(page.getByTestId('breadcrumb-level-1')).toHaveAttribute('aria-current', 'page');
   await expect(stepOf(page, project.fill)).toHaveClass(/is-selected/);
   await expect(panelOf(page)).toBeVisible();
-  // The routes read the host through this page in server mode: one still in flight when the page closes would fail the test.
-  await page.unrouteAll({ behavior: 'wait' });
+  // Any route cancelled when switching maps or leaving the page is ignored cleanly at teardown.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

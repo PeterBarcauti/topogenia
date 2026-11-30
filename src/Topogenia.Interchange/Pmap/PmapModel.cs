@@ -1,7 +1,8 @@
 // PmapModel.cs
-// The .pmap document in memory (1.5, 1.1 to 1.4 read): project, maps, lanes, steps, flows, sheets, comments, as read from a file or built from a project.
+// The .pmap document in memory (1.6, 1.1 to 1.5 read): project, rule set, maps, lanes, steps, flows, sheets, comments, as read from a file or built from a project.
 
 using Topogenia.Domain.Documents;
+using Topogenia.Domain.Rules;
 using Topogenia.Domain.Values;
 
 namespace Topogenia.Interchange.Pmap;
@@ -15,6 +16,9 @@ public sealed record PmapDocument(PmapProject Project, PmapMap Map, IReadOnlyLis
     /// </summary>
     public IReadOnlyList<string> DroppedLanguages { get; init; } = [];
 
+    /// <summary>The rule set the file carries (1.6), null without one.</summary>
+    public PmapRules? Rules { get; init; }
+
     /// <summary>The levels of its maps: 1 for a map without detail.</summary>
     public int Depth => DepthOf(Map);
 
@@ -27,13 +31,31 @@ public sealed record PmapDocument(PmapProject Project, PmapMap Map, IReadOnlyLis
 
     /// <summary>Whether an address leaves the machine: a web address, or a network path.</summary>
     public static bool IsRemote(string location) =>
-        DocumentLocation.TryParse(location, out var parsed) && (parsed.Type == LocationType.Url || parsed.Address.StartsWith(@"\\", StringComparison.Ordinal));
+        Application.Exchange.RemoteAddresses.IsRemote(location);
 
     private static IEnumerable<string> LocationsOf(PmapMap map) => map.Steps.SelectMany(step =>
         (step.Sheet is { } sheet ? sheet.Outputs.Concat(sheet.Inputs).Select(document => document.Location).OfType<string>() : [])
         .Concat(step.SubMap is { } sub ? LocationsOf(sub) : []));
 
     private static int DepthOf(PmapMap map) => 1 + map.Steps.Where(step => step.SubMap is not null).Select(step => DepthOf(step.SubMap!)).DefaultIfEmpty(0).Max();
+}
+
+/// <summary>
+/// The rule set of a file (1.6, ADR 118 and 128): the document of rules as the file writes it, which its read checked by
+/// the core, the name of the file loaded in the project of origin (a name shown, never a path) and the instant of that
+/// load in universal time, null when the file does not say it (an opening then takes the instant of the import).
+/// </summary>
+public sealed record PmapRules(RuleSetDocument Document, string? SourceName, DateTime? LoadedAt)
+{
+    /// <summary>The rules the file carries.</summary>
+    public int Count => Document.Rules?.Count ?? 0;
+
+    /// <summary>
+    /// The content of the rule set for a project, read again by the core (<see cref="RuleSetReading.Read"/>) under its
+    /// identifier: the content an opening loads. A document its read did not accept is a fault of the caller.
+    /// </summary>
+    public RuleSetContent ContentFor(Guid projectId) =>
+        RuleSetReading.Read(projectId, Document).Content ?? throw new InvalidOperationException("The rule set of a file is checked when the file is read.");
 }
 
 /// <summary>The project of a file: a code (null when absent or malformed: the application asks for it), its name and language.</summary>
@@ -156,9 +178,12 @@ public sealed record PmapSheet(
     /// <summary>The longest duration, in minutes (1.4, Makigami M5).</summary>
     public decimal? DurationMaxMinutes { get; init; }
 
+    /// <summary>The numbers of the rules the step applies (1.6), in the order entered; a number need not be in the rule set.</summary>
+    public IReadOnlyList<string> Rules { get; init; } = [];
+
     public bool IsEmpty => Actor is null && Purpose is null && Tools is null && Frequency is null && DurationMinutes is null && LeadTime is null
         && DurationMinMinutes is null && DurationMaxMinutes is null
-        && Procedure.Count == 0 && FreeText is null && Outputs.Count == 0 && Inputs.Count == 0 && Uses.Count == 0;
+        && Procedure.Count == 0 && FreeText is null && Outputs.Count == 0 && Inputs.Count == 0 && Uses.Count == 0 && Rules.Count == 0;
 }
 
 /// <summary>A line of the procedure: what is done, with which tool, and its nature code.</summary>

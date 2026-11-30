@@ -56,7 +56,7 @@ public sealed partial class ColumnTests(MigratedDatabases databases) : IClassFix
         foreach (var property in model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {
             var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
-            var expected = kind == EngineKind.SqlServer && (type == typeof(string) || type.IsEnum) ? SqlServerModelCustomizer.BinaryCollation : null;
+            var expected = kind == EngineKind.SqlServer && (type == typeof(string) || type.IsEnum || property.GetValueConverter()?.ProviderClrType == typeof(string)) ? SqlServerModelCustomizer.BinaryCollation : null;
             Assert.True(expected == property.GetCollation(), $"{property.DeclaringType.ClrType.Name}.{property.Name}: {property.GetCollation()}");
         }
 

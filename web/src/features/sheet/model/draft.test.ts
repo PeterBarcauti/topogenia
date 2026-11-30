@@ -2,7 +2,7 @@
 // The sheet as typed: the draft read from the content, what is sent of it, the mode at the loading, the summary of the map, the tools offered (annex B 4).
 
 import { contentOf, sheetViewOf } from '../../../test/sheets.ts';
-import { bodyOf, boundOutOfOrder, citedTools, draftOf, EMPTY_DRAFT, offeredTools, onlyFreeText, summaryOf } from './draft.ts';
+import { bodyOf, boundOutOfOrder, citedTools, draftOf, EMPTY_DRAFT, offeredTools, inOrderDraft, onlyFreeText, summaryOf } from './draft.ts';
 
 describe('what is sent (B-4-47 to B-4-49)', () => {
   it('trims the texts, leaves out the empty fields and the operations without text, sends an empty free text as null', () => {
@@ -17,16 +17,31 @@ describe('what is sent (B-4-47 to B-4-49)', () => {
         duration_minutes: { value: null, number: 20 },
       },
       procedure: [{ text: 'Extraire', tool: null, nature: 'extract' }, { text: 'Contrôler', tool: 'ERP', nature: null }],
-      free_text: null,
+      free_text: null, rules: [],
     });
   });
 
   it('sends the free text trimmed, a duration of zero, and no duration when the field is empty or not a number', () => {
     expect([bodyOf({ ...EMPTY_DRAFT, duration: '0', freeText: ' Libre ' }), bodyOf({ ...EMPTY_DRAFT, duration: 'abc' }), bodyOf({ ...EMPTY_DRAFT, duration: ' ' })]).toEqual([
-      { fields: { duration_minutes: { value: null, number: 0 } }, procedure: [], free_text: 'Libre' },
-      { fields: {}, procedure: [], free_text: null },
-      { fields: {}, procedure: [], free_text: null },
+      { fields: { duration_minutes: { value: null, number: 0 } }, procedure: [], free_text: 'Libre', rules: [] },
+      { fields: {}, procedure: [], free_text: null, rules: [] },
+      { fields: {}, procedure: [], free_text: null, rules: [] },
     ]);
+  });
+});
+
+describe('the rules sent (lot 4, B2; contract A, 5.1)', () => {
+  it('bodyOf always sends the whole list of rules, empty when none', () => {
+    expect(bodyOf(EMPTY_DRAFT).rules).toEqual([]);
+    // As typed, in the order chosen, a fault kept: the host refuses it, the screen never drops nor corrects it.
+    expect(bodyOf({ ...EMPTY_DRAFT, rules: ['PRET-001', 'pret-001', 'PRÉT 2'] }).rules).toEqual(['PRET-001', 'pret-001', 'PRÉT 2']);
+    expect([draftOf(contentOf({ rule_ids: ['B-2', 'A-1'] })).rules, draftOf(contentOf()).rules]).toEqual([['B-2', 'A-1'], []]);
+  });
+
+  it('a sheet that cites only a rule is not empty and is sent', () => {
+    expect(bodyOf({ ...EMPTY_DRAFT, rules: ['PRET-001'] })).toEqual({ fields: {}, procedure: [], free_text: null, rules: ['PRET-001'] });
+    // A rule cited is a content of the form: the panel does not open on the free text alone.
+    expect([onlyFreeText(contentOf({ free_text: 'Notes', rule_ids: ['PRET-001'] })), onlyFreeText(contentOf({ free_text: 'Notes', rule_ids: [] }))]).toEqual([false, true]);
   });
 });
 
@@ -38,7 +53,7 @@ describe('the draft read and the mode chosen (B-4-19, B-4-20)', () => {
     });
     expect(draftOf(content)).toEqual({
       actor: 'Assistante', purpose: 'Facturer', tools: 'ERP', frequency: 'monthly', duration: '12.5', durationMin: '', durationMax: '', leadTime: '', leadTimeUnit: 'hour',
-      procedure: [{ text: 'Saisir', tool: '', nature: 're_enter' }], freeText: 'Notes',
+      procedure: [{ text: 'Saisir', tool: '', nature: 're_enter' }], freeText: 'Notes', rules: [],
     });
     expect(draftOf(contentOf())).toEqual(EMPTY_DRAFT);
   });
@@ -64,6 +79,19 @@ describe('the draft read and the mode chosen (B-4-19, B-4-20)', () => {
     const bounds = (durationMin: string, duration: string, durationMax: string) => boundOutOfOrder({ ...EMPTY_DRAFT, durationMin, duration, durationMax });
     expect([bounds('10', '15', '25'), bounds('15', '15', '15'), bounds('10', '', ''), bounds('', '', '')]).toEqual([null, null, null, null]);
     expect([bounds('20', '15', ''), bounds('20', '15', '10'), bounds('', '15', '10'), bounds('30', '', '20')]).toEqual(['min', 'min', 'max', 'max']);
+  });
+
+  it('keeps every duration typed in order and leaves out the faulty bound alone, the accepted one in its place when it stays in order (second reading, B)', () => {
+    const accepted = contentOf({ duration_minutes: 20, duration_min_minutes: 10, duration_max_minutes: 25 });
+    const sent = (durationMin: string, duration: string, durationMax: string) => {
+      const draft = inOrderDraft({ ...EMPTY_DRAFT, durationMin, duration, durationMax }, accepted);
+      return [draft.durationMin, draft.duration, draft.durationMax];
+    };
+    expect(sent('45', '30', '')).toEqual(['10', '30', '']);
+    expect(sent('', '30', '2')).toEqual(['', '30', '']);
+    expect(sent('', '22', '2')).toEqual(['', '22', '25']);
+    expect(sent('50', '30', '5')).toEqual(['10', '30', '']);
+    expect(inOrderDraft({ ...EMPTY_DRAFT, durationMin: '45', duration: '30' }, undefined).durationMin).toBe('');
   });
 
   it('opens on the free text when the sheet holds only a free text', () => {

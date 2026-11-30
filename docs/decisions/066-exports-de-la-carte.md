@@ -36,7 +36,7 @@ blob:`). Référence 1.x (lecture seule) : `carte/export.ts`, `export.test.ts`, 
 4. **Pointe des flèches** : le marqueur est déplacé dans la vue de React Flow (`ViewportPortal`) ; hors de la vue, la
    capture de `.react-flow__viewport` perdait sa définition et les flèches sortaient sans pointe.
 5. **Cadrage et résolution** (B-2.14-04 à B-2.14-06) : bornes des nœuds sauf le cadre (les couloirs partent de la marge
-   de leurs en-têtes), marge 24, plus 20 px de hauteur ; `pixelRatio = clamp(0.5, min(2, 12000/l, 12000/h))` ; fond lu au
+   de leurs en-têtes), marge 24, plus 20 px de hauteur ; `pixelRatio = min(max(0.5, 2), 12000/l, 12000/h)`, la borne en dernier (EFF-01) ; fond lu au
    jeton `--surface` au moment de l'export (rien d'écrit en dur, spec 9.2).
 6. **Éléments retirés** (B-2.14-07) : boutons « + » et leur pont de survol, poignées, jauges, et le nœud du cadre (en plus
    de la règle CSS qui le cache).

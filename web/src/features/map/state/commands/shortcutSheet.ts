@@ -90,7 +90,7 @@ export const SHORTCUT_SHEET: readonly SheetSection[] = [
     lines: [
       { ids: ['help.keys'], keys: ['?'], note: 'shortcuts.alone_note' },
       { other: 'online', label: 'app.help_online', keys: ['F1'] },
-      { other: 'saved', label: 'shortcuts.saved', keys: ['Ctrl+S'] },
+      { other: 'saved', label: 'shortcuts.saved_shared', keys: ['Ctrl+S'] },
     ],
   },
 ];

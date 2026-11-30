@@ -1,5 +1,5 @@
 // ReadView.tsx
-// The sheet for who may not fill it: its latest validated version, in the sections of the form, folded when it opens (essai J10): the key facts, only the fields filled; the documents used; the procedure numbered; the documents produced; the pain points of the step without a document (R10); the tools as pills, always in sight; the free text (annex B 4).
+// The sheet for who may not fill it: its latest validated version, in the sections of the form, folded when it opens (essai J10): the key facts, only the fields filled; the documents used; the procedure numbered; the documents produced; the pain points of the step without a document (R10); the tools as pills, always in sight; the rules applied as pills (lot 4); the free text (annex B 4).
 
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
@@ -13,6 +13,7 @@ import { citedTools } from '../model/draft.ts';
 import { durationText, factsText, leadTimeText } from '../model/durationText.ts';
 import { Responsible } from '../Responsible.tsx';
 import { SHEET_SECTIONS, useSheet, type SheetSection } from '../SheetContext.tsx';
+import { SheetRules } from '../SheetRules.tsx';
 import { ToolPills } from '../ToolPills.tsx';
 
 type SheetContent = Schema<'SheetContent'>;
@@ -80,8 +81,9 @@ function ReadDocuments({ section }: { section: 'inputs' | 'outputs' }) {
 export function ReadView() {
   const { t, i18n } = useTranslation();
   const { view, nameOf } = useSheet();
-  // A sheet never filled is no draft to show: it says it has no validated sheet yet.
-  const draft = view.is_draft && view.status !== 'empty';
+  const rules = view.content.rule_ids ?? [];
+  // A sheet never filled is no draft to show: it says it has no validated sheet yet; one that cites only a rule is (lot 4).
+  const draft = view.is_draft && (view.status !== 'empty' || rules.length > 0);
   const validated = draft ? null : view.validated;
   const shown = draft || validated !== null;
   const content = view.content;
@@ -125,6 +127,12 @@ export function ReadView() {
         <div className="sheet-read-tools" data-testid="sheet-read-tools">
           <strong>{t('sheet.tools')}</strong>
           <ToolPills tools={tools} />
+        </div>
+      )}
+      {shown && rules.length > 0 && (
+        <div className="sheet-read-tools sheet-read-rules" data-testid="sheet-read-rules">
+          <strong>{t('sheet.rules')}</strong>
+          <SheetRules ids={rules} editable={false} />
         </div>
       )}
       {shown && freeText !== '' && (

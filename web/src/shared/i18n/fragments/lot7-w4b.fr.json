@@ -1,0 +1,8 @@
+{
+  "sharing": {
+    "linked": "Relié à {{file}}.",
+    "linked_same": "Relié à {{file}} : le fichier et le projet sont identiques.",
+    "unlinked": "Le projet n’est plus relié à {{file}}.",
+    "reloaded": "Projet rechargé depuis {{file}}."
+  }
+}

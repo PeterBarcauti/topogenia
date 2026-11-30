@@ -1,0 +1,11 @@
+{
+  "video": {
+    "voice": {
+      "label": "With the voice",
+      "hint": "Windows voice chosen for the presentation: {{name}}.",
+      "preparing": "Preparing the voice…",
+      "failed": "The voice could not be obtained: the video is silent, with its subtitles.",
+      "too_long": "With the voice, the video would exceed {{max}} minutes: it is silent, with its subtitles."
+    }
+  }
+}

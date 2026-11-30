@@ -51,6 +51,8 @@ export interface Keyboard {
    * Gives the function that stops watching.
    */
   watch(watcher: KeyWatcher): () => void;
+  /** Whether a modal element holds the keys now: a dialog, a menu, the presentation, the guided tour (its handler on the modal layer). */
+  modalOpen(): boolean;
   /** Hands a key event to the watchers, then to the layers; the listener of {@link Keyboard.attach} calls it. */
   dispatch(event: KeyboardEvent): void;
   /** Listens to a window in the capture phase, before any other listener (the canvas, B-2.5-21); gives the function that stops it. */
@@ -112,6 +114,7 @@ export function createKeyboard(): Keyboard {
       watchers.push(watcher);
       return remove(watchers, watcher);
     },
+    modalOpen: () => layers.modal.length > 0,
     dispatch,
     attach(target) {
       const listener = (event: KeyboardEvent) => {

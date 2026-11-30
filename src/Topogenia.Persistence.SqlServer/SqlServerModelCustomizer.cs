@@ -39,10 +39,10 @@ public sealed class SqlServerModelCustomizer(ModelCustomizerDependencies depende
         }
     }
 
-    /// <summary>A column stored as text: a string, or a closed list stored as its code (every enumeration of the model, `CodeConverter`).</summary>
+    /// <summary>A column stored as text: a string, a closed list stored as its code (every enumeration of the model, `CodeConverter`), or a value stored as a text (the texts of a rule, `RuleTextConverter`).</summary>
     private static bool IsText(IMutableProperty property)
     {
         var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
-        return type == typeof(string) || type.IsEnum;
+        return type == typeof(string) || type.IsEnum || property.GetValueConverter()?.ProviderClrType == typeof(string);
     }
 }

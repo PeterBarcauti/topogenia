@@ -14,11 +14,14 @@ export async function firstLaunch(page: Page): Promise<void> {
   await shot(page, '01-accueil-premier-lancement');
 }
 
-/** Step 2: « Nouveau projet », its code, its name in both languages, a description and two members. */
+/** Step 2: « Nouveau projet » (its start menu, ADR 111), its name and code, then « Plus d’options » unfolded for the English name, description and two members. */
 export async function createProject(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
-  await page.getByLabel('Code court').fill(CODE.toLowerCase());
+  await page.getByTestId('home-start-menu-blank').click();
   await page.getByLabel('Nom en français').fill('Notes de frais');
+  await page.getByLabel('Code court').fill(CODE.toLowerCase());
+  await page.getByText('Plus d’options').click();
+  await page.getByLabel('Traduire le nom en…').selectOption('en');
   await page.getByLabel('Nom en anglais').fill('Expense reports');
   await page.getByLabel('Description').fill('Le parcours d’une note de frais, de la dépense engagée par un salarié à son remboursement.');
   await page.getByTestId('member-add').click();

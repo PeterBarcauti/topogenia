@@ -144,7 +144,7 @@ public sealed class CommentWorkbookTests
         var replaced = project.Database.Comments[(step, "en")];
         Assert.Equal(("From the workbook.", CommentSource.Workbook, 5), (replaced.Text, replaced.Source, replaced.Version));
         var lines = project.Comments.Lines;
-        Assert.Equal(1, (await ImportAsync(project, "all", row)).Result.Written);
+        Assert.Equal(0, (await ImportAsync(project, "all", row)).Result.Written);
         Assert.Equal((lines, 5), (project.Comments.Lines, project.Database.Comments[(step, "en")].Version));
     }
 

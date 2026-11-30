@@ -1,0 +1,23 @@
+{
+  "app": {
+    "rules": "Rules",
+    "rules_help": "Business rules of the project"
+  },
+  "rules": {
+    "title": "Business rules",
+    "none": "No rule set.",
+    "search": "Search for a rule",
+    "unknown_title": "Cited numbers without a rule",
+    "retired_cited_title": "Retired, still cited",
+    "file": "File: {{name}}",
+    "file_unnamed": "unnamed",
+    "loaded_at": "Loaded on {{date}}",
+    "generated_at": "Generated on {{value}}",
+    "count_one": "{{count}} rule",
+    "count_other": "{{count}} rules",
+    "used_by_one": "Used by {{count}} step",
+    "used_by_other": "Used by {{count}} steps",
+    "load": "Load a rule file…",
+    "remove": "Remove the rule set"
+  }
+}

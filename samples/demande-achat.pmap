@@ -1,0 +1,105 @@
+{
+  "format": "topogenia",
+  "version": "1.6",
+  "project": {
+    "name": "Demande d'achat",
+    "language": "fr"
+  },
+  "rules": {
+    "default_language": "fr",
+    "generated_at": "2026-11-24T08:00:00Z",
+    "source_name": "regles-achats.json",
+    "loaded_at": "2026-11-25T09:12:00Z",
+    "items": [
+      {
+        "id": "ACH-001",
+        "title": {
+          "en": "Three quotes above a threshold",
+          "fr": "Trois devis au-delà d'un seuil"
+        },
+        "text": {
+          "en": "Any purchase above the threshold set by management requires three compared quotes.",
+          "fr": "Tout achat au-delà du seuil fixé par la direction demande trois devis comparés."
+        },
+        "example": {
+          "fr": "Seuil de 5 000 EUR : un achat de 7 200 EUR demande trois devis."
+        },
+        "status": "approved",
+        "version": 2,
+        "approved_by": "Direction des achats",
+        "approved_on": "2026-11-25",
+        "updated_on": "2026-11-25",
+        "url": "https://example.com/rules?rule=ACH-001"
+      },
+      {
+        "id": "ACH-007",
+        "title": {
+          "fr": "Commande signée avant toute livraison"
+        },
+        "text": {
+          "fr": "Aucune livraison n'est acceptée sans une commande signée.\nL'exception se demande par écrit."
+        },
+        "status": "proposed"
+      }
+    ]
+  },
+  "map": {
+    "lanes": [
+      {
+        "id": "c1",
+        "name": "Demandeur"
+      },
+      {
+        "id": "c2",
+        "name": "Acheteur",
+        "type": "department"
+      }
+    ],
+    "steps": [
+      {
+        "id": "e1",
+        "lane": "c1",
+        "label": "Besoin identifié",
+        "type": "start"
+      },
+      {
+        "id": "e2",
+        "lane": "c1",
+        "label": "Saisir la demande"
+      },
+      {
+        "id": "e3",
+        "lane": "c2",
+        "label": "Comparer les devis",
+        "sheet": {
+          "purpose": "Choisir le fournisseur au meilleur rapport entre le prix et le délai.",
+          "rules": [
+            "ACH-001",
+            "ACH-007",
+            "ACH-012"
+          ]
+        }
+      },
+      {
+        "id": "e4",
+        "lane": "c2",
+        "label": "Commande envoyée",
+        "type": "end"
+      }
+    ],
+    "flows": [
+      {
+        "source": "e1",
+        "target": "e2"
+      },
+      {
+        "source": "e2",
+        "target": "e3"
+      },
+      {
+        "source": "e3",
+        "target": "e4"
+      }
+    ]
+  }
+}

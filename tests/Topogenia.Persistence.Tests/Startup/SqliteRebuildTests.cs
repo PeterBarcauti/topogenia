@@ -29,7 +29,9 @@ public sealed class SqliteRebuildTests
     /// <summary>The tables that a migration after the initial one creates.</summary>
     private static readonly string[] CreatedAfterTheInitial =
         [TableNames.AssistantSettings, TableNames.MapSummary, TableNames.StreamSnapshot, TableNames.PresentationComment, TableNames.FlowPresentationComment,
-            TableNames.PresentationVoice];
+            TableNames.PresentationVoice,
+            TableNames.ProjectRuleSet, TableNames.ProjectRule,
+            TableNames.Milestone, TableNames.MilestoneContent];
 
     private const string InitialMigration = "20261023074737_Initial";
 

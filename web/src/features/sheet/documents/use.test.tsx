@@ -4,7 +4,10 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { Schema } from '../../../api/client.ts';
 import { i18next } from '../../../shared/i18n/i18n.ts';
-import { callsTo, heldReply } from '../../../test/fakeApi.ts';
+import { formsUnsaved, writesWaiting } from '../../../shared/state/pendingWrites.ts';
+import { openSheetOf, showEditor } from '../../../test/editor.tsx';
+import { callsTo, fakeApi, heldReply, type SentCall } from '../../../test/fakeApi.ts';
+import { PROJECT_ID, sampleMap } from '../../../test/maps.ts';
 import { renderSheet } from '../../../test/sheetPanel.tsx';
 import { documentOf, inputOf, painPointOf, sheetViewOf, documentUseOf } from '../../../test/sheets.ts';
 
@@ -159,7 +162,7 @@ describe('a use written while the person types on (audit 3.1 V3, U1)', () => {
     });
     // The host has not answered: the seven fields take the focus and the typing; the tick waits for the host.
     expect(LABELS.map((label) => field(label).disabled)).toEqual(LABELS.map(() => false));
-    expect(screen.getByTestId('input-tick-d1')).toBeDisabled();
+    expect(screen.getByTestId('input-tick-d1')).toHaveAttribute('aria-disabled', 'true');
 
     // Typed during the wait, its fields not left yet: kept when the host answers; the field sent takes the text of the host.
     fireEvent.change(field('Temps perdu à cause de « Devis », en heures par mois'), { target: { value: '2' } });
@@ -170,7 +173,7 @@ describe('a use written while the person types on (audit 3.1 V3, U1)', () => {
     });
     expect([record.events, field('Temps perdu à cause de « Devis », en heures par mois').value, field('Action décidée sur « Devis »').value])
       .toEqual([['map'], '2', 'Relire le devis']);
-    expect(screen.getByTestId('input-tick-d1')).not.toBeDisabled();
+    expect(screen.getByTestId('input-tick-d1')).not.toHaveAttribute('aria-disabled');
 
     // Two writes in a row: the second leaves once the first is answered, with the version it gave back.
     fireEvent.blur(field('Action décidée sur « Devis »'));
@@ -222,5 +225,192 @@ describe('a use refused (audit 3.1 V3, U1)', () => {
       expect(screen.getByLabelText('Attente avant réception de « Devis », en heures')).toHaveValue(8);
     });
     expect([screen.getByLabelText<HTMLTextAreaElement>('Irritant sur « Devis »').value, record.events]).toEqual(['Sans numéro', ['map']]);
+  });
+});
+
+// The use as the editor going away sends it (audit of the 3.5, FIAB-01).
+const PAIN = 'Irritant sur « Devis »';
+const USE = '/api/steps/s2/uses/d1';
+/** The use as it leaves with its pain point typed alone. */
+const typed = (painPoint: string) => ({ wait_hours: null, percent_complete_accurate: null, pain_point: painPoint, lost_hours_per_month: null, action: null, owner: null, due_date: null });
+/** The sheet as the host gives it back once the pain point is noted. */
+const noted = (painPoint: string) => ({ json: sheetViewOf({ inputs: [ticked({ version: 4, pain_point_id: 'p1' })], pain_points: [painPointOf('p1', { description: painPoint })] }) });
+const usesPut = (sent: readonly SentCall[]) => callsTo(sent, 'PUT', USE).map((call) => [call.body, call.headers.get('If-Match')]);
+/** Types in the pain point as a person does: the caret in the field, which is not left. */
+const typePain = (text: string) => {
+  const field = screen.getByLabelText<HTMLTextAreaElement>(PAIN);
+  field.focus();
+  fireEvent.change(field, { target: { value: text } });
+  return field;
+};
+const settled = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 20); }));
+
+describe('what is typed in a use leaves before its editor goes away (audit of the 3.5, FIAB-01)', () => {
+  it('a pain point typed, the caret still in its field, is sent when the sheet goes away with no blur', async () => {
+    const { sent, unmount } = await renderSheet(sheetViewOf({ inputs: [ticked()] }), { [`PUT ${USE}`]: noted('Sans numéro') });
+    typePain(' Sans numéro ');
+    unmount();
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toEqual([[typed('Sans numéro'), '"3"']]);
+    });
+    // Gone, the editor is a form no more: its use waits with the writes, until the host answers.
+    expect(formsUnsaved()).toBe(false);
+  });
+
+  it.each([
+    ['the wait', 'Attente avant réception de « Devis », en heures', '6', { wait_hours: 6 }],
+    ['the share usable as is', 'Part de « Devis » utilisable telle quelle, en %', '70', { percent_complete_accurate: 70 }],
+    ['the action of the pain point', 'Action décidée sur « Devis »', 'Numéroter les devis', { action: 'Numéroter les devis' }],
+  ])('%s typed, the caret still in its field, is sent when the sheet goes away with no blur', async (_, label, value, part) => {
+    const shown = sheetViewOf({ inputs: [ticked({ pain_point_id: 'p1' })], pain_points: [painPointOf('p1', { description: 'Sans numéro' })] });
+    const { sent, unmount } = await renderSheet(shown, { [`PUT ${USE}`]: noted('Sans numéro') });
+    const field = screen.getByLabelText<HTMLInputElement>(label);
+    field.focus();
+    fireEvent.change(field, { target: { value } });
+    unmount();
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toEqual([[{ ...typed('Sans numéro'), ...part }, '"3"']]);
+    });
+  });
+
+  it('a click on another step of the map, the caret still in the pain point: the use of the step left is sent, the sheet of the other step shown', async () => {
+    const sent = fakeApi({
+      'GET /api/steps/s2/sheet': { json: sheetViewOf({ inputs: [ticked()] }) }, 'GET /api/steps/s3/sheet': { json: sheetViewOf({ step_id: 's3' }) },
+      [`PUT ${USE}`]: noted('Sans numéro'), [`GET /api/projects/${PROJECT_ID}`]: { json: { members: [], sharing_group_label: null } },
+    });
+    const { canvas, editor } = await showEditor(sampleMap());
+    editor.store.setState({ sheetsUnfolded: true });
+    openSheetOf(canvas, 's2');
+    await screen.findByLabelText(PAIN);
+    typePain('Sans numéro');
+    fireEvent.click(canvas.querySelector('.react-flow__node[data-id="s3"]') as HTMLElement);
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toEqual([[typed('Sans numéro'), '"3"']]);
+    });
+    expect(await screen.findByTestId('sheet-title')).toHaveTextContent('VIS-E003');
+  });
+
+  it('Escape in the pain point, the sheet taken away at once: the use leaves once, by the field left first (audit 3.2)', async () => {
+    const panel: { close: () => void } = { close: () => undefined };
+    const { sent, unmount } = await renderSheet(sheetViewOf({ inputs: [ticked()] }), { [`PUT ${USE}`]: noted('Sans numéro') }, { onClose: () => { panel.close(); } });
+    panel.close = unmount;
+    fireEvent.keyDown(typePain('Sans numéro'), { key: 'Escape' });
+    expect(screen.queryByTestId('sheet-panel')).toBeNull();
+    await settled();
+    expect(usesPut(sent)).toEqual([[typed('Sans numéro'), '"3"']]);
+  });
+});
+
+describe('the editor going away sends nothing for nothing, nor twice (audit of the 3.5, FIAB-01)', () => {
+  it('nothing is sent as the sheet goes away when nothing was typed in the use', async () => {
+    const { sent, unmount } = await renderSheet(sheetViewOf({ inputs: [ticked({ wait_hours: 4 })] }));
+    screen.getByLabelText(PAIN).focus();
+    unmount();
+    await settled();
+    expect(sent.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+
+  it('nothing is sent as the sheet goes away when the typing was put back as the host holds it', async () => {
+    const { sent, unmount } = await renderSheet(sheetViewOf({ inputs: [ticked({ wait_hours: 4 })] }));
+    typePain('Sans numéro');
+    typePain('   ');
+    unmount();
+    await settled();
+    expect(sent.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+
+  it('a use that left by its field is not sent again as the sheet goes away, answered or not', async () => {
+    const write = heldReply();
+    const { sent, unmount } = await renderSheet(sheetViewOf({ inputs: [ticked()] }), { [`PUT ${USE}`]: write.reply });
+    fireEvent.blur(typePain('Sans numéro'));
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toHaveLength(1);
+    });
+    unmount();
+    write.give(noted('Sans numéro'));
+    await settled();
+    expect(usesPut(sent)).toEqual([[typed('Sans numéro'), '"3"']]);
+  });
+
+  it('typed while a use is on its way, the caret still in the field: sent after it as the sheet goes away, with the version given back', async () => {
+    const write = heldReply();
+    const { sent, unmount } = await renderSheet(sheetViewOf({ inputs: [ticked()] }), { [`PUT ${USE}`]: [write.reply, noted('Sans numéro de dossier')] });
+    fireEvent.blur(typePain('Sans numéro'));
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toHaveLength(1);
+    });
+    typePain('Sans numéro de dossier');
+    unmount();
+    write.give(noted('Sans numéro'));
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toEqual([[typed('Sans numéro'), '"3"'], [typed('Sans numéro de dossier'), '"4"']]);
+    });
+  });
+
+  it('the older use refused while the newer one waits: the field left again sends the newer text no second time (second reading)', async () => {
+    const older = heldReply();
+    const newer = heldReply();
+    const { sent, record } = await renderSheet(sheetViewOf({ inputs: [ticked()] }), { [`PUT ${USE}`]: [older.reply, newer.reply, noted('Sans numéro de dossier')] });
+    fireEvent.blur(typePain('Sans numéro'));
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toHaveLength(1);
+    });
+    fireEvent.blur(typePain('Sans numéro de dossier'));
+    older.give({ refused: 409, code: 'CONFLIT_VERSION', message: 'Modifié par quelqu’un d’autre.' });
+    await vi.waitFor(() => {
+      expect(usesPut(sent)).toHaveLength(2);
+    });
+    // The newer text is on its way, the editor drawn again: no form changed for the page, a write waiting.
+    await settled();
+    expect([formsUnsaved(), writesWaiting()]).toEqual([false, true]);
+    fireEvent.blur(typePain('Sans numéro de dossier'));
+    newer.give(noted('Sans numéro de dossier'));
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('use-pain-d1')).toHaveTextContent('Irritant VIS-I001');
+    });
+    await settled();
+    expect(usesPut(sent)).toEqual([[typed('Sans numéro'), '"3"'], [typed('Sans numéro de dossier'), '"3"']]);
+    expect(record.notes).toEqual([['Modifié par quelqu’un d’autre.', 'error']]);
+  });
+});
+
+describe('a use typed and not sent is known to the page (audit of the 3.5, FIAB-01; R11)', () => {
+  const pain = () => screen.getByLabelText<HTMLTextAreaElement>('Irritant sur « Devis »');
+  const type = (text: string) => {
+    fireEvent.change(pain(), { target: { value: text } });
+  };
+
+  it('followed as a form changed while its typing has not left; sent, it waits with the writes; put back as the host holds it, it is followed no more', async () => {
+    const write = heldReply();
+    const answered = sheetViewOf({ inputs: [ticked({ version: 4, pain_point_id: 'p1' })], pain_points: [painPointOf('p1', { description: 'Sans numéro' })] });
+    await renderSheet(sheetViewOf({ inputs: [ticked()] }), { 'PUT /api/steps/s2/uses/d1': write.reply });
+    expect(formsUnsaved()).toBe(false);
+    type('Sans numéro');
+    expect(formsUnsaved()).toBe(true);
+    fireEvent.blur(pain());
+    await vi.waitFor(() => {
+      expect([formsUnsaved(), writesWaiting()]).toEqual([false, true]);
+    });
+    write.give({ json: answered });
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('use-pain-d1')).toHaveTextContent('Irritant VIS-I001');
+    });
+    expect(formsUnsaved()).toBe(false);
+    type('Sans numéro de dossier');
+    expect(formsUnsaved()).toBe(true);
+    type(' Sans numéro ');
+    expect(formsUnsaved()).toBe(false);
+  });
+
+  it('a use refused keeps its typing, which the host does not hold: still followed', async () => {
+    const { record } = await renderSheet(sheetViewOf({ inputs: [ticked()] }), { 'PUT /api/steps/s2/uses/d1': { refused: 409, code: 'CONFLIT_VERSION', message: 'Modifié par quelqu’un d’autre.' } });
+    type('Sans numéro');
+    fireEvent.blur(pain());
+    await vi.waitFor(() => {
+      expect(record.notes).toEqual([['Modifié par quelqu’un d’autre.', 'error']]);
+    });
+    await vi.waitFor(() => {
+      expect([pain().value, formsUnsaved()]).toEqual(['Sans numéro', true]);
+    });
   });
 });

@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { STEP_HEIGHT, STEP_WIDTH } from '../features/map/model/geometry/constants.ts';
+import { HANDLE_SIZE, QUICK_ADD_SIZE, STEP_HEIGHT, STEP_WIDTH } from '../features/map/model/geometry/constants.ts';
 
 const css = readFileSync(join(import.meta.dirname, 'map.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -22,6 +22,33 @@ function declarations(selector: string): Map<string, string> {
 }
 
 const rule = (selector: string, property: string): string | undefined => declarations(selector).get(property);
+
+/** The length in pixels of a value of the sheet: a length, or a calc() of lengths and of the sizes of the handle and of the « + ». */
+function pixels(value: string | undefined): number {
+  const sizes: Record<string, number> = { '--handle-size': HANDLE_SIZE, '--quick-add-size': QUICK_ADD_SIZE };
+  const text = (value ?? '').replace(/var\((--[\w-]+)\)/g, (_, name: string) => String(sizes[name] ?? Number.NaN)).replace(/px/g, '').replace(/^calc/, '');
+  const tokens = text.match(/\d+(?:\.\d+)?|[-+*/()]/g) ?? [];
+  let at = 0;
+  function factor(): number {
+    const token = tokens[at++];
+    if (token === '-') return -factor();
+    if (token !== '(') return Number(token);
+    const inner = sum();
+    at++;
+    return inner;
+  }
+  function product(): number {
+    let result = factor();
+    while (tokens[at] === '*' || tokens[at] === '/') result = tokens[at++] === '*' ? result * factor() : result / factor();
+    return result;
+  }
+  function sum(): number {
+    let result = product();
+    while (tokens[at] === '+' || tokens[at] === '-') result = tokens[at++] === '+' ? result + product() : result - product();
+    return result;
+  }
+  return sum();
+}
 
 describe('the steps (spec 9.4, B-3.2-04 to B-3.2-18)', () => {
   it('a white card, 1 px border, radius 10, shadow of a step, left stripe of 3 px in the ink of its lane', () => {
@@ -201,6 +228,15 @@ describe('the states and the gestures of the edition (annex B 2.3, 2.7, 2.12, 3.
     expect(rule('.quick-add-bridge', 'inset')).toBe('-30px');
     // Out of the hover, the bridge would take the pointer from the flows and the rectangle of selection (P6-T10, B-8.3-07, B-8.3-49).
     expect([rule('.quick-add-bridge', 'display'), rule('.react-flow__node:hover .quick-add-bridge', 'display')]).toEqual(['none', 'block']);
+  });
+
+  it('each « + » of the quick add stands 8 px at least beyond the handle of its side, still within reach of the bridge (F-29)', () => {
+    const sides = [['.quick-add--after', 'right'], ['.quick-add--before', 'left'], ['.quick-add--below', 'bottom'], ['.quick-add--above', 'top']] as const;
+    const bridge = -pixels(rule('.quick-add-bridge', 'inset'));
+    // The offset is negative: the far edge of the « + » stands that far out of the step, its near edge one « + » closer.
+    const near = sides.map(([selector, property]) => [selector, -pixels(rule(selector, property)) - QUICK_ADD_SIZE] as const);
+    expect(near.filter(([, edge]) => edge - HANDLE_SIZE / 2 < 8)).toEqual([]);
+    expect(near.filter(([, edge]) => edge > bridge)).toEqual([]);
   });
 
   it('a lane header dragged carries the raised shadow, the lane aimed is underlined in dashes (B-2.12-17, B-2.12-18)', () => {

@@ -337,17 +337,20 @@ public sealed class AssistantExchangeConnectorTests
     [Fact]
     public void The_prompt_names_the_versions_the_formats_of_the_exchange_write()
     {
-        // The map open and the schemas come from the formats of the exchange: the prompt names their versions (audit 4.8).
-        Assert.Equal((Interchange.Packages.PackageFormat.Version, Interchange.Pmap.PmapFormat.Version), (AssistantInstructions.PackageVersion, AssistantInstructions.PmapVersion));
-        Assert.Contains($"(format .topogenia {Interchange.Packages.PackageFormat.Version})", AssistantInstructions.SchemaOf(Prompt()), StringComparison.Ordinal);
-        Assert.Contains($"one .pmap {Interchange.Pmap.PmapFormat.Version} document", AssistantInstructions.SchemaOf(Prompt() with { SchemaFormat = AssistantSchemaFormat.Pmap }),
+        // The map open and the schemas come from the formats of the exchange: the prompt names their versions (audit 4.8), the
+        // versions without rules, since the assistant never receives a rule nor a number (ADR 128, point 5).
+        Assert.Equal((Interchange.Packages.PackageFormat.VersionWithoutRules, Interchange.Pmap.PmapFormat.VersionWithoutRules), (AssistantInstructions.PackageVersion, AssistantInstructions.PmapVersion));
+        Assert.NotEqual(Interchange.Packages.PackageFormat.Version, AssistantInstructions.PackageVersion);
+        Assert.NotEqual(Interchange.Pmap.PmapFormat.Version, AssistantInstructions.PmapVersion);
+        Assert.Contains($"(format .topogenia {Interchange.Packages.PackageFormat.VersionWithoutRules})", AssistantInstructions.SchemaOf(Prompt()), StringComparison.Ordinal);
+        Assert.Contains($"one .pmap {Interchange.Pmap.PmapFormat.VersionWithoutRules} document", AssistantInstructions.SchemaOf(Prompt() with { SchemaFormat = AssistantSchemaFormat.Pmap }),
             StringComparison.Ordinal);
-        Assert.Contains($"format=\"pmap {Interchange.Pmap.PmapFormat.Version}\"", AssistantInstructions.MessageOf(Prompt()), StringComparison.Ordinal);
+        Assert.Contains($"format=\"pmap {Interchange.Pmap.PmapFormat.VersionWithoutRules}\"", AssistantInstructions.MessageOf(Prompt()), StringComparison.Ordinal);
         // The instructions embedded name no other version of the .pmap, and the common one names every form of the reply (audit 3.1 V2, 4.6.1).
         var instructions = Enum.GetValues<AssistantIntent>().Select(AssistantInstructions.PracticeOf).OfType<string>()
             .Prepend(AssistantInstructions.Resource("Instructions.common.md")).ToList();
         var versions = instructions.SelectMany(text => System.Text.RegularExpressions.Regex.Matches(text, @"\.pmap`? (\d+\.\d+)").Select(match => match.Groups[1].Value)).Distinct().ToList();
-        Assert.Equal([Interchange.Pmap.PmapFormat.Version], versions);
+        Assert.Equal([Interchange.Pmap.PmapFormat.VersionWithoutRules], versions);
         Assert.Contains("`summaries`", instructions[0], StringComparison.Ordinal);
     }
 
@@ -355,8 +358,8 @@ public sealed class AssistantExchangeConnectorTests
     public void The_schemas_joined_to_the_instructions_are_those_of_the_versions_the_prompt_names()
     {
         // The prompt says the format of the schema of the project: the schema joined is the one of that version, no other (R5-22).
-        var package = $"topogenia-package-{Interchange.Packages.PackageFormat.Version}.schema.json";
-        var pmap = $"pmap-{Interchange.Pmap.PmapFormat.Version}.schema.json";
+        var package = $"topogenia-package-{Interchange.Packages.PackageFormat.VersionWithoutRules}.schema.json";
+        var pmap = $"pmap-{Interchange.Pmap.PmapFormat.VersionWithoutRules}.schema.json";
         Assert.Equal([$"schemas/{pmap}", $"schemas/{package}"], AssistantInstructions.FormatFiles.Where(file => file.StartsWith("schemas/", StringComparison.Ordinal)));
         Assert.Contains($"\"$id\": \"{package}\"", AssistantInstructions.System, StringComparison.Ordinal);
         Assert.Contains($"\"$id\": \"{pmap}\"", AssistantInstructions.System, StringComparison.Ordinal);

@@ -48,7 +48,7 @@ describe('an input from outside (B-4-66 to B-4-70)', () => {
     // A stable identifier, by the document, for the journeys (S-3.5-04).
     expect(link).toBe(screen.getByTestId('document-link-e1'));
     expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['https://localhost/releve', '_blank', 'noopener noreferrer']);
-    expect(screen.getByTestId('input-e1').querySelector('.entry-details')?.textContent).toBe('extérieur à la carte · attente 24 h · déclaré par Camille Bernard');
+    expect(screen.getByTestId('input-e1').querySelector('.entry-details')?.textContent).toBe('extérieur à la carte · attente 24 h · localhost · déclaré par Camille Bernard');
     expect(within(screen.getByTestId('input-e2')).queryByRole('link')).toBeNull();
     expect(screen.getByTestId('input-e2').querySelector('.entry-details')?.textContent).toBe('extérieur à la carte · \\\\srv\\tarifs · partagé · déclaré par Camille Bernard');
   });

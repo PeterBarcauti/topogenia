@@ -10,8 +10,12 @@ import { root } from './components.mjs';
 const nugetRoot = process.env.NUGET_PACKAGES ?? join(homedir(), '.nuget', 'packages');
 /** The files of a package that hold its licence (LICENSE, LICENSE.md, LICENSE-MIT, licence.txt, COPYING) or its notice (NOTICE). */
 const LICENCE_FILE = /^(licen[cs]e|copying|notice)([-._][\w.-]*)?$/i;
-/** The texts of the licences declared without a file: build/licences, and the Apache text of the product itself. */
-const TEMPLATES = { MIT: 'MIT.txt', ISC: 'ISC.txt', 'BSD-3-Clause': 'BSD-3-Clause.txt' };
+/**
+ * The texts of the licences declared without a file: build/licences, and the Apache text of the product itself. The
+ * projection of WinRT names its licence by an address (ADR 133): the licence terms of the Windows SDK at that address,
+ * recorded once as plain text.
+ */
+const TEMPLATES = { MIT: 'MIT.txt', ISC: 'ISC.txt', 'BSD-3-Clause': 'BSD-3-Clause.txt', 'url: https://aka.ms/WinSDKLicenseURL': 'Windows-SDK.txt' };
 /** A line that names the holders of a work in a source, not the clause that speaks of the notice. */
 const HOLDER_LINE = /\bcopyright\b|\(c\)\s*\d{4}|©/i;
 const CLAUSE_LINE = /notice|holders|copyright\s*$|copyright\s*\(c\)\s*<|^\W*copyright\W*$/i;

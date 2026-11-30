@@ -87,7 +87,11 @@ public sealed class PmapFiles : IPmapFormat
 
     public PmapOutlineResult Outline(ProjectWorkspace workspace, Func<Step, SheetViewer>? viewerOf, PmapExtras? extras)
     {
-        var outlined = PmapOutline.Of(workspace, new PmapOutlineOptions(viewerOf is not null, viewerOf) { Extras = extras });
+        // A whole copy carries the rule set whole; the same copy given to the assistant (without extras) carries no rule.
+        var outlined = PmapOutline.Of(workspace, new PmapOutlineOptions(viewerOf is not null, viewerOf)
+        {
+            Extras = extras, Rules = extras is null ? PmapRuleMode.None : PmapRuleMode.Whole,
+        });
         return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
     }
 
@@ -99,19 +103,25 @@ public sealed class PmapFiles : IPmapFormat
 
     public PmapOutlineResult OutlineView(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf)
     {
-        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf, DepthMax: 1) { WithLocations = false, WithPainPointStates = true });
+        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf, DepthMax: 1)
+        {
+            WithLocations = false, WithPainPointStates = true, Rules = PmapRuleMode.SheetsOnly,
+        });
         return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
     }
 
     public PmapOutlineResult OutlinePrint(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf)
     {
-        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf) { WithLocations = false, WithPainPointStates = true });
+        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf)
+        {
+            WithLocations = false, WithPainPointStates = true, Rules = PmapRuleMode.Cited,
+        });
         return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
     }
 
     public PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras)
     {
-        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf) { Extras = extras });
+        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf) { Extras = extras, Rules = PmapRuleMode.Cited });
         return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
     }
 
@@ -132,9 +142,12 @@ public sealed class PmapFiles : IPmapFormat
         // The sheets of the map of origin are read with the status of each pain point (1.5): every pain point keeps its status
         // in the new project, open or dealt with, as a whole copy opened keeps it (ADR 105, ADR 116 point 10; audit of the
         // copy 64, P2-05); the proposal adds none of its own. No comment of presentation is carried: the proposal is a new
-        // structure.
-        var read = PmapOutline.OfMap(origin, mapId, new PmapOutlineOptions(true, viewerOf, ProjectWorkspace.MaxDepth + 1) { Extras = new PmapExtras([], []) });
-        return new Held(PmapCarry.Of(Of(proposal), read.Document));
+        // structure. The sheets carried keep their numbers, and the rule set of the project of origin goes whole (1.6, P1-5).
+        var read = PmapOutline.OfMap(origin, mapId, new PmapOutlineOptions(true, viewerOf, ProjectWorkspace.MaxDepth + 1)
+        {
+            Extras = new PmapExtras([], []), Rules = PmapRuleMode.Whole,
+        });
+        return new Held(PmapCarry.Of(Of(proposal), read.Document) with { Rules = read.Document.Rules });
     }
 
     /// <summary>A map of the document and, through its steps, its sub-maps and their sheets (ADR 082), each map placed on its own.</summary>
@@ -188,7 +201,8 @@ public sealed class PmapFiles : IPmapFormat
 
     public PmapOutlineResult Model(ProjectWorkspace workspace, PmapExtras? extras)
     {
-        var outlined = PmapOutline.Of(workspace, new PmapOutlineOptions(false, null, ProjectWorkspace.MaxDepth + 1) { Extras = extras });
+        // A duplication carries no sheet (AR-10) and the rule set whole, its load kept.
+        var outlined = PmapOutline.Of(workspace, new PmapOutlineOptions(false, null, ProjectWorkspace.MaxDepth + 1) { Extras = extras, Rules = PmapRuleMode.Whole });
         return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
     }
 
@@ -226,6 +240,9 @@ public sealed class PmapFiles : IPmapFormat
         public IReadOnlyList<string> Uncertainties => Document.Uncertainties;
 
         public int RemoteLocations => Document.RemoteLocations;
+
+        /// <summary>The rules of the rule set the file carries (1.6): an insertion says how many it does not take.</summary>
+        public int RuleCount => Document.Rules?.Count ?? 0;
 
         public Application.Ports.PmapCounts Counts => Count(Document.Map, new Application.Ports.PmapCounts(0, 0, 0, 0, 0));
 

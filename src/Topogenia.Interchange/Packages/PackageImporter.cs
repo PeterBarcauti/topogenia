@@ -49,10 +49,19 @@ public sealed class PackageImporter(PackageLimits limits, PackageChain chain) : 
             return known.Id;
         }, withMembers: true);
         trial.Run();
-        var counts = new PackageCounts(trial.Count<ProcessMap>(), trial.Count<Lane>(), trial.LiveSteps, trial.Count<Flow>(), trial.Count<StepSheet>(),
-            trial.Count<Document>(), trial.Count<PainPoint>(), trial.Count<Translation>());
-        return new ReadPackage(entries, code, [.. logins.Values.Select(item => item.Login)], Members(entries), counts, BaselineCode(entries));
+        return new ReadPackage(entries, code, [.. logins.Values.Select(item => item.Login)], Members(entries), CountsOf(trial), BaselineCode(entries));
     }
+
+    /// <summary>What a trial rebuild counts, for the preview: the records, the live steps only.</summary>
+    internal static PackageCounts CountsOf(PackageBuild trial) =>
+        new(trial.Count<ProcessMap>(), trial.Count<Lane>(), trial.LiveSteps, trial.Count<Flow>(), trial.Count<StepSheet>(), trial.Count<Document>(),
+            trial.Count<PainPoint>(), trial.Count<Translation>())
+        {
+            Rules = trial.Count<Rule>(), Milestones = trial.Count<Milestone>(),
+        };
+
+    /// <summary>The content fingerprint of a package read up to its manifest only, nothing rebuilt (lot 7, ADR 129).</summary>
+    public string Fingerprint(byte[] content) => PackageReader.Fingerprint(content, limits, chain);
 
     /// <summary>The code of the source of a target state (2.3, ADR 095), checked by the schema: never resolved here, the interchange sees no other project.</summary>
     private static string? BaselineCode(PackageEntries entries) =>
@@ -68,7 +77,10 @@ public sealed class PackageImporter(PackageLimits limits, PackageChain chain) : 
         var code = ProjectCode.Parse(plan.ProjectCode).Value;
         var build = new PackageBuild(read.Entries, plan.Context, code, plan.User, plan.WithMembers);
         var records = build.Run();
-        return new RebuiltPackage(records, build.Comments) { FlowComments = build.FlowComments, Voices = build.Voices };
+        return new RebuiltPackage(records, build.Comments)
+        {
+            FlowComments = build.FlowComments, Voices = build.Voices, MilestoneContents = build.MilestoneContents,
+        };
     }
 
     private static List<PackageMember> Members(PackageEntries entries)
@@ -79,7 +91,8 @@ public sealed class PackageImporter(PackageLimits limits, PackageChain chain) : 
         return [.. json.Items(members, "members").Select(node => new PackageMember(json.Text(node, "login"), json.Text(node, "displayName")))];
     }
 
-    private sealed class ReadPackage(PackageEntries entries, string projectCode, IReadOnlyList<string> logins, IReadOnlyList<PackageMember> members,
+    /// <summary>A package read: its entries, as the reader or the reading of a frozen content gave them.</summary>
+    internal sealed class ReadPackage(PackageEntries entries, string projectCode, IReadOnlyList<string> logins, IReadOnlyList<PackageMember> members,
         PackageCounts counts, string? baselineProjectCode) : IReadPackage
     {
         public string? BaselineProjectCode { get; } = baselineProjectCode;
@@ -95,5 +108,7 @@ public sealed class PackageImporter(PackageLimits limits, PackageChain chain) : 
         public IReadOnlyList<PackageMember> Members { get; } = members;
 
         public PackageCounts Counts { get; } = counts;
+
+        public string? ContentSha256 => Entries.ContentSha256;
     }
 }

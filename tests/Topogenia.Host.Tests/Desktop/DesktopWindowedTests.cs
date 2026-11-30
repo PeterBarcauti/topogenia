@@ -1,5 +1,5 @@
 // DesktopWindowedTests.cs
-// The desktop mode without a console (F-69, ADR 090): the start keeps its sentences for its window, a refusal is shown in a box, the icon near the clock opens and quits the application, after the writes that the pages declare waiting (F-204, ADR 115), asking at once for a form not validated (R11).
+// The desktop mode without a console (F-69, ADR 090): the start keeps its sentences for its window, a refusal is shown in a box, the icon near the clock opens and quits the application, after the writes that the pages declare waiting (F-204, ADR 115), asking at once for a form not validated (R11), and last for a shared file behind (ADR 129).
 
 using System.Diagnostics;
 using System.Net;
@@ -17,7 +17,7 @@ using Topogenia.Persistence.Tests.Infrastructure;
 
 namespace Topogenia.Host.Tests.Desktop;
 
-public sealed class DesktopWindowedTests
+public sealed partial class DesktopWindowedTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

@@ -1,5 +1,5 @@
 // ModelConfigurations.cs
-// The list of the configurations of the model, one per record of the domain plus the history of the schema, the settings of the assistant, the comments of presentation of the steps and of the flows and the voices of the projects.
+// The list of the configurations of the model, one per record of the domain (the rule set and the rules of a project included) plus the history of the schema, the settings of the assistant, the comments of presentation of the steps and of the flows, the voices of the projects and the frozen contents of the milestones.
 
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +34,8 @@ public static class ModelConfigurations
         modelBuilder.ApplyConfiguration(new TranslationConfiguration());
         modelBuilder.ApplyConfiguration(new MapSummaryConfiguration());
         modelBuilder.ApplyConfiguration(new StreamSnapshotConfiguration());
+        modelBuilder.ApplyConfiguration(new RuleSetConfiguration());
+        modelBuilder.ApplyConfiguration(new RuleConfiguration());
         modelBuilder.ApplyConfiguration(new DissolutionConfiguration());
         modelBuilder.ApplyConfiguration(new DissolutionStepConfiguration());
         modelBuilder.ApplyConfiguration(new DissolutionObjectConfiguration());
@@ -44,6 +46,8 @@ public static class ModelConfigurations
         modelBuilder.ApplyConfiguration(new PresentationCommentConfiguration());
         modelBuilder.ApplyConfiguration(new FlowPresentationCommentConfiguration());
         modelBuilder.ApplyConfiguration(new PresentationVoiceConfiguration());
+        modelBuilder.ApplyConfiguration(new MilestoneConfiguration());
+        modelBuilder.ApplyConfiguration(new MilestoneDocumentConfiguration());
         StoredTexts.Apply(modelBuilder);
     }
 }

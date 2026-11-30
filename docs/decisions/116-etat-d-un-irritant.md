@@ -194,3 +194,10 @@ Vérification : `PainPointStatusTests.A_pain_point_no_live_use_carries_changes_i
 bases : la fiche, les droits par rôle, la route), `PublicationRulesTests` (la version donnée au `pack`), essais de
 l'interface (`stepPainPoints.test.tsx`, `status.test.tsx` du plan), parcours `pain-point-status-34.spec.ts` (irritant
 sans document posé par l'API) et `branches.spec.ts` (« Modifier dans CODE »).
+
+## Révision (28/11/2026, ADR 123, point 6)
+
+La retouche R10 lisait la définition de l'étape vivante de l'application. Le cœur n'en a plus qu'une :
+`ProjectWorkspace.LiveStepOnLiveMap` (étape et carte vivantes), que `PainPointRules.CarriedBy` et
+`SheetQueries.ReadableStep` appellent (F-225, B-6). Un irritant signalé sur une étape vivante d'une carte supprimée n'est
+plus trouvé. La définition de l'application est retirée au lot 2.

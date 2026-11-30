@@ -1,5 +1,5 @@
 // RouteHandles.tsx
-// The handles of the route of a flow chosen alone, for who may change the map (ADR 091): a point at each end, dragged onto a side of its step, and a bar on each segment that may move, dragged into another aisle or band or onto the middle of a column or of a row; the flow drawn as it would be meanwhile, Escape giving up.
+// The handles of the route of a flow chosen alone, for who may change the map (ADR 091, ADR 119): a point at each end, dragged onto a side of its step or onto another step, and a bar on each segment that may move, dragged into another aisle or band or onto the middle of a column or of a row; the flow drawn as it would be meanwhile, Escape giving up.
 
 import { useReactFlow, ViewportPortal } from '@xyflow/react';
 import { useEffect, useState, type PointerEvent } from 'react';
@@ -9,13 +9,15 @@ import { withPassage, withSide } from '../model/flowRoutes.ts';
 import type { Point, Rect } from '../model/geometry/grid.ts';
 import type { ChosenRoute, RoutedFlow, Side } from '../model/geometry/routing/model.ts';
 import type { MapLayout } from '../model/mapLayout.ts';
+import { reconnectAimAt, type FlowEnd, type ReconnectAim } from '../model/reconnectTargets.ts';
 import { allowedSides, drawnSidesOf, endsOf, nearestSide, passageNearX, passageNearY, segmentHandles, SIDES, sidePoints, type SegmentHandle } from '../model/routeGestures.ts';
-import { previewRoute, routeShown, setFlowRoute, type RouteChange } from '../state/actions/flows.ts';
+import { previewRoute, reconnectFlow, routeShown, setFlowRoute, type RouteChange } from '../state/actions/flows.ts';
 import { useEditor, useMapState } from '../state/EditorContext.tsx';
 import type { MapEditor } from '../state/editor.ts';
+import { ReconnectTargets } from './ReconnectTargets.tsx';
 import { capturing } from './useExport.ts';
 
-type End = 'source' | 'target';
+type End = FlowEnd;
 
 /** How far the pointer goes, in pixels of the screen, before a press on a handle becomes a gesture: a click writes nothing. */
 export const DRAG_START = 4;
@@ -51,10 +53,36 @@ function handlesOf(route: RoutedFlow): Handles | null {
 }
 
 /**
+ * What a gesture reads on the map: the box of the step of an end, the step another end is over (ADR 119), and the change
+ * of the route the pointer gives: a side near the step of its end and over no other step, or a passage.
+ */
+function gestureReader(map: Schema<'MapView'>, layout: MapLayout, flowId: string) {
+  const boxOf = (end: End): Rect | null => {
+    const flow = map.flows.find((item) => item.id === flowId);
+    const stepId = end === 'source' ? flow?.source_step_id : flow?.target_step_id;
+    return layout.steps.find((figure) => figure.step.id === stepId)?.box ?? null;
+  };
+  const aimAt = (held: End | number, pointer: Point): ReconnectAim | null =>
+    typeof held === 'number' ? null : reconnectAimAt(map, layout.steps, flowId, held, pointer);
+  const changeAt = (current: Gesture, pointer: Point): RouteChange => {
+    if (typeof current.held !== 'number') {
+      const [end, box] = [current.held, boxOf(current.held)];
+      const side = box === null || aimAt(end, pointer) !== null ? null : nearestSide(box, pointer, allowedSides(map, flowId, end, drawnSidesOf(layout.flows)));
+      return side === null ? unchanged : (route) => withSide(route, end, side);
+    }
+    const lastColumn = layout.steps.reduce((last, figure) => Math.max(last, figure.step.column), -1);
+    const passage = current.horizontal ? passageNearY(layout.lanes, pointer.y) : passageNearX(pointer.x, lastColumn);
+    return passage === null ? unchanged : (route) => withPassage(route, passage);
+  };
+  return { boxOf, aimAt, changeAt };
+}
+
+/**
  * The gestures of the handles of one flow: their start, the route each move gives, the write at the end. The route
  * drawn meanwhile is the one of the map store: Escape, a command of the map, takes it away, and the gesture then ends
  * without writing anything. A press that does not move, another button than the main one, a gesture cancelled by the
- * browser, or the handles gone (another choice) write nothing either.
+ * browser, or the handles gone (another choice) write nothing either. An end released over another step moves to it
+ * when the step is allowed, and nothing is sent over a step refused (ADR 119, audit P2-4).
  */
 function useRouteGesture(editor: MapEditor, map: Schema<'MapView'>, layout: MapLayout, flowId: string) {
   const { screenToFlowPosition } = useReactFlow();
@@ -67,22 +95,7 @@ function useRouteGesture(editor: MapEditor, map: Schema<'MapView'>, layout: MapL
       if (routeDraft?.flowId === flowId && !routeDraft.sent) previewRoute(editor, null);
     };
   }, [active, editor, flowId]);
-  const boxOf = (end: End): Rect | null => {
-    const flow = map.flows.find((item) => item.id === flowId);
-    const stepId = end === 'source' ? flow?.source_step_id : flow?.target_step_id;
-    return layout.steps.find((figure) => figure.step.id === stepId)?.box ?? null;
-  };
-  /** The change a gesture gives with the pointer there: its side, or its passage; none when nothing is near. */
-  const changeAt = (current: Gesture, pointer: Point): RouteChange => {
-    if (typeof current.held !== 'number') {
-      const [end, box] = [current.held, boxOf(current.held)];
-      const side = box === null ? null : nearestSide(box, pointer, allowedSides(map, flowId, end, drawnSidesOf(layout.flows)));
-      return side === null ? unchanged : (route) => withSide(route, end, side);
-    }
-    const lastColumn = layout.steps.reduce((last, figure) => Math.max(last, figure.step.column), -1);
-    const passage = current.horizontal ? passageNearY(layout.lanes, pointer.y) : passageNearX(pointer.x, lastColumn);
-    return passage === null ? unchanged : (route) => withPassage(route, passage);
-  };
+  const { boxOf, aimAt, changeAt } = gestureReader(map, layout, flowId);
   /** The gesture still running: none once Escape took its route away. */
   const running = (): Gesture | null => {
     if (gesture === null || editor.store.getState().routeDraft?.flowId === flowId) return gesture;
@@ -111,13 +124,17 @@ function useRouteGesture(editor: MapEditor, map: Schema<'MapView'>, layout: MapL
     const current = running();
     if (current === null) return;
     setGesture(null);
-    if (current.moved) void setFlowRoute(editor, flowId, changeAt(current, screenToFlowPosition({ x: event.clientX, y: event.clientY })));
+    if (!current.moved) return;
+    const pointer = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const aim = aimAt(current.held, pointer);
+    if (aim === null) void setFlowRoute(editor, flowId, changeAt(current, pointer));
+    else if (aim.target === 'allowed' && typeof current.held !== 'number') void reconnectFlow(editor, flowId, current.held, aim.stepId);
   };
   const cancel = (event: PointerEvent<HTMLElement>) => {
     event.currentTarget.releasePointerCapture(event.pointerId);
     setGesture(null);
   };
-  return { gesture, start, move, finish, cancel, boxOf };
+  return { gesture, start, move, finish, cancel, boxOf, aimAt };
 }
 
 /** The handles of the flow chosen alone; nothing for a reader, in the link mode, during an export, or with steps chosen too. */
@@ -144,7 +161,10 @@ function SidePoints({ box, allowed }: { readonly box: Rect; readonly allowed: re
 function FlowHandles({ map, layout, flowId }: { readonly map: Schema<'MapView'>; readonly layout: MapLayout; readonly flowId: string }) {
   const { t } = useTranslation();
   const editor = useEditor();
-  const { gesture, start, move, finish, cancel, boxOf } = useRouteGesture(editor, map, layout, flowId);
+  const { gesture: started, start, move, finish, cancel, boxOf, aimAt } = useRouteGesture(editor, map, layout, flowId);
+  // A gesture whose route Escape took away is over at once, its outlines with it, before the pointer moves again.
+  const ours = useMapState((state) => state.routeDraft?.flowId === flowId);
+  const gesture = ours ? started : null;
   const figure = layout.flows.find((item) => item.route.id === flowId);
   const drawn = figure === undefined ? null : handlesOf(figure.route);
   const handles = gesture?.handles ?? drawn;
@@ -152,9 +172,12 @@ function FlowHandles({ map, layout, flowId }: { readonly map: Schema<'MapView'>;
   const held = gesture?.held;
   const box = held === undefined || typeof held === 'number' ? null : boxOf(held);
   const allowed = held === undefined || typeof held === 'number' ? SIDES : allowedSides(map, flowId, held, drawnSidesOf(layout.flows));
-  // A held end snaps to the point of its step it would take; out of reach it stays on its point, where a release changes
-  // nothing: it never seems to leave for another step (audit 3.1.0 3.7, F-81). A held segment follows the pointer.
+  const aim = held === undefined || !gesture?.pointer ? null : aimAt(held, gesture.pointer);
+  // A held end snaps to the point of its step it would take, and follows the pointer over another step allowed (ADR 119);
+  // over a step refused or out of reach it stays on its point, where a release changes nothing. A held segment follows
+  // the pointer.
   const endAt = (pointer: Point, point: Point): Point => {
+    if (aim !== null) return aim.target === 'allowed' ? pointer : point;
     const side = box === null ? null : nearestSide(box, pointer, allowed);
     return box !== null && side !== null ? sidePoints(box)[side] : point;
   };
@@ -165,6 +188,7 @@ function FlowHandles({ map, layout, flowId }: { readonly map: Schema<'MapView'>;
     <ViewportPortal>
       <div className="route-handles nodrag nopan" data-testid="route-handles">
         {box !== null && <SidePoints box={box} allowed={allowed} />}
+        {gesture?.moved === true && typeof held === 'string' && <ReconnectTargets map={map} layout={layout} flowId={flowId} end={held} aim={aim} />}
         {(['source', 'target'] as const).map((end) => (
           <button key={end} type="button" className="route-end nodrag nopan" style={place(end, handles.ends[end])} aria-label={t(end === 'source' ? 'map.route_departure' : 'map.route_arrival')}
             title={t('map.route_end_help')} data-testid={`route-end-${end}`} data-flow-id={flowId} tabIndex={-1} onPointerDown={(event) => { start(event, handles, end, false); }} {...handlers} />

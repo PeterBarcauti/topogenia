@@ -33,6 +33,13 @@ export const TAKES_A_KEY: readonly string[] = CALLS_A_MODEL.filter((connector) =
 export const ON_THIS_MACHINE: readonly string[] = ['ollama', 'lm_studio'];
 
 /**
+ * The connectors whose field of the model says to type the identifier of the model, never the name its console shows
+ * (F-165: a name shown is refused by the provider); not Bedrock, whose help names the identifier already, nor a deployment
+ * of Azure or a model of this machine, named by their owner.
+ */
+export const TYPED_BY_IDENTIFIER: readonly string[] = CALLS_A_MODEL.filter((connector) => !['bedrock', 'azure_open_ai', ...ON_THIS_MACHINE].includes(connector));
+
+/**
  * The models proposed for each connector, the first by default (spec 3.0 section 5; Bedrock: inference profiles); for the
  * other makers, the aliases they keep stable or the models their documentation named on 11/11/2026, none where it is
  * unsure: their console names them (ADR 098). A deployment of Azure and a model of this machine are named by their owner.

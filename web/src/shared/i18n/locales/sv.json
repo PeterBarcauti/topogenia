@@ -33,7 +33,9 @@
     "update_check_help": "Öppnar webbplatsens versionssida. Installerad: {{version}} från {{date}}.",
     "update_check_store_help": "Öppnar sidan i Microsoft Store, som installerar uppdateringarna.",
     "quit_text_unsaved": "Ett öppet formulär är inte sparat: det du skrivit i det går förlorat.",
-    "quit_anyway": "Avsluta ändå"
+    "quit_anyway": "Avsluta ändå",
+    "rules": "Regler",
+    "rules_help": "Projektets verksamhetsregler"
   },
   "keys": {
     "Shift": "Skift",
@@ -196,7 +198,10 @@
       "lane_cut": "Rad {{row}}: simbanans namn kortades till 150 tecken.",
       "two_approvers": "Rad {{row}}: fler än en godkännare (A); ett steg kan bara ha en.",
       "raci_letter": "Rad {{row}}: rollen {{letter}} används inte i den här installationen, den lämnades åt sidan.",
-      "raci_unread": "Rad {{row}}: ”{{text}}” kan inte läsas som en RACI-roll (skriv till exempel ”A: Ledning”), den lämnades åt sidan."
+      "raci_unread": "Rad {{row}}: ”{{text}}” kan inte läsas som en RACI-roll (skriv till exempel ”A: Ledning”), den lämnades åt sidan.",
+      "unknown_duration": "Rad {{row}}: arbetstiden ”{{duration}}” går inte att läsa (till exempel 15, 15 min, 0,5 h), den lämnas utanför.",
+      "duration_bounds_order": "Rad {{row}}: tidsgränserna är inte i ordning (den kortaste högst lika med tiden och den längsta), den motsägande gränsen lämnas utanför.",
+      "no_duration_for_type": "Rad {{row}}: en start, ett slut eller en romb OCH eller inkluderande ELLER har ingen arbetstid, den lämnas utanför."
     },
     "mermaid": {
       "not_flowchart": "Mermaid-diagrammet måste vara ett flödesschema (flowchart eller graph).",
@@ -223,7 +228,6 @@
     "target_help": "Målläget är ett nytt projekt, en fullständig kopia av det här (kartor, faktablad, dokument, smärtpunkter, medlemmar), kopplat till det: dagens indikatorer blir referensen. Rita den eftersträvade processen i det; panelen Analys beräknar skillnaden.",
     "target_name": "{{name}} (målläge)",
     "target_label": "Referensens etikett",
-    "target_label_default": "Nuläge",
     "target_button": "Skapa",
     "map_download": "Spara den öppna kartan (.pmap)",
     "map_downloaded": "Kartan sparad med sina detaljkartor, blad och kommentarer: .pmap-filen ligger i mappen Hämtade filer.",
@@ -269,14 +273,17 @@
     "collection_none": "Inget projekt skapat",
     "collection_code_twice": "{{code}} är också angiven på en annan rad.",
     "collection_fix": "Rätta texten",
-    "remote_locations": "Nätverks- eller webbadresser i bladen: {{count}}, kontrollera dem innan ett dokument öppnas."
+    "remote_locations": "Nätverks- eller webbadresser i bladen: {{count}}, kontrollera dem innan ett dokument öppnas.",
+    "target_origin_label": "Ursprungligt tillstånd",
+    "target_origin_help": "Det här tillståndet behålls som milstolpe för ursprung, för ”Före och efter”.",
+    "target_too_large": "Det här projektet är för stort för att behålla det ursprungliga tillståndet: måltillståndet skapas inte.",
+    "milestones": "Milstolpar…"
   },
   "package": {
     "export": "Exportera projektet ({{extension}})…",
     "export_title": "Exportera projektet {{code}}",
     "export_help": "Paketet innehåller hela projektet: kartor, faktablad, dokument, smärtpunkter och översättningar. Det används för att flytta projektet från en dator till servern, eller för att säkerhetskopiera det.",
     "without_people": "Utan medlemmar och författare",
-    "without_people_help": "Utan medlemmarnas konton och utan författarna; det som står i projektet finns kvar, även den ansvarige för en åtgärd. Avmarkera för att behålla teamet och författarna.",
     "export_button": "Exportera",
     "exported": "Paketet har laddats ned: {{file}}.",
     "import": "Importera ett {{extension}}-paket…",
@@ -302,7 +309,17 @@
     "trash_code": "Det nuvarande projektet flyttas till papperskorgen med koden {{code}}.",
     "import_button": "Importera",
     "replace_button": "Ersätt projektet",
-    "recognized": "”{{name}}” är ett {{extension}}-paket, inte en .pmap-fil: det importeras här, efter kontroll."
+    "recognized": "”{{name}}” är ett {{extension}}-paket, inte en .pmap-fil: det importeras här, efter kontroll.",
+    "comments": "Presentationskommentarer: {{total}}",
+    "comments_ignored_one": "Presentationskommentarer: {{total}}, varav {{count}} utelämnad: dess språk är inte konfigurerat här.",
+    "comments_ignored_other": "Presentationskommentarer: {{total}}, varav {{count}} utelämnade: deras språk är inte konfigurerade här.",
+    "with_milestones": "Med milstolparna ({{count}})",
+    "with_milestones_unknown": "Med milstolparna",
+    "with_milestones_help": "De behåller tidigare tillstånd i projektet, även det som tagits bort sedan dess.",
+    "classification_after": "Klassificering efter ersättningen: {{classification}} (den striktare av de två).",
+    "remote_locations_new": "Nya nätverks- eller webbadresser i bladen: {{count}}, kontrollera dem innan ett dokument öppnas.",
+    "people_kept": "Endast medlemmarnas konton och författarna tas bort; namnen som är skrivna i projektet finns kvar: ansvarig för en åtgärd, aktör, utkast och versioner av faktabladen, dokumentsökvägar (ibland ett Windows-kontonamn), bifogade milstolpar.",
+    "without_people_untick": "Avmarkera för att behålla teamet och författarna."
   },
   "export": {
     "pdf": "Exportera som PDF (A3 liggande)",
@@ -582,7 +599,16 @@
     "file": "Arkiv",
     "file_help": "Öppna en fil, ladda ned en kopia, duplicera, exportera",
     "members": "Medlemmar",
-    "fit": "Visa allt"
+    "fit": "Visa allt",
+    "zoom_level": "Zoomnivå",
+    "reconnect": {
+      "done": "Pil omkopplad. Dess sträckning är automatisk igen.",
+      "done_share": "Pil omkopplad. Automatisk sträckning, andel av ärendena rensad.",
+      "refused_loop": "Det här är pilens andra ände.",
+      "refused_duplicate": "De här stegen är redan kopplade i den här riktningen."
+    },
+    "flow_name": "Pil från {{from}} till {{to}}",
+    "flow_name_labelled": "Pil ”{{label}}” från {{from}} till {{to}}"
   },
   "ribbon": {
     "name": "Kartans menyfliksområde",
@@ -662,7 +688,6 @@
     "lane_type_group": "Typ",
     "lane_colour_group": "Färg",
     "tint_of": "nyans {{index}} av {{count}}",
-    "step_type_group": "Stegets typ",
     "value_group": "Värde för kunden",
     "delete_lane": "Ta bort simbanan",
     "lane_row_top": "Lägg till en rad överst",
@@ -687,7 +712,8 @@
       "export": "Exportera kartan",
       "project": "Projekt",
       "package": "Utbytespaket",
-      "assistant": "AI-assistent"
+      "assistant": "AI-assistent",
+      "sharing": "Delad fil"
     },
     "file_short": {
       "pdf": "PDF (A3 liggande)",
@@ -700,8 +726,18 @@
       "import": "Importera ett paket…",
       "replace": "Ersätt med ett paket…",
       "report": "Berättad rapport (Markdown)",
-      "comments": "Presentationskommentarer…"
-    }
+      "map_pmap": "Spara som .pmap",
+      "download": "Ladda ned (.pmap)",
+      "insert": "Infoga en fil…",
+      "export": "Exportera ett paket…",
+      "ai_comments": "Presentationskommentarer…",
+      "rules": "Läs in regler…"
+    },
+    "step_cascade": {
+      "type": "Ändra typ"
+    },
+    "reconnect_source": "Ändra startsteg…",
+    "reconnect_target": "Ändra slutsteg…"
   },
   "deletion": {
     "lane_title_one": "Simbanan ”{{name}}” innehåller {{count}} steg",
@@ -752,7 +788,8 @@
       "inserer_rangees": "infogning av rader",
       "retirer_rangee": "borttagning av rad",
       "proposition_ia": "AI-förslag",
-      "inserer_fichier": "infogning av en fil"
+      "inserer_fichier": "infogning av en fil",
+      "changer_extremite_lien": "ändring av pilens ände"
     }
   },
   "command": {
@@ -1000,7 +1037,8 @@
         "software": "Programvara",
         "other": "Annat"
       },
-      "edit_pain": "Redigera i {{code}}"
+      "edit_pain": "Redigera i {{code}}",
+      "open_on": "Öppna dokumentet på {{host}} (ny flik)"
     },
     "pain_point": {
       "title": "Smärtpunkt",
@@ -1033,7 +1071,7 @@
       "status": "Status",
       "status_of": "Status för hinder {{code}}",
       "status_help": "Genomförd, införd eller avbruten: hindret lämnar kartan och dess timmar räknas inte längre.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "problem upptäckt, åtgärd att planera",
         "scored": "hinder bedömt, åtgärd att besluta",
@@ -1071,7 +1109,29 @@
     "step_pain_points_help": "Smärtpunkter kopplade till steget, utan dokument. Beskrivning och plan går bara att läsa.",
     "pain_points_one": "{{count}} smärtpunkt",
     "pain_points_other": "{{count}} smärtpunkter",
-    "step_pain_points_help_fill": "Smärtpunkter kopplade till steget, utan dokument. Deras status ändras här; beskrivning och plan går bara att läsa."
+    "step_pain_points_help_fill": "Smärtpunkter kopplade till steget, utan dokument. Deras status ändras här; beskrivning och plan går bara att läsa.",
+    "rules": "Tillämpade regler",
+    "rules_help": "Nummer på verksamhetsreglerna som steget tillämpar",
+    "rules_add": "Skriv ett nummer",
+    "rule_pill": "Regel {{id}}, {{state}}",
+    "rule_unknown": "Regel att definiera",
+    "rule_state": {
+      "approved": "godkänd",
+      "proposed": "föreslagen",
+      "retired": "avvecklad",
+      "unknown": "att definiera"
+    },
+    "rule_character": "Otillåtet tecken: {{character}}",
+    "rule_length": "{{id}}: högst {{max}} tecken.",
+    "rule_twice": "{{id}} är redan hänvisat.",
+    "rules_max": "Högst {{max}} regler.",
+    "rule_remove": "Ta bort {{id}}",
+    "rule_proposals": "Regler i regelverket",
+    "rules_count_one": "{{count}} regel",
+    "rules_count_other": "{{count}} regler",
+    "rules_unsaved_one": "Inte sparad: {{list}}.",
+    "rules_unsaved_other": "Inte sparade: {{list}}.",
+    "duration_unsaved": "Tiden och gränserna sparas inte förrän de är i rätt ordning."
   },
   "translations": {
     "title": "Översätt projektet",
@@ -1162,7 +1222,10 @@
     "origin_confirm_text": "Nytt originalspråk: {{language}}. Dess texter blir originalen; texterna på det tidigare ({{origin}}) blir deras översättningar. Kartan redigeras därefter bara på det här språket. Projektets ångrahistorik töms, på alla dess kartor och för alla dess medlemmar. Ctrl+Z ångrar inte ändringen: gör om den till det tidigare språket för att gå tillbaka.",
     "origin_confirm": "Byt",
     "origin_done": "Originalspråk: {{language}}.",
-    "origin_title": "Originalspråk: {{language}}"
+    "origin_title": "Originalspråk: {{language}}",
+    "nothing_changed": "Inget har ändrats: 0 översättningar skrivna.",
+    "unchanged_one": "1 vald översättning var redan sparad så: oförändrad.",
+    "unchanged_other": "{{count}} valda översättningar var redan sparade så: oförändrade."
   },
   "assistant": {
     "title": "AI-inställningar",
@@ -1503,8 +1566,11 @@
         "empty": "Svaret ger ingen översättning till {{language}}: det finns inget att tillämpa.",
         "comments": "Presentationskommentarer: {{count}}",
         "comment_mark": "kommentar",
-        "flow_comment_mark": "överlämningskommentar"
-      }
+        "flow_comment_mark": "överlämningskommentar",
+        "unrecognized_one": "{{count}} kommentar känns inte igen och lämnas utanför.",
+        "unrecognized_other": "{{count}} kommentarer känns inte igen och lämnas utanför."
+      },
+      "open_pain_point": "Öppna faktabladet där ”{{label}}” finns"
     },
     "report": {
       "request": "Skriv rapporten för den här kartan.",
@@ -1550,7 +1616,9 @@
       "save": "Spara de behållna kommentarerna ({{n}})",
       "saved": "Kommentarer sparade: {{n}}",
       "done": "Presentationskommentarer sparade: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Skriv modellens identifierare, inte dess visade namn.",
+    "people_sent": "AI:n tar varken emot medlemmarnas konton eller författarna; namnen som är skrivna i projektet skickas: ansvarig för en åtgärd, aktör, utkast och versioner av faktabladen, dokumentsökvägar (ibland ett Windows-kontonamn)."
   },
   "interface_language": {
     "help": "Språket för menyer och meddelanden, bara för dig. Språket som kartorna visas på väljer du högst upp i fönstret när ett projekt är öppet."
@@ -1829,7 +1897,12 @@
       "waits_handoff": "Det väntar {{wait}} av {{lead}}, varav {{handoff}}.",
       "after_handoff": "{{value}} direkt efter en överlämning",
       "no_wait": "Det väntar inte: ledtiden är bara bearbetning.",
-      "entered": "Angivna ledtider: {{entered}} av {{total}}. För övriga steg räknas bara deras varaktighet."
+      "entered": "Angivna ledtider: {{entered}} av {{total}}. För övriga steg räknas bara deras varaktighet.",
+      "under_one": "under {{value}}",
+      "waits_most": "Det väntar nästan hela sin ledtid, {{lead}}.",
+      "waits_most_handoff": "Det väntar nästan hela sin ledtid, {{lead}}, varav {{handoff}}.",
+      "waits_whole": "Det väntar hela sin ledtid, {{lead}}.",
+      "waits_whole_handoff": "Det väntar hela sin ledtid, {{lead}}, varav {{handoff}}."
     },
     "places": {
       "title": "Var ska vi agera",
@@ -1888,7 +1961,10 @@
     "refresh": "Uppdatera referensen",
     "refresh_help": "Läser in källprojektets indikatorer igen så som du ser dem; den nuvarande referensen ersätts.",
     "refresh_role": "En processledare för målläget uppdaterar referensen.",
-    "refresh_button": "Uppdatera"
+    "refresh_button": "Uppdatera",
+    "before_after": "Före och efter",
+    "before_after_help": "Jämför det ursprungliga tillståndet med det aktuella tillståndet.",
+    "without_origin": "”Före och efter” är inte tillgängligt: det här måltillståndet skapades före version 3.5. Skapa det igen från dess källprojekt."
   },
   "presenter": {
     "present": "Presentera",
@@ -1927,7 +2003,12 @@
       "placeholder": "Tomt: presentationen säger sina egna meningar.",
       "count": "{{n}} / {{max}} tecken",
       "original": "Original ({{language}})",
-      "language": "Språk: {{language}}"
+      "language": "Språk: {{language}}",
+      "saving": "Sparar…",
+      "revert": "Återställ",
+      "flows": "Överlämning {{current}} av {{total}}",
+      "previous_flow": "Föregående överlämning (Alt+←)",
+      "next_flow": "Nästa överlämning (Alt+→)"
     },
     "counters": {
       "work": "Bearbetningstid",
@@ -2004,6 +2085,32 @@
       "closing_pains_other": "{{count}} olösta smärtpunkter.",
       "closing_lost": "Förlorad tid: {{lost}} per månad.",
       "arrow": "till"
+    },
+    "dive_passed": "Flödet har gått förbi det här steget medan dess detaljkarta lästes in.",
+    "before_after": {
+      "button": "Före och efter",
+      "label": "Presenterat tillstånd",
+      "before_prefix": "Före: {{name}}",
+      "after_title": "Efter: aktuellt tillstånd",
+      "gap_short": "Avvikelse",
+      "close_indicators": "Stäng ”Avvikelse i indikatorerna”",
+      "close": "Lämna Före och efter",
+      "say_step_added": "Steg som lagts till sedan det ursprungliga tillståndet.",
+      "say_step_removed": "Steg som tagits bort i det aktuella tillståndet.",
+      "say_step_changed_before": "Steg som ändrats senare.",
+      "say_step_changed_after": "Steg som ändrats sedan det ursprungliga tillståndet.",
+      "say_no_difference": "Ingen skillnad mot det ursprungliga tillståndet.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, alltså {{share}}.",
+      "say_unchanged": "{{name}}: oförändrad."
+    },
+    "rules": {
+      "region": "Regler som tillämpas på steget",
+      "heading": "Regler",
+      "pill_aria": "Regel {{id}}, {{status}}",
+      "status_unknown": "Regel att definiera",
+      "unknown_help": "Numret hänvisas till i faktabladet men saknas i projektets regelverk.",
+      "close": "Fäll ihop regeln"
     }
   },
   "bpmn": {
@@ -2059,7 +2166,9 @@
       "headcount": "Bemanning: {{number}}"
     },
     "fit": "Visa allt",
-    "fit_help": "Visa hela diagrammet i fönstret"
+    "fit_help": "Visa hela diagrammet i fönstret",
+    "rules_cited": "Tillämpade regler: {{list}}",
+    "rule_unknown": "{{id}} (regel att definiera)"
   },
   "shortcuts": {
     "title": "Kortkommandon",
@@ -2084,7 +2193,8 @@
     "saved": "Påminna om att allt är sparat",
     "alone_note": "Utan ett enskilt valt steg (annars börjar tangenten skriva dess namn)",
     "type_key": "en bokstav",
-    "search_keys": "I sökningen: nästa; med Skift föregående; Esc stänger"
+    "search_keys": "I sökningen: nästa; med Skift föregående; Esc stänger",
+    "saved_shared": "Spara ett länkat projekt i dess fil; annars påminna om att allt är sparat"
   },
   "search": {
     "command_help": "Sök i projektet",
@@ -2107,7 +2217,13 @@
       "document": "Dokument",
       "tool": "Verktyg",
       "pain_point": "Smärtpunkt",
-      "action": "Åtgärd"
+      "action": "Åtgärd",
+      "flow": "Pil",
+      "map": "Karta",
+      "summary": "Kartsammanfattning",
+      "purpose": "Syfte",
+      "procedure": "Arbetsgång",
+      "free_text": "Fri beskrivning"
     },
     "results_one": "{{count}} resultat",
     "results_other": "{{count}} resultat"
@@ -2173,6 +2289,350 @@
     "button": "Skapa PDF",
     "progress": "Förlopp",
     "too_many_maps_below": "Fler än {{max}} kartor: öppna en detaljkarta längre ner och välj ”{{scope}}”.",
-    "too_many_pages_top": "Fler än {{max}} sidor: avmarkera faktabladen."
+    "too_many_pages_top": "Fler än {{max}} sidor: avmarkera faktabladen.",
+    "rules_annex": "Bilaga: hänvisade regler"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Föreslagen",
+      "approved": "Godkänd",
+      "retired": "Avvecklad"
+    },
+    "version": "Version {{version}}",
+    "approved": "Godkänd av {{by}} den {{date}}",
+    "approved_on": "Godkänd den {{date}}",
+    "approved_by": "Godkänd av {{by}}",
+    "updated": "Ändrad den {{date}}",
+    "example": "Exempel",
+    "address": "Adress",
+    "unchanged": "Inget ändras utom datumet för inläsningen.",
+    "language_changed": "Standardspråket ändras ({{before}} → {{after}}): regler som skrivits utan språk visas som ändrade.",
+    "language_none": "inget",
+    "removes_all": "Den här filen tar bort alla regler.",
+    "title": "Verksamhetsregler",
+    "none": "Inget regelverk.",
+    "search": "Sök efter en regel",
+    "unknown_title": "Hänvisade nummer utan regel",
+    "retired_cited_title": "Avvecklade, fortfarande hänvisade",
+    "file": "Fil: {{name}}",
+    "file_unnamed": "namnlös",
+    "loaded_at": "Inläst den {{date}}",
+    "generated_at": "Skapad den {{value}}",
+    "count_one": "{{count}} regel",
+    "count_other": "{{count}} regler",
+    "used_by_one": "Används av {{count}} steg",
+    "used_by_other": "Används av {{count}} steg",
+    "load": "Läs in en regelfil…",
+    "remove": "Ta bort regelverket",
+    "load_title": "Läs in en regelfil",
+    "choose": "Välj en fil…",
+    "drop": "eller släpp den här",
+    "preview_counts_one": "{{count}} regel i filen, {{current}} i projektet",
+    "preview_counts_other": "{{count}} regler i filen, {{current}} i projektet",
+    "added": "Tillagda: {{count}}",
+    "modified": "Ändrade: {{count}}",
+    "removed": "Borttagna: {{count}}",
+    "removed_cited": "Borttagna ur regelverket fast faktablad hänvisar till dem",
+    "retired_cited": "Blir avvecklade fast faktablad hänvisar till dem",
+    "no_undo": "En inläsning kan inte ångras med Ctrl+Z.",
+    "load_button": "Läs in",
+    "faults_partial": "De första {{shown}} felen av {{count}}.",
+    "fault_rule": "Regel",
+    "fault_field": "Fält",
+    "fault_text": "Fel",
+    "copy_faults": "Kopiera listan",
+    "faults_copied": "Listan har kopierats.",
+    "conflict": "Projektet har ändrats sedan förhandsvisningen.",
+    "remove_title": "Ta bort regelverket?",
+    "remove_text": "Dess {{count}} regler försvinner; {{cited}} hänvisade nummer blir ”Regel att definiera”. Faktabladen behåller sina nummer.",
+    "loaded": "Regelverket har lästs in.",
+    "removed_done": "Regelverket har tagits bort."
+  },
+  "reconnect": {
+    "title_source": "Startsteg",
+    "title_target": "Slutsteg",
+    "field": "Koppla om till",
+    "confirm": "Koppla om"
+  },
+  "milestones": {
+    "title": "Milstolpar för {{code}}",
+    "help": "En milstolpe fryser projektets tillstånd, för att jämföra det senare.",
+    "usage": "{{count}} av {{max}} milstolpar, {{size}} av {{max_size}}",
+    "none": "Inga milstolpar.",
+    "origin": "Ursprung",
+    "by": "{{date}}, av {{name}}",
+    "someone": "någon",
+    "name": "Namn",
+    "note": "Anteckning (valfri)",
+    "set": "Sätt en milstolpe",
+    "set_help": "Ctrl+Z ångrar inte det.",
+    "full": "Gränsen nådd: ta bort en milstolpe.",
+    "compare": "Jämför med aktuellt tillstånd",
+    "before_after": "Före och efter",
+    "rename": "Byt namn",
+    "save": "Spara",
+    "delete": "Ta bort ”{{name}}”",
+    "delete_confirm": "Ta bort milstolpen ”{{name}}”? Datafilen krymper inte genast.",
+    "delete_button": "Ta bort",
+    "reload": "Läs in igen",
+    "kb": "{{size}} kB",
+    "mb": "{{size}} MB",
+    "open": "Öppna som nytt projekt…",
+    "open_button": "Öppna",
+    "open_title": "Öppna ”{{name}}” som nytt projekt",
+    "open_help": "Milstolpen och det här projektet ändras inte. Det nya projektet har inga medlemmar och inga milstolpar; du är dess processledare.",
+    "usage_count": "{{count}} av {{max}} milstolpar",
+    "compare_named": "Jämför med aktuellt tillstånd: {{name}}",
+    "before_after_named": "Före och efter: {{name}}",
+    "rename_named": "Byt namn: {{name}}",
+    "open_named": "Öppna som nytt projekt: {{name}}"
+  },
+  "comparison": {
+    "current": "Aktuellt tillstånd",
+    "side_milestone": "{{name}} den {{date}}",
+    "title": "Jämför",
+    "before_after_title": "Före och efter",
+    "before": "Före",
+    "after": "Efter",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Stäng jämförelsen",
+    "up": "Upp",
+    "read_only": "Endast läsning",
+    "waiting": "Jämför…",
+    "map_absent": "Den här kartan finns inte på den här sidan.",
+    "panel": "Skillnader",
+    "fold": "Fäll ihop panelen",
+    "unfold": "Fäll ut panelen",
+    "none": "Inga skillnader.",
+    "truncated": "Listan kapad vid 2 000 skillnader. Antalen är fortfarande fullständiga.",
+    "languages": "Olika originalspråk: {{count}} översatta texter jämförs inte.",
+    "contributor": "Avvikelsen som visas följer de godkända faktabladen: den är inte den i din panel Analys.",
+    "nature": {
+      "added": "Tillägg",
+      "changed": "Ändring",
+      "removed": "Borttagning"
+    },
+    "object": {
+      "project": "Projekt",
+      "map": "Karta",
+      "lane": "Simbana",
+      "step": "Steg",
+      "flow": "Pil",
+      "sheet": "Faktablad",
+      "document": "Dokument",
+      "use": "Användning av ett dokument",
+      "pain_point": "Smärtpunkt"
+    },
+    "field": {
+      "work_time": "Arbetstid",
+      "name": "Namn",
+      "summary": "Sammanfattning",
+      "type": "Typ",
+      "headcount": "Bemanning",
+      "label": "Etikett",
+      "lane": "Aktör",
+      "map": "Karta",
+      "automation_status": "Automatisering",
+      "value_class": "Värde för kunden",
+      "volume": "Volym",
+      "raci": "RACI",
+      "share": "Andel av ärendena",
+      "actor": "Aktör",
+      "purpose": "Syfte",
+      "tools": "Verktyg",
+      "frequency": "Frekvens",
+      "duration_minutes": "Tid",
+      "duration_min_minutes": "Kortaste tid",
+      "duration_max_minutes": "Längsta tid",
+      "lead_time": "Ledtid",
+      "procedure": "Arbetsgång",
+      "free_text": "Fritext",
+      "rules": "Hänvisade regler",
+      "location": "Länk till dokumentet",
+      "medium": "Medium",
+      "wait_hours": "Väntan",
+      "percent_complete_accurate": "Komplett och korrekt",
+      "pain_point": "Smärtpunkt",
+      "description": "Beskrivning",
+      "status": "Status",
+      "lost_hours_per_month": "Förlorade timmar per månad",
+      "action": "Beslutad åtgärd",
+      "owner": "Ansvarig",
+      "due_date": "Slutdatum",
+      "step": "Steg"
+    },
+    "indicators": "Avvikelse i indikatorerna",
+    "gap": {
+      "unchanged": "oförändrad",
+      "not_comparable": "ej jämförbar",
+      "unknown": "okänd",
+      "share": "{{share}} jämfört med före"
+    },
+    "limits": "Jämförelsens begränsningar",
+    "limits_text": "Ett omritat steg, ett omdöpt dokument eller en omvänd pil visas som borttagna och sedan tillagda.",
+    "show": "Visa {{code}} ({{nature}})",
+    "codes": "{{from}} till {{to}}",
+    "milestone": "Milstolpe",
+    "marks_partial": "Markeringarna på kartorna är därför ofullständiga: ett element utan markering kan ha ändrats."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: åtgärden slutfördes inte, skärmen visar ett annat projekt. Öppna {{code}} igen för att göra om den.",
+    "screen_changed_none": "Åtgärden slutfördes inte: skärmen har ändrats. Gör om den.",
+    "saved": "Sparat i {{file}}.",
+    "nothing_to_save": "Inget att spara: {{file}} är aktuell.",
+    "form_not_in_file": "Ett formulär är fortfarande öppet: det du skrivit i det finns inte i filen.",
+    "reloaded_elsewhere": "Det här projektet lästes in igen i en annan flik. Öppna det igen för att spara det. Ingenting har skrivits.",
+    "writes_not_sent": "Något du skrivit kunde inte skickas. Ingenting har skrivits i filen; försök igen.",
+    "link_not_kept": "Webbläsaren behöll inte länken till {{file}}: använd ”Länka till en fil…”.",
+    "linked": "Länkat till {{file}}.",
+    "linked_same": "Länkat till {{file}}: filen och projektet är likadana.",
+    "unlinked": "Projektet är inte längre länkat till {{file}}.",
+    "reloaded": "Projektet lästes in igen från {{file}}.",
+    "conflict_title": "Filen har ändrats",
+    "conflict_text": "{{file}} har sparats någon annanstans sedan ditt senaste utbyte, och ditt projekt har också ändrats. Ingenting har skrivits.",
+    "save_as": "Spara som…",
+    "reload": "Läs in filens version igen",
+    "reload_title": "Läs in {{file}} igen",
+    "reload_button": "Läs in igen",
+    "reload_effects": "Din nuvarande version hamnar i papperskorgen och kan återställas i {{days}} dagar. Du går tillbaka till huvudkartan, ångra börjar om från noll, och de andra flikarna i det här projektet måste öppnas igen.",
+    "reload_people": "Filen innehåller inga personer: du blir författare till det som skapats, och aktörerna på simbanorna och de tilldelade på stegen tas bort.",
+    "changed_elsewhere_title": "Filen har ändrats någon annanstans",
+    "changed_elsewhere_text": "Ditt projekt har inte ändrats sedan det senast sparades. Läsa in filens version igen?",
+    "languages_title": "Språk som inte behålls här",
+    "languages_refused": "Den här filen innehåller texter på {{languages}}, som den här installationen inte behåller: att ta in dem här skulle ta bort dem ur allas fil. Språken som behålls ställs in i installationens konfiguration, av dess administratör. Ingenting har skrivits.",
+    "open_title": "Öppna ett delat projekt",
+    "open_button": "Öppna",
+    "link_replace_title": "Länka och ersätt",
+    "link_replace_text": "Projektet {{code}} finns redan här och är inte länkat till den här filen. Att länka ersätter din version med filens.",
+    "link_replace_button": "Länka och ersätt med filen",
+    "other_file": "Projektet {{code}} är länkat till en annan fil: {{file}}.",
+    "in_trash": "Ett projekt {{code}} ligger i papperskorgen. Återställ det eller ta bort det, och öppna sedan filen igen.",
+    "other_project": "Den här filen har projektet {{file_code}}, inte {{code}}.",
+    "differs_title": "Filen och projektet skiljer sig",
+    "differs_text": "{{file}} har inte samma innehåll som ditt projekt. Ingenting har skrivits eller länkats.",
+    "busy_other_tab": "Det här projektet sparas redan i en annan flik.",
+    "notice_title": "Delad fil",
+    "unlink_button": "Koppla loss filen",
+    "permission_title": "Webbläsarens behörighet",
+    "permission_text": "Webbläsaren måste be om din behörighet att använda {{file}}. Ingenting har skrivits.",
+    "permission_button": "Be om behörighet",
+    "fault": {
+      "not_found": "Filen går inte att hitta, eller så går det inte att nå dess mapp. Ingenting har skrivits.",
+      "busy": "Filen används av ett annat program. Försök igen om en stund. Ingenting har skrivits.",
+      "unreadable": "Filen går inte att läsa just nu (pågår en synkronisering?). Ingenting har skrivits.",
+      "denied": "Behörighet att använda den här filen nekades. Ingenting har skrivits.",
+      "blocked": "Åtkomst till filer är blockerad på den här datorn. Använd ”Exportera projektet ({{extension}})…” och sedan ”Ersätt med ett paket…”.",
+      "full": "Disken för mappen är full. Ingenting har skrivits."
+    },
+    "form_lost_on_reload": "Ett formulär är fortfarande öppet: det du skrivit i det går förlorat vid omläsningen.",
+    "nothing_written": "Ingenting har skrivits.",
+    "status_saved": "{{file}} · sparat kl. {{time}}",
+    "status_saved_on": "{{file}} · sparad den {{date}} kl. {{time}}",
+    "status_modified": "ändrad",
+    "status_changed_elsewhere": "ändrad externt",
+    "status_help": "Projekt länkat till en delad fil. Ctrl+S sparar det.",
+    "quit_behind_one": "Projektet {{code}} är inte sparat i sin delade fil. Ditt arbete stannar här; filen kommer efter.",
+    "quit_behind_other": "Projekten {{code}} är inte sparade i sina delade filer. Ditt arbete stannar här; filerna kommer efter.",
+    "command": {
+      "save": "Spara i den delade filen",
+      "save_short": "Spara",
+      "save_as": "Spara som…",
+      "reload_short": "Läs in filen igen",
+      "open": "Öppna ett delat projekt…",
+      "reload": "Läs in filens version igen",
+      "relink": "Länka till en fil…",
+      "unlink": "Koppla loss filen"
+    },
+    "home_open_help": "Öppna ett projekt i en delad eller synkroniserad mapp",
+    "save_held": "Ctrl+S väntar: presentationen, en dialogruta eller den guidade turen är öppen. Stäng den och tryck sedan Ctrl+S igen; här går inget förlorat.",
+    "link_moved": "{{code}}: länken till filen har ändrats sedan dialogrutan öppnades. Inget har gjorts; gör om åtgärden.",
+    "saved_not_shown": "{{code}}: sparat i {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: inget att spara, {{file}} är aktuell.",
+    "people_note": "Utan medlemmarnas konton och utan författarna. Namnen som är skrivna i projektet finns kvar: ansvarig för en åtgärd, faktablad, dokumentsökvägar, milstolpar."
+  },
+  "video": {
+    "title": "Exportera presentationen som video",
+    "help": "Skapar en video med inbrända undertexter, beständig klassificeringsmärkning och en medföljande undertextfil (.vtt); med $t(app.name) installerat på den här datorn kan den innehålla presentationens röst.",
+    "menu_label": "Presentationsvideo…",
+    "menu_unsupported": "Video stöds inte",
+    "export_button": "Exportera video",
+    "resolution": "Upplösning",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Uppspelningshastighet",
+    "step_messages": "Visa meddelanden för stegen",
+    "flow_messages": "Visa meddelanden för passager och överlämningar",
+    "estimated_duration": "Beräknad tid: {{duration}}",
+    "too_long": "Den beräknade tiden överskrider gränsen på {{max}} minuter: minska omfånget eller höj hastigheten.",
+    "webm_fallback": "Kodning MP4 (H.264) finns inte på den här datorn: videon sparas som WebM (.webm).",
+    "unsupported": "Den här webbläsaren har ingen kompatibel videokodare.",
+    "failed": "Genereringen av videon avbröts av ett fel i kodaren.",
+    "progress": "Generering pågår: {{percent}} % ({{current}} / {{total}} bilder)",
+    "voice": {
+      "label": "Med rösten",
+      "hint": "Windows-röst vald för presentationen: {{name}}.",
+      "preparing": "Förbereder rösten…",
+      "failed": "Rösten kunde inte hämtas: videon är ljudlös, med sina undertexter.",
+      "too_long": "Med rösten skulle videon överskrida {{max}} minuter: den är ljudlös, med sina undertexter."
+    }
+  },
+  "tour": {
+    "menu": "Guidad tur",
+    "close": "Stäng den guidade turen",
+    "skip": "Hoppa över",
+    "previous": "Föregående",
+    "next": "Nästa",
+    "done": "Slutför",
+    "progress": "{{current}} av {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Välkommen till $t(app.name)",
+        "body": "Upptäck det viktigaste på några sekunder. Du kan lämna turen när som helst."
+      },
+      "home_create": {
+        "title": "Skapa eller importera ett projekt",
+        "body": "Skapa en tom process, öppna en befintlig fil eller beskriv en process med AI-assistenten."
+      },
+      "home_sample": {
+        "title": "Utforska med exempelprojektet",
+        "body": "Skapa exempelprojektet med ett klick och utforska en komplett karta med simbanor, faktablad, dokument och smärtpunkter."
+      },
+      "home_projects": {
+        "title": "Öppna ett projekt",
+        "body": "Klicka på ett projekt för att öppna kartan. Du kan starta den guidade turen igen när som helst från menyn Hjälp."
+      },
+      "home_help": {
+        "title": "Hjälp och guidad tur när som helst",
+        "body": "Öppna hjälpen online, kortkommandona eller starta den här turen igen från den här menyn, på startsidan och på en karta."
+      },
+      "map_canvas": {
+        "title": "Processkartan",
+        "body": "Simbanor visar vem som agerar, steg beskriver åtgärderna och pilar ordningen. Sökvägen visar din nivå. Bläddra eller zooma."
+      },
+      "map_add_step": {
+        "title": "Lägg till ett steg",
+        "body": "Välj typen för nästa steg här och dubbelklicka i en simbana."
+      },
+      "map_sheet": {
+        "title": "Stegets faktablad",
+        "body": "Välj ett steg och tryck på Retur för att öppna faktabladet till höger: aktörer, dokument, verktyg, tid och smärtpunkter."
+      },
+      "map_assistant": {
+        "title": "AI-assistenten",
+        "body": "Av som standard. Administratören ställer in den först i AI-inställningar (eller var och en använder kopiera och klistra in) för att ställa en fråga, analysera kartan eller be om ett förslag."
+      },
+      "map_present": {
+        "title": "Presentera processen",
+        "body": "När kartan har steg startar du presentationen ({{start}}) och går igenom processen steg för steg inför publiken."
+      },
+      "map_export": {
+        "title": "Exportera och dela",
+        "body": "Från Arkiv-menyn exporterar du kartan eller hela projektet till PDF, PNG- eller SVG-bild, Excel-arbetsbok, Markdown, BPMN eller utbytespaket."
+      },
+      "map_home_help": {
+        "title": "Startsida och hjälp",
+        "body": "Klicka på logotypen till vänster för att gå tillbaka till startsidan. Hjälp online, kortkommandon och den här turen finns i menyn Hjälp."
+      }
+    }
   }
 }

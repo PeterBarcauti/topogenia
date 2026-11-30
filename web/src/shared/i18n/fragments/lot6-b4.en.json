@@ -1,0 +1,14 @@
+{
+  "comparison": {
+    "title": "Compare",
+    "before_after_title": "Before and after",
+    "before": "Before",
+    "after": "After",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Close the comparison",
+    "up": "Up one level",
+    "read_only": "Read only",
+    "waiting": "Comparing…",
+    "map_absent": "This map does not exist on this side."
+  }
+}

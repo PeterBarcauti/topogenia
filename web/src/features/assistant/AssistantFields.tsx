@@ -5,7 +5,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field } from '../../shared/ui/Field.tsx';
 import { CLASSIFICATIONS, type Classification } from '../project/classification.ts';
-import { FAMILIES, MODELS, shownConnector, type AssistantForm, type AssistantTestOutcome } from './assistantSettings.ts';
+import { FAMILIES, MODELS, shownConnector, TYPED_BY_IDENTIFIER, type AssistantForm, type AssistantTestOutcome } from './assistantSettings.ts';
 
 type Change = (change: Partial<AssistantForm>) => void;
 
@@ -102,13 +102,14 @@ export function PortField({ form, onChange }: { form: AssistantForm; onChange: C
   );
 }
 
-/** The model, proposed from the list of the connector, any other identifier typed; the ceiling of a reply. */
+/** The model, proposed from the list of the connector, any other identifier typed, its help saying so (F-165); the ceiling of a reply. */
 export function ModelFields({ form, onChange }: { form: AssistantForm; onChange: Change }) {
   const { t } = useTranslation();
   const list = useId();
+  const help = t(`assistant.model_help.${form.connector}`);
   return (
     <div className="form-row">
-      <Field label={t('assistant.model')} testId="assistant-model" hint={t(`assistant.model_help.${form.connector}`)}>
+      <Field label={t('assistant.model')} testId="assistant-model" hint={TYPED_BY_IDENTIFIER.includes(form.connector) ? t('assistant.model_hint', { help }) : help}>
         {(control) => <input {...control} list={list} value={form.model} spellCheck={false} maxLength={200} onChange={(event) => { onChange({ model: event.target.value }); }} />}
       </Field>
       <datalist id={list}>{(MODELS[form.connector] ?? []).map((model) => <option key={model} value={model} />)}</datalist>
@@ -126,13 +127,16 @@ export function ModelFields({ form, onChange }: { form: AssistantForm; onChange:
  */
 export function ClassificationsField({ allowed, onChange }: { allowed: readonly Classification[]; onChange: Change }) {
   const { t } = useTranslation();
+  const people = useId();
   const toggle = (level: Classification, on: boolean) => {
     onChange({ allowed: CLASSIFICATIONS.filter((item) => (item === level ? on : allowed.includes(item))) });
   };
+  // A project sent keeps the names written in it (CONF-02): said where the administrator chooses which projects may go.
   return (
-    <fieldset className="field choice-list" data-testid="assistant-classifications">
+    <fieldset className="field choice-list" data-testid="assistant-classifications" aria-describedby={people}>
       <legend className="field-label">{t('assistant.classifications')}</legend>
       <p className="field-hint">{t('assistant.classifications_help')}</p>
+      <p className="field-hint" id={people}>{t('assistant.people_sent')}</p>
       {CLASSIFICATIONS.map((level) => (
         <label key={level} className="check">
           <input type="checkbox" checked={allowed.includes(level)} data-testid={`assistant-allow-${level}`} onChange={(event) => { toggle(level, event.target.checked); }} />

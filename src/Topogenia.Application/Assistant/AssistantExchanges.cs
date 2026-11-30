@@ -438,6 +438,8 @@ public sealed class AssistantExchanges(
             Comments = comments,
             FlowComments = flowComments,
             CommentDrafts = drafts,
+            UnrecognizedComments = translated is not null && (comments is not null || flowComments is not null)
+                ? AssistantCommentsReader.Unrecognized(translated, prompt.Comments, prompt.FlowComments) + reply.RejectedComments : null,
         };
     }
 

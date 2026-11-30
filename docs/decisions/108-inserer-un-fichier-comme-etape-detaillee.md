@@ -45,7 +45,10 @@ pour la remplacer par une version plus récente.
    choisi, l'étape y est créée d'emblée, à sa première rangée (audit de la copie 64 : créée dans le couloir de l'origine
    puis déplacée, elle y décalait les étapes pour rien, et pouvait être refusée à la dernière colonne). La règle est écrite
    hors du cœur fermé (`InsertPmapCommand.OnFlow`), par les primitives publiques du domaine (`StructureEdits`,
-   `TranslationRules`) ; aucune n'est modifiée. Après l'insertion, la vue se centre sur la nouvelle étape. Posée sur une case vide par le menu du fond, elle
+   `TranslationRules`) ; aucune n'est modifiée. **Révisé le 28/11/2026 par l'ADR 119 (3.5, F-214)** : la coupure d'une
+   flèche choisie devient une opération du cœur, `StepInsertion.InsertOnFlow`, qui partage sa coupure avec « Insérer une
+   étape après / avant » ; la règle n'est plus écrite qu'une fois, et `InsertPmapCommand.OnFlow` l'appelle (le cœur au
+   lot 1 de la 3.5, l'application au lot 2) ; rien ne change à l'écran. Après l'insertion, la vue se centre sur la nouvelle étape. Posée sur une case vide par le menu du fond, elle
    n'est reliée à rien. **Jamais au sortir d'une fin ni à l'entrée d'un début** (relecture indépendante du 18/11/2026 :
    sans rien de choisi, l'étape partait après la dernière étape, souvent la fin, et une flèche sortait de la fin) : une
    fin n'est pas une étape après laquelle placer ; sans rien de choisi, l'étape va sur la seule flèche qui entre dans la

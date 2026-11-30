@@ -1,5 +1,5 @@
 // tableImport.ts
-// A table opened as a process (plan 3.1, L5): its columns recognised in French and in English, by the names of Visio Data Visualizer and by those of the workbook the application exports, then written as a .pmap without columns, which the opening places itself; what is guessed or set aside said as uncertainties, every text as the host takes it.
+// A table opened as a process (plan 3.1, L5; 3.5 F-95, F-111, F-114): its columns recognised in French, in English, in the language of the interface, by Visio Data Visualizer and by the exported workbook, then written as a .pmap 1.2 (or 1.4 with duration bounds) without columns; what is guessed or set aside said as uncertainties, every text as the host takes it.
 
 import type { Schema } from '../../../api/client.ts';
 import { PRODUCT_NAME, type Translate } from '../../../shared/i18n/i18n.ts';
@@ -7,7 +7,7 @@ import type { TableSheet } from './tableRead.ts';
 
 type StepType = Schema<'StepType'>;
 type Letter = 'A' | 'S' | 'C' | 'I';
-type Role = 'id' | 'label' | 'lane' | 'next' | 'connector' | 'type' | 'time' | Letter | 'raci' | 'phase';
+type Role = 'id' | 'label' | 'lane' | 'next' | 'connector' | 'type' | 'work' | 'workMin' | 'workMax' | 'time' | Letter | 'raci' | 'phase';
 
 /** A refusal of a file converted, by its key in the files of the languages and its values; its cause when it comes of another failure. */
 export class TableError extends Error {
@@ -19,7 +19,11 @@ export class TableError extends Error {
 /** A header written plainly, in any script: lower case, without accents, signs nor spaces. */
 export const plainHeader = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
-/** The names of each column, written plainly: French, English, Visio Data Visualizer (in both languages). */
+const PHASE_WORDS: readonly string[] = [
+  'phase', 'jalon', 'milestone', 'faze', 'φαση', 'fase', 'fazis', 'フェーズ', 'faza', 'fas', 'asama', 'фаза', '阶段',
+].map(plainHeader);
+
+/** The names of each column, written plainly: French, English, Visio Data Visualizer (in both languages), and localised Phase words. */
 const NAMES: Readonly<Record<Role, readonly string[]>> = {
   id: ['id', 'identifiant', 'code', 'stepid', 'processstepid', 'iddetape', 'iddeletape', 'iddetapeduprocessus', 'iddeletapeduprocessus', 'numero'],
   label: ['etape', 'libelle', 'description', 'step', 'label', 'name', 'nom', 'processstepdescription', 'descriptiondeletapeduprocessus', 'descriptiondetapeduprocessus',
@@ -28,10 +32,16 @@ const NAMES: Readonly<Record<Role, readonly string[]>> = {
   next: ['suivant', 'suivants', 'suivante', 'suivantes', 'etapesuivante', 'etapessuivantes', 'next', 'nextstep', 'nextstepid', 'iddeletapesuivante', 'iddetapesuivante'],
   connector: ['libellefleche', 'libelledelafleche', 'libelledulien', 'connectorlabel', 'etiquetteduconnecteur', 'etiquette', 'condition', 'flowlabel'],
   type: ['type', 'shapetype', 'typedeforme', 'forme', 'shape'],
+  work: ['travail', 'tempsdetravail', 'dureedetravail', 'dureeparexecution', 'travailparexecution', 'travailparexecutionmin', 'work', 'worktime', 'workingtime',
+    'workduration', 'durationperrun', 'workminutes', 'workperexecution', 'workperexecutionmin', 'processingtime'],
+  workMin: ['dureemin', 'dureeminimale', 'dureelapluscourte', 'travailmin', 'tempsdetravailmin', 'durationmin', 'minduration', 'minimumduration', 'shortestduration',
+    'workmin', 'minwork'],
+  workMax: ['dureemax', 'dureemaximale', 'dureelapluslongue', 'travailmax', 'tempsdetravailmax', 'durationmax', 'maxduration', 'maximumduration', 'longestduration',
+    'workmax', 'maxwork'],
   time: ['temps', 'delai', 'duree', 'leadtime', 'time', 'duration'],
   A: ['a', 'approuve', 'accountable'], S: ['s', 'soutient', 'supportive'], C: ['c', 'consulte', 'consulted'], I: ['i', 'informe', 'informed'],
   raci: ['raci', 'rasci'],
-  phase: ['phase', 'jalon', 'milestone'],
+  phase: PHASE_WORDS,
 };
 
 /** The types of step by the words a table writes for them, plainly; `terminal` a start or an end by its flows. */
@@ -46,11 +56,18 @@ const TYPE_WORDS: ReadonlyMap<string, StepType | 'terminal'> = new Map<string, S
 const STEP_TYPES: readonly StepType[] = ['task', 'decision', 'parallel', 'inclusive', 'wait', 'start', 'end'];
 const LETTERS: readonly Letter[] = ['A', 'S', 'C', 'I'];
 
-/** The names of the columns of the workbook of the application in the language of the interface: it opens again as it was written. */
+/** The names of the columns of the application and its exported workbook in the language of the interface (F-111, F-114). */
 function ownNames(t: Translate): Partial<Record<Role, string[]>> {
   const names: Partial<Record<Role, string[]>> = {
-    id: [plainHeader(t('raci.column_code'))], label: [plainHeader(t('raci.column_step'))], type: [plainHeader(t('export.type'))],
-    lane: [plainHeader(t('raci.names.R'))], next: [plainHeader(t('export.next'))],
+    id: [plainHeader(t('raci.column_code'))],
+    label: [plainHeader(t('raci.column_step'))],
+    type: [plainHeader(t('export.type'))],
+    lane: [plainHeader(t('raci.names.R')), plainHeader(t('files.insert_lane')), plainHeader(t('export.stream.lane'))],
+    next: [plainHeader(t('export.next'))],
+    work: [plainHeader(t('sheet.duration')), plainHeader(t('export.stream.work'))],
+    workMin: [plainHeader(t('sheet.duration_min'))],
+    workMax: [plainHeader(t('sheet.duration_max'))],
+    time: [plainHeader(t('sheet.lead_time')), plainHeader(t('export.stream.lead'))],
     ...Object.fromEntries(LETTERS.map((letter) => [letter, [plainHeader(t(`raci.names.${letter}`))]])),
   };
   return Object.fromEntries(Object.entries(names).map(([role, list]) => [role, list.filter((name) => name !== '')]));
@@ -92,7 +109,7 @@ function linksTable(sheets: readonly TableSheet[], t: Translate): { from: string
   return null;
 }
 
-/** A step read from a row: its key, its label, its lane, its type as written, the keys and labels of its flows, its time, its roles and the parts of RACI not read. */
+/** A step read from a row: its key, its label, its lane, its type as written, the keys and labels of its flows, its durations, its delay and its roles. */
 interface Row {
   readonly line: number;
   readonly key: string;
@@ -101,6 +118,9 @@ interface Row {
   readonly type: string;
   readonly next: readonly string[];
   readonly connectors: readonly string[];
+  readonly work: string;
+  readonly workMin: string;
+  readonly workMax: string;
   readonly time: string;
   readonly given: readonly (readonly [string, Letter])[];
   readonly unread: readonly string[];
@@ -128,12 +148,13 @@ function rowsOf(table: ReturnType<typeof stepsTable>): Row[] {
   const cell = (cells: readonly string[], role: Role) => (cells[roles.get(role) ?? -1] ?? '').trim();
   return sheet.rows.slice(start).map((cells, index) => ({
     line: start + index + 1, key: cell(cells, 'id'), label: cell(cells, 'label'), lane: cell(cells, 'lane'), type: cell(cells, 'type'),
-    next: listOf(cell(cells, 'next')), connectors: cell(cells, 'connector').split(/[,;\r\n]/).map((part) => part.trim()), time: cell(cells, 'time'),
+    next: listOf(cell(cells, 'next')), connectors: cell(cells, 'connector').split(/[,;\r\n]/).map((part) => part.trim()),
+    work: cell(cells, 'work'), workMin: cell(cells, 'workMin'), workMax: cell(cells, 'workMax'), time: cell(cells, 'time'),
     ...rolesOfRow(cells, roles),
   })).filter((row) => row.label !== '' || row.key !== '');
 }
 
-/** The longest delay of the format, in its unit (format-pmap.md: `lead_time.value`, 0 to 100 000). */
+/** The longest delay or duration of the format (format-pmap.md: `lead_time.value` and `Duration.MaxMinutes`, 0 to 100 000). */
 const DELAY_MAX = 100_000;
 
 /** A delay written « 2 », « 2,5 h », « 30 min » or « 1 j »: its value and its unit, the hour by default; null when it is none or out of the format. */
@@ -144,6 +165,17 @@ export function leadTimeOf(text: string): { value: number; unit: 'minute' | 'hou
   if (!Number.isFinite(value) || value > DELAY_MAX) return null;
   const unit = (found[2] ?? 'h').toLowerCase();
   return { value, unit: unit.startsWith('m') ? 'minute' : /^(j|d)/.test(unit) ? 'day' : 'hour' };
+}
+
+/** A work duration written « 15 », « 15 min » or « 0,5 h »: its minutes from 0 to 100 000, rounded to 2 decimals (Duration.cs); null otherwise. */
+export function workMinutesOf(text: string): number | null {
+  const found = /^(\d{1,9}(?:[.,]\d{1,6})?)\s*(min|mn|minutes?|h|hr?s?|heures?|hours?)?$/i.exec(text.trim());
+  if (found?.[1] === undefined) return null;
+  const raw = Number(found[1].replace(',', '.'));
+  if (!Number.isFinite(raw)) return null;
+  const unit = (found[2] ?? 'min').toLowerCase();
+  const minutes = Math.round((unit.startsWith('h') ? raw * 60 : raw) * 100) / 100;
+  return minutes >= 0 && minutes <= DELAY_MAX ? minutes : null;
 }
 
 /**
@@ -254,7 +286,36 @@ function flowsOf(rows: readonly Row[], links: ReturnType<typeof linksTable>, bui
   return flows;
 }
 
-/** A step of the file: its lane, label and type, its roles and its delay when its type may carry them (format-pmap.md, section 4, rule 4). */
+/** The work duration and its bounds (Makigami M5, F-111): checked against Duration and DurationBounds, unreadable or unordered values set aside. */
+function durationsOf(row: Row, plain: boolean, building: Building): { work: number | null; min: number | null; max: number | null } {
+  const read = (raw: string): number | null => {
+    if (raw === '') return null;
+    const minutes = workMinutesOf(raw);
+    if (minutes === null) building.doubt('unknown_duration', { row: row.line, duration: raw });
+    return minutes;
+  };
+  const work = read(row.work);
+  let min = read(row.workMin);
+  let max = read(row.workMax);
+  if (!plain) {
+    if (work !== null || min !== null || max !== null) building.doubt('no_duration_for_type', { row: row.line });
+    return { work: null, min: null, max: null };
+  }
+  if (work !== null) {
+    const minBad = min !== null && min > work;
+    const maxBad = max !== null && max < work;
+    if (minBad) min = null;
+    if (maxBad) max = null;
+    if (minBad || maxBad) building.doubt('duration_bounds_order', { row: row.line });
+  } else if (min !== null && max !== null && min > max) {
+    min = null;
+    max = null;
+    building.doubt('duration_bounds_order', { row: row.line });
+  }
+  return { work, min, max };
+}
+
+/** A step of the file: its lane, label and type, its roles, its work duration with bounds and its delay when its type may carry them. */
 function stepOf(row: Row, id: string, reached: boolean, building: Building) {
   const lane = building.lane(row.lane, row.line);
   const label = bounded(row.label === '' ? row.key : row.label, BOUNDS.label, () => { building.doubt('label_cut', { row: row.line }); });
@@ -265,19 +326,25 @@ function stepOf(row: Row, id: string, reached: boolean, building: Building) {
   const delay = row.time === '' ? null : leadTimeOf(row.time);
   if (row.time !== '' && delay === null) building.doubt('unknown_time', { row: row.line, time: row.time });
   if (!plain && (Object.keys(raci).length > 0 || delay !== null)) building.doubt('no_roles_for_type', { row: row.line });
+  const { work, min, max } = durationsOf(row, plain, building);
+  const sheet = {
+    ...(work === null ? {} : { duration_minutes: work }),
+    ...(min === null ? {} : { duration_min_minutes: min }),
+    ...(max === null ? {} : { duration_max_minutes: max }),
+    ...(plain && delay !== null ? { lead_time: delay } : {}),
+  };
   return {
     id, lane, label, ...(type === 'task' ? {} : { type }),
-    ...(plain && Object.keys(raci).length > 0 ? { raci } : {}), ...(plain && delay !== null ? { sheet: { lead_time: delay } } : {}),
+    ...(plain && Object.keys(raci).length > 0 ? { raci } : {}), ...(plain && Object.keys(sheet).length > 0 ? { sheet } : {}),
   };
 }
 
 /**
- * The table as the text of a `.pmap` 1.2 without columns: its lanes in the order they come, its steps, its flows, its
- * roles of the letters of the installation (`ACI` unless told) and its delays; the rows twice keyed, the next steps
- * unknown, the words not understood and the texts cut said as uncertainties, which the opening shows. TableError when no
- * table of steps is found, or when it exceeds the format.
+ * The table as the text of a `.pmap` 1.2 (or 1.4 when a step carries duration bounds) without columns: its lanes in the order
+ * they come, its steps, its flows, its roles (`ASCI` unless restricted by the map, F-95), its work durations and its delays;
+ * what is guessed or set aside said as uncertainties. TableError when no table of steps is found, or when it exceeds the format.
  */
-export function tableToPmap(sheets: readonly TableSheet[], name: string, t: Translate, letters = 'ACI'): string {
+export function tableToPmap(sheets: readonly TableSheet[], name: string, t: Translate, letters = 'ASCI'): string {
   const plain = sheets.map((sheet) => ({ name: sheet.name, rows: sheet.rows.map((cells) => cells.map(plainText)) }));
   const table = stepsTable(plain, t);
   const rows = rowsOf(table);
@@ -299,8 +366,10 @@ export function tableToPmap(sheets: readonly TableSheet[], name: string, t: Tran
   if (table.columns.has('phase') && rows.some((row) => row.label !== '')) building.doubt('phase_ignored');
   const lanes = [...building.lanes.values()];
   const project = plainText(name).trim();
+  const hasBounds = steps.some((step) => step.sheet?.duration_min_minutes !== undefined || step.sheet?.duration_max_minutes !== undefined);
   const file = {
-    format: FORMAT, version: '1.2', project: { name: bounded(project === '' ? t('files.table.default_project') : project, BOUNDS.project, () => undefined) },
+    format: FORMAT, version: hasBounds ? '1.4' : '1.2',
+    project: { name: bounded(project === '' ? t('files.table.default_project') : project, BOUNDS.project, () => undefined) },
     map: { lanes, steps, flows }, ...(building.doubts.length === 0 ? {} : { uncertainties: building.doubts }),
   };
   return `${JSON.stringify(file, null, 2)}\n`;

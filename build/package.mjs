@@ -303,7 +303,7 @@ function sign(file) {
 function assemble(published, locks, product, version) {
   // What the publication carries: the deps.json beside the server, the one kept by the build of the single file of the desktop.
   const deps = mode === 'Server' ? join(published, `${product}.deps.json`)
-    : join(root, 'src', 'Topogenia.Host', 'obj', 'Release', 'net10.0', 'win-x64', `${product}.deps.json`);
+    : join(root, 'src', 'Topogenia.Host', 'obj', 'Release', target, 'win-x64', `${product}.deps.json`);
   const core = join(artifacts, 'core-package');
   unzip(corePackage, core);
   checkCore(published, deps, core, locks);
@@ -319,9 +319,10 @@ function assemble(published, locks, product, version) {
   console.log(`SHA-256 ${hash}`);
 }
 
-// The version and the name of the product, as MSBuild evaluates them (Directory.Build.props, ProductIdentity.cs).
-const { Version: version, ProductName: product } = JSON.parse(run('The reading of the version and of the name of the product', 'dotnet',
-  ['msbuild', host, '-getProperty:Version', '-getProperty:ProductName'], { capture: true })).Properties;
+// The version and the name of the product, and the target of the host (Windows since ADR 133, the folder of its build), as
+// MSBuild evaluates them (Directory.Build.props, ProductIdentity.cs).
+const { Version: version, ProductName: product, TargetFramework: target } = JSON.parse(run('The reading of the version and of the name of the product',
+  'dotnet', ['msbuild', host, '-getProperty:Version', '-getProperty:ProductName', '-getProperty:TargetFramework'], { capture: true })).Properties;
 const solution = readdirSync(root).find((name) => name.endsWith('.sln'));
 if (!solution) fail(`No solution in ${root}`);
 

@@ -3,6 +3,7 @@
 
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Copy, Trash2 } from 'lucide-react';
 import { i18next } from '../i18n/i18n.ts';
 import { KeyboardProvider } from '../keyboard/KeyboardContext.tsx';
 import type { CommandItem } from '../commands/commands.ts';
@@ -200,5 +201,18 @@ describe('the place of the submenu', () => {
     open();
     await userEvent.click(row('Exporter la carte'));
     expect((sub('Exporter la carte') as HTMLElement).style.left).toBe('562px');
+  });
+});
+
+describe('a submenu that names its icon and the look of its choices (F-28)', () => {
+  it('its row draws the icon before its name; its choices are drawn in that look, a radio before them and their icon after', async () => {
+    const choices = [item('a', 'Type : A', { icon: Copy, checked: true, separatorBefore: true }), item('b', 'Type : B', { icon: Trash2, checked: false })];
+    render(<KeyboardProvider><Menu label="Menu" testId="step" at={{ x: 40, y: 60 }} items={choices} onRun={vi.fn()} onClose={vi.fn()}
+      submenus={[{ id: 'type', name: 'Type', icon: Copy, look: 'radio-icon', ids: ['a', 'b'], texts: { a: 'A', b: 'B' } }]} /></KeyboardProvider>);
+    expect(row('Type').firstElementChild?.tagName.toLowerCase()).toBe('svg');
+    await userEvent.click(row('Type'));
+    const radios = within(sub('Type') as HTMLElement).getAllByRole('menuitemradio');
+    expect(radios.map((radio) => [radio.firstElementChild?.classList.contains('menu-check'), radio.lastElementChild?.querySelector('svg') !== null, radio.getAttribute('aria-label')]))
+      .toEqual([[true, true, 'Type : A'], [true, true, 'Type : B']]);
   });
 });

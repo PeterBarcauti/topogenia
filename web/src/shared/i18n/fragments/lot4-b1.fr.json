@@ -1,0 +1,21 @@
+{
+  "sheet": {
+    "rules": "Règles appliquées",
+    "rules_help": "Numéros des règles de gestion que l’étape applique",
+    "rules_add": "Taper un numéro",
+    "rule_pill": "Règle {{id}}, {{state}}",
+    "rule_unknown": "Règle à définir",
+    "rule_state": {
+      "approved": "approuvée",
+      "proposed": "proposée",
+      "retired": "retirée",
+      "unknown": "à définir"
+    },
+    "rule_character": "Caractère non permis : {{character}}",
+    "rule_length": "{{id}} : {{max}} caractères au plus.",
+    "rule_twice": "{{id}} est déjà cité.",
+    "rules_max": "{{max}} règles au plus.",
+    "rule_remove": "Retirer {{id}}",
+    "rule_proposals": "Règles du référentiel"
+  }
+}

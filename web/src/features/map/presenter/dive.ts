@@ -1,9 +1,10 @@
 // dive.ts
-// The dive of a presentation into a detailed step (F-120, spec of the 10/11/2026): the step shown first, as a click shows it, then the map of its detail read without leaving the editor and presented from its opening; a presentation left or moved meanwhile takes nothing; a map that cannot be read is said.
+// The dive of a presentation into a detailed step (F-120, F-155, F-162, IV.J, spec of the 10/11/2026): any comment being written kept first (F-162), the step shown first, as a click shows it, then the map of its detail read without leaving the editor (or by `parent_step` code number in « Before and after » mode without passing ephemeral UUIDs to `editor.read`, contrat-api-D.md section 1.9) and presented from its opening; a presentation left or moved meanwhile takes nothing, and tells why if the auto-playing story passed the step (F-155); a map that cannot be read is said.
 
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { isMacro } from '../model/stepFacts.ts';
 import type { MapEditor } from '../state/editor.ts';
+import { afterWritten } from './comments.ts';
 import type { PresenterState } from './presenterStore.ts';
 import type { Presentation } from './usePresentation.ts';
 
@@ -39,18 +40,32 @@ export function detailedAt(presentation: Presentation, scene: number): string | 
 const unmoved = (asked: PresenterState, now: PresenterState): boolean =>
   now.active && now.run === asked.run && now.from === asked.from && now.player.scene === asked.player.scene;
 
-/** Presents the map of the detail of a step: the step shown at once, its map once read; nothing for a step without detail. */
+/** Whether the clock moved past the step while it was playing, so the ignored late dive is explained in the stage (F-155). */
+const passedWhilePlaying = (asked: PresenterState, now: PresenterState): boolean =>
+  now.active && now.run === asked.run && asked.player.playing && now.from === asked.from && now.player.scene !== asked.player.scene;
+
+/** Presents the map of the detail of a step: keeps a typed comment first (F-162), the step shown at once, its map once read; nothing for a step without detail. */
 export function diveInto(editor: MapEditor, presentation: Presentation, stepId: string): void {
   const step = presentation.map.steps.find((candidate) => candidate.id === stepId);
   if (step === undefined || !isMacro(step) || step.sub_map_id === null) return;
-  showStep(editor, presentation, stepId);
-  const before = editor.presenter.getState();
-  editor.read(step.sub_map_id, new AbortController().signal).then((reply) => {
-    const now = editor.presenter.getState();
-    if (unmoved(before, now)) now.dive(stepId, reply.map);
-  }, (failure: unknown) => {
-    // Said in the stage, where the full screen shows it, to the presentation that asked for it.
-    const now = editor.presenter.getState();
-    if (now.active && now.run === before.run) now.say(messageOf(failure));
+  afterWritten(editor, presentation, true, () => {
+    if (editor.presenter.getState().writing !== null) editor.presenter.getState().write(null);
+    showStep(editor, presentation, stepId);
+    if (presentation.beforeAfter?.active === true) {
+      presentation.beforeAfter.diveStep(step.code);
+      return;
+    }
+    const subMapId = step.sub_map_id;
+    if (subMapId === null) return;
+    const before = editor.presenter.getState();
+    editor.read(subMapId, new AbortController().signal).then((reply) => {
+      const now = editor.presenter.getState();
+      if (unmoved(before, now)) now.dive(stepId, reply.map);
+      else if (passedWhilePlaying(before, now)) now.say(presentation.t('presenter.dive_passed'));
+    }, (failure: unknown) => {
+      // Said in the stage, where the full screen shows it, to the presentation that asked for it.
+      const now = editor.presenter.getState();
+      if (now.active && now.run === before.run) now.say(messageOf(failure));
+    });
   });
 }

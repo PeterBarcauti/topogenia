@@ -1,0 +1,5 @@
+{
+  "package": {
+    "classification_after": "Classification after the replacement: {{classification}} (the stricter of the two)."
+  }
+}

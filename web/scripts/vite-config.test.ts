@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import config, { API_PROXY_AGENT, APP_RELEASE_DATE, APP_VERSION, releaseDayOf } from '../vite.config.ts';
+import config, { API_PROXY_AGENT, APP_RELEASE_DATE, APP_VERSION, JSPDF_OPTIONAL_PARTS, optionalPartOf, releaseDayOf } from '../vite.config.ts';
 
 const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as { version: string; releaseDate: string };
 
@@ -48,5 +48,18 @@ describe('the settings of vite', () => {
     expect(releaseDayOf({ releaseDate: '2028-02-29' })).toBe('2028-02-29');
     const refused = [{ releaseDate: '2026-11-21T10:00:00Z' }, { releaseDate: '2026-11-21+01:00' }, { releaseDate: '2026-02-30' }, { releaseDate: '21/11/2026' }, { releaseDate: 20261121 }, {}];
     for (const written of refused) expect(() => releaseDayOf(written)).toThrow('releaseDate');
+  });
+
+  it('give an empty module to the optional parts jsPDF imports, and to nothing else (F-31)', () => {
+    const jspdf = 'C:/work/web/node_modules/jspdf/dist/jspdf.es.min.js';
+    expect(JSPDF_OPTIONAL_PARTS).toEqual(['canvg', 'dompurify', 'html2canvas']);
+    const empty = optionalPartOf('canvg', jspdf);
+    expect(empty).not.toBeNull();
+    expect(JSPDF_OPTIONAL_PARTS.map((part) => optionalPartOf(part, jspdf))).toEqual([empty, empty, empty]);
+    // The same packages imported by another one, a package jsPDF needs, an entry of the application: left as they are.
+    expect(optionalPartOf('dompurify', 'C:/work/web/node_modules/mermaid/dist/mermaid.core.mjs')).toBeNull();
+    expect(optionalPartOf('fflate', jspdf)).toBeNull();
+    expect(optionalPartOf('canvg', 'C:/work/web/src/features/map/export/pdf.ts')).toBeNull();
+    expect(optionalPartOf('canvg', undefined)).toBeNull();
   });
 });

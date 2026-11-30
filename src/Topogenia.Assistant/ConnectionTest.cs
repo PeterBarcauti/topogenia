@@ -49,6 +49,10 @@ internal static class ConnectionTest
         {
             return AssistantTestOutcome.Failed(AssistantFailures.Unreachable, Elapsed(clock));
         }
+        catch (Exception failure) when (ReplyLimit.IsExceeded(failure))
+        {
+            return AssistantTestOutcome.Failed(AssistantFailures.InvalidReply, Elapsed(clock), ReplyLimit.DetailOf(failure));
+        }
         catch (Exception failure) when (Failure(failure) is { } code)
         {
             return AssistantTestOutcome.Failed(code, Elapsed(clock), Detail(failure, secret));

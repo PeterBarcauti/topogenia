@@ -1,6 +1,7 @@
 // workbook.test.ts
 // The workbook of the translations built in the browser: texts and hidden keys, one column per configured language, layout, instruction and glossary of the project, sheet of control (B-5-07 to B-5-13, B-8.1-45).
 
+import ExcelJS from 'exceljs';
 import { i18next, type Translate } from '../../../shared/i18n/i18n.ts';
 import { bytesOf, commentOf, FLOW, flowCommentOf, opened, PROJECT, STEP, textsOf, french as t } from '../../../test/translations.ts';
 import { buildWorkbook, COMMENT_TYPE, CONTROL_SHEET, FLOW_COMMENT_TYPE, instructionOf, instructionText } from './workbook.ts';
@@ -146,5 +147,63 @@ describe('the instruction and the glossary of the project (B-5-10, B-5-11, B-8.1
     expect(text.split('\n').slice(0, 1)).toEqual(['Dans la feuille « Traductions », chaque ligne a un texte dans l’une des colonnes de langue (FR, EN) et les autres colonnes de langue vides.']);
     expect(text.endsWith('\n\nGlossaire du projet\nclôture mensuelle = monthly closing\nrapprochement = reconciliation')).toBe(true);
     expect(instructionText(instructionOf(['fr', 'en'], null, t), t)).not.toContain('Glossaire');
+  });
+});
+
+describe('formula neutralization and round-trip integrity (AR-130, P1-INT-03)', () => {
+  it('marks every text column and glossary cell with the text format of Excel, empty translation columns included', async () => {
+    const base = textsOf(['fr', 'en'], 'all', [{ ...commentOf(), original: '- Saisir la commande\n- Confirmer au client' }], [{ ...flowCommentOf(), original: '\t=1+1' }]);
+    const [first, second, third] = base.texts;
+    if (first === undefined || second === undefined || third === undefined) throw new Error('Expected three sample texts.');
+    const list = {
+      ...base,
+      texts: [
+        { ...first, original: '=WEBSERVICE(A1)' },
+        { ...second, context: '@SUM(1)', original: '+2 jours' },
+        { ...third, original: '\r=HYPERLINK(A1)' },
+      ],
+    };
+    const book = await opened(await buildWorkbook(list, '=formule = formula\n- puce = bullet', t));
+    const texts = book.getWorksheet('Traductions');
+    const instruction = book.getWorksheet('Consigne');
+    const control = book.getWorksheet(CONTROL_SHEET);
+
+    for (const cell of [texts?.getCell('A2'), texts?.getCell('D3'), texts?.getCell('E2'), texts?.getCell('E3'), texts?.getCell('F4'), texts?.getCell('E5'), texts?.getCell('E6'), instruction?.getCell('A1'), instruction?.getCell(`A${String(instruction.rowCount)}`), control?.getCell('B1'), control?.getCell('B4')]) {
+      expect([cell?.type, cell?.formula, cell?.numFmt]).toEqual([ExcelJS.ValueType.String, undefined, '@']);
+    }
+    // Empty target language cells also carry the text format so a translator typing "- item" or "= net" stays in text mode.
+    expect([texts?.getCell('F2').value, texts?.getCell('F2').numFmt, texts?.getCell('E4').value, texts?.getCell('E4').numFmt]).toEqual([null, '@', null, '@']);
+  });
+
+  it('preserves originals and translations starting with -, +, = or @ across export and re-import without triggering TEXTE_MODIFIE', async () => {
+    const bulletFr = '- Le commercial saisit la commande.\n- Il la confirme.';
+    const bulletEn = '- Sales enters the order.\n- Confirms it.';
+    const base = textsOf(['fr', 'en'], 'all', [{ ...commentOf(), original: bulletFr }]);
+    const [first, second, third] = base.texts;
+    if (first === undefined || second === undefined || third === undefined) throw new Error('Expected three sample texts.');
+    const list = {
+      ...base,
+      texts: [
+        { ...first, original: '= Montant HT + TVA' },
+        { ...second, original: '+2 jours ouvrés' },
+        { ...third, original: '@approver' },
+      ],
+    };
+    const book = await opened(await buildWorkbook(list, null, t));
+    const sheet = book.getWorksheet('Traductions');
+    if (sheet === undefined) throw new Error('Expected Traductions worksheet.');
+    sheet.getRow(2).getCell(6).value = '= Net amount + VAT';
+    sheet.getRow(3).getCell(6).value = '+2 business days';
+    sheet.getRow(4).getCell(5).value = '@valideur';
+    sheet.getRow(5).getCell(6).value = bulletEn;
+
+    const read = await readWorkbook(await bytesOf(book), PROJECT);
+    expect(read.unknownKeys).toEqual([]);
+    expect(read.rows.map((row) => row.translations)).toEqual([
+      { fr: '= Montant HT + TVA', en: '= Net amount + VAT' },
+      { fr: '+2 jours ouvrés', en: '+2 business days' },
+      { fr: '@valideur', en: '@approver' },
+      { fr: bulletFr, en: bulletEn },
+    ]);
   });
 });

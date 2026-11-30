@@ -93,8 +93,9 @@ public static class CommentWorkbook
     /// The import of a workbook: its rows of the closed core written by the domain, its rows of comments, those of the
     /// steps and those of the flows, as planned (<paramref name="plan"/>, written afterwards in the same unit of work).
     /// One invalid translation, of a text of the core or of a comment, refuses the whole file, TRADUCTIONS_INVALIDES,
-    /// with the errors of all by line; the outcome counts the translations of all and lists the rows ignored of all, by
-    /// line.
+    /// with the errors of all by line, under the key of the core (<see cref="TranslationImport.ErrorsDetail"/>); the
+    /// outcome counts, as the core does, the translations retained of all that change something (Written) and those
+    /// that change nothing (Unchanged, <see cref="CommentRows.ChangesNothing"/>), and lists the rows ignored of all, by line.
     /// </summary>
     public static TranslationImportResult Import(ProjectWorkspace workspace, OperationContext context, TranslationScope scope,
         IReadOnlyList<TranslationRow> rows, LanguageSettings languages, CommentImportPlan plan)
@@ -108,21 +109,22 @@ public static class CommentWorkbook
         }
         catch (DomainException refusal) when (refusal.Code == ErrorCodes.InvalidTranslations && plan.Errors.Count > 0)
         {
-            var errors = refusal.Details.TryGetValue(ErrorsKey, out var found) && found is IEnumerable<TranslationRowError> list ? list : [];
+            var errors = refusal.Details.TryGetValue(TranslationImport.ErrorsDetail, out var found) && found is IEnumerable<TranslationRowError> list ? list : [];
             throw Invalid([.. errors, .. plan.Errors]);
         }
         if (plan.Errors.Count > 0)
             throw Invalid(plan.Errors);
-        return new TranslationImportResult(core.Written + plan.Rows.Count, [.. core.Ignored.Concat(plan.Ignored).OrderBy(entry => entry.Line)]);
+        var changing = plan.Rows.Count(row => !CommentRows.ChangesNothing(row));
+        return new TranslationImportResult(core.Written + changing, [.. core.Ignored.Concat(plan.Ignored).OrderBy(entry => entry.Line)])
+        {
+            Unchanged = core.Unchanged + plan.Rows.Count - changing,
+        };
     }
-
-    /// <summary>The key of the errors by line in the details of TRADUCTIONS_INVALIDES, as the closed core writes it.</summary>
-    private const string ErrorsKey = "errors";
 
     private static DomainException Invalid(IReadOnlyList<TranslationRowError> errors) =>
         new(ErrorCodes.InvalidTranslations, RefusalKind.Invalid, new Dictionary<string, object?>
         {
-            [ErrorsKey] = errors.OrderBy(error => error.Line).ThenBy(error => error.Language, StringComparer.Ordinal).ToList(),
+            [TranslationImport.ErrorsDetail] = errors.OrderBy(error => error.Line).ThenBy(error => error.Language, StringComparer.Ordinal).ToList(),
         });
 
     /// <summary>The live steps of the live maps that have an original, in the reading order of the maps, with every line of their comment.</summary>

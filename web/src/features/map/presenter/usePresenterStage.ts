@@ -1,5 +1,5 @@
 // usePresenterStage.ts
-// What the stage of a presentation runs (ADR 097): its clock at each frame while it plays, its keys on the modal layer (the keys of a presenter and of the remotes; Tab that walks its controls; none drives the story while a comment is written or the voice asks its question or shows its settings), the full screen asked by the gesture that opened it, kept with the presentation when a browser leaves it on the Échap that closed something (`escapeKey.ts`), the bar and the pointer hidden while nothing moves.
+// What the stage of a presentation runs (ADR 097, IV.J, P-regles2): its clock at each frame while it plays, its keys on the modal layer (the keys of a presenter and of the remotes, including `A` for « Before and after », `U` to surface from a sub-map in either mode, and Escape folding an open rule definition or closing the gap of the indicators of « Before and after » before leaving; Tab that walks its controls; none drives the story while a comment is written or the voice asks its question or shows its settings), the full screen asked by the gesture that opened it, kept with the presentation when a browser leaves it on the Échap that closed something (`escapeKey.ts`), the bar and the pointer hidden while nothing moves.
 
 import { useEffect, useRef, useState, type KeyboardEvent as FieldKeyboardEvent, type RefObject } from 'react';
 import { useStore } from 'zustand';
@@ -71,11 +71,13 @@ export interface StageKeys {
   readonly fullscreen: () => void;
   readonly voice: PresenterVoice;
   readonly focus: StageFocus;
+  readonly root?: RefObject<HTMLDivElement | null>;
 }
 
 /** A key of the story: the moves of a presenter, an exit of the decision shown, and the controls of the bar by their letter. */
 function storyKey({ editor, presentation, fullscreen, voice }: StageKeys, chord: string): void {
   const presenter = editor.presenter.getState();
+  const beforeAfter = presentation.beforeAfter;
   const move = MOVES[chord];
   const digit = digitOf(chord);
   const fork = digit === null ? null : forkOf(presentation, presenter.player.scene);
@@ -92,15 +94,26 @@ function storyKey({ editor, presentation, fullscreen, voice }: StageKeys, chord:
   else if (chord === 'R') switchMessages(editor, 'passage', presentation.scenes);
   else if (chord === 'F') fullscreen();
   else if (chord === 'T') openComment(editor, presentation);
+  else if (chord === 'A' && beforeAfter !== undefined && (beforeAfter.offered || beforeAfter.withoutOrigin)) beforeAfter.toggle();
   else if (chord === 'D') {
     const detailed = detailedAt(presentation, presenter.player.scene);
     if (detailed !== null) diveInto(editor, presentation, detailed);
-  }
-  else if (chord === 'U') presenter.surface();
-  else if (['+', 'Shift++', '=', 'Shift+='].includes(chord)) presenter.faster();
+  } else if (chord === 'U') {
+    if (beforeAfter?.active === true && beforeAfter.parentSteps.length > 0) beforeAfter.surfaceStep();
+    else presenter.surface();
+  } else if (['+', 'Shift++', '=', 'Shift+='].includes(chord)) presenter.faster();
   else if (['-', 'Shift+-', '_', 'Shift+_'].includes(chord)) presenter.slower();
   else if (chord === 'F5') presenter.start(presenter.from);
-  else if (chord === 'Escape') presenter.stop();
+  else if (chord === 'Escape') {
+    // The gap of the indicators opened over « Before and after » closes first, as an open rule definition folds first (neutral audit ERGO-03).
+    if (beforeAfter?.active === true && beforeAfter.gapOpen) {
+      escapeTaken();
+      beforeAfter.toggleGap();
+    } else if (beforeAfter?.active === true) {
+      escapeTaken();
+      beforeAfter.close();
+    } else presenter.stop();
+  }
 }
 
 /** Whether the voice shows its question or its settings: the bar then stays shown, and no key drives the story (R6-01). */
@@ -112,6 +125,15 @@ const escapeVoicePanel = (presenter: PresenterState): void => {
   escapeTaken();
   presenter.ask(false);
   presenter.tune(false);
+};
+
+/** Échap while a rule definition card is unfolded in the stage: folds it and restores focus to its pill (`escapeKey.ts`). */
+const escapeOpenRule = (root: RefObject<HTMLDivElement | null> | undefined): boolean => {
+  const closeButton = root?.current?.querySelector<HTMLButtonElement>('[data-testid="presenter-rule-close"]') ?? null;
+  if (closeButton === null) return false;
+  escapeTaken();
+  closeButton.click();
+  return true;
 };
 
 /** The chords left to the browser during a presentation: its reload of the page (ADR 097: « Ctrl+F5 et Ctrl+R rechargent toujours »). */
@@ -133,15 +155,18 @@ function pressFocused(focus: StageFocus, event: KeyboardEvent, chord: string): b
  * the browser stays its own. Tab walks the controls of the stage. While the voice asks its question or shows its
  * settings, Échap closes them, V does as the button of the voice, and no other key drives the story (R6-01). While a
  * comment is written, wherever the focus is, Échap closes its field, its text kept, not the presentation, and no key
- * drives the story (R2-05, R6-11). Échap and Entrée held act once: their repeats close nothing more, never end the
- * presentation after the field or the panel the press closed (essai J6), and tell the story no further after the field
- * Entrée closed.
+ * drives the story (R2-05, R6-11). While a cited rule definition is open, Échap folds it before leaving, while the story
+ * keys remain active. Échap and Entrée held act once: their repeats close nothing more, never end the presentation after
+ * the field or the panel the press closed (essai J6), and tell the story no further after the field Entrée closed.
  */
 export function usePresenterKeys(keys: StageKeys): void {
-  const { editor, presentation, voice, focus } = keys;
+  const { editor, presentation, voice, focus, root } = keys;
   useKeyLayer('modal', (event, chord) => {
     if (BROWSER_CHORDS.has(chord)) return false;
     if (event.type !== 'keydown' || ((chord === 'Escape' || chord === 'Enter') && event.repeat)) return true;
+    if (chord === 'Enter' && document.activeElement instanceof HTMLAnchorElement && root?.current?.contains(document.activeElement) === true) {
+      return false;
+    }
     const presenter = editor.presenter.getState();
     if (chord === 'Tab' || chord === 'Shift+Tab') focus.tab(chord !== 'Tab');
     else if (pressFocused(focus, event, chord)) return true;
@@ -150,7 +175,8 @@ export function usePresenterKeys(keys: StageKeys): void {
       else if (chord === 'V') switchVoice(editor, voice, presentation.language);
     } else if (presenter.writing !== null) {
       if (chord === 'Escape') escapeComment(editor, presentation);
-    } else storyKey(keys, chord);
+    } else if (chord === 'Escape' && escapeOpenRule(root)) return true;
+    else storyKey(keys, chord);
     return true;
   });
 }
@@ -180,9 +206,10 @@ const leave = (): void => {
 /**
  * The full screen of the stage, asked at once by the gesture that opened it; refused, the stage covers the window all the
  * same. Leaving it by Échap or by the browser ends the presentation, as in PowerPoint; leaving it by F keeps it, and so
- * does Échap while a comment is written (ADR 099) or while the voice asks its question or shows its settings: Échap is
- * then for what is open (`useEscapeHeld`). A browser that leaves the full screen on the very Échap that closed the
- * field or the panel, pressed or released, keeps the presentation too, in its window: F gives the full screen back.
+ * does Échap while a comment is written (ADR 099), while a rule definition is open, or while the voice asks its question
+ * or shows its settings: Échap is then for what is open (`useEscapeHeld`). A browser that leaves the full screen on the
+ * very Échap that closed the field or the panel, pressed or released, keeps the presentation too, in its window: F gives
+ * the full screen back.
  */
 export function useFullscreen(editor: MapEditor, root: RefObject<HTMLDivElement | null>): () => void {
   const toggled = useRef(false);
@@ -194,8 +221,11 @@ export function useFullscreen(editor: MapEditor, root: RefObject<HTMLDivElement 
       if (document.fullscreenElement !== null) return;
       // Asked first, whatever is open: the mark of an Échap is said once.
       const escaped = escapeLeftFullScreen();
+      const ruleOpen = element?.querySelector('[data-testid="presenter-rule-close"]') !== null;
       if (toggled.current) toggled.current = false;
-      else if (!escaped && editor.presenter.getState().writing === null && !voicePanelOpen(editor.presenter.getState())) editor.presenter.getState().stop();
+      else if (!escaped && editor.presenter.getState().writing === null && !voicePanelOpen(editor.presenter.getState()) && !ruleOpen) {
+        editor.presenter.getState().stop();
+      }
     };
     document.addEventListener('fullscreenchange', left);
     return () => {

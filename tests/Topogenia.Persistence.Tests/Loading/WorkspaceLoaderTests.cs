@@ -32,6 +32,7 @@ public sealed class WorkspaceLoaderTests(MigratedDatabases databases) : IClassFi
         [WorkspaceContent.Documents] = [typeof(Document), typeof(DocumentUse), typeof(PainPoint), typeof(PainPointStatusChange)],
         [WorkspaceContent.Translations] = [typeof(Translation)],
         [WorkspaceContent.Members] = [typeof(ProjectMember), typeof(AppUser)],
+        [WorkspaceContent.Rules] = [typeof(RuleSet), typeof(Rule)],
     };
 
     public static TheoryData<EngineKind, WorkspaceContent> EveryContent()

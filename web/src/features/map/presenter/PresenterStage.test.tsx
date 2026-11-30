@@ -129,7 +129,9 @@ describe('the keys and the controls of a presentation (ADR 097)', () => {
     key(' ');
     key('Delete');
     key('z', { ctrlKey: true });
-    expect([callsTo(sent, 'DELETE', '/api/steps/s2'), sent.length]).toEqual([[], 0]);
+    // The stage reads what it shows (the milestones that offer « Before and after », the rules cited): nothing is written.
+    const others = sent.filter((call) => call.method !== 'GET');
+    expect([callsTo(sent, 'DELETE', '/api/steps/s2'), others.length]).toEqual([[], 0]);
     expect(editor.store.getState().selection.steps).toEqual(['s2']);
   });
 

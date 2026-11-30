@@ -2,6 +2,7 @@
 // The sheet block of a step (AR-93): checked by the rules of the API, its documents, and the uses of the outputs of other steps.
 
 using System.Text.Json;
+using Topogenia.Application.Exchange;
 using Topogenia.Domain.Documents;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Sheets;
@@ -21,6 +22,7 @@ internal sealed partial class PmapReading
 
     private static readonly string[] SheetProperties12 = [.. SheetProperties, SheetContentReader.LeadTimeKey];
     private static readonly string[] SheetProperties14 = [.. SheetProperties12, SheetContentReader.DurationMinKey, SheetContentReader.DurationMaxKey];
+    private static readonly string[] SheetProperties16 = [.. SheetProperties14, SheetContentReader.RulesKey];
     private static readonly string[] LeadTimeProperties = ["value", "unit"];
     private static readonly string[] TaskProperties = ["text", "tool", "nature"];
     private static readonly string[] OutputProperties = ["id", "name", "location", "share_confirmed"];
@@ -46,8 +48,8 @@ internal sealed partial class PmapReading
 
     /// <summary>
     /// The sheet block of a step, every part optional: refused on a start, an end and a gateway, which have no sheet
-    /// (annex A 2.7). The form, the procedure and the free text are read by <see cref="SheetContentReader"/>, the rules
-    /// the API applies to a draft; a refusal is a fault of the block with its code. A block of which nothing is left gives
+    /// (annex A 2.7). The form, the procedure, the free text and the numbers of the rules cited (1.6) are read by
+    /// <see cref="SheetContentReader"/>, the rules the API applies to a draft; a refusal is a fault of the block with its code. A block of which nothing is left gives
     /// no sheet.
     /// </summary>
     private PmapSheet? Sheet(JsonElement step, string path, bool noContent)
@@ -60,7 +62,7 @@ internal sealed partial class PmapReading
             Fault(place, FileErrorCodes.SheetOnStepType);
             return null;
         }
-        Properties(sheet, place, summaries ? SheetProperties14 : valueStream ? SheetProperties12 : SheetProperties);
+        Properties(sheet, place, rules ? SheetProperties16 : summaries ? SheetProperties14 : valueStream ? SheetProperties12 : SheetProperties);
         var actor = Text(sheet, SheetContentReader.ActorKey, place, required: false);
         var purpose = Text(sheet, SheetContentReader.PurposeKey, place, required: false);
         var tools = Text(sheet, SheetContentReader.ToolsKey, place, required: false);
@@ -81,6 +83,7 @@ internal sealed partial class PmapReading
         var outputs = Documents(sheet, "outputs", place, summaries ? OutputProperties14 : OutputProperties, withWait: false);
         var inputs = Documents(sheet, "inputs", place, summaries ? InputProperties14 : InputProperties, withWait: true);
         var uses = Uses(sheet, place);
+        var cited = SheetRules(sheet, place);
         SheetContent content;
         try
         {
@@ -94,7 +97,7 @@ internal sealed partial class PmapReading
                 [SheetContentReader.DurationMinKey] = new(null, shortest),
                 [SheetContentReader.DurationMaxKey] = new(null, longest),
                 [SheetContentReader.LeadTimeKey] = new(leadUnit, leadValue),
-            }, [.. procedure], freeText));
+            }, [.. procedure], freeText) { Rules = cited });
         }
         catch (DomainException refusal)
         {
@@ -108,6 +111,7 @@ internal sealed partial class PmapReading
             LeadTime = content.LeadTime is { } lead ? new PmapLeadTime(lead.Value, Codes.Of(lead.Unit)) : null,
             DurationMinMinutes = content.DurationMinMinutes,
             DurationMaxMinutes = content.DurationMaxMinutes,
+            Rules = content.RuleIds,
         };
         return read.IsEmpty ? null : read;
     }
@@ -165,9 +169,10 @@ internal sealed partial class PmapReading
             }
             Properties(element, place, properties);
             var id = element.TryGetProperty("id", out _) ? Identifier(element, place, DocumentKind) : null;
+            string? documentName = null;
             try
             {
-                var documentName = DocumentRules.Name(Text(element, DocumentRules.NameField, place, required: false));
+                documentName = DocumentRules.Name(Text(element, DocumentRules.NameField, place, required: false));
                 var location = DocumentRules.Address(Text(element, DocumentRules.LocationField, place, required: false)).Location;
                 var wait = withWait ? DocumentRules.WaitHours(Number(element, DocumentRules.WaitHoursField, place)) : null;
                 var shared = Flag(element, "share_confirmed", place);
@@ -175,6 +180,11 @@ internal sealed partial class PmapReading
                 documents.Add(new PmapDocumentEntry(id, documentName, location, shared, wait) { Medium = medium });
                 if (id is not null && !withWait)
                     outputOwners[id] = currentStep;
+            }
+            catch (DomainException refusal) when (refusal.Code == ErrorCodes.InvalidAddress && documentName is not null)
+            {
+                // The document and its step named, so that the person finds the link to correct (audit CYB-02, lot 14 K5).
+                Fault(place, RefusedDocuments.With(refusal, [RefusedDocuments.Named(documentName, currentStep)]));
             }
             catch (DomainException refusal)
             {

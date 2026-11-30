@@ -3,9 +3,12 @@
 
 import { act, fireEvent, screen } from '@testing-library/react';
 import { i18next } from '../../shared/i18n/i18n.ts';
-import { callsTo } from '../../test/fakeApi.ts';
+import { callsTo, heldReply } from '../../test/fakeApi.ts';
 import { renderSheet } from '../../test/sheetPanel.tsx';
-import { AUTHOR_ID, contentOf, sheetViewOf } from '../../test/sheets.ts';
+import { AUTHOR_ID, contentOf, documentOf, documentUseOf, inputOf, painPointOf, sheetViewOf } from '../../test/sheets.ts';
+import { EMPTY_DRAFT } from './model/draft.ts';
+import type { SheetValue } from './SheetContext.tsx';
+import { validateSheet } from './state/sheetActions.ts';
 
 const validated = { number: 1, validated_at: '2026-10-20T08:00:00Z', validated_by: AUTHOR_ID };
 const facilitator = { fill: true, validate: true, request_clarification: true, assign: true };
@@ -79,6 +82,118 @@ describe('the validation (B-4-51 to B-4-53)', () => {
   });
 });
 
+describe('a validation never fixes another content than the one shown (second reading, A)', () => {
+  const routes = {
+    'PUT /api/steps/s2/sheet': { json: sheetViewOf({ status: 'draft', version: 3, content: contentOf({ duration_minutes: 20 }) }) },
+    'POST /api/steps/s2/sheet/validate': { json: sheetViewOf({ status: 'validated', validated, version: 3 }) },
+  };
+  const button = () => screen.getByRole('button', { name: 'Je valide ma fiche' });
+
+  it('a bound out of order: the button is not offered, its reason heard; put in order, it comes back', async () => {
+    const { sent } = await renderSheet(sheetViewOf({ status: 'draft', version: 2, content: contentOf({ duration_minutes: 20 }) }), routes);
+    fireEvent.change(screen.getByTestId('sheet-duration-max'), { target: { value: '2' } });
+    expect(button()).toBeDisabled();
+    expect(button()).toHaveAccessibleDescription(expect.stringContaining('Durée et bornes non enregistrées'));
+    fireEvent.click(button());
+    fireEvent.change(screen.getByTestId('sheet-duration-max'), { target: { value: '25' } });
+    expect(button()).toBeEnabled();
+    expect(callsTo(sent, 'POST', '/api/steps/s2/sheet/validate')).toEqual([]);
+  });
+
+  it('a rule of a faulty form held back: the button is not offered, the numbers not saved heard', async () => {
+    await renderSheet(sheetViewOf({ status: 'draft', version: 2 }), routes);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Règles appliquées' }), { target: { value: 'RÈG 1,' } });
+    expect(button()).toBeDisabled();
+    expect(button()).toHaveAccessibleDescription(expect.stringContaining('Pas enregistré : RÈG 1.'));
+  });
+
+  it('the guard lives in validateSheet: called while a fault is held, it sends nothing', async () => {
+    const flush = vi.fn(() => Promise.resolve());
+    const sheet = { draft: { ...EMPTY_DRAFT, duration: '20', durationMax: '2' }, save: { flush, failed: () => false, version: () => 2 }, props: { step: { id: 's2' } }, apply: vi.fn() };
+    expect(await validateSheet(sheet as unknown as SheetValue)).toBe(false);
+    expect(flush).not.toHaveBeenCalled();
+  });
+});
+
+describe('the uses typed leave before the validation (audit of the 3.5, FIAB-01)', () => {
+  const USE = '/api/steps/s2/uses/d1';
+  const VALIDATE = '/api/steps/s2/sheet/validate';
+  const quote = (use: Parameters<typeof documentUseOf>[2] = {}) => inputOf(documentOf('d1', { name: 'Devis' }), { used: true, use: documentUseOf('d1', 's2', { version: 3, ...use }) });
+  /** The sheet once the host holds the pain point typed on the quote. */
+  const noted = { inputs: [quote({ version: 4, pain_point_id: 'p1' })], pain_points: [painPointOf('p1', { description: 'Sans numéro' })] };
+  const pain = () => screen.getByLabelText<HTMLTextAreaElement>('Irritant sur « Devis »');
+  const button = () => screen.getByRole('button', { name: 'Je valide ma fiche' });
+  const writes = (sent: Awaited<ReturnType<typeof renderSheet>>['sent']) =>
+    sent.filter((call) => call.method !== 'GET').map((call) => [call.method, call.path, call.headers.get('If-Match')]);
+  const settled = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 20); }));
+
+  it('a use typed and not sent leaves first; the sheet is validated once the host answered it', async () => {
+    const use = heldReply();
+    const { sent, record } = await renderSheet(sheetViewOf({ status: 'draft', version: 2, inputs: [quote()] }), {
+      [`PUT ${USE}`]: use.reply, [`POST ${VALIDATE}`]: { json: sheetViewOf({ status: 'validated', validated, version: 2, ...noted }) },
+    });
+    fireEvent.change(pain(), { target: { value: 'Sans numéro' } });
+    fireEvent.click(button());
+    await vi.waitFor(() => {
+      expect(callsTo(sent, 'PUT', USE).map((call) => (call.body as { pain_point: string | null }).pain_point)).toEqual(['Sans numéro']);
+    });
+    // The host has not answered the use: the validation waits for it.
+    await settled();
+    expect(callsTo(sent, 'POST', VALIDATE)).toEqual([]);
+    use.give({ json: sheetViewOf({ status: 'draft', version: 2, ...noted }) });
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sheet-state')).toHaveTextContent('validée');
+    });
+    expect(writes(sent)).toEqual([['PUT', USE, '"3"'], ['POST', VALIDATE, '"2"']]);
+    expect(record.notes).toEqual([['Fiche validée : elle est visible par l’équipe.', 'success']]);
+  });
+
+  it('a use already on its way is waited for too, and not sent again', async () => {
+    const use = heldReply();
+    const { sent } = await renderSheet(sheetViewOf({ status: 'draft', version: 2, inputs: [quote()] }), {
+      [`PUT ${USE}`]: use.reply, [`POST ${VALIDATE}`]: { json: sheetViewOf({ status: 'validated', validated, version: 2, ...noted }) },
+    });
+    fireEvent.change(pain(), { target: { value: 'Sans numéro' } });
+    fireEvent.blur(pain());
+    await vi.waitFor(() => {
+      expect(callsTo(sent, 'PUT', USE)).toHaveLength(1);
+    });
+    fireEvent.click(button());
+    await settled();
+    expect(callsTo(sent, 'POST', VALIDATE)).toEqual([]);
+    use.give({ json: sheetViewOf({ status: 'draft', version: 2, ...noted }) });
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sheet-state')).toHaveTextContent('validée');
+    });
+    expect(writes(sent)).toEqual([['PUT', USE, '"3"'], ['POST', VALIDATE, '"2"']]);
+  });
+
+  it('a use refused is said, its typing kept; the sheet is validated all the same: its content is not the use', async () => {
+    const { sent, record } = await renderSheet(sheetViewOf({ status: 'draft', version: 2, inputs: [quote()] }), {
+      [`PUT ${USE}`]: { refused: 409, code: 'CONFLIT_VERSION', message: 'Modifié par quelqu’un d’autre.' },
+      [`POST ${VALIDATE}`]: { json: sheetViewOf({ status: 'validated', validated, version: 2, inputs: [quote()] }) },
+    });
+    fireEvent.change(pain(), { target: { value: 'Sans numéro' } });
+    fireEvent.click(button());
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sheet-state')).toHaveTextContent('validée');
+    });
+    expect(writes(sent)).toEqual([['PUT', USE, '"3"'], ['POST', VALIDATE, '"2"']]);
+    expect([record.notes, pain().value]).toEqual([[['Modifié par quelqu’un d’autre.', 'error'], ['Fiche validée : elle est visible par l’équipe.', 'success']], 'Sans numéro']);
+  });
+
+  it('no use typed: the sheet is validated at once, no use sent', async () => {
+    const { sent } = await renderSheet(sheetViewOf({ status: 'draft', version: 2, inputs: [quote({ wait_hours: 4 })] }), {
+      [`POST ${VALIDATE}`]: { json: sheetViewOf({ status: 'validated', validated, version: 2, inputs: [quote({ wait_hours: 4 })] }) },
+    });
+    fireEvent.click(button());
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sheet-state')).toHaveTextContent('validée');
+    });
+    expect(writes(sent)).toEqual([['POST', VALIDATE, '"2"']]);
+  });
+});
+
 describe('the validation after a conflict (B-4-44, B-4-53)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -105,7 +220,7 @@ describe('the validation after a conflict (B-4-44, B-4-53)', () => {
     await vi.waitFor(() => {
       expect(screen.getByTestId('sheet-state')).toHaveTextContent('validée');
     });
-    const typed = { fields: { purpose: { value: 'Ma version', number: null } }, procedure: [], free_text: null };
+    const typed = { fields: { purpose: { value: 'Ma version', number: null } }, procedure: [], free_text: null, rules: [] };
     expect(sent.filter((call) => call.method !== 'GET').map((call) => [call.method, call.path, call.headers.get('If-Match'), call.method === 'PUT' ? call.body : null])).toEqual([
       ['PUT', '/api/steps/s2/sheet', '"3"', typed], ['PUT', '/api/steps/s2/sheet', '"9"', typed], ['POST', '/api/steps/s2/sheet/validate', '"10"', null],
     ]);

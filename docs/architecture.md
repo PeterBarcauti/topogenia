@@ -37,7 +37,10 @@ modifie jamais un enregistrement : elle en construit un nouveau (`record with { 
 **remplace** dans l'espace de projet par `Put` ; `SoftDelete` et `Remove` suppriment
 logiquement ou physiquement. Les types restent simples (texte, nombre, Guid, date UTC) pour
 la persistance ; les règles d'une valeur saisie vivent dans les objets valeur de `Values/`
-(ADR 026), qui produisent ces types simples.
+(ADR 026), qui produisent ces types simples. Une exception est nommée (ADR 026, révision du 28/11/2026 ; ADR 118,
+point 4) : `Rule` porte ses textes par langue dans `RuleText`, une structure de valeur dont l'égalité est écrite dans le
+type, parce qu'une table de langues n'a pas de forme simple ; aucun enregistrement ne porte de liste, et les numéros
+cités par une fiche restent un texte simple (`StepSheet.RuleIds`).
 
 - `IRecord` : la clé (`RecordKey`, type et valeurs de clé) de tout enregistrement. Chaque type
   d'enregistrement construit sa clé dans une seule méthode statique `KeyOf` (`Step.KeyOf(id)`,
@@ -66,7 +69,10 @@ la persistance ; les règles d'une valeur saisie vivent dans les objets valeur d
   fait avancer la version de la fiche dès qu'une ligne change : `SheetWorkflow.Save` touche la
   fiche),
   `StepSheetVersion`, `PainPointStatusChange`, `AuditEvent` (ajout seul), `DissolutionStep`
-  et `DissolutionObject` (créés et retirés avec leur remontée versionnée).
+  et `DissolutionObject` (créés et retirés avec leur remontée versionnée), `RuleSet` (l'en-tête
+  du référentiel de règles, remplacé en entier par un chargement, qui se contrôle sur la version
+  du projet et la fait avancer) et `Rule` (écrite seulement par le chargement de son référentiel,
+  jamais modifiée une à une ; ADR 118).
 - `ISoftDeletable` : les enregistrements de structure (`ProcessMap`, `Lane`, `Step`,
   `Flow`) portent aussi `DeletedAt` et `DeletionBatchId` (suppression logique, spec 4.5).
 - Les identifiants sont des Guid v7 (D07) donnés par `OperationContext.NewId()`, la date par
@@ -80,6 +86,8 @@ la persistance ; les règles d'une valeur saisie vivent dans les objets valeur d
 | Structure | `ProcessMap`, `Lane`, `Step`, `Flow`, `StepRaci`, `Dissolution` (+ `DissolutionStep`, `DissolutionObject`) |
 | Fiche | `StepSheet`, `SheetOperation`, `StepSheetVersion` |
 | Documents | `Document`, `DocumentUse`, `PainPoint`, `PainPointStatusChange` |
+| Référentiel de règles (ADR 118) | `RuleSet` (l'en-tête, un par projet), `Rule` (une par numéro, clé : le projet puis le numéro) |
+| Jalons (ADR 120) | `Milestone` (l'en-tête d'un état passé du projet, versionné ; son contenu figé est rangé à côté) |
 | Transverse | `Translation`, `OperationLogEntry` (sans logique, phase 4), `AuditEvent` |
 
 Les réglages de l'application (profondeur conseillée, lettres RACI, rétention) sont un
@@ -136,6 +144,23 @@ renvoie un résultat (identifiants, codes, avertissements). Le ChangeSet est cal
 l'espace, pas par chaque règle : une règle ne peut pas oublier un changement. Une règle
 n'appelle jamais `Commit` (l'Application le fait, vérifié par un test d'architecture) ; la
 création d'un projet lit ses enregistrements créés par `CreatedSinceReference`, sans valider.
+
+**Les index de l'espace** (3.5, lot 1). Certaines lectures (la sous-carte vivante d'une étape, les cartes qui ont une
+étape vivante, les fiches et leurs dernières versions, les étapes qui ont une entrée ou une sortie, les déroulés des
+brouillons) sont gardées par l'espace dans un index (`ProjectWorkspace.Indexed`) : **calculé à la demande**, à la
+première lecture, **vidé à chaque écriture** (toute écriture passe par une seule méthode, `Bucket`, qui le vide), et
+**jamais statique** ni partagé entre deux espaces ou deux requêtes ; une construction qui écrirait n'est pas gardée. Un
+index décrit donc toujours les enregistrements tels qu'ils sont. Il en découle qu'**une lecture `VisibleSheets` rend
+l'état d'après une écriture, même prise avant elle : ce n'est plus une photo** des enregistrements au moment de `Of`.
+Une lecture isolée juste après une écriture paie une passe entière, le même ordre de coût qu'avant. L'index des cartes
+d'une comparaison (`StateMaps`, ADR 121) est à part : il est bâti par son appelant et suit l'état tel qu'il était.
+Un second index du même genre porte, pour chaque carte, ses étapes, ses couloirs et ses flèches vivants
+(`ProjectWorkspace.LiveByMap`, qui rend un `MapRecords`) : le sous-arbre des cartes d'une étape, les graphes du flux de
+valeur et l'export des traductions le lisent au lieu de relire tout le projet pour chaque carte ; il est vidé de la
+même façon à chaque écriture.
+**Un espace de travail n'est lu que par un fil d'exécution à la fois** : il est chargé pour une requête
+(`WorkspaceLoader.LoadAsync` en charge un par appel), lu par elle seule, jamais gardé ni partagé ; l'index n'est pas
+fait pour deux lectures simultanées d'un même espace.
 
 ### 2.3 Annuler et rétablir (spec 4.6, ADR 005)
 
@@ -207,9 +232,9 @@ Chaque règle a une seule implémentation (spec 3.3). Le test d'architecture `Si
 
 Lectures gardées :
 
-- `Lane.SortOrder` : seulement dans `ProjectWorkspace.InLaneOrder` (le départage unique) et dans les renumérotations `LaneOperations.Add` (place du nouveau couloir), `LaneOperations.ApplyOrder` et `StructureEdits.NormaliseLaneOrder` ; en attente, signalé au domaine : `StepInsertion.Relay`, qui cherche le couloir voisin par `SortOrder` plus ou moins 1 au lieu de son voisin dans `LanesOf` (le test échoue dès qu'il ne le lit plus) ;
+- `Lane.SortOrder` : seulement dans `ProjectWorkspace.InLaneOrder` (le départage unique) et dans les renumérotations `LaneOperations.Add` (place du nouveau couloir), `LaneOperations.ApplyOrder` et `StructureEdits.NormaliseLaneOrder` ; plus aucun membre en attente ;
 - `ProcessMap.ParentStepId` : seulement dans `ProjectWorkspace.ParentSteps` (la seule remontée) et `ProjectWorkspace.SubMapOf`, `ProcessMap.IsRoot`, les invariants (`StructureInvariants.AddMapAndLaneViolations`), la purge, qui suit aussi les cartes supprimées (`PurgeScope.Complete`, `PurgeScope.AddMapsBottomUp`), et deux lectures d'un seul niveau, jamais une remontée : `DissolutionFrequencies.Ensure` (fréquence de l'étape parente) et `TranslationCatalog.Texts` (étape dont la carte porte le libellé) ;
-- toute suite de `StepSheet` (une expression dont le type est une suite de fiches : `All<StepSheet>()`, une liste, un tableau, d'où une fiche serait prise par `First`, `ElementAt`, une boucle ou un indice) : seulement dans `SheetQueries.SheetOf` et dans la purge des fiches des étapes purgées (`PurgeScope.AddSheetsAndDocuments`).
+- toute suite de `StepSheet` (une expression dont le type est une suite de fiches : `All<StepSheet>()`, une liste, un tableau, d'où une fiche serait prise par `First`, `ElementAt`, une boucle ou un indice) : seulement dans `SheetQueries.SheetOf`, `SheetQueries.ByStep` (les fiches lues en une passe, que `VisibleSheets` et la comparaison de deux états lisent, ADR 121), la purge des fiches des étapes purgées (`PurgeScope.AddSheetsAndDocuments`), le contrôle d'un projet importé (`ImportedRecords.Sheets`) et les invariants (`StructureInvariants.AddSheetAndUseViolations`).
 
 Formes gardées, chacune dans son fichier :
 
@@ -223,10 +248,10 @@ Formes gardées, chacune dans son fichier :
 - le refus RG-C09 qui demande un choix (`ErrorCodes.MacroChoiceRequired`) dans `MacroStepDeletion.SettleSubMaps` ;
 - les codes d'erreur et d'avertissement, écrits seulement comme constantes de `ErrorCodes` et `WarningCodes` (aucun texte constant égal à un code ailleurs : littéral, concaténation ou interpolation de constantes, `string.Concat` ou `string.Join` de constantes) ;
 - RG-C05 (son refus `LIEN_HORS_CARTE` ; la carte d'une étape comparée à celle d'une flèche ; la carte d'une étape, lue par un accès, un accès conditionnel ou un motif de propriété, dont l'étape vient dans le fichier d'une extrémité de flèche, `Flow.SourceStepId`, `TargetStepId`, `FlowEnds.Source` ou `Target`, à travers les variables locales ; une étape cherchée par `Step`, `LiveStep` ou `Find` depuis une extrémité de flèche, dans une fonction qui lit aussi `Step.MapId`) dans `Workspace/FlowLinks` ;
-- la langue d'origine d'une traduction dans `LocalizedText.TakesTranslationIn`, appelée par la saisie manuelle, l'import et la portée de l'export (ADR 026) : (1) une comparaison de textes (`==`, `!=`, motif constant, `Equals`, comparateur comme `StringComparer.Ordinal`, `Compare`, `Contains` sur une suite de textes) dont un côté est une langue d'origine nommée par le modèle (`SourceLanguage` d'un enregistrement ou d'une requête du domaine, `Language` de `LocalizedText`, de `TranslatedText` et de `TranslatableText`), suivie à travers les variables locales du fichier quel que soit leur nom ; (2) une égalité de textes dont un côté lit un membre, un paramètre ou une variable locale dont le nom finit par « language » (une langue reçue en paramètre n'est connue que par son nom) ;
-- la carte qui porte le texte de son étape ou de son projet (une comparaison, sous les mêmes formes, dont un côté vient de `ProcessMap.Name`, à travers les variables locales, `Contains` sur les noms de plusieurs cartes compris) dans `TranslationRules.BearsText`, appelée par le renommage d'une étape, l'export et l'import des traductions.
+- la langue d'origine d'une traduction dans `LocalizedText.TakesTranslationIn`, appelée par la saisie manuelle, l'import et la portée de l'export (ADR 026), et la comparaison des codes de langue des textes d'une règle dans `Values/RuleLanguages.cs` (`Same`, `Order`, `Shown`), second fichier permis du même détecteur (ADR 118, point 9) ; chacun des deux doit porter sa comparaison : (1) une comparaison de textes (`==`, `!=`, motif constant, `Equals`, comparateur comme `StringComparer.Ordinal`, `Compare`, `Contains` sur une suite de textes) dont un côté est une langue d'origine nommée par le modèle (`SourceLanguage` d'un enregistrement ou d'une requête du domaine, `Language` de `LocalizedText`, de `TranslatedText` et de `TranslatableText`), suivie à travers les variables locales du fichier quel que soit leur nom ; (2) une égalité de textes dont un côté lit un membre, un paramètre ou une variable locale dont le nom finit par « language » (une langue reçue en paramètre n'est connue que par son nom) ;
+- la carte qui porte le texte de son étape ou de son projet (une comparaison, sous les mêmes formes, dont un côté vient de `ProcessMap.Name`, à travers les variables locales, `Contains` sur les noms de plusieurs cartes compris) dans `Translations/TranslationRules.cs` : `BearsText`, appelée par le renommage d'une étape, l'export et l'import des traductions, et `BearsCleanedText`, qui compare les deux noms après `TextRules.Clean` pour la comparaison de deux états (ADR 121, point 5).
 
-D'autres règles sont écrites une seule fois sans détecteur dédié : « étape vivante de cette carte » (`ProjectWorkspace.LiveStepOfMap`, et `StructureEdits.StepOfMap` qui refuse `ETAPE_HORS_CARTE`), « document tenu par l'étape » dans le reliquat (`Remainder.DocumentHeldBy`), l'écriture des traductions (`TranslationRules`), l'avertissement de profondeur (`LayoutWarnings.Depth`), la suppression d'un document (`DocumentEdits.Remove`), le doublon de flèche (`FlowLinks`).
+D'autres règles sont écrites une seule fois sans détecteur dédié : « étape vivante de cette carte » (`ProjectWorkspace.LiveStepOfMap`, et `StructureEdits.StepOfMap` qui refuse `ETAPE_HORS_CARTE`), « étape vivante sur une carte vivante » (`ProjectWorkspace.LiveStepOnLiveMap`, ADR 123, point 6), la règle de visibilité d'une fiche, brouillon ou dernière version validée (`SheetVisibility.SideOf`, que `SheetVisibility` et `VisibleSheets` appellent, ADR 121, point 10), « document tenu par l'étape » dans le reliquat (`Remainder.DocumentHeldBy`), l'écriture des traductions (`TranslationRules`), l'avertissement de profondeur (`LayoutWarnings.Depth`), la suppression d'un document (`DocumentEdits.Remove`), le doublon de flèche (`FlowLinks`).
 
 Limites connues, qu'aucun détecteur ne voit : une valeur n'est suivie que dans son fichier et à travers ses variables locales, jamais à travers un paramètre, un champ, le retour ou le `out` d'une autre méthode ; ainsi une langue d'origine reçue en paramètre sous un nom qui ne finit pas par « language », ou une étape obtenue d'une extrémité de flèche par une autre méthode puis dont la carte est lue, ne sont pas vues. Une comparaison par `StartsWith`, `IndexOf`, `Except` ou un ensemble de langues construit par une autre méthode n'est pas vue pour la langue d'origine ni pour la carte qui porte le texte. Un test d'extrémité de bloc écrit par `Any()` sans condition après un `Where`, par `FirstOrDefault(...) is null` ou par un dictionnaire de degrés n'est pas vu. Un code d'erreur assemblé à l'exécution à partir d'une valeur non constante (une variable, `new string(...)`) n'est pas vu. Une remontée ou une descente écrite dans un membre autorisé à lire `ProcessMap.ParentStepId` n'est vue que si elle prend la forme que reconnaissent les détecteurs de remontée ou de descente (boucle ou récursion).
 
@@ -245,6 +270,9 @@ Les dossiers du domaine forment des couches ordonnées (test d'architecture `Dom
 | `Blocks/` | `BlockEnds` : entrées et sorties d'un bloc d'étapes (fonction pure sur des identifiants, qui ne peut désigner que `Errors`, `Values` et `Model` ; sous `Dissolutions` et `Selection`, ses seuls appelants) |
 | `Flows/`, `Lanes/`, `Steps/`, `Layout/`, `Selection/`, `SubMaps/`, `Raci/`, `Dissolutions/` | règles de structure de l'annexe A |
 | `Sheets/`, `Documents/`, `Translations/` | fiches, documents, irritants, traductions |
+| `Milestones/` | jalons d'un projet (ADR 120) : poser, renommer, supprimer un jalon, le jalon d'origine (`MilestoneRules`, `OriginOf`), les bornes de nombre (`JALONS_LIMITE`) et de volume (`JALONS_VOLUME`) ; le contenu figé est hors du cœur, seule son empreinte et sa taille y entrent |
+| `Differences/` | comparer deux états d'un projet (ADR 121) : `StateDifferences` (`Of`, `Indicators`, `MapOf`, `RefOf`), le périmètre lu une fois par côté (`StateScope`, interne), l'index des cartes d'un état (`StateMaps`), les types du contrat (`StateChange.cs`) ; une règle pure, que rien dans le cœur ne lit (un espace de noms `Comparison` masquerait `System.Comparison`) |
+| `Rules/` | référentiel de règles d'un projet (ADR 118) : lecture d'un document de règles avec tous ses défauts (`RuleSetReading`), remplacement, aperçu et retrait (`RuleSetRules`), citations par les fiches (`RuleUsage`) ; ses valeurs (`RuleText`, `RuleIdList`, `RuleLanguages`) sont dans `Values/` et ses enregistrements (`RuleSet`, `Rule`) dans `Model/`, pour que `Model` et `Sheets` ne dépendent pas de lui |
 | `Projects/`, `Trash/` | projets, membres, utilisateurs, corbeille et purge |
 | `Maps/` | `MapMarkers` (marqueurs des étapes et des flèches d'une carte, lus dans l'espace) et `AutomaticColumns` (fonction pure, sans espace, appelée par les formats d'échange : annexe A 2.17, placement automatique de l'import) |
 

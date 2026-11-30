@@ -1,0 +1,8 @@
+{
+  "map": {
+    "reconnect": {
+      "done": "Flèche rebranchée. Son tracé est redevenu automatique.",
+      "done_share": "Flèche rebranchée. Tracé automatique, part des dossiers effacée."
+    }
+  }
+}

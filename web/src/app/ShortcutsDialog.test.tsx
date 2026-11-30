@@ -12,6 +12,9 @@ import { sampleMap } from '../test/maps.ts';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { App } from './App.tsx';
 
+// The screen of the map is read on demand (F-26): read before the tests, as a browser has it once a map was opened, so that vitest transforming it is not in the second a test waits for the map.
+beforeAll(() => import('../features/map/MapScreen.tsx'), 120_000);
+
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
 });

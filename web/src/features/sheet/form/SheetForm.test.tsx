@@ -4,7 +4,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { i18next } from '../../../shared/i18n/i18n.ts';
 import { allSections, renderSheet } from '../../../test/sheetPanel.tsx';
-import { contentOf, documentOf, sheetViewOf } from '../../../test/sheets.ts';
+import { AUTHOR_ID, contentOf, documentOf, sheetViewOf } from '../../../test/sheets.ts';
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
@@ -19,7 +19,7 @@ describe('the rubrics (B-4-21 to B-4-23)', () => {
     await renderSheet(sheetViewOf());
     const form = screen.getByTestId('sheet-form');
     const titles = [...form.querySelectorAll('.field-label, .sheet-section-head span[id]')].map((title) => title.textContent);
-    expect(titles).toEqual(['Repères', 'Acteur', 'Finalité', 'Fréquence', 'Durée par exécution', 'Durée la plus courte', 'Durée la plus longue', 'Délai', 'Entrées', 'Déroulé', 'Sorties', 'Outils']);
+    expect(titles).toEqual(['Repères', 'Acteur', 'Finalité', 'Fréquence', 'Durée par exécution', 'Durée la plus courte', 'Durée la plus longue', 'Délai', 'Entrées', 'Déroulé', 'Sorties', 'Outils', 'Règles appliquées']);
   });
 
   it('the key facts typed are the summary of their section: the frequency, the duration and the lead time, those entered (essai J10)', async () => {
@@ -161,5 +161,28 @@ describe('the sections that fold (AR-91)', () => {
     await renderSheet(sheetViewOf(), {}, { folded: { ...allSections(false), inputs: true, outputs: true } });
     expect([screen.queryByTestId('sheet-inputs'), screen.queryByTestId('sheet-outputs'), screen.getByTestId('procedure-lines')].map((part) => part === null))
       .toEqual([true, true, false]);
+  });
+});
+
+describe('the rules applied (lot 4, B2)', () => {
+  it('the form shows the field for who may fill and the pills otherwise', async () => {
+    const content = contentOf({ rule_ids: ['PRET-001', 'ASSUR-7'] });
+    const shown = await renderSheet(sheetViewOf({ status: 'draft', content }));
+    expect(screen.getByTestId('sheet-summary-rules')).toHaveTextContent('2 règles');
+    const field = screen.getByRole('combobox', { name: 'Règles appliquées' });
+    expect(field).toHaveValue('');
+    expect([...screen.getByTestId('sheet-rules-field').querySelectorAll('.rule-pill')].map((pill) => pill.getAttribute('aria-label')))
+      .toEqual(['Règle PRET-001, à définir', 'Règle ASSUR-7, à définir']);
+    expect(screen.getByTestId('sheet-section-rules')).toHaveTextContent('Numéros des règles de gestion que l’étape applique');
+    shown.unmount();
+    const reader = { fill: false, validate: false, request_clarification: false, assign: false };
+    await renderSheet(sheetViewOf({ status: 'draft', is_draft: false, content, permissions: reader, validated: { number: 1, validated_at: '2026-10-21T08:00:00Z', validated_by: AUTHOR_ID } }));
+    expect(screen.queryByRole('combobox', { name: 'Règles appliquées' })).toBeNull();
+    expect(screen.getByTestId('sheet-read-rules').querySelectorAll('.rule-pill')).toHaveLength(2);
+  });
+
+  it('a sheet without rule says « vide » in the head of the section', async () => {
+    await renderSheet(sheetViewOf());
+    expect(screen.getByTestId('sheet-summary-rules')).toHaveTextContent('vide');
   });
 });

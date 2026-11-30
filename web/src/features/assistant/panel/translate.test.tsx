@@ -306,6 +306,8 @@ describe('the comments of presentation of the flows a translation brings (ADR 09
     await userEvent.click(screen.getByTestId('assistant-preview'));
     const card = await screen.findByTestId('assistant-translation');
     expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/preview`)[0]?.body).toEqual({ pmap: PMAP, language: 'pt', flow_comments: flowsBack });
+    // Every comment of the reply recognised: nothing is said to be left aside (F-177).
+    expect(screen.queryByTestId('assistant-translation-unrecognized')).toBeNull();
     // Nothing is said to be shown on the map, and no text of the map is previewed: the label of the flow stays as it is.
     expect(within(card).queryByText('sur la carte', { exact: false })).toBeNull();
     expect(editor.store.getState().previewed?.texts).toEqual({});
@@ -313,5 +315,20 @@ describe('the comments of presentation of the flows a translation brings (ADR 09
     await userEvent.click(screen.getByTestId('assistant-apply'));
     await screen.findByTestId('assistant-applied');
     expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/apply`)[0]?.body).toEqual({ pmap: PMAP, language: 'pt', flow_comments: flowsBack });
+  }, 15_000);
+
+  it('the comments of the reply that name no comment asked are said left aside with the proposal, never sent (F-177)', async () => {
+    // Typed here until the contract is generated again with the count of the host.
+    const reply = { ...proposal, flow_comments: [onFlow], unrecognized_comments: 2 } as Schema<'AssistantReplyView'>;
+    const sent = translationApi({
+      [`POST /api/maps/${MAP_ID}/assistant/exchanges`]: exchange(reply),
+      [`POST /api/maps/${MAP_ID}/assistant/preview`]: { json: { ...preview, changes: [], translations: [flowText] } },
+    });
+    await askedIntoPortuguese();
+    expect(screen.getByTestId('assistant-translation-unrecognized').textContent).toBe('2 commentaires non reconnus, laissés de côté.');
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    await screen.findByTestId('assistant-translation');
+    expect(screen.getByTestId('assistant-translation-unrecognized')).toBeInTheDocument();
+    expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/preview`)[0]?.body).toEqual({ pmap: PMAP, language: 'pt', flow_comments: flowsBack });
   }, 15_000);
 });

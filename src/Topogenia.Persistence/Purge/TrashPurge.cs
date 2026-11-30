@@ -7,7 +7,9 @@ using Topogenia.Application.Presentation;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Trash;
 using Topogenia.Domain.Workspace;
+using Topogenia.Persistence.Errors;
 using Topogenia.Persistence.Loading;
+using Topogenia.Persistence.Milestones;
 using Topogenia.Persistence.Writing;
 
 namespace Topogenia.Persistence.Purge;
@@ -16,14 +18,15 @@ namespace Topogenia.Persistence.Purge;
 /// <see cref="ITrashPurge"/> on a <see cref="StoreSession"/>. The 1.x procedures `purge_project` and `purge_trash` ran one
 /// long transaction with temporary tables (annex A 5, `db/006`, `db/007`); here the plan of the domain is deleted in
 /// short units of work (<see cref="UnitOfWork.RunAsync{T}"/>: retried whole on a deadlock or a busy database), each under
-/// the lock of the project (spec 4.7) and after the check of <see cref="PurgeGuard"/>:
+/// the lock of the project (spec 4.7) and after the check of <see cref="PurgeGuard"/> and of the frames of the plan
+/// (<see cref="EnsureFramesAsync"/>):
 /// 1. the log entries that refer to the purged batches or maps, and every entry of a project purged whole;
 /// 2. the records of the plan, in its order (dependents before what they reference), at most
 ///    <see cref="RecordsPerTransaction"/> per transaction, each written as a removal of a change set
 ///    (<see cref="ChangeSetWriter"/>: version checked, record without version compared, refusal of a guard translated),
 ///    after the log entries of the maps it deletes and the comments of presentation of the steps and of the flows it
-///    deletes (ADR 099), a flow purged with its step as a flow purged alone, and the voices of the project purged
-///    whole (ADR 103).
+///    deletes (ADR 099), a flow purged with its step as a flow purged alone, the voices of the project purged
+///    whole (ADR 103), and the frozen contents of the milestones it deletes (ADR 127).
 /// Every committed prefix of the plan leaves a consistent database. Only deletes are sent: the histories of the data go
 /// with their object and are never updated (ADR 032), the audit has no foreign key and stays (spec 5.5).
 /// </summary>
@@ -90,6 +93,7 @@ public sealed class TrashPurge : ITrashPurge
                 await DeleteCommentsAsync(context, chunk.OfType<Step>().Select(step => step.Id), token);
                 await DeleteFlowCommentsAsync(context, chunk.OfType<Flow>().Select(flow => flow.Id), token);
                 await DeleteVoicesAsync(context, chunk.OfType<Project>().Select(project => project.Id), token);
+                await new MilestoneContentStore(session).EraseAsync([.. chunk.OfType<Milestone>().Select(milestone => milestone.Id)], token);
                 await store.SaveAsync(new ChangeSet(chunk.Select(record => new RecordChange(ChangeKind.Removed, record, null)).ToList()), token);
                 return removed;
             }, cancellationToken);
@@ -103,7 +107,26 @@ public sealed class TrashPurge : ITrashPurge
     {
         await unit.LockProjectAsync(projectId, cancellationToken);
         await guard.EnsureAsync(session.Context, remaining, cancellationToken);
+        await EnsureFramesAsync(remaining, cancellationToken);
         return session.Context;
+    }
+
+    /// <summary>
+    /// Refuses with `CONFLIT_VERSION` when a frame among the records still to purge changed since the plan (consigne 2.28,
+    /// P0-C5): a frame reopened between the plan and the write makes the plan wrong, its batch and the batches whose
+    /// cascade reaches it wait again. Seen under the lock of the first transaction, before it deletes the log entries of
+    /// those batches; the next pass, read again, spares them.
+    /// </summary>
+    private async Task EnsureFramesAsync(IReadOnlyList<IRecord> remaining, CancellationToken cancellationToken)
+    {
+        var frames = remaining.OfType<Dissolution>().ToList();
+        foreach (var chunk in Chunks.Of(frames.Select(frame => frame.Id)))
+        {
+            var rows = await session.Context.Set<Dissolution>().AsNoTracking().Where(frame => chunk.Contains(frame.Id))
+                .ToDictionaryAsync(frame => frame.Id, cancellationToken);
+            if (frames.Where(frame => chunk.Contains(frame.Id)).FirstOrDefault(frame => !rows.TryGetValue(frame.Id, out var row) || row.Version != frame.Version) is { } changed)
+                throw StoreRefusals.VersionConflict(changed.Key.Type, rows.GetValueOrDefault(changed.Id)?.UpdatedBy, rows.GetValueOrDefault(changed.Id)?.UpdatedAt);
+        }
     }
 
     private static IEnumerable<Guid> MapsOf(IEnumerable<IRecord> records) => records.OfType<ProcessMap>().Select(map => map.Id);

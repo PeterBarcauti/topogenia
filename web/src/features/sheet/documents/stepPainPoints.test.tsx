@@ -10,7 +10,7 @@ import { documentOf, documentUseOf, painPointOf, sheetViewOf } from '../../../te
 
 const STATUS = '/api/steps/s2/pain-points/p9/status';
 const CONSUMER_STATUS = '/api/steps/s3/pain-points/p1/status';
-const IN_PROGRESS = 'En cours — action en cours de mise en œuvre';
+const IN_PROGRESS = 'En cours - action en cours de mise en œuvre';
 
 /** A pain point of the step s2 that no use carries, with its plan. */
 const bare = painPointOf('p9', {
@@ -36,7 +36,7 @@ describe('« Irritants de l’étape »: the pain points of the step without a d
   it('a section after the outputs, with its count, that shows the code, the status, the description, the time lost and the plan, none of them to type', async () => {
     await renderSheet(withBare());
     const heads = [...screen.getByTestId('sheet-form').querySelectorAll('[data-testid^="sheet-section-"]')].map((section) => section.getAttribute('data-testid'));
-    expect(heads).toEqual(['facts', 'inputs', 'procedure', 'outputs', 'pain_points', 'tools'].map((section) => `sheet-section-${section}`));
+    expect(heads).toEqual(['facts', 'inputs', 'procedure', 'outputs', 'pain_points', 'tools', 'rules'].map((section) => `sheet-section-${section}`));
     expect(screen.getByTestId('sheet-fold-pain_points')).toHaveTextContent('Irritants de l’étape');
     expect(screen.getByTestId('sheet-summary-pain_points')).toHaveTextContent('1 irritant');
     const section = screen.getByTestId('sheet-section-pain_points');

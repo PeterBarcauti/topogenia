@@ -1,0 +1,6 @@
+{
+  "comparison": {
+    "current": "Current state",
+    "side_milestone": "{{name}} of {{date}}"
+  }
+}

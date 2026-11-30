@@ -4,7 +4,7 @@
 import { api, type Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
 import { localizedName } from '../../../shared/i18n/localizedName.ts';
-import { pmapOf, type PmapDocument } from '../../../shared/pmap.ts';
+import { pmapOf, type PmapDocument, type PmapMap } from '../../../shared/pmap.ts';
 import { bpmnOf } from './model/bpmnCompile.ts';
 import type { BpmnDefinitions } from './model/bpmnModel.ts';
 import { shown } from './model/bpmnText.ts';
@@ -39,6 +39,13 @@ export interface BpmnAsked {
   readonly withSubProcesses: boolean;
   readonly classification: string | null;
   readonly t: Translate;
+  /** The title of a rule in the language shown, from the rule set of the project (lot 4); null for a number without a rule. */
+  readonly ruleTitle?: ((id: string) => string | null) | undefined;
+}
+
+/** Whether a step of the copy, at any level, cites a rule: the rule set is read only then. */
+export function citesRules(map: PmapMap): boolean {
+  return (map.steps ?? []).some((step) => (step.sheet?.rules ?? []).length > 0 || (step.sub_map !== undefined && citesRules(step.sub_map)));
 }
 
 /** The diagram of the map shown: its name in the language shown, its summary from its copy when it describes it. */
@@ -48,6 +55,6 @@ export function diagramOfMap(map: Schema<'MapView'>, document: PmapDocument, ask
   return bpmnOf(document, {
     language: asked.language, withSubProcesses: asked.withSubProcesses, withDetails: asked.withDetails, classification: asked.classification, summary,
     mapTitle: localizedName({ name: map.name, source_language: map.source_language, name_translations: map.translations }, asked.language),
-    exporterVersion: __APP_VERSION__, t: asked.t,
+    exporterVersion: __APP_VERSION__, t: asked.t, ruleTitle: asked.ruleTitle,
   });
 }

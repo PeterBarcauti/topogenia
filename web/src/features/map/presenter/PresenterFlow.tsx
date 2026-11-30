@@ -1,10 +1,11 @@
 // PresenterFlow.tsx
-// The map of a presentation (ADR 097): its own React Flow, read only (nothing moved, chosen nor deleted), the scene lit on it, the camera that frames it, the light of a passage, the lanes named on the left and a small map « you are here »; a step clicked becomes the stop shown, and the field of a comment written follows it, its text kept first (ADR 099 revised, essai J6 of 3.2).
+// The map of a presentation (ADR 097, IV.J): its own React Flow, read only (nothing moved, chosen nor deleted), the scene lit on it, before/after difference marks applied via `markedElements` without adding ghosts (contrat-api-D.md section 4.1), the camera that frames it, the light of a passage, the lanes named on the left and a small map « you are here »; a step clicked becomes the stop shown, and the field of a comment written follows it, its text kept first (ADR 099 revised, essai J6 of 3.2).
 
 import { useMemo } from 'react';
 import { ConnectionMode, MiniMap, ReactFlow, useStore as useFlowStore, ViewportPortal } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { markedElements } from '../../milestones/model/differences.ts';
 import { ArrowMarker } from '../canvas/ArrowMarker.tsx';
 import { flowElements, VIEW_ONLY, type FlowEdge, type MapNode } from '../canvas/flowElements.ts';
 import { EDGE_TYPES } from '../edges/RoutedEdge.tsx';
@@ -47,7 +48,10 @@ export function PresenterFlow({ editor, presentation, still }: { editor: MapEdit
     return { nodes: drawn.nodes.filter((node) => node.type !== 'frame'), edges: drawn.edges };
   }, [presentation.layout, showCodes]);
   const spot = useMemo(() => spotOf(presentation.scenes[scene], presentation.tour, base.edges), [presentation, scene, base.edges]);
-  const { nodes, edges } = useMemo(() => spotlit(base.nodes, base.edges, spot), [base, spot]);
+  const { nodes, edges } = useMemo(() => {
+    const lit = spotlit(base.nodes, base.edges, spot);
+    return presentation.marks === null ? lit : markedElements(lit.nodes, lit.edges, presentation.map, presentation.marks);
+  }, [base, spot, presentation.marks, presentation.map]);
   usePresenterCamera(editor, presentation);
   const active = presentation.map.steps.find((step) => step.id === spot.presented)?.lane_id ?? null;
   return (

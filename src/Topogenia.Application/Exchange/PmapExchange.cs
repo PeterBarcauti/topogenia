@@ -37,7 +37,7 @@ public sealed record PmapOpened(Guid Id, string Code, Guid RootMapId, int Maps, 
 [RequiresRole(MemberRole.Reader)]
 public sealed class PmapCopyQuery(Guid projectId, bool withSheets) : ProjectQuery<(ProjectWorkspace Workspace, MemberRole Role, Guid UserId)>(AccessTarget.Project(projectId))
 {
-    public override WorkspaceContent Content => withSheets ? WorkspaceContent.All : WorkspaceContent.Translations;
+    public override WorkspaceContent Content => withSheets ? WorkspaceContent.All : WorkspaceContent.Translations | WorkspaceContent.Rules;
 
     public override (ProjectWorkspace Workspace, MemberRole Role, Guid UserId) Read(ProjectWorkspace workspace, QueryContext context)
     {
@@ -132,7 +132,10 @@ public enum MapCopyPurpose { Copy, Bpmn, View, Pdf }
 /// otherwise (A-2.17-38), built by the format and written in one unit with its event of audit (`{"mode":"pmap"}`). A
 /// proposal of the assistant names its map of origin (ADR 082): that map is read too, and its steps named by the proposal
 /// carry their sheets and translations into the new project (`IPmapFormat.Carry`), read as the facilitator the
-/// administrator acts as sees them (spec 3.0 section 3.3); the map of origin is not changed.
+/// administrator acts as sees them (spec 3.0 section 3.3); the map of origin is not changed, and the new project is
+/// never less strict than the project of that map (neutral audit of the 3.5, CONF-01). A file is born from no project and
+/// carries no classification: it opens confidential, or at the stricter level of the project its code names
+/// (<see cref="FileBirth"/>; decision of 29/11/2026).
 /// </summary>
 [RequiresAdmin]
 public sealed class OpenPmapCommand(IPmapFormat format, string? content, string? code, string? name, Guid? originMapId = null) : UserRequest<PmapOpened>
@@ -164,13 +167,15 @@ public sealed class OpenPmapCommand(IPmapFormat format, string? content, string?
         // opens, whatever the setting, which says what a person types (T-FICR-09 revised on 16/11/2026): a copy opens again as it was.
         var document = originMapId is null ? format.Read(text, scope.Languages, RaciRules.KnownLetters)
             : format.ReadProposal(text, scope.Languages, RaciRules.KnownLetters);
+        Project? bornFrom = null;
         if (originMapId is { } map)
         {
             var origin = await scope.Ports.Store.LoadAsync(scope.Project, WorkspaceContent.All, cancellationToken) ?? throw DomainException.NotFound();
             document = format.Carry(document, origin, map, step => SheetRights.ViewerOf(origin, step, MemberRole.Facilitator, scope.User.Id));
+            bornFrom = origin.Project;
         }
         var details = originMapId is { } source ? JsonSerializer.Serialize(new { mode = "pmap", origin = source }) : JsonSerializer.Serialize(new { mode = "pmap" });
-        return await PmapCreation.WriteAsync(scope, format, document, code, name, AuditKinds.ProjectImported, details, cancellationToken);
+        return await PmapCreation.WriteAsync(scope, format, document, code, name, AuditKinds.ProjectImported, details, bornFrom, cancellationToken);
     }
 }
 
@@ -179,7 +184,7 @@ public sealed class OpenPmapCommand(IPmapFormat format, string? content, string?
 /// in memory without its sheets (AR-10), every level of its sub-maps kept (AR-118: no file is written, the 12 levels
 /// of the format do not apply), its translations of steps and flows kept (spec 7.5), its comments of presentation and
 /// its glossary kept (1.5, ADR 105), then the path of the opening under the code and the name of the request; its event
-/// of audit names the source (S-5.5-03).
+/// of audit names the source (S-5.5-03). The copy is never less strict than its source (neutral audit of the 3.5, CONF-01).
 /// </summary>
 [RequiresAdmin]
 public sealed class DuplicateProjectCommand(IPmapFormat format, Guid projectId, string? code, string? name) : UserRequest<PmapOpened>
@@ -191,20 +196,27 @@ public sealed class DuplicateProjectCommand(IPmapFormat format, Guid projectId, 
     public override async Task<PmapOpened> RunAsync(UserScope scope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        var source = await scope.Ports.Store.LoadAsync(scope.Project, WorkspaceContent.Translations, cancellationToken) ?? throw DomainException.NotFound();
+        var source = await scope.Ports.Store.LoadAsync(scope.Project, WorkspaceContent.Translations | WorkspaceContent.Rules, cancellationToken) ?? throw DomainException.NotFound();
         var extras = await PmapExtrasReading.OfProjectAsync(scope.Ports.Comments, scope.Ports.FlowComments, source, cancellationToken);
         var model = format.Model(source, extras);
         var details = JsonSerializer.Serialize(new { source = source.ProjectId });
-        var duplicated = await PmapCreation.WriteAsync(scope, format, model.Document, code, name, AuditKinds.ProjectDuplicated, details, cancellationToken);
+        var duplicated = await PmapCreation.WriteAsync(scope, format, model.Document, code, name, AuditKinds.ProjectDuplicated, details, source.Project,
+            cancellationToken);
         return duplicated with { DepthCut = model.DepthCut };
     }
 }
 
-/// <summary>What the opening and the duplication share: the code and the name chosen, the project built and written with its event.</summary>
+/// <summary>
+/// What the opening and the duplication share: the code and the name chosen, the project built and written with its event.
+/// A project born from another one (the source of a duplication, the project of the map of origin of a proposal) is never
+/// less strict than it: the format carries no classification, so the build gives `internal`, and the new project keeps
+/// the stricter of the two (`ImportedProjects.KeepClassification`; neutral audit of the 3.5, CONF-01). A file is born from
+/// none: it takes the level of <see cref="FileBirth"/>.
+/// </summary>
 internal static class PmapCreation
 {
     public static async Task<PmapOpened> WriteAsync(UserScope scope, IPmapFormat format, IPmapDocument document, string? code, string? name,
-        string auditKind, string details, CancellationToken cancellationToken)
+        string auditKind, string details, Project? bornFrom, CancellationToken cancellationToken)
     {
         var chosenCode = string.IsNullOrWhiteSpace(code) ? document.ProjectCode : code.Trim();
         // Trimmed before the format compares it with the name of the file, whose translations it keeps when equal (1.x `ServiceFichiers.cs:172`).
@@ -213,8 +225,15 @@ internal static class PmapCreation
         var inputs = new ProjectCreationInputs(codes, scope.Languages, scope.User.Language,
             new PeopleLookup([], new Dictionary<string, DirectoryEntry>(), scope.Ports.Administrators.Logins));
         var built = format.Build(scope.Operation, document, chosenCode ?? string.Empty, chosenName, inputs);
+        if (bornFrom is not null)
+            built = built with { Project = ImportedProjects.KeepClassification(built.Project, bornFrom) };
+        else
+            built = built with { Project = await FileBirth.ClassifyAsync(scope.Ports.Projects, built.Project, document.ProjectCode, cancellationToken) };
         var audit = AuditTrail.Event(scope.Operation, auditKind, scope.User.Id, built.Project.Id, details);
-        await scope.Ports.Store.SaveAsync(new ChangeSet([new RecordChange(ChangeKind.Created, null, built.Project), .. built.Changes.Changes,
+        // The new project is written once, as built: loading the rule set of the document touches the project
+        // (`RuleSetRules.Replace`), which the build seeded, and that forced change is not a second write of the record.
+        var changes = built.Changes.Changes.Where(change => change.Key != built.Project.Key);
+        await scope.Ports.Store.SaveAsync(new ChangeSet([new RecordChange(ChangeKind.Created, null, built.Project), .. changes,
             new RecordChange(ChangeKind.Created, null, audit)]), cancellationToken);
         await WriteCommentsAsync(scope, built, cancellationToken);
         return new PmapOpened(built.Project.Id, built.Project.Code, built.RootMapId, built.Maps, built.Lanes, built.Steps, built.Flows, built.Sheets,
@@ -237,6 +256,28 @@ internal static class PmapCreation
             await scope.Ports.Comments.AddAsync(comments, cancellationToken);
         if (flowComments.Count > 0)
             await scope.Ports.FlowComments.AddAsync(flowComments, cancellationToken);
+    }
+}
+
+/// <summary>
+/// The classification of a project opened from a file, born from no project (decision of 29/11/2026, neutral audit of the
+/// 3.5, CONF-01): a copy kept and opened again, a table, a flowchart or an image read into a file, a proposal opened
+/// without its map of origin. The format carries no classification, so the build gives `internal`; the project is born
+/// confidential, or at the level of the project of the base, live or in the trash, whose code the file carries when that
+/// level is stricter. It only raises, never lowers, and writes no change of classification: the project is born at that
+/// level, as a creation with a level asked (`project.created` alone), and its facilitator lowers it by the usual gesture.
+/// </summary>
+internal static class FileBirth
+{
+    /// <summary>The level a file is born at when it names no stricter project.</summary>
+    public const Classification Floor = Classification.Confidential;
+
+    public static async Task<Project> ClassifyAsync(IProjectReader projects, Project built, string? fileCode, CancellationToken cancellationToken)
+    {
+        var level = ClassificationOrder.Strictest(built.Classification, Floor);
+        if (ProjectCode.TryParse(fileCode, out var named) && await projects.ClassificationOfCodeAsync(named.Value, cancellationToken) is { } stricter)
+            level = ClassificationOrder.Strictest(level, stricter);
+        return built with { Classification = level };
     }
 }
 

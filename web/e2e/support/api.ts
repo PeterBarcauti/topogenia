@@ -91,10 +91,10 @@ export class Api {
     if (validated) await this.send('POST', `/api/steps/${stepId}/sheet/validate`, undefined, saved.version);
   }
 
-  /** The profile back in French, the language of the journeys (a journey may switch the interface to another one). */
+  /** The profile back in French, with the first-visit tour marked done so the journeys start unobstructed (a journey of the tour resets it). */
   async resetLanguage(): Promise<void> {
     const me = await this.get<Schemas['ProfileView']>('/api/me');
-    if (me.language !== 'fr') await this.send('PATCH', '/api/me', { language: 'fr' }, me.version);
+    if (me.language !== 'fr' || !me.first_visit_done) await this.send('PATCH', '/api/me', { language: 'fr', first_visit_done: true }, me.version);
   }
 
   /** The settings of the assistant back to no connector, which removes the key kept (spec 3.0 section 4). */

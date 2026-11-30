@@ -17,6 +17,7 @@ public sealed partial class ThirdPartyNoticesTests
     private static readonly Dictionary<string, string> Exceptions = new(StringComparer.Ordinal)
     {
         ["Microsoft.Data.SqlClient.SNI.runtime"] = "024-composants-natifs-sql-server.md",
+        ["Microsoft.Windows.SDK.NET.Ref"] = "133-voix-de-windows.md",
     };
 
     /// <summary>Whether an SPDX expression may ship: one permissive choice of an OR, every part of an AND permissive.</summary>
@@ -150,6 +151,9 @@ public sealed partial class ThirdPartyNoticesTests
         Assert.Contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION", section, StringComparison.Ordinal);
         Assert.Contains("`Microsoft.NETCore.App`", text, StringComparison.Ordinal);
         Assert.Contains("licenses/microsoft", text, StringComparison.Ordinal);
+        // ADR 133: the projection of WinRT is named with each assembly it ships.
+        Assert.Contains("`Microsoft.Windows.SDK.NET.dll`", text, StringComparison.Ordinal);
+        Assert.Contains("`WinRT.Runtime.dll`", text, StringComparison.Ordinal);
     }
 
     [GeneratedRegex(@"^- `([^`]+)` ([^:\n]+?)(?: :|$)", RegexOptions.Multiline)]

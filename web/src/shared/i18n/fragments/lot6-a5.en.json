@@ -1,0 +1,7 @@
+{
+  "target": {
+    "before_after": "Before and after",
+    "before_after_help": "Compares the original state with the current state.",
+    "without_origin": "“Before and after” is not available: this target state was created before version 3.5. Create it again from its source project."
+  }
+}

@@ -9,6 +9,10 @@ import { fakeApi } from '../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { App } from './App.tsx';
 import { HELP_URL_EN, HELP_URL_FR, helpUrl } from './help.ts';
+import { readSheet } from './ShortcutsOnDemand.tsx';
+
+// The sheet of the shortcuts is read after the page (F-26): read before the tests, as a browser has it a moment after the page, so that vitest transforming it is not in a test that opens it at once.
+beforeAll(() => readSheet(), 120_000);
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
@@ -43,7 +47,7 @@ describe('the help of the application (manuel, aide en ligne)', () => {
     const menu = await openMenu(button);
     expect([menu.style.left, menu.style.top, button.getAttribute('aria-expanded')]).toEqual(['530px', '43px', 'true']);
     expect(within(menu).getAllByRole('menuitem').map((item) => [item.querySelector('.menu-label')?.textContent, item.querySelector('kbd')?.textContent, item.getAttribute('title')]))
-      .toEqual([['Aide en ligne', 'F1', 'Ouvrir l’aide dans un nouvel onglet (F1)'], ['Raccourcis clavier', '?', null]]);
+      .toEqual([['Aide en ligne', 'F1', 'Ouvrir l’aide dans un nouvel onglet (F1)'], ['Raccourcis clavier', '?', null], ['Visite guidée', undefined, null]]);
   });
 
   it('the Help menu of the header opens the online help in a new tab in its language, as F1', async () => {

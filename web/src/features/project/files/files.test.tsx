@@ -231,11 +231,11 @@ describe('duplicate a project (B-1.6-18 to B-1.6-22)', () => {
 });
 
 describe('create the target state (Makigami M6, P3e)', () => {
-  it('proposes « {nom} (état cible) » and « État actuel », says what the copy holds, sends them with the code and opens the map of the target', async () => {
+  it('proposes « {nom} (état cible) » and « État d’origine », says what the copy holds, sends them with the code and opens the map of the target', async () => {
     const sent = fakeApi({ 'POST /api/projects/p-vis/target': opened([]) });
     render(<KeyboardProvider><TargetStateDialog projectId="p-vis" sourceName="Visites" onClose={vi.fn()} /></KeyboardProvider>);
     const dialog = screen.getByRole('dialog', { name: 'Créer l’état cible' });
-    expect([field('Nom du projet'), field('Libellé de la référence')].map((input) => (input as HTMLInputElement).value)).toEqual(['Visites (état cible)', 'État actuel']);
+    expect([field('Nom du projet'), field('Libellé de la référence')].map((input) => (input as HTMLInputElement).value)).toEqual(['Visites (état cible)', 'État d’origine']);
     expect(dialog).toHaveTextContent('copie complète de celui-ci (cartes, fiches, documents, irritants, membres)');
     expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeDisabled();
     await userEvent.type(field('Code court'), 'visc');
@@ -243,7 +243,38 @@ describe('create the target state (Makigami M6, P3e)', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/maps/m-new');
     });
-    expect(callsTo(sent, 'POST', '/api/projects/p-vis/target')[0]?.body).toEqual({ code: 'VISC', name: 'Visites (état cible)', label: 'État actuel' });
+    expect(callsTo(sent, 'POST', '/api/projects/p-vis/target')[0]?.body).toEqual({ code: 'VISC', name: 'Visites (état cible)', label: 'État d’origine' });
+  });
+
+  it('proposes « État d’origine » as the label', () => {
+    render(<KeyboardProvider><TargetStateDialog projectId="p-vis" sourceName="Visites" onClose={vi.fn()} /></KeyboardProvider>);
+    expect(field('Libellé de la référence')).toHaveValue('État d’origine');
+  });
+
+  it('says the state is kept for before and after', () => {
+    render(<KeyboardProvider><TargetStateDialog projectId="p-vis" sourceName="Visites" onClose={vi.fn()} /></KeyboardProvider>);
+    expect(screen.getByTestId('target-origin-help')).toHaveTextContent('Cet état est gardé comme jalon d’origine, pour « Avant et après ».');
+  });
+
+  it('says the project is too large to keep its original state on JALONS_VOLUME, not the message of the host', async () => {
+    fakeApi({ 'POST /api/projects/p-vis/target': { refused: 409, code: 'JALONS_VOLUME', message: 'Les jalons dépassent la place permise.' } });
+    render(<KeyboardProvider><TargetStateDialog projectId="p-vis" sourceName="Visites" onClose={vi.fn()} /></KeyboardProvider>);
+    await userEvent.type(field('Code court'), 'visc');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Créer l’état cible' });
+    await waitFor(() => {
+      expect(dialog).toHaveTextContent('Ce projet est trop gros pour garder son état d’origine : l’état cible n’est pas créé.');
+    });
+    expect(dialog).not.toHaveTextContent('Les jalons dépassent la place permise.');
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('still shows the message of the host on another refusal', async () => {
+    fakeApi({ 'POST /api/projects/p-vis/target': { refused: 409, code: 'PROJET_CODE_EXISTANT', message: 'Ce code est déjà pris.' } });
+    render(<KeyboardProvider><TargetStateDialog projectId="p-vis" sourceName="Visites" onClose={vi.fn()} /></KeyboardProvider>);
+    await userEvent.type(field('Code court'), 'visc');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
+    expect(await screen.findByText('Ce code est déjà pris.')).toBeInTheDocument();
   });
 });
 

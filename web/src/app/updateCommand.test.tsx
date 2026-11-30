@@ -42,24 +42,25 @@ async function menus(profile: Partial<Schema<'ProfileView'>>, names = { help: 'M
 const check = () => ['Rechercher une mise à jour', `Ouvre la page des versions du site. Installée : ${__APP_VERSION__} du ${formatDay(__APP_RELEASE_DATE__, 'fr')}.`];
 const ONLINE = ['Aide en ligne', 'Ouvrir l’aide dans un nouvel onglet (F1)'];
 const SHORTCUTS = ['Raccourcis clavier', null];
+const TOUR = ['Visite guidée', null];
 const LANGUAGE = ['Langue de l’interface', null];
 const QUIT = [`Quitter ${PRODUCT_NAME}`, null];
 
 describe('« Check for updates » (ADR 111)', () => {
   it('the Help menu and the account menu end with Check for updates, for the administrator in server mode only, never without links', async () => {
-    expect(await menus({ desktop: true, is_admin: true })).toEqual({ help: [ONLINE, SHORTCUTS, check()], account: [LANGUAGE, check(), QUIT] });
+    expect(await menus({ desktop: true, is_admin: true })).toEqual({ help: [ONLINE, SHORTCUTS, TOUR, check()], account: [LANGUAGE, check(), QUIT] });
   });
 
   it('in server mode, for the administrator alone: the last line of both menus', async () => {
-    expect(await menus({ desktop: false, is_admin: true })).toEqual({ help: [ONLINE, SHORTCUTS, check()], account: [LANGUAGE, check()] });
+    expect(await menus({ desktop: false, is_admin: true })).toEqual({ help: [ONLINE, SHORTCUTS, TOUR, check()], account: [LANGUAGE, check()] });
   });
 
   it('never for a user who is not administrator, who can install nothing', async () => {
-    expect(await menus({ desktop: false, is_admin: false })).toEqual({ help: [ONLINE, SHORTCUTS], account: [LANGUAGE] });
+    expect(await menus({ desktop: false, is_admin: false })).toEqual({ help: [ONLINE, SHORTCUTS, TOUR], account: [LANGUAGE] });
   });
 
   it('never without the links given by the host (SiteLinks false), in either mode', async () => {
-    expect(await menus({ desktop: true, is_admin: true, links: null })).toEqual({ help: [ONLINE, SHORTCUTS], account: [LANGUAGE, QUIT] });
+    expect(await menus({ desktop: true, is_admin: true, links: null })).toEqual({ help: [ONLINE, SHORTCUTS, TOUR], account: [LANGUAGE, QUIT] });
   });
 
   it('opens the page of the versions in a new tab, from either menu, the version and the kind in the fragment', async () => {
@@ -77,7 +78,7 @@ describe('« Check for updates » (ADR 111)', () => {
   it('the Store version opens the page of the Store, and its tooltip says the Store installs the updates', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const { help } = await menus({ desktop: true, is_admin: true, store: true });
-    expect(help[2]).toEqual(['Rechercher une mise à jour', 'Ouvre la fiche du Microsoft Store, qui fait les mises à jour.']);
+    expect(help[3]).toEqual(['Rechercher une mise à jour', 'Ouvre la fiche du Microsoft Store, qui fait les mises à jour.']);
     await userEvent.click(screen.getByTestId('header-help'));
     await userEvent.click(within(screen.getByRole('menu', { name: 'Menu Aide' })).getByRole('menuitem', { name: 'Rechercher une mise à jour' }));
     expect(open.mock.calls).toEqual([[TEST_LINKS.store_page, '_blank', 'noopener,noreferrer']]);
@@ -86,6 +87,6 @@ describe('« Check for updates » (ADR 111)', () => {
   it('speaks the language of the interface: the label, the version and its day written as that language writes a day', async () => {
     await i18next.changeLanguage('en');
     const { help } = await menus({ desktop: true, is_admin: true, language: 'en', effective_language: 'en' }, { help: 'Help menu', account: 'Account menu' });
-    expect(help[2]).toEqual(['Check for updates', `Opens the versions page of the website. Installed: ${__APP_VERSION__} of ${formatDay(__APP_RELEASE_DATE__, 'en')}.`]);
+    expect(help[3]).toEqual(['Check for updates', `Opens the versions page of the website. Installed: ${__APP_VERSION__} of ${formatDay(__APP_RELEASE_DATE__, 'en')}.`]);
   });
 });

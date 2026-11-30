@@ -99,7 +99,7 @@ const MAIL_ADDRESS = /\S+@\S+/gu;
  * What separates the words of a name written as a file is named: underscores, the long dash, dots, brackets, quotes and
  * the like, those of the East Asian writings too, and the space of no width, which nobody sees.
  */
-const SEPARATORS = /[\s\u200B_—.,;:+~#()[\]{}<>|/\\\x22«»“”„‹›\u3001\u3002\u300C-\u300F\u3010\u3011\uFF08\uFF09\uFF0C\uFF0E\uFF1A\uFF3F]+/u;
+const SEPARATORS = /[\s\u200B_\u2014.,;:+~#()[\]{}<>|/\\\x22«»“”„‹›\u3001\u3002\u300C-\u300F\u3010\u3011\uFF08\uFF09\uFF0C\uFF0E\uFF1A\uFF3F]+/u;
 /** The dash that sticks the parts of a compound word, or of a code: the hyphen and its kin, down to the en dash, and the full width one. */
 const HYPHEN = /[-\u2010-\u2013\uFF0D]/u;
 /** A mark of version in one word: v2, V10b, rev3, version4. */

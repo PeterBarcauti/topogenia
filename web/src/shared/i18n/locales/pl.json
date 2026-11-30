@@ -33,7 +33,9 @@
     "update_check_help": "Otwiera stronę wersji w witrynie. Zainstalowana: {{version}} z {{date}}.",
     "update_check_store_help": "Otwiera stronę w Microsoft Store, który instaluje aktualizacje.",
     "quit_text_unsaved": "Otwarty formularz nie jest zapisany: wpisane w nim dane zostaną utracone.",
-    "quit_anyway": "Zamknij mimo to"
+    "quit_anyway": "Zamknij mimo to",
+    "rules": "Reguły",
+    "rules_help": "Reguły biznesowe projektu"
   },
   "keys": {
     "Shift": "Shift",
@@ -200,7 +202,10 @@
       "lane_cut": "Wiersz {{row}}: nazwę toru skrócono do 150 znaków.",
       "two_approvers": "Wiersz {{row}}: więcej niż jeden zatwierdzający (A); krok przyjmuje tylko jednego.",
       "raci_letter": "Wiersz {{row}}: rola {{letter}} nie jest używana w tej instalacji, pominięto ją.",
-      "raci_unread": "Wiersz {{row}}: nie można odczytać „{{text}}” jako roli RACI (napisz na przykład „A: Dyrekcja”), pominięto."
+      "raci_unread": "Wiersz {{row}}: nie można odczytać „{{text}}” jako roli RACI (napisz na przykład „A: Dyrekcja”), pominięto.",
+      "unknown_duration": "Wiersz {{row}}: nieczytelny czas pracy „{{duration}}” (na przykład 15, 15 min, 0,5 h), zostaje pominięty.",
+      "duration_bounds_order": "Wiersz {{row}}: granice czasu nie są w kolejności (najkrótszy co najwyżej równy czasowi i najdłuższemu), niespójna granica zostaje pominięta.",
+      "no_duration_for_type": "Wiersz {{row}}: początek, koniec lub romb ORAZ albo inkluzywne LUB nie ma czasu pracy, zostaje on pominięty."
     },
     "mermaid": {
       "not_flowchart": "Diagram Mermaid musi być schematem blokowym (flowchart lub graph).",
@@ -227,7 +232,6 @@
     "target_help": "Stan docelowy to nowy projekt, pełna kopia tego projektu (mapy, karty, dokumenty, utrudnienia, członkowie), z nim powiązany: dzisiejsze wskaźniki stają się punktem odniesienia. Narysuj w nim docelowy proces; panel Analiza wyliczy różnicę.",
     "target_name": "{{name}} (stan docelowy)",
     "target_label": "Etykieta punktu odniesienia",
-    "target_label_default": "Stan obecny",
     "target_button": "Utwórz",
     "map_download": "Zapisz otwartą mapę (.pmap)",
     "map_downloaded": "Mapa zapisana z mapami szczegółowymi, kartami i komentarzami: plik .pmap jest w folderze Pobrane.",
@@ -273,14 +277,17 @@
     "collection_none": "Nie utworzono żadnego projektu",
     "collection_code_twice": "{{code}} jest przypisany także innemu wierszowi.",
     "collection_fix": "Popraw tekst",
-    "remote_locations": "Adresy sieciowe lub internetowe w kartach: {{count}}, do sprawdzenia przed otwarciem dokumentu."
+    "remote_locations": "Adresy sieciowe lub internetowe w kartach: {{count}}, do sprawdzenia przed otwarciem dokumentu.",
+    "target_origin_label": "Stan początkowy",
+    "target_origin_help": "Ten stan jest zachowany jako kamień milowy pochodzenia, dla „Przed i po”.",
+    "target_too_large": "Ten projekt jest za duży, aby zachować stan początkowy: stan docelowy nie powstaje.",
+    "milestones": "Kamienie milowe…"
   },
   "package": {
     "export": "Eksportuj projekt ({{extension}})…",
     "export_title": "Eksport projektu {{code}}",
     "export_help": "Pakiet zawiera cały projekt: mapy, karty, dokumenty, utrudnienia i tłumaczenia. Służy do przeniesienia projektu z komputera na serwer lub do zrobienia jego kopii zapasowej.",
     "without_people": "Bez członków i autorów",
-    "without_people_help": "Bez kont członków i bez autorów; to, co zapisano w projekcie, zostaje, w tym osoba odpowiedzialna za działanie. Odznacz, aby zachować zespół i autorów.",
     "export_button": "Eksportuj",
     "exported": "Pakiet pobrany: {{file}}.",
     "import": "Importuj pakiet {{extension}}…",
@@ -306,7 +313,19 @@
     "trash_code": "Bieżący projekt trafi do kosza pod kodem {{code}}.",
     "import_button": "Importuj",
     "replace_button": "Zastąp projekt",
-    "recognized": "„{{name}}” to pakiet {{extension}}, a nie plik .pmap: zostanie zaimportowany tutaj po sprawdzeniu."
+    "recognized": "„{{name}}” to pakiet {{extension}}, a nie plik .pmap: zostanie zaimportowany tutaj po sprawdzeniu.",
+    "comments": "Komentarze do prezentacji: {{total}}",
+    "comments_ignored_one": "Komentarze do prezentacji: {{total}}, w tym pominięte: {{count}} (jego język nie jest tu skonfigurowany).",
+    "comments_ignored_other": "Komentarze do prezentacji: {{total}}, w tym pominięte: {{count}} (ich języki nie są tu skonfigurowane).",
+    "with_milestones": "Z kamieniami milowymi ({{count}})",
+    "with_milestones_unknown": "Z kamieniami milowymi",
+    "with_milestones_help": "Zachowują dawne stany projektu, także to, co zostało z niego później usunięte.",
+    "classification_after": "Klasyfikacja po zastąpieniu: {{classification}} (surowsza z dwóch).",
+    "comments_ignored_few": "Komentarze do prezentacji: {{total}}, w tym pominięte: {{count}} (ich języki nie są tu skonfigurowane).",
+    "comments_ignored_many": "Komentarze do prezentacji: {{total}}, w tym pominięte: {{count}} (ich języki nie są tu skonfigurowane).",
+    "remote_locations_new": "Nowe adresy sieciowe lub internetowe w kartach: {{count}}, do sprawdzenia przed otwarciem dokumentu.",
+    "people_kept": "Usuwane są tylko konta członków i autorzy; nazwy zapisane w projekcie zostają: osoba odpowiedzialna za działanie, aktor, wersje robocze i zatwierdzone wersje kart, ścieżki dokumentów (czasem nazwa konta Windows), dołączone kamienie milowe.",
+    "without_people_untick": "Odznacz, aby zachować zespół i autorów."
   },
   "export": {
     "pdf": "Eksportuj do PDF (A3, poziomo)",
@@ -600,7 +619,16 @@
     "file": "Plik",
     "file_help": "Otwórz plik, pobierz kopię, duplikuj, eksportuj",
     "members": "Członkowie",
-    "fit": "Pokaż wszystko"
+    "fit": "Pokaż wszystko",
+    "zoom_level": "Poziom powiększenia",
+    "reconnect": {
+      "done": "Strzałka podłączona ponownie. Jej przebieg znów jest automatyczny.",
+      "done_share": "Strzałka podłączona ponownie. Automatyczny przebieg, udział spraw wymazany.",
+      "refused_loop": "To drugi koniec strzałki.",
+      "refused_duplicate": "Te kroki są już powiązane w tym kierunku."
+    },
+    "flow_name": "Strzałka z {{from}} do {{to}}",
+    "flow_name_labelled": "Strzałka „{{label}}” z {{from}} do {{to}}"
   },
   "ribbon": {
     "name": "Wstążka mapy",
@@ -682,7 +710,6 @@
     "lane_type_group": "Typ",
     "lane_colour_group": "Kolor",
     "tint_of": "odcień {{index}} z {{count}}",
-    "step_type_group": "Typ kroku",
     "value_group": "Wartość dla klienta",
     "delete_lane": "Usuń tor",
     "lane_row_top": "Dodaj wiersz u góry",
@@ -707,7 +734,8 @@
       "export": "Eksportuj mapę",
       "project": "Projekt",
       "package": "Pakiet wymiany",
-      "assistant": "Asystent AI"
+      "assistant": "Asystent AI",
+      "sharing": "Udostępniony plik"
     },
     "file_short": {
       "pdf": "PDF (A3, poziomo)",
@@ -720,8 +748,18 @@
       "import": "Importuj pakiet…",
       "replace": "Zastąp pakietem…",
       "report": "Raport opowiedziany (Markdown)",
-      "comments": "Komentarze do prezentacji…"
-    }
+      "map_pmap": "Zapisz jako .pmap",
+      "download": "Pobierz (.pmap)",
+      "insert": "Wstaw plik…",
+      "export": "Eksportuj pakiet…",
+      "ai_comments": "Komentarze do prezentacji…",
+      "rules": "Wczytaj reguły…"
+    },
+    "step_cascade": {
+      "type": "Zmień typ"
+    },
+    "reconnect_source": "Zmień krok początkowy…",
+    "reconnect_target": "Zmień krok końcowy…"
   },
   "deletion": {
     "lane_title_one": "Tor „{{name}}” zawiera {{count}} krok",
@@ -774,7 +812,8 @@
       "inserer_rangees": "wstawienie wierszy",
       "retirer_rangee": "usunięcie wiersza",
       "proposition_ia": "propozycja AI",
-      "inserer_fichier": "wstawienie pliku"
+      "inserer_fichier": "wstawienie pliku",
+      "changer_extremite_lien": "zmiana końca strzałki"
     }
   },
   "command": {
@@ -1030,7 +1069,8 @@
         "software": "Oprogramowanie",
         "other": "Inny"
       },
-      "edit_pain": "Edytuj w {{code}}"
+      "edit_pain": "Edytuj w {{code}}",
+      "open_on": "Otwórz dokument na {{host}} (nowa karta przeglądarki)"
     },
     "pain_point": {
       "title": "Utrudnienie",
@@ -1063,7 +1103,7 @@
       "status": "Status",
       "status_of": "Status problemu {{code}}",
       "status_help": "Wdrożone, przyjęte lub porzucone: problem znika z mapy, a jego godziny przestają się liczyć.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "problem zidentyfikowany, działanie do zaplanowania",
         "scored": "problem oceniony, działanie do wyboru",
@@ -1115,7 +1155,33 @@
     "pain_points_few": "{{count}} utrudnienia",
     "pain_points_many": "{{count}} utrudnień",
     "pain_points_other": "{{count}} utrudnienia",
-    "step_pain_points_help_fill": "Utrudnienia przypisane do kroku, bez dokumentu. Ich status zmienia się tutaj; opis i plan są tylko do odczytu."
+    "step_pain_points_help_fill": "Utrudnienia przypisane do kroku, bez dokumentu. Ich status zmienia się tutaj; opis i plan są tylko do odczytu.",
+    "rules": "Stosowane reguły",
+    "rules_help": "Numery reguł biznesowych stosowanych przez krok",
+    "rules_add": "Wpisz numer",
+    "rule_pill": "Reguła {{id}}, {{state}}",
+    "rule_unknown": "Reguła do zdefiniowania",
+    "rule_state": {
+      "approved": "zatwierdzona",
+      "proposed": "proponowana",
+      "retired": "wycofana",
+      "unknown": "do zdefiniowania"
+    },
+    "rule_character": "Niedozwolony znak: {{character}}",
+    "rule_length": "{{id}}: najwyżej {{max}} znaków.",
+    "rule_twice": "{{id}} jest już przywołany.",
+    "rules_max": "Najwyżej {{max}} reguł.",
+    "rule_remove": "Usuń {{id}}",
+    "rule_proposals": "Reguły ze zbioru reguł",
+    "rules_count_one": "{{count}} reguła",
+    "rules_count_other": "Reguły: {{count}}",
+    "rules_count_few": "Reguły: {{count}}",
+    "rules_count_many": "Reguły: {{count}}",
+    "rules_unsaved_one": "Nie zapisano: {{list}}.",
+    "rules_unsaved_other": "Nie zapisano: {{list}}.",
+    "rules_unsaved_few": "Nie zapisano: {{list}}.",
+    "rules_unsaved_many": "Nie zapisano: {{list}}.",
+    "duration_unsaved": "Czas i jego granice nie zostaną zapisane, dopóki nie będą we właściwej kolejności."
   },
   "translations": {
     "title": "Tłumaczenie projektu",
@@ -1220,7 +1286,12 @@
     "origin_confirm_text": "Nowy język oryginału: {{language}}. Jego teksty stają się oryginałami, a teksty poprzedniego ({{origin}}) ich tłumaczeniami. Od tej chwili mapę zmienia się tylko w tym języku. Historia cofania w projekcie zostaje wyczyszczona, na wszystkich jego mapach i dla wszystkich jego członków. Ctrl+Z nie cofa tej zmiany: aby wrócić, wykonaj ją ponownie w stronę poprzedniego języka.",
     "origin_confirm": "Zmień",
     "origin_done": "Język oryginału: {{language}}.",
-    "origin_title": "Język oryginału: {{language}}"
+    "origin_title": "Język oryginału: {{language}}",
+    "nothing_changed": "Nic się nie zmieniło: zapisano 0 tłumaczeń.",
+    "unchanged_one": "1 wybrane tłumaczenie było już tak zapisane: bez zmian.",
+    "unchanged_other": "Wybrane tłumaczenia ({{count}}) były już tak zapisane: bez zmian.",
+    "unchanged_few": "Wybrane tłumaczenia ({{count}}) były już tak zapisane: bez zmian.",
+    "unchanged_many": "Wybrane tłumaczenia ({{count}}) były już tak zapisane: bez zmian."
   },
   "assistant": {
     "title": "Ustawienia AI",
@@ -1593,8 +1664,13 @@
         "empty": "Odpowiedź nie zawiera żadnego tłumaczenia na język: {{language}}. Nie ma czego zastosować.",
         "comments": "Komentarze do prezentacji: {{count}}",
         "comment_mark": "komentarz",
-        "flow_comment_mark": "komentarz do przekazania"
-      }
+        "flow_comment_mark": "komentarz do przekazania",
+        "unrecognized_one": "{{count}} nierozpoznany komentarz, pominięty.",
+        "unrecognized_other": "Nierozpoznane komentarze ({{count}}), pominięte.",
+        "unrecognized_few": "Nierozpoznane komentarze ({{count}}), pominięte.",
+        "unrecognized_many": "Nierozpoznane komentarze ({{count}}), pominięte."
+      },
+      "open_pain_point": "Otwórz kartę, na której jest „{{label}}”"
     },
     "report": {
       "request": "Napisz raport tej mapy.",
@@ -1640,7 +1716,9 @@
       "save": "Zapisz zachowane komentarze ({{n}})",
       "saved": "Zapisane komentarze: {{n}}",
       "done": "Zapisane komentarze do prezentacji: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Wpisz identyfikator modelu, a nie jego wyświetlaną nazwę.",
+    "people_sent": "AI nie otrzymuje ani kont członków, ani autorów; nazwy zapisane w projekcie są wysyłane: osoba odpowiedzialna za działanie, aktor, wersje robocze i zatwierdzone wersje kart, ścieżki dokumentów (czasem nazwa konta Windows)."
   },
   "interface_language": {
     "help": "Język menu i komunikatów, ustawiany osobno dla każdej osoby. Język, w którym wyświetlane są mapy, wybiera się u góry okna, gdy projekt jest otwarty."
@@ -1927,7 +2005,12 @@
       "waits_handoff": "Czeka {{wait}} z {{lead}}, w tym {{handoff}}.",
       "after_handoff": "{{value}} tuż po przekazaniu",
       "no_wait": "Nie czeka: jej czas przejścia to sama praca.",
-      "entered": "Wprowadzone czasy przejścia: {{entered}} z {{total}}. W pozostałych krokach liczy się tylko czas trwania."
+      "entered": "Wprowadzone czasy przejścia: {{entered}} z {{total}}. W pozostałych krokach liczy się tylko czas trwania.",
+      "under_one": "mniej niż {{value}}",
+      "waits_most": "Czeka niemal cały swój czas przejścia, {{lead}}.",
+      "waits_most_handoff": "Czeka niemal cały swój czas przejścia, {{lead}}, w tym {{handoff}}.",
+      "waits_whole": "Czeka cały swój czas przejścia, {{lead}}.",
+      "waits_whole_handoff": "Czeka cały swój czas przejścia, {{lead}}, w tym {{handoff}}."
     },
     "places": {
       "title": "Gdzie działać",
@@ -1986,7 +2069,10 @@
     "refresh": "Odśwież punkt odniesienia",
     "refresh_help": "Ponownie odczytuje wskaźniki projektu źródłowego tak, jak je widzisz; obecny punkt odniesienia zostanie zastąpiony.",
     "refresh_role": "Punkt odniesienia odświeża moderator stanu docelowego.",
-    "refresh_button": "Odśwież"
+    "refresh_button": "Odśwież",
+    "before_after": "Przed i po",
+    "before_after_help": "Porównuje stan początkowy ze stanem bieżącym.",
+    "without_origin": "„Przed i po” jest niedostępne: ten stan docelowy utworzono przed wersją 3.5. Utwórz go ponownie z projektu źródłowego."
   },
   "presenter": {
     "present": "Prezentuj",
@@ -2025,7 +2111,12 @@
       "placeholder": "Puste: prezentacja mówi własne zdania.",
       "count": "{{n}} / {{max}} znaków",
       "original": "Oryginał ({{language}})",
-      "language": "Język: {{language}}"
+      "language": "Język: {{language}}",
+      "saving": "Zapisywanie…",
+      "revert": "Przywróć",
+      "flows": "Przekazanie {{current}} z {{total}}",
+      "previous_flow": "Poprzednie przekazanie (Alt+←)",
+      "next_flow": "Następne przekazanie (Alt+→)"
     },
     "counters": {
       "work": "Nakład pracy",
@@ -2118,6 +2209,32 @@
       "closing_pains_other": "{{count}} otwartego utrudnienia.",
       "closing_lost": "Stracony czas: {{lost}} na miesiąc.",
       "arrow": "do"
+    },
+    "dive_passed": "Przebieg minął ten krok podczas wczytywania jego mapy szczegółowej.",
+    "before_after": {
+      "button": "Przed i po",
+      "label": "Prezentowany stan",
+      "before_prefix": "Przed: {{name}}",
+      "after_title": "Po: stan bieżący",
+      "gap_short": "Odchylka",
+      "close_indicators": "Zamknij „Odchylka wskaźników”",
+      "close": "Zamknij Przed i po",
+      "say_step_added": "Krok dodany od stanu początkowego.",
+      "say_step_removed": "Krok usunięty w stanie bieżącym.",
+      "say_step_changed_before": "Krok zmieniony później.",
+      "say_step_changed_after": "Krok zmieniony od stanu początkowego.",
+      "say_no_difference": "Brak różnic względem stanu początkowego.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, czyli {{share}}.",
+      "say_unchanged": "{{name}}: bez zmian."
+    },
+    "rules": {
+      "region": "Reguły stosowane w kroku",
+      "heading": "Reguły",
+      "pill_aria": "Reguła {{id}}, {{status}}",
+      "status_unknown": "Reguła do zdefiniowania",
+      "unknown_help": "Ten numer jest przywołany w karcie, ale brak go w zbiorze reguł projektu.",
+      "close": "Zwiń regułę"
     }
   },
   "bpmn": {
@@ -2173,7 +2290,9 @@
       "headcount": "Obsada: {{number}}"
     },
     "fit": "Pokaż wszystko",
-    "fit_help": "Pokaż cały diagram w oknie"
+    "fit_help": "Pokaż cały diagram w oknie",
+    "rules_cited": "Stosowane reguły: {{list}}",
+    "rule_unknown": "{{id}} (reguła do zdefiniowania)"
   },
   "shortcuts": {
     "title": "Skróty klawiszowe",
@@ -2198,7 +2317,8 @@
     "saved": "Przypomnij, że wszystko jest zapisane",
     "alone_note": "Bez pojedynczo wybranego kroku (inaczej klawisz zaczyna jego nazwę)",
     "type_key": "litera",
-    "search_keys": "W wyszukiwaniu: następny; z Shift poprzedni; Esc zamyka"
+    "search_keys": "W wyszukiwaniu: następny; z Shift poprzedni; Esc zamyka",
+    "saved_shared": "Zapisz połączony projekt w jego pliku; w przeciwnym razie przypomnij, że wszystko jest zapisane"
   },
   "search": {
     "command_help": "Szukaj w projekcie",
@@ -2221,7 +2341,13 @@
       "document": "Dokument",
       "tool": "Narzędzie",
       "pain_point": "Utrudnienie",
-      "action": "Działanie"
+      "action": "Działanie",
+      "flow": "Strzałka",
+      "map": "Mapa",
+      "summary": "Podsumowanie mapy",
+      "purpose": "Cel",
+      "procedure": "Przebieg",
+      "free_text": "Opis swobodny"
     },
     "results_one": "{{count}} wynik",
     "results_few": "{{count}} wyniki",
@@ -2289,6 +2415,358 @@
     "button": "Utwórz PDF",
     "progress": "Postęp",
     "too_many_maps_below": "Więcej niż {{max}} map: otwórz mapę szczegółową niższego poziomu, a następnie wybierz „{{scope}}”.",
-    "too_many_pages_top": "Więcej niż {{max}} stron: odznacz karty."
+    "too_many_pages_top": "Więcej niż {{max}} stron: odznacz karty.",
+    "rules_annex": "Załącznik: przywołane reguły"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Proponowana",
+      "approved": "Zatwierdzona",
+      "retired": "Wycofana"
+    },
+    "version": "Wersja {{version}}",
+    "approved": "Zatwierdzona przez {{by}} dnia {{date}}",
+    "approved_on": "Zatwierdzona dnia {{date}}",
+    "approved_by": "Zatwierdzona przez {{by}}",
+    "updated": "Zmieniona dnia {{date}}",
+    "example": "Przykład",
+    "address": "Adres",
+    "unchanged": "Nic się nie zmienia poza datą wczytania.",
+    "language_changed": "Język domyślny się zmienia ({{before}} → {{after}}): reguły zapisane bez języka wyglądają na zmienione.",
+    "language_none": "brak",
+    "removes_all": "Ten plik usuwa wszystkie reguły.",
+    "title": "Reguły biznesowe",
+    "none": "Brak zbioru reguł.",
+    "search": "Szukaj reguły",
+    "unknown_title": "Przywołane numery bez reguły",
+    "retired_cited_title": "Wycofane, nadal przywołane",
+    "file": "Plik: {{name}}",
+    "file_unnamed": "bez nazwy",
+    "loaded_at": "Wczytano dnia {{date}}",
+    "generated_at": "Utworzono dnia {{value}}",
+    "count_one": "{{count}} reguła",
+    "count_other": "Reguły: {{count}}",
+    "used_by_one": "Używana w {{count}} kroku",
+    "used_by_other": "Używana w krokach: {{count}}",
+    "load": "Wczytaj plik reguł…",
+    "remove": "Usuń zbiór reguł",
+    "load_title": "Wczytaj plik reguł",
+    "choose": "Wybierz plik…",
+    "drop": "lub upuść go tutaj",
+    "preview_counts_one": "{{count}} reguła w pliku, {{current}} w projekcie",
+    "preview_counts_other": "Reguły w pliku: {{count}}, w projekcie: {{current}}",
+    "added": "Dodano: {{count}}",
+    "modified": "Zmieniono: {{count}}",
+    "removed": "Usunięto: {{count}}",
+    "removed_cited": "Usunięte ze zbioru reguł, choć karty je przywołują",
+    "retired_cited": "Przechodzą w stan „Wycofana”, choć karty je przywołują",
+    "no_undo": "Wczytania nie można cofnąć klawiszami Ctrl+Z.",
+    "load_button": "Wczytaj",
+    "faults_partial": "Pierwsze błędy: {{shown}} z {{count}}.",
+    "fault_rule": "Reguła",
+    "fault_field": "Pole",
+    "fault_text": "Błąd",
+    "copy_faults": "Kopiuj listę",
+    "faults_copied": "Lista skopiowana.",
+    "conflict": "Projekt zmienił się od podglądu.",
+    "remove_title": "Usunąć zbiór reguł?",
+    "remove_text": "Wszystkie jego reguły ({{count}}) znikają; przywołane numery ({{cited}}) staną się „Reguła do zdefiniowania”. Karty zachowują swoje numery.",
+    "loaded": "Zbiór reguł wczytany.",
+    "removed_done": "Zbiór reguł usunięty.",
+    "count_few": "Reguły: {{count}}",
+    "count_many": "Reguły: {{count}}",
+    "used_by_few": "Używana w krokach: {{count}}",
+    "used_by_many": "Używana w krokach: {{count}}",
+    "preview_counts_few": "Reguły w pliku: {{count}}, w projekcie: {{current}}",
+    "preview_counts_many": "Reguły w pliku: {{count}}, w projekcie: {{current}}"
+  },
+  "reconnect": {
+    "title_source": "Krok początkowy",
+    "title_target": "Krok końcowy",
+    "field": "Podłącz ponownie do",
+    "confirm": "Podłącz ponownie"
+  },
+  "milestones": {
+    "title": "Kamienie milowe {{code}}",
+    "help": "Kamień milowy utrwala stan projektu, aby porównać go później.",
+    "usage": "{{count}} z {{max}} kamieni milowych, {{size}} z {{max_size}}",
+    "none": "Brak kamienia milowego.",
+    "origin": "Pochodzenie",
+    "by": "{{date}}, {{name}}",
+    "someone": "ktoś",
+    "name": "Nazwa",
+    "note": "Notatka (opcjonalna)",
+    "set": "Ustaw kamień milowy",
+    "set_help": "Ctrl+Z tego nie cofa.",
+    "full": "Osiągnięto limit: usuń kamień milowy.",
+    "compare": "Porównaj ze stanem bieżącym",
+    "before_after": "Przed i po",
+    "rename": "Zmień nazwę",
+    "save": "Zapisz",
+    "delete": "Usuń „{{name}}”",
+    "delete_confirm": "Usunąć kamień milowy „{{name}}”? Plik danych nie maleje od razu.",
+    "delete_button": "Usuń",
+    "reload": "Wczytaj ponownie",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Otwórz jako nowy projekt…",
+    "open_button": "Otwórz",
+    "open_title": "Otwórz „{{name}}” jako nowy projekt",
+    "open_help": "Kamień milowy i ten projekt się nie zmieniają. Nowy projekt nie ma członków ani kamieni milowych; jesteś jego moderatorem.",
+    "usage_count": "{{count}} z {{max}} kamieni milowych",
+    "compare_named": "Porównaj ze stanem bieżącym: {{name}}",
+    "before_after_named": "Przed i po: {{name}}",
+    "rename_named": "Zmień nazwę: {{name}}",
+    "open_named": "Otwórz jako nowy projekt: {{name}}"
+  },
+  "comparison": {
+    "current": "Stan bieżący",
+    "side_milestone": "{{name}} z dnia {{date}}",
+    "title": "Porównaj",
+    "before_after_title": "Przed i po",
+    "before": "Przed",
+    "after": "Po",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Zamknij porównanie",
+    "up": "W górę",
+    "read_only": "Tylko do odczytu",
+    "waiting": "Porównanie w toku…",
+    "map_absent": "Tej mapy nie ma po tej stronie.",
+    "panel": "Różnice",
+    "fold": "Zwiń panel",
+    "unfold": "Rozwiń panel",
+    "none": "Brak różnic.",
+    "truncated": "Lista ucięta na 2 000 różnic. Liczniki pozostają pełne.",
+    "languages": "Różne języki oryginału: nie porównano przetłumaczonych tekstów ({{count}}).",
+    "contributor": "Pokazana odchylka opiera się na zatwierdzonych kartach: to nie ta z twojego panelu Analiza.",
+    "nature": {
+      "added": "Dodanie",
+      "changed": "Zmiana",
+      "removed": "Usunięcie"
+    },
+    "object": {
+      "project": "Projekt",
+      "map": "Mapa",
+      "lane": "Tor",
+      "step": "Krok",
+      "flow": "Strzałka",
+      "sheet": "Karta",
+      "document": "Dokument",
+      "use": "Użycie dokumentu",
+      "pain_point": "Utrudnienie"
+    },
+    "field": {
+      "work_time": "Czas pracy",
+      "name": "Nazwa",
+      "summary": "Podsumowanie",
+      "type": "Typ",
+      "headcount": "Obsada",
+      "label": "Etykieta",
+      "lane": "Aktor",
+      "map": "Mapa",
+      "automation_status": "Automatyzacja",
+      "value_class": "Wartość dla klienta",
+      "volume": "Wolumen",
+      "raci": "RACI",
+      "share": "Udział spraw",
+      "actor": "Aktor",
+      "purpose": "Cel",
+      "tools": "Narzędzia",
+      "frequency": "Częstotliwość",
+      "duration_minutes": "Czas trwania",
+      "duration_min_minutes": "Najkrótszy czas",
+      "duration_max_minutes": "Najdłuższy czas",
+      "lead_time": "Czas przejścia",
+      "procedure": "Przebieg",
+      "free_text": "Tekst swobodny",
+      "rules": "Przywołane reguły",
+      "location": "Link do dokumentu",
+      "medium": "Nośnik",
+      "wait_hours": "Oczekiwanie",
+      "percent_complete_accurate": "Kompletne i dokładne",
+      "pain_point": "Utrudnienie",
+      "description": "Opis",
+      "status": "Stan",
+      "lost_hours_per_month": "Utracone godziny miesięcznie",
+      "action": "Ustalone działanie",
+      "owner": "Odpowiedzialny",
+      "due_date": "Termin",
+      "step": "Krok"
+    },
+    "indicators": "Odchylka wskaźników",
+    "gap": {
+      "unchanged": "bez zmian",
+      "not_comparable": "nieporównywalne",
+      "unknown": "nieznane",
+      "share": "{{share}} względem stanu przed"
+    },
+    "limits": "Ograniczenia porównania",
+    "limits_text": "Przerysowany krok, dokument o zmienionej nazwie lub odwrócona strzałka wyglądają na usunięte, a potem dodane.",
+    "show": "Pokaż {{code}} ({{nature}})",
+    "codes": "{{from}} do {{to}}",
+    "milestone": "Kamień milowy",
+    "marks_partial": "Oznaczenia na mapach są więc częściowe: element bez oznaczenia mógł się zmienić."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: działanie nie zostało dokończone, ekran pokazuje inny projekt. Otwórz ponownie {{code}}, aby je powtórzyć.",
+    "screen_changed_none": "Działanie nie zostało dokończone: ekran się zmienił. Powtórz je.",
+    "saved": "Zapisano w {{file}}.",
+    "nothing_to_save": "Nie ma czego zapisać: {{file}} jest aktualny.",
+    "form_not_in_file": "Formularz jest nadal otwarty: to, co w nim wpisano, nie jest w pliku.",
+    "reloaded_elsewhere": "Ten projekt wczytano ponownie na innej karcie. Otwórz go ponownie, aby go zapisać. Nic nie zostało zapisane.",
+    "writes_not_sent": "Nie udało się wysłać wpisu. Nic nie zostało zapisane w pliku; spróbuj ponownie.",
+    "link_not_kept": "Przeglądarka nie zachowała powiązania z {{file}}: użyj „Połącz z plikiem…”.",
+    "linked": "Połączono z {{file}}.",
+    "linked_same": "Połączono z {{file}}: plik i projekt są identyczne.",
+    "unlinked": "Projekt nie jest już połączony z {{file}}.",
+    "reloaded": "Projekt wczytany ponownie z {{file}}.",
+    "conflict_title": "Plik się zmienił",
+    "conflict_text": "{{file}} został zapisany gdzie indziej od ostatniej wymiany, a projekt też się zmienił. Nic nie zostało zapisane.",
+    "save_as": "Zapisz jako…",
+    "reload": "Wczytaj ponownie wersję pliku",
+    "reload_title": "Wczytaj ponownie {{file}}",
+    "reload_button": "Wczytaj ponownie",
+    "reload_effects": "Twoja bieżąca wersja trafia do kosza i można ją przywrócić przez {{days}} dni. Wracasz do mapy głównej, cofanie zaczyna się od zera, a pozostałe karty tego projektu trzeba otworzyć ponownie.",
+    "reload_people": "Plik nie zawiera osób: stajesz się autorem utworzonego, a aktorzy torów i przypisani kroków są usuwani.",
+    "changed_elsewhere_title": "Plik został zmieniony gdzie indziej",
+    "changed_elsewhere_text": "Twój projekt nie zmienił się od ostatniego zapisu. Wczytać ponownie wersję pliku?",
+    "languages_title": "Języki nieprzechowywane tutaj",
+    "languages_refused": "Ten plik zawiera teksty w {{languages}}, których ta instalacja nie przechowuje: przejęcie ich tutaj usunęłoby je z pliku wszystkich. Przechowywane języki ustawia administrator w konfiguracji instalacji. Nic nie zostało zapisane.",
+    "open_title": "Otwórz udostępniony projekt",
+    "open_button": "Otwórz",
+    "link_replace_title": "Połącz i zastąp",
+    "link_replace_text": "Projekt {{code}} już tu jest i nie jest połączony z tym plikiem. Połączenie zastępuje twoją wersję wersją z pliku.",
+    "link_replace_button": "Połącz i zastąp plikiem",
+    "other_file": "Projekt {{code}} jest połączony z innym plikiem: {{file}}.",
+    "in_trash": "Projekt {{code}} jest w koszu. Przywróć go lub usuń, a potem otwórz plik ponownie.",
+    "other_project": "Ten plik zawiera projekt {{file_code}}, nie {{code}}.",
+    "differs_title": "Plik i projekt się różnią",
+    "differs_text": "{{file}} nie ma tej samej zawartości co twój projekt. Nic nie zostało zapisane ani połączone.",
+    "busy_other_tab": "Zapisywanie tego projektu już trwa na innej karcie.",
+    "notice_title": "Udostępniony plik",
+    "unlink_button": "Odłącz od pliku",
+    "permission_title": "Uprawnienie przeglądarki",
+    "permission_text": "Przeglądarka musi poprosić cię o uprawnienie do użycia {{file}}. Nic nie zostało zapisane.",
+    "permission_button": "Poproś o uprawnienie",
+    "fault": {
+      "not_found": "Nie można znaleźć pliku albo jego folder jest nieosiągalny. Nic nie zostało zapisane.",
+      "busy": "Plik jest używany przez inny program. Spróbuj za chwilę ponownie. Nic nie zostało zapisane.",
+      "unreadable": "Pliku nie da się teraz odczytać (trwa synchronizacja?). Nic nie zostało zapisane.",
+      "denied": "Odmówiono uprawnienia do użycia tego pliku. Nic nie zostało zapisane.",
+      "blocked": "Dostęp do plików jest zablokowany na tym komputerze. Użyj „Eksportuj projekt ({{extension}})…”, a potem „Zastąp pakietem…”.",
+      "full": "Dysk folderu jest pełny. Nic nie zostało zapisane."
+    },
+    "form_lost_on_reload": "Formularz jest nadal otwarty: to, co w nim wpisano, przepadnie przy ponownym wczytaniu.",
+    "nothing_written": "Nic nie zostało zapisane.",
+    "status_saved": "{{file}} · zapisano o {{time}}",
+    "status_saved_on": "{{file}} · zapisano {{date}} o {{time}}",
+    "status_modified": "zmieniony",
+    "status_changed_elsewhere": "zmieniony indziej",
+    "status_help": "Projekt połączony z udostępnionym plikiem. Ctrl+S go zapisuje.",
+    "quit_behind_one": "Projekt {{code}} nie jest zapisany w swoim udostępnionym pliku. Twoja praca zostaje tutaj; plik będzie nieaktualny.",
+    "quit_behind_other": "Projekty {{code}} nie są zapisane w swoich udostępnionych plikach. Twoja praca zostaje tutaj; te pliki będą nieaktualne.",
+    "command": {
+      "save": "Zapisz w udostępnionym pliku",
+      "save_short": "Zapisz",
+      "save_as": "Zapisz jako…",
+      "reload_short": "Wczytaj ponownie plik",
+      "open": "Otwórz udostępniony projekt…",
+      "reload": "Wczytaj ponownie wersję pliku",
+      "relink": "Połącz z plikiem…",
+      "unlink": "Odłącz od pliku"
+    },
+    "home_open_help": "Otwórz projekt trzymany w folderze udostępnionym lub synchronizowanym",
+    "quit_behind_few": "Projekty {{code}} nie są zapisane w swoich udostępnionych plikach. Twoja praca zostaje tutaj; te pliki będą nieaktualne.",
+    "quit_behind_many": "Projekty {{code}} nie są zapisane w swoich udostępnionych plikach. Twoja praca zostaje tutaj; te pliki będą nieaktualne.",
+    "save_held": "Ctrl+S czeka: otwarta jest prezentacja, okno dialogowe lub wycieczka. Zamknij je, a potem naciśnij ponownie Ctrl+S; tutaj nic nie przepada.",
+    "link_moved": "{{code}}: połączenie z plikiem zmieniło się od otwarcia tego okna dialogowego. Nic nie zostało zrobione; powtórz działanie.",
+    "saved_not_shown": "{{code}}: zapisano w {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: nie ma czego zapisać, {{file}} jest aktualny.",
+    "people_note": "Bez kont członków i bez autorów. Nazwy zapisane w projekcie zostają: osoba odpowiedzialna za działanie, karty, ścieżki dokumentów, kamienie milowe."
+  },
+  "video": {
+    "title": "Eksportuj prezentację jako wideo",
+    "help": "Tworzy wideo z wypalonymi napisami, stałą wzmianką o klasyfikacji i towarzyszącym plikiem napisów (.vtt); gdy aplikacja $t(app.name) jest zainstalowana na tym komputerze, wideo może zawierać głos prezentacji.",
+    "menu_label": "Wideo prezentacji…",
+    "menu_unsupported": "Wideo nieobsługiwane",
+    "export_button": "Eksportuj wideo",
+    "resolution": "Rozdzielczość",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Szybkość odtwarzania",
+    "step_messages": "Pokaż komunikaty kroków",
+    "flow_messages": "Pokaż komunikaty przejść i przekazań",
+    "estimated_duration": "Szacowany czas trwania: {{duration}}",
+    "too_long": "Szacowany czas trwania przekracza limit {{max}} minut: zmniejsz zakres albo przyspiesz.",
+    "webm_fallback": "Kodowanie MP4 (H.264) jest niedostępne na tym komputerze: wideo zostanie zapisane jako WebM (.webm).",
+    "unsupported": "Ta przeglądarka nie ma zgodnego kodera wideo.",
+    "failed": "Generowanie wideo przerwał błąd kodera.",
+    "progress": "Generowanie w toku: {{percent}} % ({{current}} / {{total}} obrazów)",
+    "voice": {
+      "label": "Z głosem",
+      "hint": "Głos systemu Windows wybrany do prezentacji: {{name}}.",
+      "preparing": "Przygotowywanie głosu…",
+      "failed": "Nie udało się uzyskać głosu: wideo jest nieme, z napisami.",
+      "too_long": "Z głosem wideo przekroczyłoby {{max}} minut: jest nieme, z napisami."
+    }
+  },
+  "tour": {
+    "menu": "Wycieczka",
+    "close": "Zamknij wycieczkę",
+    "skip": "Pomiń",
+    "previous": "Poprzedni",
+    "next": "Następny",
+    "done": "Zakończ",
+    "progress": "{{current}} z {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Witamy w aplikacji $t(app.name)",
+        "body": "Poznaj w kilka sekund to, co najważniejsze. Możesz przerwać tę wycieczkę w dowolnej chwili."
+      },
+      "home_create": {
+        "title": "Utwórz lub zaimportuj projekt",
+        "body": "Utwórz pusty proces, otwórz istniejący plik albo opisz proces z asystentem AI."
+      },
+      "home_sample": {
+        "title": "Poznaj projekt przykładowy",
+        "body": "Utwórz projekt przykładowy jednym kliknięciem i obejrzyj pełną mapę z torami, kartami, dokumentami i utrudnieniami."
+      },
+      "home_projects": {
+        "title": "Otwórz projekt",
+        "body": "Kliknij projekt, aby otworzyć jego mapę. Wycieczkę z przewodnikiem uruchomisz ponownie w dowolnej chwili z menu Pomoc."
+      },
+      "home_help": {
+        "title": "Pomoc i wycieczka w dowolnej chwili",
+        "body": "Otwórz pomoc online, skróty klawiszowe albo uruchom ponownie tę wycieczkę z tego menu, na stronie głównej i na mapie."
+      },
+      "map_canvas": {
+        "title": "Mapa procesu",
+        "body": "Tory pokazują, kto działa, kroki opisują działania, a strzałki następstwo. Ścieżka nawigacji pokazuje poziom. Przewijaj albo powiększaj."
+      },
+      "map_add_step": {
+        "title": "Dodaj krok",
+        "body": "Wybierz tutaj typ następnego kroku, a potem kliknij dwukrotnie w torze."
+      },
+      "map_sheet": {
+        "title": "Karta kroku",
+        "body": "Wybierz krok i naciśnij Enter, aby otworzyć kartę po prawej: aktorzy, dokumenty, narzędzia, czas i utrudnienia."
+      },
+      "map_assistant": {
+        "title": "Asystent AI",
+        "body": "Domyślnie wyłączony. Administrator konfiguruje go najpierw w oknie „Ustawienia AI” (albo każdy używa kopiowania i wklejania), aby zadać pytanie, przeanalizować mapę albo poprosić o propozycję."
+      },
+      "map_present": {
+        "title": "Prezentuj proces",
+        "body": "Gdy mapa ma kroki, uruchom prezentację ({{start}}) i przejdź przez proces krok po kroku przed publicznością."
+      },
+      "map_export": {
+        "title": "Eksportuj i udostępniaj",
+        "body": "Z menu Plik eksportuj mapę albo cały projekt do PDF, obrazu PNG lub SVG, skoroszytu Excel, Markdown, BPMN albo pakietu wymiany."
+      },
+      "map_home_help": {
+        "title": "Strona główna i pomoc",
+        "body": "Kliknij logo po lewej, aby wrócić na stronę główną. Pomoc online, skróty klawiszowe i ta wycieczka są w menu Pomoc."
+      }
+    }
   }
 }

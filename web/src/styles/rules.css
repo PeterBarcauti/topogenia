@@ -1,0 +1,39 @@
+/* rules.css */
+/* The rule set of the project (lot 4): its panel in the dock, the numbers cited without a rule, the rows that unfold, the definition of a rule with its texts kept as written and its address, the preview of a load, the faults of a file refused. */
+
+/* the panel: the head of the rule set, what is cited without a rule, the search and the rows */
+.rules-head { margin: 0 0 12px; }
+.rules-head p { margin: 0 0 2px; overflow-wrap: anywhere; }
+.rules-cited { margin: 0 0 12px; }
+.rules-cited h3 { margin: 0 0 6px; font-size: var(--font-size-small); font-weight: 600; }
+.rules-cited ul { margin: 0; padding-left: 18px; }
+.rules-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.rule-row { border-bottom: 1px solid var(--border); }
+.rule-row.is-open { background: var(--hover); }
+.rule-row-button { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 8px 4px; border: 0; background: none;
+  color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.rule-row-button:hover { background: var(--hover); }
+.rule-id { font-family: var(--font-mono); font-size: var(--font-size-code); }
+.rule-unfolded { padding: 0 8px 10px 24px; }
+.rule-steps { margin: 6px 0 0; padding-left: 18px; }
+.rule-steps code { font-family: var(--font-mono); font-size: var(--font-size-code); }
+
+/* the definition: the texts of the source kept as written, line breaks, tabs and leading spaces included */
+.rule-definition { display: grid; gap: 6px; }
+.rule-definition p { margin: 0; }
+.rule-as-written { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rule-example { padding-left: 10px; border-left: 2px solid var(--border); }
+.rule-address { overflow-wrap: anywhere; }
+
+/* the state of a rule: approved full, proposed soft, retired struck through */
+.rule-status { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--radius-pill); font-size: var(--font-size-micro); font-weight: 600; }
+.rule-status.is-approved { background: var(--success-soft); color: var(--success-text); }
+.rule-status.is-proposed { background: var(--accent-soft); color: var(--accent-strong); }
+.rule-status.is-retired { background: var(--hover); color: var(--text-muted); text-decoration: line-through; }
+
+/* the dialog of a load: the zone a file is dropped on, the preview, the faults of a file refused */
+.rules-drop { padding: 12px; border: 1px dashed var(--field-border); border-radius: var(--radius-ui); }
+.rules-preview { display: grid; gap: 6px; margin-top: 12px; }
+.rules-preview p { margin: 0; }
+.rules-numbers { font-family: var(--font-mono); font-size: var(--font-size-code); overflow-wrap: anywhere; }
+.rule-faults .snapshot-table { display: block; max-height: 320px; overflow: auto; }

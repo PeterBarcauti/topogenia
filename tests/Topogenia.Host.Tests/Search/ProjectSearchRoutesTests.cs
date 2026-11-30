@@ -1,5 +1,5 @@
 // ProjectSearchRoutesTests.cs
-// The search in the whole project through the whole host on both databases (ADR 110): what each role finds, the tools as the copy of the map for the view shows them, nothing written, the refusals, the word kept out of the log, the limit of the body.
+// The search in the whole project through the whole host on both databases (ADR 110, ADR 132): what each role finds, the tools and the texts of the sheets as the copy of the map for the view shows them, nothing written, the refusals, the word kept out of the log, the limit of the body.
 
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
@@ -120,7 +120,7 @@ public sealed class ProjectSearchRoutesTests(ApiHosts hosts) : IClassFixture<Api
         // Two words found in one text, in any order (R9): the place is the first mark, the word « Tableur »; each word
         // found is marked, in the order of the text (R9b).
         var hit = HitsOf((await SearchAsync(reader, project.Id, "VALIDE TABLEUR")).GetProperty("maps")[0]).First();
-        Assert.Equal(["kind", "step_id", "lane_id", "text", "language", "start", "length", "marks", "step_code", "step", "status"],
+        Assert.Equal(["kind", "step_id", "lane_id", "text", "language", "start", "length", "marks", "step_code", "step", "status", "flow_id"],
             hit.EnumerateObject().Select(property => property.Name));
         Assert.Equal([(0, 7), (8, 6)], hit.GetProperty("marks").EnumerateArray()
             .Select(mark => (mark.GetProperty("start").GetInt32(), mark.GetProperty("length").GetInt32())));
@@ -156,6 +156,76 @@ public sealed class ProjectSearchRoutesTests(ApiHosts hosts) : IClassFixture<Api
         }
         // The equivalence is not empty: the roles do not see the same tools.
         Assert.Equal([1, 0, 3, 0, 3, 1, 3, 1], counts);
+    }
+
+    /// <summary>
+    /// The texts of the sheets follow the same rule (ADR 132 point 3): for each role, on both maps, the purposes, the lines
+    /// of the procedure and the free texts found are those the copy of the map for the view shows. Before validated with
+    /// its texts, then drafted again with others; After and First in draft only.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_purposes_procedures_and_free_texts_found_are_those_the_copy_of_the_map_for_the_view_shows_for_each_role(EngineKind kind)
+    {
+        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
+        var row = await DetailedRow.CreateAsync(project);
+        await StepSheets.MakeContributorActorAsync(project);
+        using (var facilitator = project.Facilitator)
+        {
+            var before = await SaveAsync(facilitator, row.Before, Texts("Devis validé", "Devis chiffré", "Devis du client"));
+            (await facilitator.PostAsync($"{SheetUrl(row.Before)}/validate", null, StepSheets.VersionOf(before))).Ok();
+            await SaveAsync(facilitator, row.Before, Texts("Devis brouillon", "Devis relu", "Devis à revoir"));
+            await SaveAsync(facilitator, row.After, Texts("Devis caché", "Devis secret", null));
+            await SaveAsync(facilitator, row.First, Texts("Devis interne", "Devis interne", "Devis du détail"));
+        }
+        var counts = new List<int>();
+        foreach (var client in new[] { project.Reader, project.Contributor, project.Facilitator, project.Admin })
+        {
+            using var caller = client;
+            var view = await SearchAsync(caller, project.Id, "Devis");
+            foreach (var mapId in new[] { project.RootMapId, row.SubMap })
+            {
+                var copy = await caller.GetAsync($"/api/maps/{mapId}/pmap?purpose=view");
+                Assert.Equal(200, copy.Status);
+                var shown = TextsOfCopy(copy.Body, "Devis");
+                Assert.Equal(Sorted(shown), Sorted([.. Found(view, mapId, "purpose"), .. Found(view, mapId, "procedure"), .. Found(view, mapId, "free_text")]));
+                counts.Add(shown.Count);
+            }
+            Assert.Equal(counts[^2] + counts[^1], view.GetProperty("total").GetInt32());
+        }
+        // Not empty, and the roles do not see the same texts: the reader the validated version, the contributor the drafts
+        // of the lane he holds, the facilitator and the administrator every draft.
+        Assert.Equal([3, 0, 5, 0, 5, 3, 5, 3], counts);
+    }
+
+    private static object Texts(string purpose, string line, string? freeText) => new
+    {
+        fields = new { purpose = new { value = purpose } },
+        procedure = new object[] { new { text = line, tool = (string?)null, nature = "re_enter" } },
+        free_text = freeText,
+    };
+
+    /// <summary>The purposes, lines of the procedure and free texts of the steps of a map in a copy of the map, which hold the word, each once by step.</summary>
+    private static IReadOnlyList<(string? Step, string? Text)> TextsOfCopy(string copy, string word)
+    {
+        using var document = JsonDocument.Parse(copy);
+        var texts = new List<(string?, string?)>();
+        foreach (var step in document.RootElement.GetProperty("map").GetProperty("steps").EnumerateArray())
+        {
+            if (!step.TryGetProperty("sheet", out var sheet))
+                continue;
+            var found = new List<string?>();
+            foreach (var field in new[] { "purpose", "free_text" })
+            {
+                if (sheet.TryGetProperty(field, out var value))
+                    found.Add(value.GetString());
+            }
+            if (sheet.TryGetProperty("procedure", out var procedure))
+                found.AddRange(procedure.EnumerateArray().Select(task => task.GetProperty("text").GetString()).Distinct(StringComparer.Ordinal));
+            texts.AddRange(found.Where(text => text is not null && text.Contains(word, StringComparison.Ordinal))
+                .Select(text => (step.GetProperty("label").GetString(), text)));
+        }
+        return texts;
     }
 
     [Theory]

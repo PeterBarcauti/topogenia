@@ -33,7 +33,9 @@
     "update_check_help": "Abre a página de versões do site. Instalada: {{version}} de {{date}}.",
     "update_check_store_help": "Abre a página da Microsoft Store, que instala as atualizações.",
     "quit_text_unsaved": "Um formulário aberto não está guardado: o que nele foi escrito será perdido.",
-    "quit_anyway": "Sair mesmo assim"
+    "quit_anyway": "Sair mesmo assim",
+    "rules": "Regras",
+    "rules_help": "Regras de gestão do projeto"
   },
   "keys": {
     "Shift": "Shift",
@@ -196,7 +198,10 @@
       "lane_cut": "Linha {{row}}: o nome da raia foi cortado em 150 caracteres.",
       "two_approvers": "Linha {{row}}: mais de um aprovador (A); uma etapa só aceita um.",
       "raci_letter": "Linha {{row}}: o papel {{letter}} não é usado nesta instalação, foi deixado de lado.",
-      "raci_unread": "Linha {{row}}: «{{text}}» não se lê como um papel RACI (escreva por exemplo «A: Direção»), foi deixado de lado."
+      "raci_unread": "Linha {{row}}: «{{text}}» não se lê como um papel RACI (escreva por exemplo «A: Direção»), foi deixado de lado.",
+      "unknown_duration": "Linha {{row}}: duração de trabalho «{{duration}}» ilegível (por exemplo 15, 15 min, 0,5 h), é posta de lado.",
+      "duration_bounds_order": "Linha {{row}}: os limites de duração não estão por ordem (a mais curta no máximo igual à duração e à mais longa), o limite incoerente é posto de lado.",
+      "no_duration_for_type": "Linha {{row}}: um início, um fim ou um losango E ou OU inclusivo não tem duração de trabalho, esta é posta de lado."
     },
     "mermaid": {
       "not_flowchart": "O diagrama Mermaid tem de ser um fluxograma (flowchart ou graph).",
@@ -223,7 +228,6 @@
     "target_help": "O estado-alvo é um novo projeto, cópia completa deste (mapas, fichas, documentos, pontos de dor, membros), ligado a ele: os indicadores de hoje passam a ser a referência. Desenhe nele o processo pretendido; o painel Análise quantifica a diferença.",
     "target_name": "{{name}} (estado-alvo)",
     "target_label": "Rótulo da referência",
-    "target_label_default": "Estado atual",
     "target_button": "Criar",
     "map_download": "Guardar o mapa aberto (.pmap)",
     "map_downloaded": "Mapa guardado com os seus mapas detalhados, fichas e comentários: o ficheiro .pmap está na pasta Transferências.",
@@ -269,14 +273,17 @@
     "collection_none": "Nenhum projeto criado",
     "collection_code_twice": "{{code}} também está atribuído a outra linha.",
     "collection_fix": "Corrigir o texto",
-    "remote_locations": "Endereços de rede ou web nas fichas: {{count}}, a verificar antes de abrir um documento."
+    "remote_locations": "Endereços de rede ou web nas fichas: {{count}}, a verificar antes de abrir um documento.",
+    "target_origin_label": "Estado de origem",
+    "target_origin_help": "Este estado fica guardado como marco de origem, para «Antes e depois».",
+    "target_too_large": "Este projeto é demasiado grande para guardar o estado de origem: o estado alvo não é criado.",
+    "milestones": "Marcos…"
   },
   "package": {
     "export": "Exportar o projeto ({{extension}})…",
     "export_title": "Exportar o projeto {{code}}",
     "export_help": "O pacote contém todo o projeto: mapas, fichas, documentos, pontos de dor e traduções. Serve para o passar de um computador para o servidor, ou para guardar uma cópia de segurança.",
     "without_people": "Sem os membros nem os autores",
-    "without_people_help": "Sem as contas dos membros nem os autores; o que está escrito no projeto fica, incluindo o responsável por uma ação. Desmarque para manter a equipa e os autores.",
     "export_button": "Exportar",
     "exported": "Pacote transferido: {{file}}.",
     "import": "Importar um pacote {{extension}}…",
@@ -302,7 +309,17 @@
     "trash_code": "O projeto atual vai para a Reciclagem com o código {{code}}.",
     "import_button": "Importar",
     "replace_button": "Substituir o projeto",
-    "recognized": "«{{name}}» é um pacote {{extension}}, não um ficheiro .pmap: é importado aqui, depois de verificado."
+    "recognized": "«{{name}}» é um pacote {{extension}}, não um ficheiro .pmap: é importado aqui, depois de verificado.",
+    "comments": "Comentários de apresentação: {{total}}",
+    "comments_ignored_one": "Comentários de apresentação: {{total}}, dos quais {{count}} posto de lado: o seu idioma não está configurado aqui.",
+    "comments_ignored_other": "Comentários de apresentação: {{total}}, dos quais {{count}} postos de lado: os seus idiomas não estão configurados aqui.",
+    "with_milestones": "Com os marcos ({{count}})",
+    "with_milestones_unknown": "Com os marcos",
+    "with_milestones_help": "Guardam estados passados do projeto, incluindo o que dele foi retirado desde então.",
+    "classification_after": "Classificação após a substituição: {{classification}} (a mais estrita das duas).",
+    "remote_locations_new": "Novos endereços de rede ou web nas fichas: {{count}}, a verificar antes de abrir um documento.",
+    "people_kept": "Apenas as contas dos membros e os autores são retirados; os nomes escritos no projeto ficam: responsável por uma ação, ator, rascunhos e versões das fichas, caminhos dos documentos (por vezes um nome de conta do Windows), marcos incluídos.",
+    "without_people_untick": "Desmarque para manter a equipa e os autores."
   },
   "export": {
     "pdf": "Exportar em PDF (A3 horizontal)",
@@ -582,7 +599,16 @@
     "file": "Ficheiro",
     "file_help": "Abrir um ficheiro, transferir uma cópia, duplicar, exportar",
     "members": "Membros",
-    "fit": "Ver tudo"
+    "fit": "Ver tudo",
+    "zoom_level": "Nível de zoom",
+    "reconnect": {
+      "done": "Seta religada. O traçado voltou a ser automático.",
+      "done_share": "Seta religada. Traçado automático, proporção de casos apagada.",
+      "refused_loop": "É a outra extremidade da seta.",
+      "refused_duplicate": "Estas etapas já estão ligadas neste sentido."
+    },
+    "flow_name": "Seta de {{from}} para {{to}}",
+    "flow_name_labelled": "Seta «{{label}}» de {{from}} para {{to}}"
   },
   "ribbon": {
     "name": "Friso do mapa",
@@ -662,7 +688,6 @@
     "lane_type_group": "Tipo",
     "lane_colour_group": "Cor",
     "tint_of": "tom {{index}} de {{count}}",
-    "step_type_group": "Tipo da etapa",
     "value_group": "Valor para o cliente",
     "delete_lane": "Eliminar a raia",
     "lane_row_top": "Adicionar uma linha em cima",
@@ -687,7 +712,8 @@
       "export": "Exportar o mapa",
       "project": "Projeto",
       "package": "Pacote de intercâmbio",
-      "assistant": "Assistente de IA"
+      "assistant": "Assistente de IA",
+      "sharing": "Ficheiro partilhado"
     },
     "file_short": {
       "pdf": "PDF (A3 horizontal)",
@@ -700,8 +726,18 @@
       "import": "Importar um pacote…",
       "replace": "Substituir por um pacote…",
       "report": "Relatório contado (Markdown)",
-      "comments": "Comentários de apresentação…"
-    }
+      "map_pmap": "Guardar como .pmap",
+      "download": "Transferir (.pmap)",
+      "insert": "Inserir um ficheiro…",
+      "export": "Exportar um pacote…",
+      "ai_comments": "Comentários de apresentação…",
+      "rules": "Carregar regras…"
+    },
+    "step_cascade": {
+      "type": "Mudar o tipo"
+    },
+    "reconnect_source": "Mudar a etapa de partida…",
+    "reconnect_target": "Mudar a etapa de chegada…"
   },
   "deletion": {
     "lane_title_one": "A raia «{{name}}» contém {{count}} etapa",
@@ -752,7 +788,8 @@
       "inserer_rangees": "inserção de linhas",
       "retirer_rangee": "remoção de linha",
       "proposition_ia": "proposta da IA",
-      "inserer_fichier": "inserção de um ficheiro"
+      "inserer_fichier": "inserção de um ficheiro",
+      "changer_extremite_lien": "alteração da extremidade da seta"
     }
   },
   "command": {
@@ -1000,7 +1037,8 @@
         "software": "Software",
         "other": "Outro"
       },
-      "edit_pain": "Editar em {{code}}"
+      "edit_pain": "Editar em {{code}}",
+      "open_on": "Abrir o documento em {{host}} (novo separador)"
     },
     "pain_point": {
       "title": "Ponto de dor",
@@ -1033,7 +1071,7 @@
       "status": "Estado",
       "status_of": "Estado do ponto de atrito {{code}}",
       "status_help": "Implementado, adotado ou abandonado: o ponto de atrito sai do mapa e as suas horas deixam de contar.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "problema identificado, ação a planear",
         "scored": "ponto de atrito avaliado, ação a decidir",
@@ -1071,7 +1109,29 @@
     "step_pain_points_help": "Pontos de dor associados à etapa, sem documento. A descrição e o plano são só de leitura.",
     "pain_points_one": "{{count}} ponto de dor",
     "pain_points_other": "{{count}} pontos de dor",
-    "step_pain_points_help_fill": "Pontos de dor associados à etapa, sem documento. O seu estado muda-se aqui; a descrição e o plano são só de leitura."
+    "step_pain_points_help_fill": "Pontos de dor associados à etapa, sem documento. O seu estado muda-se aqui; a descrição e o plano são só de leitura.",
+    "rules": "Regras aplicadas",
+    "rules_help": "Números das regras de gestão que a etapa aplica",
+    "rules_add": "Escreva um número",
+    "rule_pill": "Regra {{id}}, {{state}}",
+    "rule_unknown": "Regra por definir",
+    "rule_state": {
+      "approved": "aprovada",
+      "proposed": "proposta",
+      "retired": "retirada",
+      "unknown": "por definir"
+    },
+    "rule_character": "Carácter não permitido: {{character}}",
+    "rule_length": "{{id}}: no máximo {{max}} caracteres.",
+    "rule_twice": "{{id}} já está citado.",
+    "rules_max": "No máximo {{max}} regras.",
+    "rule_remove": "Retirar {{id}}",
+    "rule_proposals": "Regras do conjunto de regras",
+    "rules_count_one": "{{count}} regra",
+    "rules_count_other": "{{count}} regras",
+    "rules_unsaved_one": "Não guardado: {{list}}.",
+    "rules_unsaved_other": "Não guardados: {{list}}.",
+    "duration_unsaved": "Duração e limites não guardados enquanto não estiverem por ordem."
   },
   "translations": {
     "title": "Traduzir o projeto",
@@ -1162,7 +1222,10 @@
     "origin_confirm_text": "Novo idioma de origem: {{language}}. Os seus textos passam a ser os originais; os do anterior ({{origin}}) passam a ser as respetivas traduções. Depois, o mapa só se altera neste idioma. O histórico de anulações do projeto é limpo, em todos os seus mapas e para todos os seus membros. Ctrl+Z não anula esta alteração: para voltar atrás, repita-a para o idioma anterior.",
     "origin_confirm": "Alterar",
     "origin_done": "Idioma de origem: {{language}}.",
-    "origin_title": "Idioma de origem: {{language}}"
+    "origin_title": "Idioma de origem: {{language}}",
+    "nothing_changed": "Nada mudou: 0 traduções escritas.",
+    "unchanged_one": "1 tradução escolhida já estava guardada assim: inalterada.",
+    "unchanged_other": "{{count}} traduções escolhidas já estavam guardadas assim: inalteradas."
   },
   "assistant": {
     "title": "Definições da IA",
@@ -1503,8 +1566,11 @@
         "empty": "A resposta não dá nenhuma tradução para {{language}}: nada a aplicar.",
         "comments": "Comentários de apresentação: {{count}}",
         "comment_mark": "comentário",
-        "flow_comment_mark": "comentário de passagem"
-      }
+        "flow_comment_mark": "comentário de passagem",
+        "unrecognized_one": "{{count}} comentário não reconhecido, posto de lado.",
+        "unrecognized_other": "{{count}} comentários não reconhecidos, postos de lado."
+      },
+      "open_pain_point": "Abrir a ficha onde figura «{{label}}»"
     },
     "report": {
       "request": "Redige o relatório deste mapa.",
@@ -1550,7 +1616,9 @@
       "save": "Guardar os comentários mantidos ({{n}})",
       "saved": "Comentários guardados: {{n}}",
       "done": "Comentários de apresentação guardados: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Introduza o identificador do modelo, não o nome apresentado.",
+    "people_sent": "A IA não recebe nem as contas dos membros nem os autores; os nomes escritos no projeto seguem: responsável por uma ação, ator, rascunhos e versões das fichas, caminhos dos documentos (por vezes um nome de conta do Windows)."
   },
   "interface_language": {
     "help": "O idioma dos menus e das mensagens, só para si. O idioma em que os mapas são apresentados escolhe-se no topo da janela, quando um projeto está aberto."
@@ -1829,7 +1897,12 @@
       "waits_handoff": "Espera {{wait}} de {{lead}}, dos quais {{handoff}}.",
       "after_handoff": "{{value}} logo após uma passagem de responsabilidade",
       "no_wait": "Não espera: o seu lead time é só trabalho.",
-      "entered": "Lead times introduzidos: {{entered}} de {{total}}. Nas outras etapas só conta a sua duração."
+      "entered": "Lead times introduzidos: {{entered}} de {{total}}. Nas outras etapas só conta a sua duração.",
+      "under_one": "menos de {{value}}",
+      "waits_most": "Espera quase todo o seu lead time, {{lead}}.",
+      "waits_most_handoff": "Espera quase todo o seu lead time, {{lead}}, dos quais {{handoff}}.",
+      "waits_whole": "Espera todo o seu lead time, {{lead}}.",
+      "waits_whole_handoff": "Espera todo o seu lead time, {{lead}}, dos quais {{handoff}}."
     },
     "places": {
       "title": "Onde agir",
@@ -1888,7 +1961,10 @@
     "refresh": "Atualizar a referência",
     "refresh_help": "Volta a ler os indicadores do projeto de origem tal como os vê; a referência atual é substituída.",
     "refresh_role": "A referência é atualizada por um facilitador do estado-alvo.",
-    "refresh_button": "Atualizar"
+    "refresh_button": "Atualizar",
+    "before_after": "Antes e depois",
+    "before_after_help": "Compara o estado de origem com o estado atual.",
+    "without_origin": "«Antes e depois» não está disponível: este estado alvo foi criado antes da versão 3.5. Crie-o de novo a partir do seu projeto de origem."
   },
   "presenter": {
     "present": "Apresentar",
@@ -1927,7 +2003,12 @@
       "placeholder": "Vazio: a apresentação diz as suas próprias frases.",
       "count": "{{n}} / {{max}} caracteres",
       "original": "Original ({{language}})",
-      "language": "Idioma: {{language}}"
+      "language": "Idioma: {{language}}",
+      "saving": "A guardar…",
+      "revert": "Repor",
+      "flows": "Passagem {{current}} de {{total}}",
+      "previous_flow": "Passagem anterior (Alt+←)",
+      "next_flow": "Passagem seguinte (Alt+→)"
     },
     "counters": {
       "work": "Trabalho",
@@ -2004,6 +2085,32 @@
       "closing_pains_other": "{{count}} pontos de dor em aberto.",
       "closing_lost": "Tempo perdido: {{lost}} por mês.",
       "arrow": "para"
+    },
+    "dive_passed": "O percurso passou esta etapa enquanto o seu mapa detalhado era carregado.",
+    "before_after": {
+      "button": "Antes e depois",
+      "label": "Estado apresentado",
+      "before_prefix": "Antes: {{name}}",
+      "after_title": "Depois: estado atual",
+      "gap_short": "Desvio",
+      "close_indicators": "Fechar «Desvio dos indicadores»",
+      "close": "Sair de Antes e depois",
+      "say_step_added": "Etapa adicionada desde o estado de origem.",
+      "say_step_removed": "Etapa retirada no estado atual.",
+      "say_step_changed_before": "Etapa modificada posteriormente.",
+      "say_step_changed_after": "Etapa modificada desde o estado de origem.",
+      "say_no_difference": "Nenhuma diferença em relação ao estado de origem.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, ou seja, {{share}}.",
+      "say_unchanged": "{{name}}: inalterado."
+    },
+    "rules": {
+      "region": "Regras aplicadas à etapa",
+      "heading": "Regras",
+      "pill_aria": "Regra {{id}}, {{status}}",
+      "status_unknown": "Regra por definir",
+      "unknown_help": "Este número é citado pela ficha, mas não existe no conjunto de regras do projeto.",
+      "close": "Recolher a regra"
     }
   },
   "bpmn": {
@@ -2059,7 +2166,9 @@
       "headcount": "Efetivo: {{number}}"
     },
     "fit": "Ver tudo",
-    "fit_help": "Mostrar todo o diagrama na janela"
+    "fit_help": "Mostrar todo o diagrama na janela",
+    "rules_cited": "Regras aplicadas: {{list}}",
+    "rule_unknown": "{{id}} (regra por definir)"
   },
   "shortcuts": {
     "title": "Atalhos de teclado",
@@ -2084,7 +2193,8 @@
     "saved": "Lembrar que tudo está guardado",
     "alone_note": "Sem uma única etapa escolhida (senão, a tecla começa o seu nome)",
     "type_key": "uma letra",
-    "search_keys": "Na pesquisa: seguinte; com Shift, anterior; Esc fecha"
+    "search_keys": "Na pesquisa: seguinte; com Shift, anterior; Esc fecha",
+    "saved_shared": "Guardar um projeto ligado no seu ficheiro; caso contrário, lembrar que está tudo guardado"
   },
   "search": {
     "command_help": "Pesquisar no projeto",
@@ -2107,7 +2217,13 @@
       "document": "Documento",
       "tool": "Ferramenta",
       "pain_point": "Ponto de dor",
-      "action": "Ação"
+      "action": "Ação",
+      "flow": "Seta",
+      "map": "Mapa",
+      "summary": "Resumo do mapa",
+      "purpose": "Finalidade",
+      "procedure": "Procedimento",
+      "free_text": "Descrição livre"
     },
     "results_one": "{{count}} resultado",
     "results_other": "{{count}} resultados"
@@ -2173,6 +2289,350 @@
     "button": "Criar o PDF",
     "progress": "Progresso",
     "too_many_maps_below": "Mais de {{max}} mapas: abra um mapa detalhado de um nível inferior e escolha «{{scope}}».",
-    "too_many_pages_top": "Mais de {{max}} páginas: desmarque as fichas."
+    "too_many_pages_top": "Mais de {{max}} páginas: desmarque as fichas.",
+    "rules_annex": "Anexo: regras citadas"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Proposta",
+      "approved": "Aprovada",
+      "retired": "Retirada"
+    },
+    "version": "Versão {{version}}",
+    "approved": "Aprovada por {{by}} em {{date}}",
+    "approved_on": "Aprovada em {{date}}",
+    "approved_by": "Aprovada por {{by}}",
+    "updated": "Modificada em {{date}}",
+    "example": "Exemplo",
+    "address": "Endereço",
+    "unchanged": "Nada muda, exceto a data do carregamento.",
+    "language_changed": "O idioma predefinido muda ({{before}} → {{after}}): as regras escritas sem idioma aparecem como modificadas.",
+    "language_none": "nenhum",
+    "removes_all": "Este ficheiro remove todas as regras.",
+    "title": "Regras de gestão",
+    "none": "Nenhum conjunto de regras.",
+    "search": "Procurar uma regra",
+    "unknown_title": "Números citados sem regra",
+    "retired_cited_title": "Retiradas ainda citadas",
+    "file": "Ficheiro: {{name}}",
+    "file_unnamed": "sem nome",
+    "loaded_at": "Carregado em {{date}}",
+    "generated_at": "Produzido em {{value}}",
+    "count_one": "{{count}} regra",
+    "count_other": "{{count}} regras",
+    "used_by_one": "Usada por {{count}} etapa",
+    "used_by_other": "Usada por {{count}} etapas",
+    "load": "Carregar um ficheiro de regras…",
+    "remove": "Retirar o conjunto de regras",
+    "load_title": "Carregar um ficheiro de regras",
+    "choose": "Escolher um ficheiro…",
+    "drop": "ou largue-o aqui",
+    "preview_counts_one": "{{count}} regra no ficheiro, {{current}} no projeto",
+    "preview_counts_other": "{{count}} regras no ficheiro, {{current}} no projeto",
+    "added": "Adicionadas: {{count}}",
+    "modified": "Modificadas: {{count}}",
+    "removed": "Removidas: {{count}}",
+    "removed_cited": "Removidas do conjunto de regras, embora algumas fichas as citem",
+    "retired_cited": "Passam ao estado «Retirada», embora algumas fichas as citem",
+    "no_undo": "Um carregamento não se anula com Ctrl+Z.",
+    "load_button": "Carregar",
+    "faults_partial": "Os primeiros {{shown}} defeitos de {{count}}.",
+    "fault_rule": "Regra",
+    "fault_field": "Campo",
+    "fault_text": "Defeito",
+    "copy_faults": "Copiar a lista",
+    "faults_copied": "Lista copiada.",
+    "conflict": "O projeto mudou desde a pré-visualização.",
+    "remove_title": "Retirar o conjunto de regras?",
+    "remove_text": "As suas {{count}} regras desaparecem; {{cited}} números citados passarão a «Regra por definir». As fichas mantêm os seus números.",
+    "loaded": "Conjunto de regras carregado.",
+    "removed_done": "Conjunto de regras retirado."
+  },
+  "reconnect": {
+    "title_source": "Etapa de partida",
+    "title_target": "Etapa de chegada",
+    "field": "Religar a",
+    "confirm": "Religar"
+  },
+  "milestones": {
+    "title": "Marcos de {{code}}",
+    "help": "Um marco fixa o estado do projeto, para o comparar mais tarde.",
+    "usage": "{{count}} de {{max}} marcos, {{size}} de {{max_size}}",
+    "none": "Nenhum marco.",
+    "origin": "Origem",
+    "by": "{{date}}, por {{name}}",
+    "someone": "alguém",
+    "name": "Nome",
+    "note": "Nota (opcional)",
+    "set": "Criar um marco",
+    "set_help": "Ctrl+Z não anula isto.",
+    "full": "Limite atingido: elimine um marco.",
+    "compare": "Comparar com o estado atual",
+    "before_after": "Antes e depois",
+    "rename": "Mudar o nome",
+    "save": "Guardar",
+    "delete": "Eliminar «{{name}}»",
+    "delete_confirm": "Eliminar o marco «{{name}}»? O ficheiro de dados não diminui logo.",
+    "delete_button": "Eliminar",
+    "reload": "Recarregar",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Abrir como novo projeto…",
+    "open_button": "Abrir",
+    "open_title": "Abrir «{{name}}» como novo projeto",
+    "open_help": "O marco e este projeto não mudam. O novo projeto não tem membros nem marcos; quem o abre torna-se o facilitador.",
+    "usage_count": "{{count}} de {{max}} marcos",
+    "compare_named": "Comparar com o estado atual: {{name}}",
+    "before_after_named": "Antes e depois: {{name}}",
+    "rename_named": "Mudar o nome: {{name}}",
+    "open_named": "Abrir como novo projeto: {{name}}"
+  },
+  "comparison": {
+    "current": "Estado atual",
+    "side_milestone": "{{name}} de {{date}}",
+    "title": "Comparar",
+    "before_after_title": "Antes e depois",
+    "before": "Antes",
+    "after": "Depois",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Fechar a comparação",
+    "up": "Subir",
+    "read_only": "Só de leitura",
+    "waiting": "Comparação em curso…",
+    "map_absent": "Este mapa não existe deste lado.",
+    "panel": "Diferenças",
+    "fold": "Reduzir o painel",
+    "unfold": "Abrir o painel",
+    "none": "Nenhuma diferença.",
+    "truncated": "Lista cortada em 2 000 diferenças. As contagens continuam completas.",
+    "languages": "Idiomas de origem diferentes: {{count}} textos traduzidos não comparados.",
+    "contributor": "O desvio mostrado segue as fichas validadas: não é o do seu painel Análise.",
+    "nature": {
+      "added": "Adição",
+      "changed": "Alteração",
+      "removed": "Remoção"
+    },
+    "object": {
+      "project": "Projeto",
+      "map": "Mapa",
+      "lane": "Raia",
+      "step": "Etapa",
+      "flow": "Seta",
+      "sheet": "Ficha",
+      "document": "Documento",
+      "use": "Uso de um documento",
+      "pain_point": "Ponto de dor"
+    },
+    "field": {
+      "work_time": "Tempo de trabalho",
+      "name": "Nome",
+      "summary": "Resumo",
+      "type": "Tipo",
+      "headcount": "Efetivo",
+      "label": "Rótulo",
+      "lane": "Ator",
+      "map": "Mapa",
+      "automation_status": "Automatização",
+      "value_class": "Valor para o cliente",
+      "volume": "Volume",
+      "raci": "RACI",
+      "share": "Proporção de casos",
+      "actor": "Ator",
+      "purpose": "Finalidade",
+      "tools": "Ferramentas",
+      "frequency": "Frequência",
+      "duration_minutes": "Duração",
+      "duration_min_minutes": "Duração mais curta",
+      "duration_max_minutes": "Duração mais longa",
+      "lead_time": "Lead time",
+      "procedure": "Procedimento",
+      "free_text": "Texto livre",
+      "rules": "Regras citadas",
+      "location": "Hiperligação para o documento",
+      "medium": "Suporte",
+      "wait_hours": "Espera",
+      "percent_complete_accurate": "Completo e exato",
+      "pain_point": "Ponto de dor",
+      "description": "Descrição",
+      "status": "Estado",
+      "lost_hours_per_month": "Horas perdidas por mês",
+      "action": "Ação decidida",
+      "owner": "Responsável",
+      "due_date": "Prazo",
+      "step": "Etapa"
+    },
+    "indicators": "Desvio dos indicadores",
+    "gap": {
+      "unchanged": "inalterado",
+      "not_comparable": "não comparável",
+      "unknown": "desconhecido",
+      "share": "{{share}} em relação ao antes"
+    },
+    "limits": "Limites da comparação",
+    "limits_text": "Uma etapa redesenhada, um documento com outro nome ou uma seta invertida aparecem como removidos e depois adicionados.",
+    "show": "Mostrar {{code}} ({{nature}})",
+    "codes": "{{from}} para {{to}}",
+    "milestone": "Marco",
+    "marks_partial": "As marcas dos mapas são, portanto, parciais: um elemento sem marca pode ter mudado."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: a ação não foi concluída, o ecrã mostra outro projeto. Volte a abrir {{code}} para a repetir.",
+    "screen_changed_none": "A ação não foi concluída: o ecrã mudou. Repita-a.",
+    "saved": "Guardado em {{file}}.",
+    "nothing_to_save": "Nada a guardar: {{file}} está atualizado.",
+    "form_not_in_file": "Um formulário ainda está aberto: o que nele foi escrito não está no ficheiro.",
+    "reloaded_elsewhere": "Este projeto foi recarregado noutro separador. Abra-o de novo para o guardar. Nada foi escrito.",
+    "writes_not_sent": "Não foi possível enviar o que foi escrito. Nada foi escrito no ficheiro; tente de novo.",
+    "link_not_kept": "O navegador não guardou a ligação para {{file}}: use «Ligar a um ficheiro…».",
+    "linked": "Ligado a {{file}}.",
+    "linked_same": "Ligado a {{file}}: o ficheiro e o projeto são idênticos.",
+    "unlinked": "O projeto já não está ligado a {{file}}.",
+    "reloaded": "Projeto recarregado de {{file}}.",
+    "conflict_title": "O ficheiro mudou",
+    "conflict_text": "{{file}} foi guardado noutro local desde a última troca, e o seu projeto também mudou. Nada foi escrito.",
+    "save_as": "Guardar como…",
+    "reload": "Recarregar a versão do ficheiro",
+    "reload_title": "Recarregar {{file}}",
+    "reload_button": "Recarregar",
+    "reload_effects": "A sua versão atual vai para a Reciclagem e pode ser restaurada durante {{days}} dias. Volta ao mapa principal, anular recomeça do zero e os outros separadores deste projeto têm de ser abertos de novo.",
+    "reload_people": "O ficheiro não tem pessoas: passa a ser o autor do que foi criado, e os atores das raias e os atribuídos das etapas são retirados.",
+    "changed_elsewhere_title": "O ficheiro foi alterado noutro local",
+    "changed_elsewhere_text": "O seu projeto não mudou desde o último guardar. Recarregar a versão do ficheiro?",
+    "languages_title": "Idiomas não guardados aqui",
+    "languages_refused": "Este ficheiro contém textos em {{languages}}, que esta instalação não guarda: retomá-los aqui retirá-los-ia do ficheiro de todos. Os idiomas guardados definem-se na configuração da instalação, pelo seu administrador. Nada foi escrito.",
+    "open_title": "Abrir um projeto partilhado",
+    "open_button": "Abrir",
+    "link_replace_title": "Ligar e substituir",
+    "link_replace_text": "O projeto {{code}} já existe aqui e não está ligado a este ficheiro. Ligá-lo substitui a sua versão pela do ficheiro.",
+    "link_replace_button": "Ligar e substituir pelo ficheiro",
+    "other_file": "O projeto {{code}} está ligado a outro ficheiro: {{file}}.",
+    "in_trash": "Um projeto {{code}} está na Reciclagem. Restaure-o ou elimine-o e volte a abrir o ficheiro.",
+    "other_project": "Este ficheiro tem o projeto {{file_code}}, não {{code}}.",
+    "differs_title": "O ficheiro e o projeto diferem",
+    "differs_text": "{{file}} não tem o mesmo conteúdo que o seu projeto. Nada foi escrito nem ligado.",
+    "busy_other_tab": "Este projeto já está a ser guardado noutro separador.",
+    "notice_title": "Ficheiro partilhado",
+    "unlink_button": "Desligar do ficheiro",
+    "permission_title": "Autorização do navegador",
+    "permission_text": "O navegador tem de lhe pedir autorização para usar {{file}}. Nada foi escrito.",
+    "permission_button": "Pedir autorização",
+    "fault": {
+      "not_found": "O ficheiro não foi encontrado, ou a pasta dele não está acessível. Nada foi escrito.",
+      "busy": "O ficheiro está a ser usado por outro programa. Tente de novo dentro de momentos. Nada foi escrito.",
+      "unreadable": "O ficheiro não está legível de momento (sincronização em curso?). Nada foi escrito.",
+      "denied": "A autorização para usar este ficheiro foi recusada. Nada foi escrito.",
+      "blocked": "O acesso aos ficheiros está bloqueado neste computador. Use «Exportar o projeto ({{extension}})…» e depois «Substituir por um pacote…».",
+      "full": "O disco da pasta está cheio. Nada foi escrito."
+    },
+    "form_lost_on_reload": "Um formulário ainda está aberto: o que nele foi escrito perde-se ao recarregar.",
+    "nothing_written": "Nada foi escrito.",
+    "status_saved": "{{file}} · guardado às {{time}}",
+    "status_saved_on": "{{file}} · guardado em {{date}} às {{time}}",
+    "status_modified": "alterado",
+    "status_changed_elsewhere": "alterado fora",
+    "status_help": "Projeto ligado a um ficheiro partilhado. Ctrl+S guarda-o.",
+    "quit_behind_one": "O projeto {{code}} não está guardado no seu ficheiro partilhado. O seu trabalho fica aqui; o ficheiro ficará atrasado.",
+    "quit_behind_other": "Os projetos {{code}} não estão guardados nos seus ficheiros partilhados. O seu trabalho fica aqui; esses ficheiros ficarão atrasados.",
+    "command": {
+      "save": "Guardar no ficheiro partilhado",
+      "save_short": "Guardar",
+      "save_as": "Guardar como…",
+      "reload_short": "Recarregar o ficheiro",
+      "open": "Abrir um projeto partilhado…",
+      "reload": "Recarregar a versão do ficheiro",
+      "relink": "Ligar a um ficheiro…",
+      "unlink": "Desligar do ficheiro"
+    },
+    "home_open_help": "Abrir um projeto guardado numa pasta partilhada ou sincronizada",
+    "save_held": "Ctrl+S aguarda: a apresentação, uma caixa de diálogo ou a visita guiada está aberta. Feche-a e prima Ctrl+S de novo; aqui nada se perde.",
+    "link_moved": "{{code}}: a ligação ao ficheiro mudou desde que esta caixa de diálogo foi aberta. Nada foi feito; repita a ação.",
+    "saved_not_shown": "{{code}}: guardado em {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: nada a guardar, {{file}} está atualizado.",
+    "people_note": "Sem as contas dos membros nem os autores. Os nomes escritos no projeto ficam: responsável por uma ação, fichas, caminhos dos documentos, marcos."
+  },
+  "video": {
+    "title": "Exportar a apresentação em vídeo",
+    "help": "Gera um vídeo com legendas incrustadas, menção permanente de classificação e um ficheiro de legendas (.vtt) de acompanhamento; com o $t(app.name) instalado neste computador, pode incluir a voz da apresentação.",
+    "menu_label": "Vídeo da apresentação…",
+    "menu_unsupported": "Vídeo não suportado",
+    "export_button": "Exportar o vídeo",
+    "resolution": "Resolução",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Velocidade de reprodução",
+    "step_messages": "Mostrar as mensagens das etapas",
+    "flow_messages": "Mostrar as mensagens de passagens e de entregas",
+    "estimated_duration": "Duração estimada: {{duration}}",
+    "too_long": "A duração estimada excede o limite de {{max}} minutos: reduza o âmbito ou acelere a velocidade.",
+    "webm_fallback": "A codificação MP4 (H.264) não está disponível neste computador: o vídeo será guardado como WebM (.webm).",
+    "unsupported": "Este navegador não oferece nenhum codificador de vídeo compatível.",
+    "failed": "A geração do vídeo foi interrompida por um erro do codificador.",
+    "progress": "Geração em curso: {{percent}} % ({{current}} / {{total}} imagens)",
+    "voice": {
+      "label": "Com a voz",
+      "hint": "Voz do Windows escolhida para a apresentação: {{name}}.",
+      "preparing": "A preparar a voz…",
+      "failed": "Não foi possível obter a voz: o vídeo é mudo, com as suas legendas.",
+      "too_long": "Com a voz, o vídeo excederia {{max}} minutos: é mudo, com as suas legendas."
+    }
+  },
+  "tour": {
+    "menu": "Visita guiada",
+    "close": "Fechar a visita guiada",
+    "skip": "Ignorar",
+    "previous": "Anterior",
+    "next": "Seguinte",
+    "done": "Concluir",
+    "progress": "{{current}} de {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Bem-vindo ao $t(app.name)",
+        "body": "Vejamos o essencial em alguns segundos. Pode sair desta visita a qualquer momento."
+      },
+      "home_create": {
+        "title": "Criar ou importar um projeto",
+        "body": "Crie um processo em branco, abra um ficheiro existente ou descreva um processo com o assistente de IA."
+      },
+      "home_sample": {
+        "title": "Descobrir com o projeto de exemplo",
+        "body": "Crie o projeto de exemplo num clique para explorar um mapa completo com raias, fichas, documentos e pontos de dor."
+      },
+      "home_projects": {
+        "title": "Abrir um projeto",
+        "body": "Clique num projeto para abrir o mapa. Pode reiniciar a visita guiada a qualquer momento no menu Ajuda."
+      },
+      "home_help": {
+        "title": "Ajuda e visita guiada a qualquer momento",
+        "body": "Abra a ajuda online, os atalhos de teclado ou reinicie esta visita neste menu, tanto no início como num mapa."
+      },
+      "map_canvas": {
+        "title": "O mapa do processo",
+        "body": "As raias mostram quem age, as etapas as ações e as setas o encadeamento. O trilho de navegação indica o nível. Desloque-se ou faça zoom."
+      },
+      "map_add_step": {
+        "title": "Adicionar uma etapa",
+        "body": "Escolha aqui o tipo da próxima etapa e faça duplo clique numa raia."
+      },
+      "map_sheet": {
+        "title": "A ficha da etapa",
+        "body": "Escolha uma etapa e prima Enter para abrir a ficha à direita: atores, documentos, ferramentas, duração e pontos de dor."
+      },
+      "map_assistant": {
+        "title": "O assistente de IA",
+        "body": "Desligado por predefinição. O administrador configura-o primeiro em Definições da IA (ou cada um usa copiar e colar) para fazer uma pergunta, analisar o mapa ou pedir uma proposta."
+      },
+      "map_present": {
+        "title": "Apresentar o processo",
+        "body": "Quando o mapa tiver etapas, inicie a apresentação ({{start}}) para percorrer o processo etapa a etapa perante o público."
+      },
+      "map_export": {
+        "title": "Exportar e partilhar",
+        "body": "No menu Ficheiro, exporte o mapa ou o projeto completo em PDF, imagem PNG ou SVG, livro do Excel, Markdown, BPMN ou pacote de intercâmbio."
+      },
+      "map_home_help": {
+        "title": "Início e ajuda",
+        "body": "Clique no logótipo à esquerda para voltar ao início. A ajuda online, os atalhos de teclado e esta visita estão no menu Ajuda."
+      }
+    }
   }
 }

@@ -9,8 +9,8 @@ Serveur, SQLite en mode Poste), et leur correspondance avec les enregistrements 
 (`src/Topogenia.Domain/Model/*.cs` (non publié)) et avec le schéma 1.x (les scripts de la base 1.x,
 `MODELE_DONNEES.md`, lu sans modification). Il fait foi pour le modèle EF Core
 (`src/Topogenia.Persistence/Model/`) et pour les migrations des deux fournisseurs
-(`src/Topogenia.Persistence.SqlServer/Migrations/`, vingt-six, dont celles des rôles et des vues `bi` du § 10 ;
-`src/Topogenia.Persistence.Sqlite/Migrations/`, dix-huit ; liste au § 7.1) ; les tests
+(`src/Topogenia.Persistence.SqlServer/Migrations/`, vingt-huit, dont celles des rôles et des vues `bi` du § 10 ;
+`src/Topogenia.Persistence.Sqlite/Migrations/`, vingt ; liste au § 7.1) ; les tests
 `tests/Topogenia.Persistence.Tests` le vérifient sur les deux bases.
 
 Sources : spécification 4.1 à 4.4, 4.6, 5.5 ; ADR 002, 006, 007, 008, 013, 016, 025, 026 ; arbitrages
@@ -87,9 +87,11 @@ app_user ─┬─< project_member >── project ──< process_map ──< l
           step ──< presentation_comment (3.2, une ligne par langue) >── app_user (updated_by)
           flow ──< flow_presentation_comment (3.2, une ligne par langue) >── app_user (updated_by)
           project ──< presentation_voice (3.2, une ligne par langue) >── app_user (updated_by)
+          project ──1:0..1── project_rule_set (3.5, en-tête) ──< project_rule (3.5) ; project_rule_set >── app_user (loaded_by)
 ```
 
-30 tables : 25 pour les 25 enregistrements du domaine (`IRecord`), plus `schema_history`, `assistant_settings`,
+32 tables : 27 pour les 27 enregistrements du domaine (`IRecord`) rangés en base, dont `project_rule_set` et
+`project_rule` (3.5, ADR 118 et 125, migration `ProjectRules`), plus `schema_history`, `assistant_settings`,
 `presentation_comment` et `flow_presentation_comment` (3.2, ADR 099) et `presentation_voice` (3.2, ADR 103). EF Core y
 ajoute ses deux tables techniques : `__EFMigrationsHistory` (identifiants des migrations appliquées)
 et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Server, le verrou est un
@@ -119,6 +121,9 @@ et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Se
 | `Translation` | `translation` | `object_type`, `object_id`, `field`, `language` | oui |
 | `MapSummary` | `map_summary` | `id` | oui |
 | `StreamSnapshot` | `stream_snapshot` | `id` | oui |
+| `RuleSet` | `project_rule_set` | `project_id` | non |
+| `Rule` | `project_rule` | `project_id`, `rule_id` | non |
+| `Milestone` | `milestone` | `id` | oui |
 | `Dissolution` | `dissolution` | `id` | oui |
 | `DissolutionStep` | `dissolution_step` | `dissolution_id`, `step_id` | non |
 | `DissolutionObject` | `dissolution_object` | `dissolution_id`, `object_type`, `object_id` | non |
@@ -129,6 +134,7 @@ et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Se
 | (`PresentationComment`, application, 3.2) | `presentation_comment` | `step_id`, `language` | oui |
 | (`FlowPresentationComment`, application, 3.2) | `flow_presentation_comment` | `flow_id`, `language` | oui |
 | (`PresentationVoice`, application, 3.2) | `presentation_voice` | `project_id`, `language` | oui |
+| (`MilestoneDocument`, application, 3.5) | `milestone_content` | `milestone_id`, `entry` | non |
 
 Les clés reprennent celles de `KeyOf` dans le domaine. Les enregistrements immuables sont projetés
 tels quels : EF Core les construit par leur constructeur (paramètres de même nom que les
@@ -172,6 +178,9 @@ heures perdues `>= 0`, compteurs, `structure_version` et `sequence` de 0 à `int
 `version_number` de 1 à `int.MaxValue` (ADR 038)), cohérences (`deleted_at` avec `deletion_batch_id` ou `deleted_by`, `restored_at`
 avec `restored_by`, `closed_at` avec `closed_by`, adresse et type d'un document, attente d'une entrée
 seulement, carte racine jamais supprimée, flèche non réflexive, champ traduit selon le type d'objet), et, sur chaque colonne texte, la garde `CK_<table>_<colonne>_text` (§ 2).
+Les règles de gestion (3.5, ADR 118 et 125) en ajoutent deux : `CK_project_rule_status` (liste fermée `proposed`, `approved`,
+`retired`) et `CK_project_rule_source_version` (la version donnée par la source, de 1 à `int.MaxValue`, nulle permise),
+et une exemption : la garde de texte de `project_rule.approved_by` ne refuse pas l'espace de fin (§ 6.34).
 Pas de `LIKE '[A-Z]'` ni d'`ISJSON` : le domaine contrôle les formats (A-5-25). La liste complète,
 par table, est au § 6 ; chaque CHECK a un test qui le viole et un test de ses bornes
 (`CheckConstraintTests`).
@@ -179,10 +188,19 @@ par table, est au § 6 ; chaque CHECK a un test qui le viole et un test de ses b
 ### 5.3 bis Enregistrements sans version
 
 Un enregistrement sans version (`project_counter`, `deletion_batch`, `step_operation`, `step_sheet_version`,
-`dissolution_step`, `dissolution_object`, `pain_point_status_history`, `operation_log`, `audit_event`) n'est modifié ou
+`dissolution_step`, `dissolution_object`, `pain_point_status_history`, `operation_log`, `audit_event`,
+`project_rule_set`, `project_rule`) n'est modifié ou
 supprimé que sous le verrou de son projet (`structure_version + 1`, spec 4.7) ; l'écriture le relit à travers les
 projets verrouillés par l'unité et refuse sinon (`UnlockedWriteException`, erreur interne) ; une ligne changée depuis
 le chargement donne `CONFLIT_VERSION` (ADR 030).
+
+Les deux tables des règles (`project_rule_set`, `project_rule`, 3.5) ne sont écrites que par le chargement du
+référentiel de leur projet, qui les remplace en place sous le verrou du projet, et par son retrait ; jamais une ligne
+à la fois. Elles entrent dans la liste `Unversioned` de `ProjectScope`
+(`src/Topogenia.Persistence/Loading/ProjectScope.cs`, méthode `Unversioned<T>()`) : sans cela le contrôle refuserait
+toute modification (`src/Topogenia.Persistence/Writing/UnversionedCheck.cs:79-85`). Une règle relue doit être égale à
+la règle chargée, sinon un second chargement serait refusé en `CONFLIT_VERSION`
+(`UnversionedCheck.cs:46-47`) : c'est la raison de la forme JSON unique des textes (§ 6.34).
 
 ### 5.4 Références sans clé étrangère
 
@@ -244,6 +262,7 @@ Processus étudié ; son code (3 à 6 majuscules) préfixe les codes lisibles et
 - Domaine : `Project`.
 - 1.x : `project` (`db/001`, `db/006` pour `deleted_at`/`deleted_by`).
 - Écart : Nouvelles colonnes : `classification` (spec 4.1 ; `internal`, `confidential`, `strictly_confidential`), `sharing_group_label` (AR-64, 100 caractères), `structure_version` (verrou de projet, spec 4.7 ; CHECK de 0 à `int.MaxValue`), `version` (au lieu de `row_version rowversion`, D06).
+- Écart : `translation_glossary` (ADR 065, migration `TranslationGlossary` : onzième SQL Server, quatrième SQLite) : le glossaire des traductions, réglage du projet, un texte de 4 000 caractères au plus (`ProjectCreation.TranslationGlossaryMax`), nul sans glossaire, avec sa garde de texte `CK_project_translation_glossary_text` (§ 2).
 - Écart : Le CHECK de format du code (`LIKE '%[^A-Z]%'`) est porté par l'objet valeur `ProjectCode` (A-5-25) ; l'unicité du code reste en base (`UQ_project_code`, sur toutes les lignes, corbeille comprise).
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
@@ -266,6 +285,7 @@ Processus étudié ; son code (3 à 6 majuscules) préfixe les codes lisibles et
 | `updated_by` | `UpdatedBy` | `uniqueidentifier` | `TEXT` | oui |
 | `version` | `Version` | `int` | `INTEGER` | non |
 | `workday_hours` | `WorkdayHours` | `decimal(4,2)` | `TEXT` | non |
+| `translation_glossary` | `TranslationGlossary` | `nvarchar(4000)` | `TEXT` | oui |
 | `baseline_project_id` | `BaselineProjectId` | `uniqueidentifier` | `TEXT` | oui |
 
 - Clé : `PK_project` (id)
@@ -598,6 +618,7 @@ Fiche d'une étape, créée au premier enregistrement (annexe A 2.10).
 - Domaine : `StepSheet`.
 - 1.x : `step_sheet`.
 - Écart : `version` remplace `row_version`.
+- Écart : `rule_ids` (3.5, ADR 118 point 4 et ADR 125) : les numéros des règles de gestion que la fiche cite, dans l'ordre de la saisie, joints par une virgule, en ASCII ; nul quand la fiche n'en cite aucun, **jamais le texte vide** (`RuleIdList.Join`, `src/Topogenia.Domain/Values/RuleIdList.cs:49-53` (non publié), relue par `IsKept`, `:66`). 2 049 = 50 numéros de 40 caractères au plus et 49 virgules (ADR 118, point 18). Un numéro cité n'a pas besoin d'exister dans le référentiel : aucune clé étrangère. La colonne est celle de la fiche vivante ; `version` de `step_sheet_version` ne change pas, la liste d'une version validée vit dans son contenu figé (`content_json`).
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
 |---|---|---|---|---|
@@ -614,6 +635,7 @@ Fiche d'une étape, créée au premier enregistrement (annexe A 2.10).
 | `free_text` | `FreeText` | `nvarchar(max)` | `TEXT` | oui |
 | `frequency` | `Frequency` | `varchar(16)` | `TEXT` | oui |
 | `purpose` | `Purpose` | `nvarchar(4000)` | `TEXT` | oui |
+| `rule_ids` | `RuleIds` | `varchar(2049)` | `TEXT` | oui |
 | `source_language` | `SourceLanguage` | `varchar(10)` | `TEXT` | non |
 | `status` | `Status` | `varchar(12)` | `TEXT` | non |
 | `step_id` | `StepId` | `uniqueidentifier` | `TEXT` | non |
@@ -632,6 +654,7 @@ Fiche d'une étape, créée au premier enregistrement (annexe A 2.10).
 - CHECK `CK_step_sheet_duration_bounds` : `([duration_min_minutes] <= [duration_minutes] AND [duration_minutes] <= [duration_max_minutes] AND [duration_min_minutes] <= [duration_max_minutes])`, une valeur absente ne compare rien ; SQLite avec `CAST(... AS REAL)`
 - CHECK `CK_step_sheet_frequency` : `[frequency] IN ('daily', 'weekly', 'monthly', 'month_end_close', 'quarterly', 'yearly', 'occasional', 'per_case')` (`per_case` en 3.0, ADR 085)
 - CHECK `CK_step_sheet_status` : `[status] IN ('empty', 'draft', 'validated', 'needs_review')`
+- CHECK `CK_step_sheet_rule_ids_text` : la garde de texte de `rule_ids` (§ 2), sans espace de fin, au plus 2 049 caractères, ASCII imprimable (3.5)
 - CHECK `CK_step_sheet_version` : `[version] BETWEEN 1 AND 2147483647`
 
 ### 6.12 `step_operation`
@@ -1080,8 +1103,12 @@ Les paramètres de l'assistant de l'installation (3.0, spec 3.0 section 4, ADR 0
 | SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261113193616_FlowPresentationComments.cs` | Dix-septième migration, la même table (créée, aucune table reconstruite) ; `Down` : de même |
 | SQL Server | `src/Topogenia.Persistence.SqlServer/Migrations/20261114003027_PresentationVoices.cs` | Vingt-sixième migration (3.2, ADR 103, lot J10), générée par `dotnet ef` : la table `presentation_voice` (§ 6.30), sa clé (projet, langue), ses CHECK (version, textes) et ses clés étrangères vers `project` et `app_user` ; aucune autre table ne change ; `Down` : table supprimée, ligne d'historique retirée à la main |
 | SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261114003021_PresentationVoices.cs` | Dix-huitième migration, la même table (créée, aucune table reconstruite) ; `Down` : de même |
+| SQL Server | `src/Topogenia.Persistence.SqlServer/Migrations/20261129003159_ProjectRules.cs` | Vingt-septième migration (3.5, ADR 118 et 125), générée par `dotnet ef` : les tables `project_rule_set` (§ 6.33, l'en-tête du référentiel des règles d'un projet) et `project_rule` (§ 6.34, une ligne par règle, clé (projet, numéro)), leurs CHECK (état, version de source, gardes de texte, `approved_by` en longueur seule) et leurs clés étrangères sans cascade ; la colonne `step_sheet.rule_ids` (les numéros de règles cités par une fiche), nulle, et sa garde de texte ; aucune donnée migrée ; `Down` : tables et colonne supprimées, ligne d'historique retirée à la main |
+| SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261129001449_ProjectRules.cs` | Dix-neuvième migration, les mêmes tables et la même colonne (tables créées ; la colonne et sa garde ajoutées à `step_sheet` par `AddColumn` et `AddCheckConstraint`, que le fournisseur SQLite joue en reconstruisant la table) ; `Down` : de même |
+| SQL Server | `src/Topogenia.Persistence.SqlServer/Migrations/20261129015331_ProjectMilestones.cs` | Vingt-huitième migration (3.5, ADR 120 et 127), générée par `dotnet ef` après `ProjectRules` : les tables `milestone` (§ 6.31) et `milestone_content` (§ 6.32), leurs clés, l'index du projet et l'index unique filtré de l'origine (`UX_milestone_project_id_origin`), leurs CHECK et leurs clés étrangères sans cascade ; écrit à la main à la fin de `Up` : `DENY UPDATE ON topogenia.milestone_content TO topogenia_app` (§ 10.1) ; aucune autre table ne change, aucune donnée n'est écrite ; `Down` : les deux tables supprimées (le refus part avec la sienne), ligne d'historique retirée à la main |
+| SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261129014608_ProjectMilestones.cs` | Vingtième migration, les mêmes tables (créées, aucune table reconstruite) ; `Down` : de même |
 
-SQL Server a donc vingt-six migrations, SQLite dix-huit. Une base passée par `FlowRoute` n'est plus ouverte par la 3.0
+SQL Server a donc vingt-huit migrations, SQLite vingt (avec `ProjectRules` et `ProjectMilestones`, 3.5). Une base passée par `FlowRoute` n'est plus ouverte par la 3.0
 (`BASE_PLUS_RECENTE`).
 
 Les migrations sont générées par l'outil `dotnet-ef` 10.0.13, outil local au dépôt
@@ -1375,15 +1402,16 @@ rapports sur les tables.
 
 | Rôle | Droits | 1.x |
 |---|---|---|
-| `topogenia_app` (compte du pool IIS) | `SELECT, INSERT, UPDATE, DELETE` sur le schéma `topogenia` ; `DENY INSERT, UPDATE, DELETE` sur `schema_history` et `__EFMigrationsHistory` ; `DENY UPDATE` sur `step_sheet_version`, `pain_point_status_history` et `audit_event` ; `VIEW DEFINITION` sur la base (migration `ApplicationViewDefinition`), en plus de celui sur les schémas `topogenia` et `bi` et sur le rôle `topogenia_bi` (`RolesAndReportViews`) ; rien sur les vues `bi` | `ariane_app` : mêmes droits sur `ariane`, `DENY` sur `schema_version`, `DENY UPDATE, DELETE` sur `step_sheet_version`, `DENY UPDATE` sur `pain_point_status_history`, `EXECUTE` sur les procédures de purge |
+| `topogenia_app` (compte du pool IIS) | `SELECT, INSERT, UPDATE, DELETE` sur le schéma `topogenia` ; `DENY INSERT, UPDATE, DELETE` sur `schema_history` et `__EFMigrationsHistory` ; `DENY UPDATE` sur `step_sheet_version`, `pain_point_status_history`, `audit_event` et `milestone_content` (migration `ProjectMilestones`, 3.5) ; `VIEW DEFINITION` sur la base (migration `ApplicationViewDefinition`), en plus de celui sur les schémas `topogenia` et `bi` et sur le rôle `topogenia_bi` (`RolesAndReportViews`) ; rien sur les vues `bi` | `ariane_app` : mêmes droits sur `ariane`, `DENY` sur `schema_version`, `DENY UPDATE, DELETE` sur `step_sheet_version`, `DENY UPDATE` sur `pain_point_status_history`, `EXECUTE` sur les procédures de purge |
 | `topogenia_bi` (rapports Power BI) | `SELECT` sur le schéma `bi` ; rien d'autre | `ariane_bi` : identique |
 
 Droits effectifs de `topogenia_app`, table par table (vérifiés par le serveur, `RoleTests`) :
 
 | Tables | Lire | Ajouter | Modifier | Effacer |
 |---|---|---|---|---|
-| Les 20 autres tables de données | oui | oui | oui | oui |
+| Les 29 autres tables de données | oui | oui | oui | oui |
 | `step_sheet_version`, `pain_point_status_history`, `audit_event` (historiques de données, ajout seul) | oui | oui | non | oui (purge, conservation de l'audit) |
+| `milestone_content` (contenu figé d'un jalon, écrit puis effacé, jamais récrit, 3.5) | oui | oui | non | oui (suppression du jalon, purge) |
 | `schema_history`, `__EFMigrationsHistory` (historiques des migrations) | oui | non | non | non |
 | Vues `bi` | non | - | - | - |
 
@@ -1683,3 +1711,198 @@ original ni traduction : chaque langue a la sienne.
 - Tests : `PresentationVoiceStoreTests` (écriture, version de la ligne, une voix par langue lue pour son projet seul,
   import, purge d'un projet, purge d'un lot qui laisse les voix, sur les deux bases), `ForeignKeyTests`,
   `CheckConstraintTests`, `ColumnTests`, `RoleTests`, `SqliteRebuildTests`
+
+### 6.31 `milestone`
+
+L'en-tête d'un jalon d'un projet (3.5, ADR 120 et 127) : une version nommée du projet, posée par un animateur
+(`milestone`), ou l'état d'origine qu'un état cible garde de lui-même à sa création (`origin`, un au plus, jamais
+supprimé). L'en-tête ne porte que le nom et la marque de son contenu figé, rangé à côté (§ 6.32), jamais chargé avec
+l'espace de travail.
+
+- Domaine : `Milestone` (`src/Topogenia.Domain/Model/MilestoneRecords.cs` (non publié)) ; règles `MilestoneRules` (`Set`, `SetOrigin`,
+  `Rename`, `Delete`, `EnsureRoom`, `OriginOf`).
+- 1.x : aucune, table nouvelle en 3.5 (migration `ProjectMilestones`, une par moteur, écrite par le chef d'orchestre
+  après `ProjectRules`).
+- Chargé avec l'espace de travail sous le drapeau `WorkspaceContent.Milestones`, compris dans `All` : les en-têtes
+  seulement. Hors du journal des opérations (Ctrl+Z ne pose ni ne retire un jalon), comme une photo des indicateurs.
+- Versionné par sa propre version (D06) : l'`If-Match` du renommage et de la suppression est la version du jalon, pas
+  celle du projet ; les mêmes valeurs n'écrivent rien. L'audit de mise à jour est celui du dernier renommage.
+- `content_sha256` est l'empreinte SHA-256 du contenu figé (64 chiffres hexadécimaux minuscules, la forme tenue par
+  `ContentMark.IsValid` avant toute écriture et à l'import, aucun contrôle hexadécimal en base) ; `content_bytes` la
+  somme des octets UTF-8 de ses documents rangés, exactement ce que la base range (ADR 128). La somme des
+  `content_bytes` d'un projet est bornée à 104 857 600 octets (`JALONS_VOLUME`), et un projet a 30 jalons au plus, origine
+  comprise (`JALONS_LIMITE`) : bornes du cœur, pas de la base.
+- `name` (100 caractères) et `note` (1 000) sont des textes saisis : lus par tout membre du projet, jamais écrits dans
+  l'audit.
+- Les jalons suivent leur projet à la corbeille, sans être lus ni écrits entre-temps (`INTROUVABLE`) ; la purge du
+  projet entier efface leurs contenus puis les en-têtes, tranche par tranche ; la purge d'un lot de la corbeille n'y
+  touche pas.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `id` | `Id` | `uniqueidentifier` | `TEXT` | non |
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `name` | `Name` | `nvarchar(100)` | `TEXT` | non |
+| `note` | `Note` | `nvarchar(1000)` | `TEXT` | oui |
+| `kind` | `Kind` | `varchar(9)` | `TEXT` | non |
+| `content_sha256` | `ContentSha256` | `char(64)` | `TEXT` | non |
+| `content_bytes` | `ContentBytes` | `bigint` | `INTEGER` | non |
+| `created_at` | `CreatedAt` | `datetime2` | `TEXT` | non |
+| `created_by` | `CreatedBy` | `uniqueidentifier` | `TEXT` | non |
+| `updated_at` | `UpdatedAt` | `datetime2` | `TEXT` | oui |
+| `updated_by` | `UpdatedBy` | `uniqueidentifier` | `TEXT` | oui |
+| `version` | `Version` | `int` | `INTEGER` | non |
+
+- Clé : `PK_milestone` (id), donnée par l'application
+- FK `FK_milestone_project` : (project_id) -> `project` (id), sans cascade ; `FK_milestone_created_by`,
+  `FK_milestone_updated_by` : -> `app_user` (id), sans cascade
+- Index `IX_milestone_project_id` ; index unique filtré `UX_milestone_project_id_origin` (project_id) sur
+  `kind = 'origin'` : un seul état d'origine par projet (garde d'index partiel, comme l'approbateur unique d'une étape)
+- CHECK `CK_milestone_kind` : `[kind] IN ('milestone', 'origin')` ; `CK_milestone_content_bytes` : `[content_bytes]
+  BETWEEN 1 AND 104857600` ; `CK_milestone_version` : `[version] BETWEEN 1 AND 2147483647` ; gardes de texte dérivées
+  (`CK_milestone_name_text`, `CK_milestone_note_text`, `CK_milestone_kind_text`, `CK_milestone_content_sha256_text`, de
+  longueur exacte 64), comme toute colonne de texte (ADR 038). Les noms sont ceux que produisent `ModelNaming` et
+  `ModelGuards` ; la migration générée fait foi
+- Poids : environ 300 octets par ligne, 30 lignes au plus par projet
+
+### 6.32 `milestone_content`
+
+Le contenu figé d'un jalon (3.5, ADR 127 point 1, ADR 128) : **une ligne par document**, chaque ligne le texte exact de
+l'écriture canonique de l'entrée du paquet du même nom (`project.json`, `maps.json`, `sheets.json`, `documents.json`,
+`painpoints.json`, `translations.json`, et `rules.json` quand le projet avait un référentiel), fin de ligne finale
+comprise. Les octets rangés sont ceux dont l'empreinte de l'en-tête est faite : l'empreinte et la taille se recalculent
+sans rien récrire ni lire de JSON.
+
+- Domaine : aucun ; `MilestoneDocument` (`src/Topogenia.Application/Milestones/MilestoneContents.cs`, type de
+  l'application, hors du cœur fermé), lu et écrit par le port `IMilestoneContentStore` (`MilestoneContentStore`).
+- 1.x : aucune, table nouvelle en 3.5 (même migration `ProjectMilestones`).
+- La base ne connaît ni la liste ni l'ordre des documents : elle rend les lignes d'un jalon dans l'ordre qu'elle veut,
+  et le format (`IFrozenContents.Mark`) les range et refuse une liste fausse. `format_version` est la version du
+  format dans laquelle le contenu a été écrit, la même sur toutes les lignes d'un jalon.
+- **Jamais chargée avec l'espace de travail** : lue pour un jalon nommé (comparer, voir une carte d'un état, ouvrir en
+  nouveau projet) ou pour l'export d'un projet. Une ligne s'écrit après son en-tête, dans l'unité de la requête qui le
+  pose (ou de l'import qui l'apporte), et s'efface avant lui ; **elle n'est jamais mise à jour**. En mode Serveur, le
+  compte de l'application reçoit `DENY UPDATE` sur la table (§ 10.1).
+- Poids : `content_bytes` octets par jalon en SQLite, 104 857 600 au plus par projet ; environ le double en SQL Server
+  (texte Unicode sur deux octets). Ordre de grandeur : environ 2 Ko par étape, soit 0,3 Mo par jalon pour 150 étapes et
+  10 Mo pour 5 000. Supprimer un jalon ne réduit pas le fichier SQLite (`docs/exploitation-poste.md`, § 4.4).
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `milestone_id` | `MilestoneId` | `uniqueidentifier` | `TEXT` | non |
+| `entry` | `Entry` | `varchar(32)` | `TEXT` | non |
+| `format_version` | `FormatVersion` | `varchar(16)` | `TEXT` | non |
+| `content` | `Content` | `nvarchar(max)` | `TEXT` | non |
+
+- Clé : `PK_milestone_content` (milestone_id, entry) ; aucun autre index (toute lecture passe par le jalon)
+- FK `FK_milestone_content_milestone` : (milestone_id) -> `milestone` (id), sans cascade : un en-tête ne part qu'après
+  ses lignes (le crochet `EraseBesideAsync` de la suppression, la tranche de la purge)
+- Aucun CHECK propre ; gardes de texte dérivées (`CK_milestone_content_entry_text`,
+  `CK_milestone_content_format_version_text`, `CK_milestone_content_content_text`, sans borne pour le contenu), comme
+  toute colonne de texte (ADR 038) : la garde de l'espace de fin ne retire que l'espace et laisse passer la fin de
+  ligne finale d'un document
+
+### 6.33 `project_rule_set`
+
+L'en-tête du référentiel de règles de gestion d'un projet (3.5, ADR 118 et 125) : qui l'a chargé, quand, et ce que sa
+source dit d'elle-même. Une ligne au plus par projet, et seulement si le projet a au moins une règle : un chargement
+sans règle retire le référentiel, en-tête compris.
+
+- Domaine : `RuleSet` (`src/Topogenia.Domain/Model/RuleRecords.cs:14-29` (non publié)) ; règles `RuleSetRules` (`Replace`, `Remove`,
+  `Preview`), lecture `RuleSetReading`.
+- 1.x : aucune, table nouvelle en 3.5 (migration `ProjectRules`, écrite par le chef d'orchestre sur ce modèle).
+- Sans version, comme le glossaire du projet : le chargement et le retrait se contrôlent sur la version du projet, qu'ils
+  font avancer, et restent hors du journal des opérations (pas d'annulation). L'en-tête est remplacé en place par un
+  chargement (§ 5.3 bis).
+- `loaded_at` est l'instant du chargement, en temps universel (ou celui que le fichier porte, remis par l'appelant) ;
+  `loaded_by` la personne qui a chargé. `default_language` et `generated_at` sont les textes de la source, **tels
+  qu'elle les a écrits** : `generated_at` garde son décalage horaire et n'est jamais lu comme une date. `source_name` est
+  le nom du fichier chargé, nettoyé par le cœur (`RuleTexts.FileName`), jamais un chemin, 255 points de code au plus.
+- Un champ facultatif absent est nul, jamais le texte vide.
+- Largeur de `source_name` en unités UTF-16 sur SQL Server : 255 points de code peuvent en faire 510 (`nvarchar(510)`) ;
+  la borne du cœur est en points de code.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `loaded_at` | `LoadedAt` | `datetime2` | `TEXT` | non |
+| `loaded_by` | `LoadedBy` | `uniqueidentifier` | `TEXT` | non |
+| `default_language` | `DefaultLanguage` | `varchar(35)` | `TEXT` | oui |
+| `generated_at` | `GeneratedAt` | `varchar(40)` | `TEXT` | oui |
+| `source_name` | `SourceName` | `nvarchar(510)` | `TEXT` | oui |
+
+- Clé : `PK_project_rule_set` (project_id)
+- FK `FK_project_rule_set_project` : (project_id) -> `project` (id), sans cascade (la purge du projet entier emporte ses
+  règles, puis leur en-tête, puis le projet ; la purge d'un lot de la corbeille n'y touche pas) ;
+  `FK_project_rule_set_loaded_by` : (loaded_by) -> `app_user` (id), sans cascade
+- Aucun CHECK propre ; gardes de texte dérivées (`CK_project_rule_set_default_language_text`,
+  `CK_project_rule_set_generated_at_text`, `CK_project_rule_set_source_name_text`), comme toute colonne de texte (ADR 038)
+- Aucun index de clé étrangère (§ 2) : `project_id` est couvert par la clé primaire ; `loaded_by`, colonne d'auteur, n'est
+  pas indexée, comme les autres
+
+### 6.34 `project_rule`
+
+Une règle de gestion d'un projet, sous le numéro que sa source lui donne (3.5, ADR 118 et 125) : ses textes dans les
+langues de la source, son état, et ce que la source dit de son approbation.
+
+- Domaine : `Rule` (`src/Topogenia.Domain/Model/RuleRecords.cs:38-62` (non publié)) ; textes par langue `RuleText`
+  (`src/Topogenia.Domain/Values/RuleText.cs` (non publié)).
+- 1.x : aucune, table nouvelle en 3.5 (même migration `ProjectRules`).
+- La clé est le projet puis le numéro, **dans cet ordre** : le contrôle des enregistrements sans version relit par la
+  première colonne de la clé, qui doit être un identifiant (ADR 118, point 2). Le numéro se compare à l'identique, sur les
+  deux moteurs, par la collation binaire (ADR 038) : `PRET-001` et `pret-001` sont deux règles. La colonne a le nom
+  `rule_id`, posé à la main, et non `id` ; `RULE` est un mot réservé de SQL Server, d'où le préfixe `project_` des
+  deux tables.
+- `source_version` est le nombre que la source donne à sa règle ; il n'a aucun rapport avec la version de concurrence.
+- Un texte facultatif absent est nul, jamais le texte vide ; `example` non nul, `[]` quand il n'y en a pas (une règle
+  sans exemple a la liste vide, jamais la colonne nulle).
+- `approved_by` est un texte de la source, gardé tel qu'écrit, **espace de fin comprise** : c'est la seule colonne du
+  modèle exemptée du refus de l'espace de fin, par la liste nommée `StoredTexts.TrailingSpaceKept` lue par le
+  convertisseur et par la garde (ADR 125, point 5). Sa garde ne porte que la longueur. La colonne n'est ni indexée, ni
+  comparée par la base, ni cherchée : l'écart de SQL Server sur les espaces de fin (ADR 038) ne la touche pas.
+- `approved_by` est borné à 200 points de code par le cœur, soit 400 unités UTF-16 au plus sur SQL Server
+  (`nvarchar(400)`) : 200 caractères hors du plan de base en font 400.
+- `approved_on` et `updated_on` sont des jours (`date` en SQL Server, texte `AAAA-MM-JJ` en SQLite), comme
+  `pain_point.due_date` ; `url` est l'adresse de la règle chez sa source, gardée telle qu'écrite et jamais appelée par
+  l'application (ADR 118, point 1), en ASCII imprimable (point 7), 2 000 caractères au plus.
+
+**Forme JSON d'un texte de règle** (colonnes `title`, `text`, `example`). Écrite par `Application/Rules/RuleTextJson.cs`
+et par elle seule : une liste d'objets `{"language": "...", "text": "..."}` dans l'ordre des entrées de `RuleText`
+(l'ordre unique de `RuleLanguages.Order`, ADR 118, point 8), l'échappement relâché
+(`JavaScriptEncoder.UnsafeRelaxedJsonEscaping`). Un texte vide s'écrit **`[]`**, jamais une colonne nulle : une seule
+écriture par état, la même que le journal des opérations. À la lecture, les entrées passent par le constructeur de `RuleText`, qui les range dans le même
+ordre, quel que soit l'ordre stocké : une règle relue est égale à la règle chargée, sans quoi un second chargement serait
+refusé en `CONFLIT_VERSION` (§ 5.3 bis). Les trois colonnes sont non nulles : EF Core 10 ne range une structure non
+nulle dans une colonne nulle que par une API interne (`convertsNulls`). C'est une forme de base, pas un format : le `.pmap` 1.6 et
+le paquet 2.5 ont les leurs. Exemple de colonne : `[{"language":"en","text":"Loan of a work"},{"language":"fr","text":"Prêt d'une œuvre"}]`.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `rule_id` | `Id` | `varchar(40)` | `TEXT` | non |
+| `title` | `Title` | `nvarchar(max)` | `TEXT` | non |
+| `text` | `Text` | `nvarchar(max)` | `TEXT` | non |
+| `example` | `Example` | `nvarchar(max)` | `TEXT` | non (`[]` sans exemple) |
+| `status` | `Status` | `varchar(8)` | `TEXT` | non |
+| `source_version` | `SourceVersion` | `int` | `INTEGER` | oui |
+| `approved_by` | `ApprovedBy` | `nvarchar(400)` | `TEXT` | oui |
+| `approved_on` | `ApprovedOn` | `date` | `TEXT` | oui |
+| `updated_on` | `UpdatedOn` | `date` | `TEXT` | oui |
+| `url` | `Url` | `varchar(2000)` | `TEXT` | oui |
+
+- Clé : `PK_project_rule` (project_id, rule_id), dans cet ordre
+- FK `FK_project_rule_project` : (project_id) -> `project_rule_set` (project_id), sans cascade : une règle ne peut
+  exister sans son en-tête, et la purge emporte les règles avant lui (jamais l'inverse)
+- CHECK `CK_project_rule_status` : `[status] IN ('proposed', 'approved', 'retired')`
+- CHECK `CK_project_rule_source_version` : `[source_version] BETWEEN 1 AND 2147483647`
+- Gardes de texte dérivées (`CK_project_rule_rule_id_text`, `CK_project_rule_title_text`, `CK_project_rule_text_text`,
+  `CK_project_rule_example_text`, `CK_project_rule_status_text`, `CK_project_rule_url_text`), comme toute colonne de
+  texte (ADR 038) ; une colonne de texte JSON n'a pas d'espace de fin, une liste finissant par `]`.
+  `CK_project_rule_approved_by_text` ne porte que la longueur : SQLite `length("approved_by") <= 400`, SQL Server
+  `LEN([approved_by]) <= 400` (exemption du point 5 de l'ADR 125)
+- Aucun index de clé étrangère (§ 2) : `project_id` est le début de la clé primaire
+- Tests : `RoundTripTests`, `CheckConstraintTests` (état inconnu, version 0, bornes 1 et 2 147 483 647),
+  `RuleColumnTests` (l'espace de fin de `approved_by` gardée sur les deux moteurs, un titre de 200 caractères hors du
+  plan de base, une règle sans exemple rangée `[]`, deux numéros qui ne diffèrent que par la casse, une règle sans son
+  en-tête refusée par la clé étrangère), `DatabaseShapeTests` (liste des gardes), et le chargement, le second
+  chargement, le retrait et la purge sans `CONFLIT_VERSION`

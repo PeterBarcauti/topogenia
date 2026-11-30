@@ -235,4 +235,60 @@ public sealed class DocumentTextReaderTests
         Assert.Contains("- 1 (no text) at (1, 1) size 1 x 1\n", text, StringComparison.Ordinal);
         Assert.EndsWith("- (not glued) -> 1 (no text)", text, StringComparison.Ordinal);
     }
+
+    private static byte[] NestedVisioShapes(int depth, bool wrapInShapes)
+    {
+        var body = new System.Text.StringBuilder();
+        for (var level = 1; level < depth; level++)
+        {
+            body.Append(System.Globalization.CultureInfo.InvariantCulture,
+                $"""<Shape ID="{level}" Type="Group"><Cell N="PinX" V="2"/><Cell N="PinY" V="3"/><Cell N="Width" V="2"/><Cell N="Height" V="2"/>""");
+            if (wrapInShapes)
+                body.Append("<Shapes>");
+        }
+        body.Append(System.Globalization.CultureInfo.InvariantCulture,
+            $"""<Shape ID="{depth}"><Cell N="PinX" V="1"/><Cell N="PinY" V="1"/><Cell N="Width" V="2"/><Cell N="Height" V="2"/><Text>Leaf</Text></Shape>""");
+        for (var level = 1; level < depth; level++)
+            body.Append(wrapInShapes ? "</Shapes></Shape>" : "</Shape>");
+        return Visio([("Page-1", $"<Shapes>{body}</Shapes>", false)]);
+    }
+
+    [Fact]
+    public void A_visio_drawing_with_deeply_nested_shapes_is_unreadable()
+    {
+        Assert.Equal(63, OfficeLimits.Default.MaxShapeDepth);
+        // Real Visio XML nests each group inside <Shapes><Shape> (depth 2n, leaf text at 2n + 2): 62 groups + 1 leaf = 63 shapes at XML depth 128.
+        var atVisioLimit = Read(AttachmentKind.Visio, NestedVisioShapes(63, wrapInShapes: true));
+        Assert.NotNull(atVisioLimit);
+        Assert.Contains("- 63 \"Leaf\" at (63, 125) size 2 x 2", atVisioLimit, StringComparison.Ordinal);
+        Assert.Null(Read(AttachmentKind.Visio, NestedVisioShapes(64, wrapInShapes: true)));
+        Assert.Null(Read(AttachmentKind.Visio, NestedVisioShapes(200, wrapInShapes: true)));
+        // Direct <Shape> nesting without <Shapes> enforces the exact same 63-shape bound.
+        Assert.NotNull(Read(AttachmentKind.Visio, NestedVisioShapes(63, wrapInShapes: false)));
+        Assert.Null(Read(AttachmentKind.Visio, NestedVisioShapes(64, wrapInShapes: false)));
+    }
+
+    [Fact]
+    public void An_office_xml_nested_beyond_the_depth_limit_is_unreadable()
+    {
+        var openWord = string.Concat(Enumerable.Repeat("<w:ins>", 150));
+        var closeWord = string.Concat(Enumerable.Repeat("</w:ins>", 150));
+        Assert.Null(Read(AttachmentKind.Word, Word(openWord + Paragraph("Deep") + closeWord)));
+        // Skipped subtrees (w:rPr) and ReadSubtree (Visio Text) also enforce the XML depth bound.
+        Assert.Null(Read(AttachmentKind.Word, Word($"<w:p><w:r><w:rPr>{openWord}{closeWord}</w:rPr><w:t>Text</w:t></w:r></w:p>")));
+        var openVisio = string.Concat(Enumerable.Repeat("<g>", 150));
+        var closeVisio = string.Concat(Enumerable.Repeat("</g>", 150));
+        Assert.Null(Read(AttachmentKind.Visio, Visio([("Page-1", $"<Shapes><Shape ID=\"1\"><Text>{openVisio}Deep{closeVisio}</Text></Shape></Shapes>", false)])));
+    }
+
+    [Fact]
+    public void Visio_shape_centres_are_computed_iteratively_without_recursion()
+    {
+        // 15 000 nested shapes would overflow the call stack with recursive Shape.Centre() (P0-INT-01).
+        const int depth = 15_000;
+        var reader = new DocumentTextReader(new OfficeLimits(10, 64L * 1024 * 1024, 256L * 1024 * 1024, MaxDepth: 20_000, MaxShapeDepth: 20_000));
+        var text = reader.Read(AttachmentKind.Visio, NestedVisioShapes(depth, wrapInShapes: false));
+        Assert.NotNull(text);
+        Assert.Contains($"- {depth} \"Leaf\" at ({depth}, {2 * depth - 1}) size 2 x 2", text, StringComparison.Ordinal);
+    }
 }

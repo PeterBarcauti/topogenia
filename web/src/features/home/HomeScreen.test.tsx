@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../api/client.ts';
 import { App } from '../../app/App.tsx';
@@ -12,6 +12,10 @@ import { toasts } from '../../shared/ui/toasts.ts';
 import { callsTo, fakeApi, type FakeRoutes } from '../../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../../test/profiles.ts';
 import type { ProjectItem } from './focus.ts';
+import { readHomeDialogs } from './homeDialogs.ts';
+
+// The dialogs of the home page are read after the page (F-26): read before the tests, as a browser has them a moment after the page, so that vitest transforming them is not in a test that opens one at once.
+beforeAll(() => readHomeDialogs(), 120_000);
 
 const item = (code: string, id: string, overrides: Partial<ProjectItem> = {}): ProjectItem => ({
   id, code, name: `Processus ${code}`, source_language: 'fr', name_translations: { en: `Process ${code}` }, description: `Description ${code}`,
@@ -225,5 +229,29 @@ describe('the filter of the projects (3.4, lot 2)', () => {
     expect(screen.getByTestId('trash-OLDA')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Décrire un processus' }));
     expect(window.location.pathname).toBe('/maps/p-p09-map');
+  });
+});
+
+describe('the shared file from the home page (ADR 129 point 7)', () => {
+  it('the home page opens a shared project in desktop mode only', async () => {
+    // Without the pickers (Firefox): no button.
+    start({ 'GET /api/projects': { json: [] } }, { is_admin: true, desktop: true });
+    await screen.findByTestId('home-empty');
+    expect(screen.queryByTestId('home-open-shared')).not.toBeInTheDocument();
+    cleanup();
+    const pick = vi.fn(() => Promise.reject(new DOMException('cancelled', 'AbortError')));
+    vi.stubGlobal('showOpenFilePicker', pick);
+    vi.stubGlobal('showSaveFilePicker', vi.fn());
+    // The pickers in server mode: no button either.
+    start({ 'GET /api/projects': { json: [] } }, { is_admin: true, desktop: false });
+    await screen.findByTestId('home-empty');
+    expect(screen.queryByTestId('home-open-shared')).not.toBeInTheDocument();
+    cleanup();
+    // Desktop mode, both pickers: the button, whose click opens the picker of the system first.
+    start({ 'GET /api/projects': { json: [] } }, { is_admin: true, desktop: true });
+    const button = await screen.findByRole('button', { name: 'Ouvrir un projet partagé…' });
+    expect(button).toHaveAttribute('title', 'Ouvrir un projet rangé dans un dossier partagé ou synchronisé');
+    await userEvent.click(button);
+    expect(pick).toHaveBeenCalledTimes(1);
   });
 });

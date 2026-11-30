@@ -1,0 +1,29 @@
+{
+  "files": {
+    "milestones": "Milestones…"
+  },
+  "milestones": {
+    "title": "Milestones of {{code}}",
+    "help": "A milestone freezes the project as it is, to compare it later.",
+    "usage": "{{count}} of {{max}} milestones, {{size}} of {{max_size}}",
+    "none": "No milestones.",
+    "origin": "Origin",
+    "by": "{{date}}, by {{name}}",
+    "someone": "someone",
+    "name": "Name",
+    "note": "Note (optional)",
+    "set": "Set a milestone",
+    "set_help": "Ctrl+Z does not undo it.",
+    "full": "Limit reached: delete a milestone.",
+    "compare": "Compare with the current state",
+    "before_after": "Before and after",
+    "rename": "Rename",
+    "save": "Save",
+    "delete": "Delete “{{name}}”",
+    "delete_confirm": "Delete the milestone “{{name}}”? The data file does not shrink at once.",
+    "delete_button": "Delete",
+    "reload": "Reload",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB"
+  }
+}

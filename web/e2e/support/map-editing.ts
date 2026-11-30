@@ -85,9 +85,15 @@ export async function openStepMenu(page: Page, code: string): Promise<Locator> {
   return menu;
 }
 
-/** « Changer le type : X » from the menu of a step (B-2.4-25). */
+/** Opens « Changer le type », the submenu of the types in the menu of a step (F-28). */
+export async function openTypes(menu: Locator): Promise<void> {
+  await menu.getByRole('menuitem', { name: 'Changer le type', exact: true }).click();
+}
+
+/** « Changer le type : X » from the menu of a step (B-2.4-25), in its submenu (F-28). */
 export async function changeType(page: Page, code: string, type: string): Promise<void> {
   const menu = await openStepMenu(page, code);
+  await openTypes(menu);
   await menu.getByRole('menuitemradio', { name: `Changer le type : ${type}` }).click();
 }
 
@@ -97,24 +103,52 @@ export async function undoFromBackground(page: Page, at: Point): Promise<void> {
   await page.keyboard.press('Control+z');
 }
 
+/** How long a flow may keep moving before the reading of its point fails: past the longest flight of the camera at the slowest speed. */
+const STILL_WITHIN_MS = 10_000;
+
+/**
+ * Reads a point along an SVG flow path (`fraction` in 0..1) once the view is at rest: no transition of the view pending
+ * or running on the zoom pane (d3 keeps it on the node from `setViewport` until its end), then the point within 0.5 px
+ * across two animation frames. Two still frames alone are not enough: the eased flight of the camera barely moves in
+ * its first frames. Fails, saying why, when the view is still moving after {@link STILL_WITHIN_MS}.
+ */
+export async function stablePointOnPath(pathLocator: Locator, fraction: number): Promise<Point> {
+  return pathLocator.evaluate((element, [ratio, within]) => new Promise<{ x: number; y: number }>((resolve, reject) => {
+    const line = element as SVGPathElement;
+    const pane = line.closest('.react-flow')?.querySelector('.react-flow__renderer') as { __transition?: unknown } | null | undefined;
+    const read = () => {
+      const point = line.getPointAtLength(line.getTotalLength() * ratio);
+      const matrix = line.getScreenCTM();
+      if (matrix === null) throw new Error('The flow is not drawn');
+      const at = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+      return { x: at.x, y: at.y };
+    };
+    const started = performance.now();
+    let previous = { x: Number.NaN, y: Number.NaN };
+    let stable = 0;
+    const check = () => {
+      try {
+        const now = read();
+        const travelling = pane?.__transition !== undefined;
+        stable = !travelling && Math.hypot(now.x - previous.x, now.y - previous.y) < 0.5 ? stable + 1 : 0;
+        previous = now;
+        if (stable >= 2) resolve(now);
+        else if (performance.now() - started > within) reject(new Error(`The flow still moves after ${String(within)} ms (${travelling ? 'the view in flight' : 'its point moving'})`));
+        else requestAnimationFrame(check);
+      } catch (failure) {
+        reject(failure instanceof Error ? failure : new Error(String(failure)));
+      }
+    };
+    requestAnimationFrame(check);
+  }), [fraction, STILL_WITHIN_MS] as const);
+}
+
 /** The point of the screen at the middle of the path of a flow (a path of SVG is no button to click). */
 export async function middleOfFlow(page: Page, flowId: string): Promise<Point> {
-  return page.getByTestId(`rf__edge-${flowId}`).locator('path.react-flow__edge-path').evaluate((path) => {
-    const line = path as SVGPathElement;
-    const point = line.getPointAtLength(line.getTotalLength() / 2);
-    const matrix = line.getScreenCTM();
-    if (matrix === null) throw new Error('The flow is not drawn');
-    return { x: point.x * matrix.a + matrix.e, y: point.y * matrix.d + matrix.f };
-  });
+  return stablePointOnPath(page.getByTestId(`rf__edge-${flowId}`).locator('path.react-flow__edge-path'), 0.5);
 }
 
 /** The point of the screen where the path of a flow starts. */
 export async function startOfFlow(page: Page, flowId: string): Promise<Point> {
-  return page.getByTestId(`rf__edge-${flowId}`).locator('path.react-flow__edge-path').evaluate((path) => {
-    const line = path as SVGPathElement;
-    const point = line.getPointAtLength(0);
-    const matrix = line.getScreenCTM();
-    if (matrix === null) throw new Error('The flow is not drawn');
-    return { x: point.x * matrix.a + matrix.e, y: point.y * matrix.d + matrix.f };
-  });
+  return stablePointOnPath(page.getByTestId(`rf__edge-${flowId}`).locator('path.react-flow__edge-path'), 0);
 }

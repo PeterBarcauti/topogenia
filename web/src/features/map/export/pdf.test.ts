@@ -99,7 +99,7 @@ describe('the texts in Inter, written into the file (B-2.14-19, AR-52)', () => {
   it('prints the letters of every language configured and the fine typography as written, in the two faces of Inter only', async () => {
     const header: PdfHeader = {
       title: 'KSG - Księgowość i płatności', subtitle: 'Muhasebe › Ödeme ağı « été »', date: '28 października 2026', classification: 'Sınıflandırma : Gizli',
-      footer: '“Oui” — c’est fait…',
+      footer: '“Oui” \u2014 c’est fait…',
     };
     const pdf = await pdfOf(header);
     expect(pdfTexts(pdf).map((text) => text.text)).toEqual([header.title, header.subtitle, header.date, header.classification, header.footer]);

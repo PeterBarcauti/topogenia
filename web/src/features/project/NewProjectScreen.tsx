@@ -22,6 +22,8 @@ interface NameFieldsProps {
   readonly language: string;
   readonly names: Readonly<Record<string, string>>;
   readonly added: readonly string[];
+  /** The translation just asked for, whose field takes the focus as it appears (neutral audit ERGO-01). */
+  readonly fresh: string | null;
   readonly onLanguage: (language: string) => void;
   readonly onName: (language: string, text: string) => void;
   readonly onAdd: (language: string) => void;
@@ -39,7 +41,7 @@ function PrimaryName({ language, names, onName }: Pick<NameFieldsProps, 'languag
 }
 
 /** The language of the process, then the translations of the name asked for (ADR 083: not one field per language). */
-function NameOptions({ languages, language, names, added, onLanguage, onName, onAdd }: NameFieldsProps) {
+function NameOptions({ languages, language, names, added, fresh, onLanguage, onName, onAdd }: NameFieldsProps) {
   const { t, i18n } = useTranslation();
   const others = added.filter((other) => other !== language);
   const addable = languages.filter((code) => code !== language && !others.includes(code));
@@ -55,7 +57,7 @@ function NameOptions({ languages, language, names, added, onLanguage, onName, on
         </Field>
         {others.map((code) => (
           <Field key={code} label={t('project.name_in', { language: nameIn(code, i18n.language) })} testId={`new-project-name-${code}`}>
-            {(control) => <input {...control} lang={code} value={names[code] ?? ''} maxLength={200}
+            {(control) => <input {...control} lang={code} value={names[code] ?? ''} maxLength={200} autoFocus={code === fresh}
               onChange={(event) => { onName(code, event.target.value); }} />}
           </Field>
         ))}
@@ -87,6 +89,8 @@ export function NewProjectScreen() {
   // The language of the process, the interface's by default (ADR 083); its name first, the translations asked for after it.
   const [language, setLanguage] = useState(i18n.language);
   const [added, setAdded] = useState<readonly string[]>([]);
+  // A field drawn again by a change of the language of the process does not take the focus: only the one just asked for.
+  const [fresh, setFresh] = useState<string | null>(null);
   const setName = (code: string, text: string) => { setNames((state) => ({ ...state, [code]: text })); };
   const given = [language, ...added.filter((other) => other !== language)];
   const named = (names[language] ?? '').trim() === '' ? undefined : projectNames(Object.fromEntries(given.map((code) => [code, names[code] ?? ''])), language, given);
@@ -125,8 +129,8 @@ export function NewProjectScreen() {
         </Field>
         <details className="project-options" data-testid="new-project-options">
           <summary>{t('project.more_options')}</summary>
-          <NameOptions languages={languages} language={language} names={names} added={added} onLanguage={setLanguage}
-            onName={setName} onAdd={(code) => { setAdded([...added, code]); }} />
+          <NameOptions languages={languages} language={language} names={names} added={added} fresh={fresh}
+            onLanguage={(code) => { setLanguage(code); setFresh(null); }} onName={setName} onAdd={(code) => { setAdded([...added, code]); setFresh(code); }} />
           <Field label={t('project.description')} testId="new-project-description">
             {(control) => <textarea {...control} value={description} maxLength={4000} rows={3} onChange={(event) => { setDescription(event.target.value); }} />}
           </Field>

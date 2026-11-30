@@ -1,0 +1,6 @@
+{
+  "sheet": {
+    "rules_count_one": "{{count}} règle",
+    "rules_count_other": "{{count}} règles"
+  }
+}

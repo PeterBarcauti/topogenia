@@ -1,8 +1,9 @@
 // workbookReader.ts
-// The workbook brought back: checked against its project by the hidden sheet of control, its rows read by their hidden key whatever their order, every form of cell read as text (annex B 5, B-5-16 to B-5-21).
+// The workbook brought back: read only within the bounds of a file opened (CYB-01), checked against its project by the hidden sheet of control, its rows read by their hidden key whatever their order, every form of cell read as text (annex B 5, B-5-16 to B-5-21).
 
 import type { CellValue, Workbook, Worksheet } from 'exceljs';
 import type { Schema } from '../../../api/client.ts';
+import { boundedWorkbook } from '../../project/files/tableRead.ts';
 import { COLUMNS, COMMENT_TYPE, CONTROL, CONTROL_SHEET, FLOW_COMMENT_TYPE } from './workbook.ts';
 
 type RowSent = Schema<'TranslationRowBody'>;
@@ -102,12 +103,14 @@ function rowsOf(sheet: Worksheet, languages: readonly string[]): Pick<WorkbookRo
   return { rows, unknownKeys };
 }
 
-/** Reads a workbook brought back for a project; a workbook of another project or without its sheets is refused (B-5-16). */
+/**
+ * Reads a workbook brought back for a project; a workbook beyond the bounds of a file opened, its size, its archive or its grid
+ * (CYB-01), is unreadable before any sheet is walked; one of another project or without its sheets is refused (B-5-16).
+ */
 export async function readWorkbook(data: ArrayBuffer, projectId: string): Promise<WorkbookRows> {
-  const { default: ExcelJS } = await import('exceljs');
-  const book = new ExcelJS.Workbook();
+  let book: Workbook;
   try {
-    await book.xlsx.load(data);
+    ({ book } = await boundedWorkbook(data));
   } catch {
     throw new WorkbookError('FICHIER_ILLISIBLE');
   }

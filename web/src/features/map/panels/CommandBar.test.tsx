@@ -1,5 +1,5 @@
 // CommandBar.test.tsx
-// The command bar: opened by Ctrl+K, its field of one to six lines at fixed pitch, Enter sends and Shift+Enter goes to the line, the refusal line by line, « N flèches ajoutées » (annex B 2.13, B-2.5-06, B-2.5-33, B-2.5-34).
+// The command bar: opened by Ctrl+K, its field of one to six lines at fixed pitch, Enter sends and Shift+Enter goes to the line, the refusal line by line, « N flèches ajoutées »; modal, Tab kept in it, Escape heard with the focus out of it (annex B 2.13, B-2.5-06, B-2.5-33, B-2.5-34, neutral audit ERGO-01).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -70,6 +70,32 @@ describe('the bar (B-2.13-01, B-2.13-02, B-2.5-06)', () => {
     expect(screen.queryByTestId('command-bar')).toBeNull();
     await userEvent.keyboard('{Control>}k{/Control}');
     fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId('command-bar')).toBeNull();
+  });
+
+  it('is modal: Tab and Shift+Tab stay among its controls, Apply disabled (neutral audit ERGO-01)', async () => {
+    const { field } = await openBar();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByTestId('command-bar-cancel'));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(field);
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByTestId('command-bar-cancel'));
+  });
+
+  it('is said modal to a screen reader (neutral audit ERGO-01)', async () => {
+    const { bar } = await openBar();
+    expect(bar).toHaveAttribute('aria-modal', 'true');
+  });
+
+  it('closes on Escape even with the focus out of it (neutral audit ERGO-01)', async () => {
+    await openBar();
+    await userEvent.tab();
+    act(() => {
+      (document.activeElement as HTMLElement).blur();
+    });
+    expect(document.activeElement).toBe(document.body);
+    await userEvent.keyboard('{Escape}');
     expect(screen.queryByTestId('command-bar')).toBeNull();
   });
 });

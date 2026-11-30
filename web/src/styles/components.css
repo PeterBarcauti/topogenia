@@ -12,9 +12,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-large); box-shadow: var(--shadow-step); }
 .page-error p { margin: 0; }
 
-/* header (spec 9.5: 48 px) */
+/* header (spec 9.5: 48 px); no layer of its own: its menus (25) and dialogs (30) stand over the dock (8), the toasts (20) and
+   the view of a comparison (15) as every other menu and dialog of the page does (cross audit of the interactions, I-05) */
 .app-header { height: var(--header-height); flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 16px;
-  background: var(--surface); border-bottom: 1px solid var(--border); position: relative; z-index: 7; }
+  background: var(--surface); border-bottom: 1px solid var(--border); position: relative; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; color: var(--text); text-decoration: none; border-radius: var(--radius-ui); }
 .brand-sign { font-size: var(--font-size-small); color: var(--text-muted); }
 .head-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
@@ -33,7 +34,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .summary-info:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
 .summary-info--none { color: var(--text-muted); }
 .summary-info--stale { color: var(--warning-graphic); }
-.summary-bubble { position: absolute; top: calc(100% + 8px); left: -8px; z-index: 40; width: max-content; max-width: min(440px, 70vw); padding: 8px 12px;
+/* under the menus (25), the dialogs (30) and the guided tour (30 to 32), over the toasts (20) */
+.summary-bubble { position: absolute; top: calc(100% + 8px); left: -8px; z-index: 24; width: max-content; max-width: min(440px, 70vw); padding: 8px 12px;
   border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--surface); box-shadow: var(--shadow-raised); color: var(--text);
   font-size: 13px; font-weight: 400; line-height: 1.45; white-space: normal; animation: summary-in var(--duration-fast) ease-out; }
 .summary-bubble-stale { display: block; margin-top: 4px; color: var(--warning-text); font-size: 12px; }
@@ -71,6 +73,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* a side panel open (a sheet, the remainder): the notifications stand in the corner of the canvas left of it, never over its foot,
    above the mini map of the canvas (150 px high from its inset of 16 px) and the zoom beside it, which they would cover */
 body:has(.side-dock) .toasts { right: calc(var(--dock-room) + 16px); bottom: 174px; }
+/* a comparison open: in the corner of its maps, left of its panel of the differences when it is open (I-13) */
+body:has(.comparison) .toasts { right: 16px; bottom: 16px; }
+body:has(.comparison-panel:not(.is-folded)) .toasts { right: calc(var(--side-panel-width) + 16px); }
 .toast { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; font-size: 13px; line-height: 1.4;
   border-radius: var(--radius-ui); background: var(--toast-bg); color: var(--toast-fg); box-shadow: var(--shadow-raised); pointer-events: auto;
   animation: rise var(--duration-base) ease-out; }
@@ -132,6 +137,7 @@ body:has(.side-dock) .toasts { right: calc(var(--dock-room) + 16px); bottom: 174
 .menu-item--lines .menu-label { display: flex; flex-direction: column; gap: 1px; }
 .menu-item--lines .menu-check { margin-top: 1px; }
 .menu-help { font-size: 12px; color: var(--text-muted); }
+.menu-note { margin: 6px 0 0; padding: 6px 8px 4px; border-top: 1px solid var(--lane-separator); line-height: 1.35; }
 /* the button of a status: the status alone and its arrow, which opens its list */
 .status-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 .status-button:disabled { opacity: .6; cursor: default; }
@@ -148,7 +154,7 @@ body:has(.side-dock) .toasts { right: calc(var(--dock-room) + 16px); bottom: 174
 .toolbar-choice, .toolbar-slot { display: flex; gap: 2px; align-items: center; }
 .toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
 .toolbar-button:disabled { opacity: .4; cursor: default; background: none; }
-.toolbar-caption { font-size: var(--font-size-micro); color: var(--text-muted); padding-bottom: 4px; }
+.toolbar-caption { font-size: var(--font-size-micro); color: var(--text-muted); padding-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
 
 /* field */
 .field { display: flex; flex-direction: column; gap: 6px; }

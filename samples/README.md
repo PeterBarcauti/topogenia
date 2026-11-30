@@ -13,10 +13,16 @@ au projet d'exemple proposé au premier lancement en mode Poste. Aucune donnée 
 | `minimal.pmap` | Demande d'achat : deux couloirs, quatre étapes, placement automatique (exemple de `docs/format-pmap.md`) |
 | `cloture-mensuelle.pmap` | Clôture mensuelle des visites (`VIS`) : quatre couloirs, décision, sous-carte, RACI, traductions du projet, d'un couloir, d'une étape et des flèches, deux fiches (déroulé, sortie et son usage par l'étape suivante, irritant), incertitude. Format : `docs/format-pmap.md` (1.2) |
 | `exemple.pmaps` | Collection de modèles fictive « Exemples fictifs » : les deux `.pmap` ci-dessus réunis, tels quels, dans une enveloppe `topogenia-collection` 1.0 ; elle suit le schéma `schemas/topogenia-collection-1.0.schema.json` et chaque élément celui de sa version. Format : `docs/format-collection.md` (ADR 114) |
+| `demande-achat.pmap` | Demande d'achat fictive au format 1.6 : un référentiel de règles (numéros `ACH-001` et suivants) et des fiches qui les citent. Format : `docs/format-pmap.md`, schéma `schemas/pmap-1.6.schema.json` |
+| `regles-achats.json` | Document de règles fictif du service des achats, au format `regles-1.0` : l'entrée du chargement d'un référentiel. Schéma : `schemas/regles-1.0.schema.json` |
 
 `conges.topogenia` et `leave.topogenia` sont les exports du projet de `tests/Topogenia.Interchange.Tests/Support/SampleProject.cs`
 (écrit en français, ou en anglais) ; le test `SamplePackageTests` vérifie qu'ils sont à jour. Après un changement du format, le réécrire en lançant ce test avec la
 variable d'environnement `SAMPLES_WRITE=1`.
 
-Les deux `.pmap` sont lus, ouverts et recopiés par `tests/Topogenia.Interchange.Tests/Pmap` et suivent le schéma
-`schemas/pmap-1.2.schema.json` (`PmapDocumentationTests`).
+Les trois `.pmap` sont lus, ouverts et recopiés par `tests/Topogenia.Interchange.Tests/Pmap`. `minimal.pmap` et
+`cloture-mensuelle.pmap`, en 1.2, suivent le schéma `schemas/pmap-1.2.schema.json` (`PmapDocumentationTests`) ;
+`demande-achat.pmap`, en 1.6, est ouvert avec son référentiel (`PmapCollection16Tests`) et sert de document de départ aux
+cas du `.pmap` 1.6 rejoués contre le lecteur (`tests/Topogenia.Interchange.Tests/Format/SchemaCasesTests.cs`). Les
+paquets `.topogenia` du dépôt (ces deux exemples, et l'export de démonstration de `docs/recette/` (non publié), en 2.0) sont lus et
+convertis en 2.5 par `Format25RoundTripTests`.

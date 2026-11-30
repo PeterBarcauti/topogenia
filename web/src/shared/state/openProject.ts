@@ -36,10 +36,14 @@ export interface OpenProject {
   readonly openFileMenu: (at: { readonly x: number; readonly y: number }) => void;
   /** Opens the translations of the project over the map shown; declared with their screen (P6-T08). */
   readonly openTranslations?: () => void;
+  /** Opens the panel of the rule set of the project, for every member (lot 4, 2.1). */
+  readonly openRules?: () => void;
   /** Its language of origin and how far each language is written: the list of the languages of the process (ADR 083). */
   readonly languages: ProjectLanguages;
   /** The summary of the map shown, beside its title (plan 3.1, lot R). */
   readonly summary?: MapSummaryState;
+  /** The structure version of the project, as the map shown gives it: the shared file reads « modified » again at each move of it. */
+  readonly structureVersion?: number;
 }
 
 /** The project open, null on the screens without a map; the editor sets it when a map opens and clears it when it leaves. */

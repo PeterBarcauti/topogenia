@@ -1,5 +1,5 @@
 // projectPdf.ts
-// The PDF of the project (ADR 113): a title page and the contents A4 portrait, each map A3 landscape level by level under its path, then as chosen its value stream, its RACI matrix, its sheets A4 portrait, the action plan of its maps last; contents linked and bookmarks nested, filled once every page is laid; heads and lines cut by the measure of the lines as written; the classification and the number put on every page by one last pass; bounds of 100 maps and 1000 pages (the 12 levels held by the walk).
+// The PDF of the project (ADR 113): a title page and the contents A4 portrait, each map A3 landscape level by level under its path, then as chosen its value stream, its RACI matrix, its sheets A4 portrait, the action plan of its maps, then the annex of the rules the sheets cite (lot 4), last; contents linked and bookmarks nested, filled once every page is laid; heads and lines cut by the measure of the lines as written; the classification and the number put on every page by one last pass; bounds of 100 maps and 1000 pages (the 12 levels held by the walk).
 
 import type { TFunction } from 'i18next';
 import type { jsPDF as JsPdf } from 'jspdf';
@@ -16,7 +16,9 @@ import {
 } from '../pdf.ts';
 import { streamPdfOf } from '../streamPdf.ts';
 import { flowSheets, FLOW_TOP, wrapText, type FlowSheet, type Measure } from './pageFlow.ts';
+import { citedRuleIds, rulesAnnexBlocks } from './rulesAnnex.ts';
 import { sheetBlocks } from './sheetBlocks.ts';
+import type { RulesView } from '../../../rules/model/rulesTypes.ts';
 import { planTable, raciTable, tablePages, type TableData } from './tablePages.ts';
 
 type MapView = Schema<'MapView'>;
@@ -124,6 +126,8 @@ export interface ProjectPdfContent {
   readonly plan: ActionPlanView | null;
   /** Maps below the twelve levels were left out by the walk: the contents says so. */
   readonly depthCut: boolean;
+  /** The rule set read in the language of the PDF, for the annex of the rules cited (lot 4); null when not read. */
+  readonly rules?: RulesView | null;
 }
 
 /** Where the writing is: a map drawn of the total, a page written. */
@@ -332,18 +336,25 @@ function mapSheets(pen: Pen, view: MapView, sheets: ReadonlyMap<string, CopyShee
 
 /** The sheets of a map on pages A4 portrait after it, their head saying whose they are. */
 function writeSheets(pen: Pen, map: ProjectPdfMap, sheets: readonly FlowSheet[]): void {
-  const { doc, write, measure, tools } = pen;
+  writeFlow(pen, sheets, pen.tools.t('project_pdf.sheets_of', { map: map.title }), map.path);
+}
+
+/** Blocks flowed on pages A4 portrait, the head given on each; the number of the first page. */
+function writeFlow(pen: Pen, sheets: readonly FlowSheet[], title: string, subtitle: string): number {
+  const { doc, write, measure } = pen;
   pen.add('a4');
+  const first = doc.getNumberOfPages();
   const pages = flowSheets(sheets, { page: pageSize(doc), measure });
   pen.reserve(pages.length - 1);
   pages.forEach((lines, index) => {
     if (index > 0) pen.add('a4');
-    writeHead(pen, tools.t('project_pdf.sheets_of', { map: map.title }), map.path);
+    writeHead(pen, title, subtitle);
     for (const line of lines) {
       doc.setTextColor(line.grey ? GREY : 0);
       write(line.text, line.x, line.y, { face: line.face, size: line.size, grey: line.grey });
     }
   });
+  return first;
 }
 
 /** The page of a map, A3 landscape: its image under its title and path, or « Map without steps. » for an empty map, whose image is not asked. */
@@ -393,6 +404,21 @@ function documentPlan(plan: ActionPlanView | null, placed: readonly Placed[]): A
   return { ...plan, lines: plan.lines.filter((line) => maps.has(line.map_id)) };
 }
 
+/** The sheets the document writes: those of the steps of its maps, when the sheets are asked. */
+function writtenSheets(content: ProjectPdfContent): PmapSheet[] {
+  if (!content.choice.sheets) return [];
+  return content.maps.flatMap((map) => map.view.steps.flatMap((step) => { const found = content.sheets.get(step.code); return found === undefined ? [] : [found.sheet]; }));
+}
+
+/** The annex of the rules the sheets written cite, A4 portrait, after everything else (lot 4); none without a rule cited. */
+function writeAnnex(pen: Pen, content: ProjectPdfContent): number | null {
+  const { t, language } = pen.tools;
+  const blocks = rulesAnnexBlocks(citedRuleIds(writtenSheets(content)), content.rules ?? null, t, language);
+  if (blocks.length === 0) return null;
+  const title = t('project_pdf.rules_annex');
+  return writeFlow(pen, [{ title, continued: t('project_pdf.continued', { title }), blocks }], title, '');
+}
+
 /** The action plan last, A3 landscape, when it has a line: the eleven cells of its entries in the order of the host. */
 function writePlan(pen: Pen, plan: ActionPlanView): number | null {
   const { t, shown } = pen.tools;
@@ -419,14 +445,14 @@ function stampPages(pen: Pen): void {
   }
 }
 
-/** The bookmarks: one a map, nested under the map whose step it details, then the action plan. */
-function writeBookmarks(doc: JsPdf, placed: readonly Placed[], plan: { readonly title: string; readonly page: number } | null): void {
+/** The bookmarks: one a map, nested under the map whose step it details, then the action plan and the annex of the rules. */
+function writeBookmarks(doc: JsPdf, placed: readonly Placed[], ends: readonly { readonly title: string; readonly page: number }[]): void {
   const items: unknown[] = [];
   for (const map of placed) {
     const parent = map.parent === null ? null : items[map.parent];
     items.push(doc.outline.add(parent, map.parentCode === null ? map.map.name : `${map.parentCode} ${map.map.name}`, { pageNumber: map.page }));
   }
-  if (plan !== null) doc.outline.add(null, plan.title, { pageNumber: plan.page });
+  for (const end of ends) doc.outline.add(null, end.title, { pageNumber: end.page });
 }
 
 /** The bound of the maps the walk keeps, held again before anything is drawn; the levels are the walk's alone (it reads none below the twelfth). */
@@ -452,7 +478,8 @@ export async function buildProjectPdf(content: ProjectPdfContent, tools: Project
   writeTitlePage(pen);
   const plan = content.choice.plan ? documentPlan(content.plan, placed) : null;
   const hasPlan = plan !== null && plan.lines.length > 0;
-  const lines = placed.length + (hasPlan ? 1 : 0) + (content.depthCut ? 1 : 0);
+  const annexed = citedRuleIds(writtenSheets(content)).length > 0;
+  const lines = placed.length + (hasPlan ? 1 : 0) + (annexed ? 1 : 0) + (content.depthCut ? 1 : 0);
   // The contents is reserved before the maps, its number of pages known from its lines and the size of its first page.
   pen.add('a4');
   const reserved = Math.max(1, Math.ceil(lines / contentsPerPage(pageSize(doc).height)));
@@ -463,13 +490,18 @@ export async function buildProjectPdf(content: ProjectPdfContent, tools: Project
     await writeMapPart(pen, map, content);
   }
   const planPage = hasPlan ? writePlan(pen, plan) : null;
+  const annexPage = writeAnnex(pen, content);
   const contents: ContentsLine[] = [
     ...placed.map((map) => ({ level: map.level, code: map.parentCode, text: map.map.name, page: map.page })),
     ...(planPage === null ? [] : [{ level: 0, code: null, text: t('export.sheet_action_plan'), page: planPage }]),
+    ...(annexPage === null ? [] : [{ level: 0, code: null, text: t('project_pdf.rules_annex'), page: annexPage }]),
     ...(content.depthCut ? [{ level: 0, code: null, text: t('project_pdf.depth_cut', { max: PROJECT_PDF_LIMITS.levels }), page: null }] : []),
   ];
   writeContents(pen, contents, 2, reserved);
-  writeBookmarks(doc, placed, planPage === null ? null : { title: t('export.sheet_action_plan'), page: planPage });
+  writeBookmarks(doc, placed, [
+    ...(planPage === null ? [] : [{ title: t('export.sheet_action_plan'), page: planPage }]),
+    ...(annexPage === null ? [] : [{ title: t('project_pdf.rules_annex'), page: annexPage }]),
+  ]);
   stampPages(pen);
   doc.setProperties({ title: `${content.facts.code} - ${t('project_pdf.file')}`, creator: PRODUCT_NAME });
   tools.signal?.throwIfAborted();

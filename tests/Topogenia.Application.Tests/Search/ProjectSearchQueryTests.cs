@@ -38,12 +38,14 @@ public sealed class ProjectSearchQueryTests
 
         var view = await SearchAsync(project, "fact");
 
+        // Since ADR 132 the purpose of a sheet, the label of a flow and the name of a map are found too.
         Assert.Equal(
             [(1, SearchKind.Lane, "Service facturation"), (1, SearchKind.Step, "Facturer le client"), (1, SearchKind.Step, "FACT-01"),
-             (2, SearchKind.Document, "Facture fournisseur"), (2, SearchKind.Tool, "Logiciel de facturation"), (2, SearchKind.Tool, "Outil de facture"),
-             (3, SearchKind.PainPoint, "Facture perdue"), (3, SearchKind.Action, "Relancer la facturation")],
+             (1, SearchKind.Purpose, "Facture à payer"), (1, SearchKind.Flow, "Facture"),
+             (2, SearchKind.Map, "Factures détaillées"), (2, SearchKind.Document, "Facture fournisseur"), (2, SearchKind.Tool, "Logiciel de facturation"),
+             (2, SearchKind.Tool, "Outil de facture"), (3, SearchKind.PainPoint, "Facture perdue"), (3, SearchKind.Action, "Relancer la facturation")],
             Found(view));
-        Assert.Equal(8, view.Total);
+        Assert.Equal(11, view.Total);
         Assert.Equal([project.RootMapId, detail, deeper], view.Maps.Select(map => map.MapId));
         Assert.Equal("Factures détaillées", view.Maps[1].Name.Text);
         var hits = Hits(view);
@@ -51,10 +53,10 @@ public sealed class ProjectSearchQueryTests
         Assert.Equal((invoice, "fr", 0, 4), (hits[1].StepId!.Value, hits[1].Language, hits[1].Start, hits[1].Length));
         Assert.Equal((pay, (string?)null, 0, 4), (hits[2].StepId!.Value, hits[2].Language, hits[2].Start, hits[2].Length));
         Assert.All(hits.Take(3), hit => Assert.Null(hit.Step));
-        Assert.Equal((check, "PRJ-E010", "Contrôler", "fr"), (hits[3].StepId!.Value, hits[3].StepCode, hits[3].Step!.Text, hits[3].Language));
-        Assert.Equal(("PRJ-E010", 12), (hits[4].StepCode, hits[4].Start));
-        Assert.Equal((archive, "PRJ-E020", PainPointStatus.Reported), (hits[6].StepId!.Value, hits[6].StepCode, hits[6].Status!.Value));
-        Assert.Equal((PainPointStatus.Implemented, 12, 4), (hits[7].Status!.Value, hits[7].Start, hits[7].Length));
+        Assert.Equal((check, "PRJ-E010", "Contrôler", "fr"), (hits[6].StepId!.Value, hits[6].StepCode, hits[6].Step!.Text, hits[6].Language));
+        Assert.Equal(("PRJ-E010", 12), (hits[7].StepCode, hits[7].Start));
+        Assert.Equal((archive, "PRJ-E020", PainPointStatus.Reported), (hits[9].StepId!.Value, hits[9].StepCode, hits[9].Status!.Value));
+        Assert.Equal((PainPointStatus.Implemented, 12, 4), (hits[10].Status!.Value, hits[10].Start, hits[10].Length));
     }
 
     [Fact]

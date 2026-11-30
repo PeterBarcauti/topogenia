@@ -47,6 +47,8 @@ test('the home page, with its projects and its trash, and the screens of a proje
 });
 
 test('the map, its ribbon, its menus, its command bar, its sheet and its RACI (S-11-09, B-2.1-02, B-2.1-07, B-2.1-21, B-2.4-02, B-2.4-05)', async ({ page, api }) => {
+  // Six full axe-core passes on the map and its unfolded panels: twice the 60 s journey bound under load.
+  test.setTimeout(120_000);
   const { mapId } = await layOut(api);
   await openMap(page, mapId, 'ACC-E001');
   await expectAccessible(page, 'map');

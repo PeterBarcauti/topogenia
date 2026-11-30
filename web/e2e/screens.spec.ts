@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Api } from './support/api.ts';
 import { expect, openMap, openSheetOf, stepOf, test } from './support/journey.ts';
 import { boxOf, canvas, laneOf, ribbon } from './support/map-editing.ts';
+import { MODE } from './support/run.ts';
 
 /** Four lanes of five steps with their sheets, linked in a row: a map wider than the screen. */
 async function layOut(api: Api): Promise<{ projectId: string; mapId: string }> {
@@ -38,6 +39,13 @@ test('in 1366 x 768: the home page, the screens of a project, the map with its r
   for (const [path, what] of [['/', 'home'], ['/projects/new', 'new project'], [`/projects/${projectId}/members`, 'members']] as const) {
     await page.goto(path);
     await expect(page.getByTestId('app-header')).toBeVisible();
+    // The home page measured with its widest head: a project in the list, and in desktop mode the shared project offered too.
+    if (path === '/') {
+      await expect(page.getByTestId('home-filter')).toBeVisible();
+      await expect(page.getByTestId(MODE === 'desktop' ? 'home-open-shared' : 'home-new-project')).toBeVisible();
+      await expectInWindow(page, page.getByTestId('home-new-project'), 'New project');
+      await expectInWindow(page, page.getByTestId('home-describe-ai'), 'Describe with the AI');
+    }
     await expectNoSideScroll(page, what);
   }
   await openMap(page, mapId, 'ECR-E001');

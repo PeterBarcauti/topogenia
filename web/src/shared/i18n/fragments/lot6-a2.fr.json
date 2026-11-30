@@ -1,0 +1,7 @@
+{
+  "package": {
+    "with_milestones": "Avec les jalons ({{count}})",
+    "with_milestones_unknown": "Avec les jalons",
+    "with_milestones_help": "Ils gardent des états passés du projet, y compris ce qui en a été retiré depuis."
+  }
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "topogenia-collection-1.0.schema.json",
   "title": "Collection de modèles .pmaps, version 1.0",
-  "description": "Plusieurs processus dans un seul fichier (ADR 114) : une enveloppe dont chaque élément de processes est un document .pmap complet, tel quel. Ce schéma décrit l'enveloppe seule ; chaque élément suit le schéma pmap-<version>.schema.json de la version qu'il déclare (1.1 à 1.5). L'enveloppe ne porte ni langue ni code : chaque .pmap porte les siens. À l'ouverture, une faute de l'enveloppe refuse le fichier entier, une faute d'un élément ne refuse que lui. Format et règles : docs/format-collection.md. S'ouvre dans Topogenia 3.4 et suivantes.",
+  "description": "Plusieurs processus dans un seul fichier (ADR 114) : une enveloppe dont chaque élément de processes est un document .pmap complet, tel quel. Ce schéma décrit l'enveloppe seule ; chaque élément suit le schéma pmap-<version>.schema.json de la version qu'il déclare (1.1 et suivantes). L'enveloppe ne porte ni langue ni code : chaque .pmap porte les siens. À l'ouverture, une faute de l'enveloppe refuse le fichier entier, une faute d'un élément ne refuse que lui. Format et règles : docs/format-collection.md. S'ouvre dans Topogenia 3.4 et suivantes.",
   "type": "object",
   "required": ["format", "version", "name", "processes"],
   "additionalProperties": false,
@@ -29,7 +29,7 @@
       "maxItems": 50,
       "items": {
         "type": "object",
-        "description": "Un document .pmap complet, de version 1.1 à 1.5, comme valeur JSON (ni texte échappé ni format parallèle) : il suit le schéma pmap-<version>.schema.json de la version qu'il déclare et les règles de docs/format-pmap.md. Un projet est créé par élément coché, sous son propre code, son nom et sa langue."
+        "description": "Un document .pmap complet, de version 1.1 et suivantes, comme valeur JSON (ni texte échappé ni format parallèle) : il suit le schéma pmap-<version>.schema.json de la version qu'il déclare et les règles de docs/format-pmap.md. Un projet est créé par élément coché, sous son propre code, son nom et sa langue."
       },
       "description": "Les processus de la collection, dans l'ordre de la liste montrée à l'ouverture : 1 au moins, 50 au plus."
     }

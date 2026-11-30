@@ -1,5 +1,5 @@
 /* presenter.css */
-/* The stage of a presentation (ADR 097): the map in full screen on the page colour, the step shown raised with its halo, the way run half lit, the rest faded; the lanes named on the left; the light of a passage; the caption and the bar on dark glass, read from the back of a room; the screens black and white. */
+/* The stage of a presentation (ADR 097, lot 8): the map in full screen on the page colour, the step shown raised with its halo, the way run half lit, the rest faded; the lanes named on the left; the light of a passage; the caption, comment field and bar on dark glass, read from the back of a room; « Before and after » banner and gap card (difference marks shared in comparison.css); the screens black and white. */
 
 /* « Présenter » at the right margin of the ribbon, before the assistant, folded or not */
 .ribbon-present {
@@ -20,7 +20,7 @@
 /* the ring of a control shows the one Entrée and Espace press: while the keyboard walks the controls (Tab) only; a button a click
    left focused, or given the focus back (the pencil of a comment closed), shows none, the keys being then those of the story */
 .presenter:not(.is-keyed) button:focus-visible { outline: none; }
-.presenter:not(.is-keyed) :is(.presenter-button, .presenter-chapter, .presenter-voice-answer):focus-visible { box-shadow: none; }
+.presenter:not(.is-keyed) :is(.presenter-button, .presenter-chapter, .presenter-chapters.is-track, .presenter-voice-answer, .presenter-ba-pill, .presenter-comment-action):focus-visible { box-shadow: none; }
 /* at rest the pointer hides, over the map too, whose steps and whose pane set their own */
 .presenter.is-idle { cursor: none; }
 .presenter.is-idle .presenter-flow * { cursor: none; }
@@ -105,13 +105,26 @@
 .presenter-line:empty { display: none; }
 @keyframes presenter-in { from { opacity: 0; transform: translateY(6px); } }
 
-/* the comment of presentation of the step shown, written where the subtitles stand (ADR 099) */
+/* the comment of presentation of the step shown, written where the subtitles stand (ADR 099, F-141, F-175, F-198) */
 .presenter-comment {
   position: absolute; left: 50%; bottom: 124px; translate: -50% 0; width: min(760px, calc(100% - 80px)); z-index: 25;
   display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--presenter-glass);
   color: var(--presenter-glass-text); border: 1px solid var(--presenter-glass-border); box-shadow: var(--presenter-lift);
 }
+.presenter-comment-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .presenter-comment-label { font-size: 13px; font-weight: 600; color: var(--presenter-glass-muted); }
+.presenter-comment-tools { display: inline-flex; align-items: center; gap: 8px; }
+.presenter-comment-flows { display: inline-flex; align-items: center; gap: 4px; }
+.presenter-comment-flow-index { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--presenter-glass-muted); }
+.presenter-comment-action {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; min-width: 24px; justify-content: center; padding: 2px 8px;
+  border: 1px solid var(--presenter-glass-border); border-radius: var(--radius-pill); background: transparent; color: var(--presenter-glass-text);
+  font: inherit; font-size: 12px; cursor: pointer; transition: background var(--duration-fast);
+}
+.presenter-comment-action:hover:not(:disabled) { background: var(--presenter-glass-border); }
+.presenter-comment-action:disabled { opacity: .5; cursor: default; }
+.presenter-comment-action:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.presenter-comment-busy { font-size: 12.5px; font-weight: 600; color: var(--accent); }
 /* the original of the comment, above the translation being written */
 .presenter-comment-original { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 12.5px; color: var(--presenter-glass-muted); }
 .presenter-comment-original-text { font-size: 16px; line-height: 1.35; white-space: pre-line; color: var(--presenter-glass-text); }
@@ -119,6 +132,7 @@
   width: 100%; resize: none; padding: 10px 12px; border-radius: var(--radius-small); border: 1px solid var(--presenter-glass-border);
   background: transparent; color: inherit; font: inherit; font-size: 22px; line-height: 1.35;
 }
+.presenter-comment-field[aria-busy="true"] { opacity: .68; border-style: dashed; cursor: progress; }
 .presenter-comment-field:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .presenter-comment-hint { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin: 0; font-size: 12.5px; color: var(--presenter-glass-muted); }
 
@@ -142,6 +156,47 @@
 .presenter-counter-value { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .presenter-counter-value small { font-size: 15px; font-weight: 500; margin-left: 4px; color: var(--presenter-glass-muted); }
 
+/* « Before and after » banner, notices and indicator-gap card (IV.J) */
+.presenter-ba {
+  position: absolute; top: 80px; left: 50%; translate: -50% 0; z-index: 28; display: flex; flex-direction: column; gap: 6px;
+  max-width: min(860px, calc(100% - 40px)); padding: 8px 14px; border-radius: var(--radius-large);
+  background: var(--presenter-glass); color: var(--presenter-glass-text); border: 1px solid var(--presenter-glass-border); box-shadow: var(--shadow-raised);
+}
+.presenter-ba-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.presenter-ba-sides { display: inline-flex; gap: 4px; }
+.presenter-ba-title { font-size: 14px; font-weight: 600; }
+.presenter-ba-pill {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 28px; min-width: 28px; justify-content: center; padding: 3px 10px;
+  border: 1px solid var(--presenter-glass-border); border-radius: var(--radius-pill); background: transparent; color: var(--presenter-glass-text);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background var(--duration-fast);
+}
+.presenter-ba-pill:hover { background: var(--presenter-glass-border); }
+.presenter-ba-pill.is-active { background: var(--accent); border-color: var(--accent); color: var(--presenter-glass-text); }
+.presenter-ba-pill:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.presenter-ba-notices { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--presenter-glass-muted); }
+.presenter-ba-waiting {
+  position: absolute; top: 152px; left: 50%; translate: -50% 0; z-index: 28; margin: 0; padding: 8px 16px; border-radius: var(--radius-pill);
+  background: var(--presenter-glass); color: var(--presenter-glass-text); font-size: 14px; box-shadow: var(--shadow-raised);
+}
+.presenter-ba-absent {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: 22; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 20px 28px; border-radius: var(--radius-large); background: var(--presenter-glass); color: var(--presenter-glass-text);
+  border: 1px solid var(--presenter-glass-border); box-shadow: var(--presenter-lift); font-size: 17px; text-align: center;
+}
+.presenter-ba-absent p { margin: 0; }
+.presenter-ba-gap {
+  position: absolute; right: 20px; top: 148px; bottom: 200px; width: min(500px, calc(100% - 40px)); z-index: 26; overflow: auto;
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--radius-large);
+  background: var(--presenter-glass); color: var(--presenter-glass-text); border: 1px solid var(--presenter-glass-border); box-shadow: var(--presenter-lift);
+}
+.presenter-ba-gap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.presenter-ba-gap-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.presenter-ba-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.presenter-ba-table th, .presenter-ba-table td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--presenter-glass-border); }
+.presenter-ba-table tr.is-part th { padding-left: 16px; color: var(--presenter-glass-muted); }
+.presenter-ba-table td.is-better { color: var(--success); font-weight: 600; }
+.presenter-ba-table td.is-worse { color: var(--danger); font-weight: 600; }
+
 /* the bar: on dark glass at the foot of the screen, hidden with the pointer while it plays and the mouse rests */
 .presenter-bar {
   position: absolute; left: 50%; bottom: 20px; translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px);
@@ -157,7 +212,7 @@
   background: transparent; color: inherit; font: inherit; cursor: pointer; transition: background var(--duration-fast);
 }
 .presenter-button:hover { background: var(--presenter-glass-border); }
-.presenter-button[aria-pressed="false"] { color: var(--presenter-glass-muted); }
+.presenter-button[aria-pressed="false"], .presenter-button.is-unavailable { color: var(--presenter-glass-muted); }
 .presenter-button--play { width: 46px; height: 46px; background: var(--accent); }
 .presenter-button--play:hover { background: var(--accent-strong); }
 .presenter-speed { width: auto; min-width: 46px; padding: 0 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -170,14 +225,21 @@
   content: ""; position: absolute; left: 2px; right: 2px; top: 50%; height: 8px; translate: 0 -50%; border-radius: var(--radius-pill); background: var(--ink); opacity: .35;
   transition: opacity var(--duration-fast), height var(--duration-fast);
 }
-.presenter-chapter:hover::before { opacity: .7; }
+.presenter-chapter:hover::before, .presenter-chapter.is-aimed::before { opacity: .75; height: 12px; }
 .presenter-chapter.is-run::before { opacity: .85; }
 .presenter-chapter.is-shown::before { opacity: 1; height: 14px; box-shadow: 0 0 0 2px var(--presenter-glass-text); }
-.presenter-chapters.is-track { gap: 1px; }
-.presenter-chapters.is-track .presenter-chapter { min-width: 3px; cursor: default; }
+.presenter-chapters.is-track {
+  position: relative; height: 24px; padding: 0 4px; border: 0; border-radius: var(--radius-pill); background: transparent; gap: 1px; cursor: pointer;
+}
+.presenter-chapters.is-track .presenter-chapter { min-width: 3px; cursor: pointer; pointer-events: none; }
 .presenter-chapters.is-track .presenter-chapter::before { left: 0; right: 0; }
+.presenter-chapters-tooltip {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0; padding: 4px 10px; border-radius: var(--radius-pill);
+  background: var(--presenter-glass); color: var(--presenter-glass-text); border: 1px solid var(--presenter-glass-border);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-raised);
+}
 .presenter-progress { font-size: 13px; font-weight: 500; color: var(--presenter-glass-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.presenter-button:focus-visible, .presenter-chapter:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.presenter-button:focus-visible, .presenter-chapter:focus-visible, .presenter-chapters.is-track:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* the settings of the voice, above its button: the voice, the online ones allowed or not, what that means */
 .presenter-voice-settings { position: relative; display: inline-flex; }
@@ -203,6 +265,7 @@
   border-radius: var(--radius-large); border-left: 4px solid var(--danger); background: var(--presenter-glass); color: var(--presenter-glass-text);
   font-size: 16px; line-height: 1.4; box-shadow: var(--presenter-lift);
 }
+.presenter-ba ~ .presenter-alert { top: 152px; }
 
 /* the question of the voice, asked once: two answers, each said for where the text goes (essai J2 of 3.2) */
 .presenter-voice-question { margin: 0; font-weight: 600; }
@@ -212,3 +275,54 @@
 }
 .presenter-voice-answer:hover, .presenter-voice-answer:focus-visible { background: var(--presenter-glass-border); }
 .presenter-voice-answer span { color: var(--presenter-glass-muted); line-height: 1.4; }
+
+/* the rules cited by the presented step (P-regles2, contrat-api-A.md) */
+.presenter-rules {
+  position: absolute; left: 24px; bottom: 88px; z-index: 25; max-width: min(440px, calc(100% - 48px));
+  display: flex; flex-direction: column; gap: 8px;
+}
+.presenter-rules-pills {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px;
+  border-radius: var(--radius-large); background: var(--presenter-glass); color: var(--presenter-glass-text);
+  border: 1px solid var(--presenter-glass-border); box-shadow: var(--shadow-raised);
+}
+.presenter-rules-heading { font-size: 11.5px; font-weight: 600; color: var(--presenter-glass-muted); margin-right: 2px; }
+.presenter-rule-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--radius-pill);
+  border: 1px solid var(--presenter-glass-border); background: transparent; color: var(--presenter-glass-text);
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.presenter-rule-pill.is-retired .presenter-rule-pill-id { text-decoration: line-through; }
+.presenter-rule-pill.is-unknown { border-style: dashed; }
+.presenter-rule-pill.is-open, .presenter-rule-pill:hover { background: var(--presenter-glass-border); }
+.presenter-rule-pill:focus-visible, .presenter-rule-close:focus-visible, .presenter-rule-card a:focus-visible {
+  outline: var(--focus-outline); outline-offset: 2px;
+}
+.presenter-rule-pill-tag { font-size: 11px; font-weight: 500; color: var(--presenter-glass-muted); }
+.presenter-rule-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; max-height: 42vh; overflow-y: auto;
+  border-radius: var(--radius-large); background: var(--presenter-glass); color: var(--presenter-glass-text);
+  border: 1px solid var(--presenter-glass-border); box-shadow: var(--presenter-lift); font-size: 13px; line-height: 1.45;
+}
+.presenter-rule-card-bar { display: flex; align-items: center; gap: 8px; }
+.presenter-rule-id, .presenter-rule-card .rule-id { font-family: var(--font-mono); font-size: 12.5px; }
+.presenter-rule-badge, .presenter-rule-card .rule-status {
+  padding: 1px 7px; border-radius: var(--radius-pill); border: 1px solid var(--presenter-glass-border);
+  font-size: 11px; font-weight: 600; color: var(--presenter-glass-muted);
+}
+.presenter-rule-badge.is-unknown { border-style: dashed; }
+.presenter-rule-unknown-note, .presenter-rule-card .field-hint { margin: 0; font-size: 12px; color: var(--presenter-glass-muted); }
+.presenter-rule-close {
+  margin-left: auto; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--presenter-glass-muted); cursor: pointer;
+}
+.presenter-rule-close:hover { background: var(--presenter-glass-border); color: var(--presenter-glass-text); }
+.presenter-rule-card .rule-definition { display: flex; flex-direction: column; gap: 6px; }
+.presenter-rule-card .rule-head, .presenter-rule-card .rule-state, .presenter-rule-card .rule-text, .presenter-rule-card .rule-address { margin: 0; }
+.presenter-rule-card .rule-example {
+  display: flex; flex-direction: column; gap: 4px; padding: 8px 10px;
+  border-radius: var(--radius-small); border: 1px solid var(--presenter-glass-border);
+}
+.presenter-rule-card .rule-example p { margin: 0; }
+.presenter-rule-card .rule-address { word-break: break-all; font-family: var(--font-mono); font-size: 12px; }
+.presenter-rule-card .rule-address a { color: var(--accent); text-decoration: underline; }

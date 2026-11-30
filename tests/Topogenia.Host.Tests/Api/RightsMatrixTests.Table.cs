@@ -5,6 +5,7 @@ using System.Text.Json;
 using Topogenia.Host.Tests.Dissolutions;
 using Topogenia.Host.Tests.Exchange;
 using Topogenia.Host.Tests.Infrastructure;
+using Topogenia.Host.Tests.Rules;
 using Topogenia.Host.Tests.Sheets;
 using Topogenia.Host.Tests.Steps;
 
@@ -20,7 +21,7 @@ public sealed partial class RightsMatrixTests
     /// lane of the sub-map, the codes of Before and After, the frame of a dissolution and a project in the trash when asked.
     /// </summary>
     private sealed record Targets(ApiProject Project, DetailedRow Row, Guid Flow, Guid OtherLane, Guid SubMapLane, (string Before, string After) Codes,
-        Guid? Frame, Guid? Trashed, Guid? Snapshot = null, Guid? TargetState = null, Guid? PainPoint = null)
+        Guid? Frame, Guid? Trashed, Guid? Snapshot = null, Guid? TargetState = null, Guid? PainPoint = null, Guid? Milestone = null)
     {
         public Guid Lane => Project.FirstLaneId;
 
@@ -42,12 +43,13 @@ public sealed partial class RightsMatrixTests
     /// `If-Match` when the handler reads it. <see cref="NeedsUse"/> makes the use of <see cref="Targets.UseUrl"/> first,
     /// <see cref="NeedsPainPoint"/> the same use with a pain point (<see cref="Targets.PainPoint"/>),
     /// <see cref="Sheet"/> the sheet of Before that the route needs (a draft to validate, a validated sheet to question, a
-    /// sheet questioned whose question is changed or withdrawn).
+    /// sheet questioned whose question is changed or withdrawn). <see cref="NeedsMilestone"/> sets a milestone of the project
+    /// first (<see cref="Targets.Milestone"/>).
     /// </summary>
     private sealed record Entry(string Name, string Method, Func<Targets, string> Url, Func<Targets, object?> Body, Right Right,
         bool NeedsFrame = false, bool NeedsTrash = false, int Stack = 0, Func<Targets, ApiClient, Task<int>>? Version = null, bool NeedsUse = false,
         SheetState Sheet = SheetState.None, Func<Targets, Task>? Prepare = null, bool NeedsSnapshot = false, bool NeedsTarget = false,
-        bool NeedsPainPoint = false);
+        bool NeedsPainPoint = false, bool NeedsMilestone = false);
 
     private enum SheetState
     {
@@ -79,6 +81,13 @@ public sealed partial class RightsMatrixTests
             Right.Facilitator, Version: (t, _) => ProjectVersionAsync(t.Project)),
         new("PUT /api/projects/{id}/translation-glossary", "PUT", t => $"/api/projects/{t.Project.Id}/translation-glossary",
             _ => new { glossary = "achat = purchase" }, Right.Facilitator, Version: (t, _) => ProjectVersionAsync(t.Project)),
+        // The rule set of a project (3.5, ADR 125): read by every member, previewed, loaded and removed by its facilitator.
+        new("GET /api/projects/{id}/rules", "GET", t => $"/api/projects/{t.Project.Id}/rules", _ => null, Right.Reader),
+        new("POST /api/projects/{id}/rules/preview", "POST", t => $"/api/projects/{t.Project.Id}/rules/preview", _ => TestRules.Loans, Right.Facilitator),
+        new("PUT /api/projects/{id}/rules", "PUT", t => $"/api/projects/{t.Project.Id}/rules", _ => TestRules.Loans, Right.Facilitator,
+            Version: (t, _) => ProjectVersionAsync(t.Project)),
+        new("DELETE /api/projects/{id}/rules", "DELETE", t => $"/api/projects/{t.Project.Id}/rules", _ => null, Right.Facilitator,
+            Version: (t, _) => ProjectVersionAsync(t.Project)),
         // The language of origin changes only for a project wholly translated (ADR 100): the granted call translates it first.
         new("PUT /api/projects/{id}/origin-language", "PUT", t => $"/api/projects/{t.Project.Id}/origin-language", _ => new { language = "en" },
             Right.Facilitator, Version: (t, _) => ProjectVersionAsync(t.Project), Prepare: TranslatedIntoEnglishAsync),
@@ -113,6 +122,24 @@ public sealed partial class RightsMatrixTests
             _ => new { code = ApiProject.NewCode(), name = "État cible", label = "État actuel" }, Right.Admin),
         new("POST /api/projects/{id}/baseline", "POST", t => $"/api/projects/{t.TargetState}/baseline", _ => new { label = "État actuel" }, Right.Facilitator,
             NeedsTarget: true),
+    ];
+
+    /// <summary>The milestones and the comparison of two states, the translations, the trash, the administration and the assistant.</summary>
+    private static readonly Entry[] MilestonesAndAdministration =
+    [
+        // The milestones and the comparison of two states (3.5, ADR 127): the If-Match of a milestone is its own version.
+        new("GET /api/projects/{id}/milestones", "GET", t => $"/api/projects/{t.Project.Id}/milestones", _ => null, Right.Reader),
+        new("POST /api/projects/{id}/milestones", "POST", t => $"/api/projects/{t.Project.Id}/milestones", _ => new { name = "Atelier" }, Right.Facilitator),
+        new("PUT /api/projects/{id}/milestones/{milestoneId}", "PUT", t => $"/api/projects/{t.Project.Id}/milestones/{t.Milestone}", _ => new { name = "Atelier bis" },
+            Right.Facilitator, Version: (t, caller) => MilestoneVersionAsync(t, caller), NeedsMilestone: true),
+        new("DELETE /api/projects/{id}/milestones/{milestoneId}", "DELETE", t => $"/api/projects/{t.Project.Id}/milestones/{t.Milestone}", _ => null,
+            Right.Facilitator, Version: (t, caller) => MilestoneVersionAsync(t, caller), NeedsMilestone: true),
+        new("POST /api/projects/{id}/milestones/{milestoneId}/open", "POST", t => $"/api/projects/{t.Project.Id}/milestones/{t.Milestone}/open",
+            _ => new { code = ApiProject.NewCode() }, Right.Admin, NeedsMilestone: true),
+        new("GET /api/projects/{id}/comparison", "GET", t => $"/api/projects/{t.Project.Id}/comparison?before={t.Milestone}&after=current", _ => null, Right.Reader,
+            NeedsMilestone: true),
+        new("GET /api/projects/{id}/comparison/map", "GET", t => $"/api/projects/{t.Project.Id}/comparison/map?state={t.Milestone}", _ => null, Right.Reader,
+            NeedsMilestone: true),
         new("GET /api/projects/{id}/translations", "GET", t => $"/api/projects/{t.Project.Id}/translations", _ => null, Right.Facilitator),
         new("PUT /api/projects/{id}/translations", "PUT", t => $"/api/projects/{t.Project.Id}/translations",
             _ => new { scope = "all", rows = Array.Empty<object>() }, Right.Facilitator, Version: (t, _) => ProjectVersionAsync(t.Project)),
@@ -265,6 +292,9 @@ public sealed partial class RightsMatrixTests
         new("PUT /api/flows/{id}/route", "PUT", t => $"/api/flows/{t.Flow}/route", _ => new { source_side = "top", target_side = (string?)null, via = (object?)null },
             Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
         new("POST /api/flows/{id}/reverse", "POST", t => $"/api/flows/{t.Flow}/reverse", _ => null, Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
+        // The flow of the table goes from Before to Macro: its arrival moved to After draws no pair already drawn (ADR 119).
+        new("POST /api/flows/{id}/reconnect", "POST", t => $"/api/flows/{t.Flow}/reconnect", t => new { end = "target", step_id = t.Row.After },
+            Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
         new("DELETE /api/flows/{id}", "DELETE", t => $"/api/flows/{t.Flow}", _ => null, Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
         new("PUT /api/flows/{id}/translations", "PUT", t => $"/api/flows/{t.Flow}/translations", _ => new { translations = new { en = "yes" } },
             Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
@@ -272,7 +302,7 @@ public sealed partial class RightsMatrixTests
             _ => new { text = "Ici la commande change de mains.", language = "fr" }, Right.Facilitator, Version: (t, caller) => FlowCommentVersionAsync(t, caller)),
     ];
 
-    private static readonly Entry[] Table = [.. ProfileAndProjects, .. Maps, .. Steps, .. SheetsAndDocuments, .. DissolutionsAndFlows];
+    private static readonly Entry[] Table = [.. ProfileAndProjects, .. MilestonesAndAdministration, .. Maps, .. Steps, .. SheetsAndDocuments, .. DissolutionsAndFlows];
 
     /// <summary>The version of the settings of the assistant, read by an administrator (the settings belong to no project).</summary>
     /// <summary>The connector of the test hosts that calls a model, chosen with a key: an exchange is then sent (3.0).</summary>
@@ -351,6 +381,11 @@ public sealed partial class RightsMatrixTests
         using var facilitator = targets.Project.Facilitator;
         return (await facilitator.GetAsync($"/api/steps/{stepId}/sheet")).Ok();
     }
+
+    /// <summary>The version of the milestone of the targets, read in the list as the client does before renaming or deleting it.</summary>
+    private static async Task<int> MilestoneVersionAsync(Targets targets, ApiClient caller) =>
+        (await caller.GetAsync($"/api/projects/{targets.Project.Id}/milestones")).Ok().GetProperty("milestones").EnumerateArray()
+            .Single(milestone => milestone.GetProperty("id").GetGuid() == targets.Milestone).GetProperty("version").GetInt32();
 
     private static async Task<int> SheetVersionAsync(Targets targets) => StepSheets.ReadVersionOf(await SheetAsync(targets, targets.Row.Before));
 

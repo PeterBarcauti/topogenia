@@ -57,11 +57,22 @@ internal static class WorkspaceLoader
         }
         if (content.HasFlag(WorkspaceContent.Translations))
             await AddAsync(records, scope.Translations, cancellationToken);
+        // The header, then the rules in the ordinal order of their numbers, the order the core and the package write
+        // them in: sorted here, once read, by the ordinal comparer of .NET, so that no engine orders them (OrderParityTests).
+        if (content.HasFlag(WorkspaceContent.Rules))
+        {
+            await AddAsync(records, scope.RuleSets, cancellationToken);
+            var rules = await scope.Rules.ToListAsync(cancellationToken);
+            records.AddRange(rules.OrderBy(rule => rule.Id, StringComparer.Ordinal));
+        }
         if (content.HasFlag(WorkspaceContent.Members))
         {
             await AddAsync(records, scope.Members, cancellationToken);
             await AddAsync(records, scope.MemberUsers, cancellationToken);
         }
+        // The headers only: the frozen contents are read by their store, for a milestone named or an export (ADR 127).
+        if (content.HasFlag(WorkspaceContent.Milestones))
+            await AddAsync(records, scope.Milestones, cancellationToken);
     }
 
     private static async Task AddAsync<T>(List<IRecord> records, IQueryable<T> query, CancellationToken cancellationToken)

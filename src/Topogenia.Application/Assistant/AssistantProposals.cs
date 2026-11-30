@@ -130,11 +130,11 @@ public sealed class PreviewProposalQuery(Guid mapId, DesiredMap desired, Languag
 /// `POST /api/maps/{id}/assistant/apply` with If-Match (facilitator, spec 3.0 section 3.1-6, 7): the proposal applied to the
 /// map by the rules of the domain, one operation of the log, undone by one Ctrl+Z; the structure version of the project
 /// read with the preview checked first: a map changed since refuses the stale preview (CONFLIT_VERSION). Its translations
-/// are written as automatic ones, never over a manual one (ADR 081); the translations of the project are read with the
-/// map the command gives back (`MapViewBuilder.Content`). The translations of comments of presentation a translation
-/// brings (ADR 099 revised), those of the steps and those of the flows (lot J10), are written beside the core in the
-/// same unit of work, never over one typed by hand; they are outside the operation log, as the comment itself: Ctrl+Z
-/// undoes the translations of the map, not theirs.
+/// are written as automatic ones, never over a manual one (ADR 081); the command declares the translations of the project
+/// it reads (<see cref="Content"/>), whatever the view of the map loads. The translations of comments of presentation
+/// a translation brings (ADR 099 revised), those of the steps and those of the flows (lot J10), are written beside the
+/// core in the same unit of work, never over one typed by hand; they are outside the operation log, as the comment
+/// itself: Ctrl+Z undoes the translations of the map, not theirs.
 /// </summary>
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class ApplyProposalCommand(Guid mapId, DesiredMap desired, int? structureVersion, LanguageSettings languages)
@@ -152,6 +152,9 @@ public sealed class ApplyProposalCommand(Guid mapId, DesiredMap desired, int? st
     private ProposedCommentLines kept = ProposedCommentLines.None;
     private IReadOnlyList<CommentWrite> writes = [];
     private IReadOnlyList<FlowCommentWrite> flowWrites = [];
+
+    /// <summary>The label carried follows the language of its source, ADR 119.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Translations;
 
     public override string? LogKind => OperationKinds.Proposal;
 

@@ -48,8 +48,9 @@ public sealed class SingleImplementationRules
         { "error and warning codes", "code literals", ["Errors/ErrorCodes.cs"], [] },
         // RG-C05: FlowLinks, called by the creation of a flow, the invariants and the undo.
         { "RG-C05 of a flow", "flow link rule", ["Workspace/FlowLinks.cs"], [] },
-        // ARC3-M5, ADR 026: LocalizedText.TakesTranslationIn.
-        { "language of origin of a translation", "origin language", ["Values/LocalizedText.cs"], [] },
+        // ARC3-M5, ADR 026: LocalizedText.TakesTranslationIn. ADR 118: RuleLanguages, the only place where the language
+        // codes of the texts of a rule are compared (same language, order, language shown).
+        { "language of origin of a translation", "origin language", ["Values/LocalizedText.cs", "Values/RuleLanguages.cs"], [] },
         // ARC3 minor 5: TranslationRules.BearsText (relabel of a step, export and import of translations).
         { "map that bears the text of its step or project", "map bears text", ["Translations/TranslationRules.cs"], [] },
     };
@@ -106,7 +107,7 @@ public sealed class SingleImplementationRules
         // SheetOf; the purge, which removes the sheets of every purged step; the check of an imported project, which reads
         // the values of every sheet it carries and never looks for the sheet of a step (ADR 052); the invariants, which
         // count the sheets of each step, one at most and on a step that exists (audit 3.1 V3, C2).
-        { "sheet of a step", "sequence of sheets", ["Sheets/SheetQueries.cs:SheetOf", "Trash/PurgeScope.cs:AddSheetsAndDocuments",
+        { "sheet of a step", "sequence of sheets", ["Sheets/SheetQueries.cs:SheetOf", "Sheets/SheetQueries.cs:ByStep", "Trash/PurgeScope.cs:AddSheetsAndDocuments",
             "Projects/ImportedRecords.cs:Sheets", "Workspace/StructureInvariants.cs:AddSheetAndUseViolations"], [] },
     };
 

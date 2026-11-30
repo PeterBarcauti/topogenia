@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { i18next } from '../../../shared/i18n/i18n.ts';
 import { showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
-import { MAP_ID, replyOf, sampleMap } from '../../../test/maps.ts';
+import { flowOf, laneOf, MAP_ID, mapOf, replyOf, sampleMap, stepOf } from '../../../test/maps.ts';
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
@@ -17,6 +17,16 @@ afterEach(() => {
 });
 
 const node = (canvas: HTMLElement, id: string) => within(canvas).getByTestId(`rf__node-${id}`);
+
+/** The move and the zoom of the canvas shown, as React Flow writes them. */
+const viewportOf = (): string => document.querySelector<HTMLElement>('.react-flow__viewport')?.style.transform ?? '';
+
+/** A map of 21 columns, wider than the screen of the tests, so that « Show all » moves the view; one flow between s1 and s2. */
+const wideMap = () => mapOf({
+  lanes: [laneOf('l1', 0)],
+  steps: [stepOf('s1', 'l1', 0), stepOf('s2', 'l1', 1), stepOf('s3', 'l1', 20)],
+  flows: [flowOf('f1', 's1', 's2')],
+});
 
 describe('Hand and Selection (B-2.1-10, B-2.3-01 to B-2.3-07, B-7-07)', () => {
   it('the Hand at each opening; V gives Selection, H the Hand back', async () => {
@@ -63,6 +73,75 @@ describe('Hand and Selection (B-2.1-10, B-2.3-01 to B-2.3-07, B-7-07)', () => {
     fireEvent.pointerMove(pane, { ...pointer, button: 0, buttons: 1, clientX: 700, clientY: 120 });
     fireEvent.pointerUp(pane, { ...pointer, button: 0, clientX: 700, clientY: 120 });
     expect(editor.store.getState().selection.steps).toEqual(['s1', 's2']);
+  });
+});
+
+describe('Space on a focused step or flow (F-27, ADR 061 point 8)', () => {
+  it('Space held on a focused step gives the Hand: the view moves, the step is not chosen on release (F-27)', async () => {
+    const { canvas, editor } = await showEditor(wideMap());
+    await userEvent.keyboard('v');
+    const step = node(canvas, 's2');
+    act(() => {
+      step.focus();
+    });
+    fireEvent.keyDown(step, { key: ' ', code: 'Space' });
+    expect(canvas).toHaveClass('tool-hand');
+    const before = viewportOf();
+    fireEvent.click(screen.getByTestId('map-fit'));
+    expect(viewportOf()).not.toBe(before);
+    fireEvent.keyUp(step, { key: ' ', code: 'Space' });
+    expect(canvas).toHaveClass('tool-select');
+    expect(editor.store.getState().selection.steps).toEqual([]);
+  });
+
+  it('Space pressed briefly on a focused step chooses it, as before (ADR 061 point 8)', async () => {
+    const { canvas, editor } = await showEditor(wideMap());
+    await userEvent.keyboard('v');
+    const step = node(canvas, 's2');
+    act(() => {
+      step.focus();
+    });
+    fireEvent.keyDown(step, { key: ' ', code: 'Space' });
+    expect(editor.store.getState().selection.steps).toEqual([]);
+    fireEvent.keyUp(step, { key: ' ', code: 'Space' });
+    expect(canvas).toHaveClass('tool-select');
+    expect(editor.store.getState().selection.steps).toEqual(['s2']);
+  });
+
+  it('Space on a focused flow: held, the Hand and nothing chosen; brief, the flow chosen', async () => {
+    const { canvas, editor } = await showEditor(wideMap());
+    await userEvent.keyboard('v');
+    const flow = within(canvas).getByTestId('rf__edge-f1');
+    act(() => {
+      flow.focus();
+    });
+    fireEvent.keyDown(flow, { key: ' ', code: 'Space' });
+    expect(canvas).toHaveClass('tool-hand');
+    fireEvent.click(screen.getByTestId('map-fit'));
+    fireEvent.keyUp(flow, { key: ' ', code: 'Space' });
+    expect(editor.store.getState().selection.flows).toEqual([]);
+    act(() => {
+      flow.focus();
+    });
+    fireEvent.keyDown(flow, { key: ' ', code: 'Space' });
+    fireEvent.keyUp(flow, { key: ' ', code: 'Space' });
+    expect(editor.store.getState().selection.flows).toEqual(['f1']);
+  });
+
+  it('Space held on a focused step, then the window loses the focus: the Hand goes, the step is not chosen on release', async () => {
+    const { canvas, editor } = await showEditor(wideMap());
+    await userEvent.keyboard('v');
+    const step = node(canvas, 's2');
+    act(() => {
+      step.focus();
+    });
+    fireEvent.keyDown(step, { key: ' ', code: 'Space' });
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(canvas).toHaveClass('tool-select');
+    fireEvent.keyUp(step, { key: ' ', code: 'Space' });
+    expect(editor.store.getState().selection.steps).toEqual([]);
   });
 });
 

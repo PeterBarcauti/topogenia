@@ -21,10 +21,12 @@ import { PRESENT_COMMANDS } from './presentCommands.ts';
 import { BPMN_COMMANDS } from './bpmnCommands.ts';
 import { PLAN_COMMAND } from './planCommand.ts';
 import { VIEW_COMMANDS } from './viewCommands.ts';
+import { SHARED_FILE_COMMANDS } from '../../../project/sharing/sharingCommands.ts';
 
 /** Every command of the map: one definition an action, for the ribbon, the menus and the keyboard. */
 export const MAP_COMMANDS: readonly Command<MapContext>[] = [
   ...TOOL_COMMANDS, ...EDIT_COMMANDS, ...MENU_COMMANDS, ...STREAM_COMMANDS, ...TRANSLATE_COMMANDS, ...FILE_COMMANDS, ASSISTANT_COMMAND, ...PRESENT_COMMANDS, ...BPMN_COMMANDS, ...VIEW_COMMANDS, PLAN_COMMAND,
+  ...SHARED_FILE_COMMANDS,
 ];
 
 /**
@@ -113,10 +115,11 @@ export const PANE_MENU: readonly MenuLine<MapContext>[] = [line('paste.here', 1,
 
 /**
  * The menu of a flow, only for who may change the map (B-2.4-42 to B-2.4-44), « Inverser le sens » before the deletion
- * (AR-155); its departure and its arrival, then « Tracé automatique » (ADR 091).
+ * (AR-155), then an end moved to another step (ADR 119); its departure and its arrival, then « Tracé automatique » (ADR 091).
  */
 export const FLOW_MENU: readonly MenuLine<MapContext>[] = [
-  line('flow.label', 1), line('flow.translate', 1), line('flow.share', 1), line('flow.reverse', 1), line('flow.insert-pmap', 1),
+  line('flow.label', 1), line('flow.translate', 1), line('flow.share', 1), line('flow.reverse', 1), line('flow.reconnect.source', 1, editor), line('flow.reconnect.target', 1, editor),
+  line('flow.insert-pmap', 1),
   ...ROUTE_CHOICES.map((side) => line(`flow.from.${side}`, 2)), ...ROUTE_CHOICES.map((side) => line(`flow.to.${side}`, 3)), line('flow.route.auto', 4),
   line('flow.delete', 5),
 ];
@@ -136,11 +139,11 @@ export const LANE_MENU: readonly MenuLine<MapContext>[] = [
 
 /**
  * The choices of the menus drawn as the validated mock-up draws them (C11 of the gate P6, ARIA 1.2: one choice checked a
- * group): the seven types of a step after a radio, their shape on the right; the type of a lane under its title, its icon
- * then its radio; its colour under its title, eight swatches with the name and the rank of the one chosen.
+ * group): the value of a step under its title (its seven types are in the submenu STEP_SUBMENUS, F-28); the type
+ * of a lane under its title, its icon then its radio; its colour under its title, eight swatches with the name and the
+ * rank of the one chosen.
  */
 export const STEP_MENU_GROUPS: readonly MenuGroup[] = [
-  { ids: STEP_TYPES.map((type) => `step.type.${type}`), name: 'menu.step_type_group', look: 'radio-icon' },
   { ids: VALUE_CHOICES.map((choice) => `step.value.${choice}`), name: 'menu.value_group', titled: true, look: 'icon-radio' },
 ];
 
@@ -165,10 +168,12 @@ export const LANE_MENU_GROUPS: readonly MenuGroup[] = [
  */
 export const FILE_MENU: readonly MenuLine<MapContext>[] = [
   line('file.open', 1), line('file.map_pmap', 1), line('file.copy-image', 1),
-  line('file.pdf', 2), line('file.png', 2), line('file.svg', 2), line('file.xlsx', 2), line('file.md', 2), line('file.bpmn', 2), line('file.wall', 3),
-  line('file.project-pdf', 3), line('file.download', 3), line('file.insert', 3), line('file.duplicate', 3), line('file.target', 3),
+  line('file.pdf', 2), line('file.png', 2), line('file.svg', 2), line('file.xlsx', 2), line('file.md', 2), line('file.bpmn', 2), line('file.video', 2), line('file.wall', 3),
+  line('file.project-pdf', 3), line('file.download', 3), line('file.insert', 3), line('file.duplicate', 3), line('file.target', 3), line('file.milestones', 3),
+  line('file.rules', 3),
   line('file.export', 3), line('file.import', 3), line('file.replace', 3),
   line('file.report', 3), line('file.summaries', 3), line('file.comments', 3),
+  line('file.sharing_save', 3), line('file.sharing_save_as', 3), line('file.sharing_open', 3), line('file.sharing_reload', 3), line('file.sharing_relink', 3), line('file.sharing_unlink', 3),
   line('file.properties', 4),
 ];
 

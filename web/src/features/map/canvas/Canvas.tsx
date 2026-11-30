@@ -24,14 +24,14 @@ import { LaneBackground } from '../nodes/LaneBackground.tsx';
 import { RowBandView } from '../nodes/RowBand.tsx';
 import { StepNodeView } from '../nodes/StepNode.tsx';
 import { StreamCardView } from '../nodes/StreamCard.tsx';
-import { stepsNamed, takeArrival } from '../state/arrival.ts';
+import { choiceOf, takeArrival } from '../state/arrival.ts';
 import { useEditor, useMapState } from '../state/EditorContext.tsx';
 import { withRouteDraft } from '../state/mapStore.ts';
 import { handedPlace, useTellView, type PlacedStep } from '../state/viewHandover.ts';
 import { ArrowMarker } from './ArrowMarker.tsx';
 import { DropPreviewView } from './DropPreview.tsx';
 import { ExportCaption } from './ExportCaption.tsx';
-import { FitButton, useFit } from './FitControl.tsx';
+import { FitButton, useFit, ZoomLevel } from './FitControl.tsx';
 import { flowElements, rowBandNodes, type FlowEdge, type MapNode } from './flowElements.ts';
 import { useBoundedViewport } from './useBoundedViewport.ts';
 import { useCanvasKeys } from './useCanvasKeys.ts';
@@ -154,7 +154,7 @@ function MapFlow({ map, showCodes, alwaysShowPictos }: CanvasProps) {
         <Background variant={BackgroundVariant.Dots} gap={DOT_GAP} color="var(--canvas-dot)" />
         <MiniMap<MapNode> pannable zoomable nodeColor={minimapColour} className="map-minimap" />
         <Controls showFitView={false} showInteractive={false} position="bottom-right" className="map-controls">
-          <FitButton />
+          <ZoomLevel /><FitButton />
           <ControlButton onClick={backToStart} title={t('map.back_to_start')} aria-label={t('map.back_to_start')} data-testid="map-back-to-start">
             <Icon icon={ArrowLeftToLine} />
           </ControlButton>
@@ -198,10 +198,11 @@ function useDrawnSides(editor: ReturnType<typeof useEditor>, layout: MapLayout) 
 function useArrival(editor: ReturnType<typeof useEditor>, map: Schema<'MapView'>) {
   useEffect(() => {
     const subject = takeArrival(map.id);
-    const steps = subject === null ? [] : stepsNamed(map, subject);
-    if (steps.length === 0) return;
-    editor.store.setState({ selection: { steps, flows: [] } });
-    editor.canvas.reveal(steps);
+    if (subject === null) return;
+    const { steps, flows, inView } = choiceOf(map, subject);
+    if (inView.length === 0) return;
+    editor.store.setState({ selection: { steps, flows } });
+    editor.canvas.reveal(inView);
   }, [editor, map]);
 }
 

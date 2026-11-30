@@ -67,6 +67,13 @@ describe('the trash (B-1.3-15 to B-1.3-20)', () => {
     expect(within(line).getAllByRole('button').map((button) => button.textContent)).toEqual(['Restaurer']);
   });
 
+  it('says nothing of the « Reliquat » frames under the projects: each one listed is erased at its date, whatever frame it holds (review of lot 10, defect 5)', async () => {
+    start({ 'GET /api/trash': trash([OLD]) });
+    await screen.findByTestId('trash-OLDA');
+    expect(screen.queryByTestId('trash-frames')).not.toBeInTheDocument();
+    expect(screen.getByTestId('trash')).not.toHaveTextContent('Reliquat');
+  });
+
   it('Restore for every one who sees the line, then the home page is read again', async () => {
     const sent = start({ 'GET /api/trash': [trash([OLD]), trash([])], 'POST /api/trash/t-old/restore': { json: null, status: 204 } });
     await userEvent.click(await screen.findByRole('button', { name: 'Restaurer' }));

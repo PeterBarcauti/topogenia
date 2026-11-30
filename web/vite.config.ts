@@ -1,5 +1,5 @@
 // vite.config.ts
-// Build of the interface into the host's static files, its version and the day of its release, the proxy of development to the API, and the unit test settings (vitest, jsdom).
+// Build of the interface into the host's static files without the optional parts of jsPDF, its version and the day of its release, the proxy of development to the API, and the unit test settings (vitest, jsdom).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Agent } from 'node:http';
@@ -53,6 +53,30 @@ function servedPackages(): Plugin {
 }
 
 /**
+ * F-31: the optional parts of jsPDF, read by its `html()` (html2canvas, dompurify) and its `addSvgAsImage()` (canvg,
+ * with core-js, rgbcolor and the others it carries), which the application never calls. Imported by jsPDF alone, they
+ * are given an empty module at the build: no file of them is served, and the notices and the SBOM no longer name them.
+ */
+export const JSPDF_OPTIONAL_PARTS: readonly string[] = ['canvg', 'dompurify', 'html2canvas'];
+const EMPTY_PART = '\0empty-optional-part';
+
+/** The module jsPDF reads for one of its optional parts: an empty one; null for any other import. */
+export function optionalPartOf(source: string, importer: string | undefined): string | null {
+  const from = importer === undefined ? null : packageOf(importer);
+  return from?.path === 'node_modules/jspdf' && JSPDF_OPTIONAL_PARTS.includes(source) ? EMPTY_PART : null;
+}
+
+function withoutOptionalParts(): Plugin {
+  return {
+    name: 'without-optional-parts',
+    apply: 'build',
+    enforce: 'pre',
+    resolveId: (source, importer) => optionalPartOf(source, importer),
+    load: (id) => (id === EMPTY_PART ? 'export default undefined;\n' : null),
+  };
+}
+
+/**
  * B-0-09: in server mode the host authenticates by Negotiate (NTLM), whose exchange must stay on one connection: the
  * proxy of development keeps a single connection alive.
  */
@@ -82,7 +106,7 @@ export function releaseDayOf(manifest: { readonly releaseDate?: unknown }): stri
 export const APP_RELEASE_DATE = releaseDayOf(MANIFEST);
 
 export default defineConfig({
-  plugins: [react(), servedPackages()],
+  plugins: [react(), withoutOptionalParts(), servedPackages()],
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION), __APP_RELEASE_DATE__: JSON.stringify(APP_RELEASE_DATE) },
   build: {
     outDir: '../src/Topogenia.Host/wwwroot',

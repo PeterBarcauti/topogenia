@@ -30,6 +30,7 @@
   "ICONE_QUITTER": "Ukončit {product}",
   "ICONE_QUITTER_ATTENTE": "Něco zadaného v kartě ještě není uloženo. Přesto ukončit?",
   "ICONE_QUITTER_NON_VALIDE": "Otevřený formulář není uložen: to, co je v něm zadáno, bude ztraceno. Přesto ukončit?",
+  "ICONE_QUITTER_FICHIER": "Propojený projekt není uložen ve svém sdíleném souboru. Tady se nic neztratí. Přesto ukončit?",
   "SAUVEGARDES_DOSSIER": "Zálohy jsou ve složce {folder}.",
   "RESTAURATION_PROPOSEE": "Dostupné zálohy, od nejnovější po nejstarší. Změny provedené po zvolené záloze v ní nejsou; aktuální soubor a jeho žurnál zůstanou uloženy vedle, nesmažou se:",
   "RESTAURATION_CHOIX": "{number}. {date} {file}",

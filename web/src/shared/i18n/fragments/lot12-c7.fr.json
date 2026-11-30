@@ -1,0 +1,10 @@
+{
+  "package": {
+    "remote_locations_new": "Nouvelles adresses réseau ou web dans les fiches : {{count}}, à vérifier avant d’ouvrir un document."
+  },
+  "sheet": {
+    "document": {
+      "open_on": "Ouvrir le document sur {{host}} (nouvel onglet)"
+    }
+  }
+}

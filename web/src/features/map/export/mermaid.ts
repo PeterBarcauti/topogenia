@@ -5,12 +5,12 @@ import type { Schema } from '../../../api/client.ts';
 import { flowText, laneName, stepLabel } from '../model/mapLayout.ts';
 import { laneRanks, readingOrder } from '../model/readingOrder.ts';
 import { arialMeasure, graphemes, WIDE_CHARACTER } from './arialWidth.ts';
+import { LINE_MAX } from './lineMax.ts';
 
 type MapView = Schema<'MapView'>;
 type StepView = Schema<'StepView'>;
 
-/** The longest line of a text in a box of a diagram: the box is never too narrow for it (rendu Mermaid, exigence 1). */
-export const LINE_MAX = 24;
+export { LINE_MAX };
 
 /** The height a line of a title takes in a drawing, for the margin under the titles of the lanes. */
 const TITLE_LINE = 22;

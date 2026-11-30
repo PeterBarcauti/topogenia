@@ -323,6 +323,8 @@ describe('a refusal or a failure of the comments said in the stage (relecture 2:
       expect(comments.reads).toEqual([MAP_ID, MAP_ID, MAP_ID]);
     });
     expect([field().value, editor.presenter.getState().comments[MAP_ID]?.s2?.map((line) => [line.text, line.version])]).toEqual(['Dit par moi.', [['Écrit par un autre animateur.', 4]]]);
+    const enteredAt = performance.now();
+    vi.spyOn(performance, 'now').mockReturnValue(enteredAt + 1500);
     act(() => {
       fireEvent.keyDown(field(), { key: 'Enter' });
     });

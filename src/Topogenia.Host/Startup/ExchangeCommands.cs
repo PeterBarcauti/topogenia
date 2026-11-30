@@ -178,7 +178,7 @@ public static partial class HostCommands
         catch (DomainException refusal)
         {
             LogExchangeRefused(logger, arguments.Command, refusal.Code);
-            console.WriteText(services.GetRequiredService<ErrorMessages>().Format(refusal.Code, console.Language, refusal.Details));
+            console.WriteText(RefusalWords.Told(services.GetRequiredService<ErrorMessages>(), refusal.Code, console.Language, refusal.Details));
             return Problem;
         }
     }

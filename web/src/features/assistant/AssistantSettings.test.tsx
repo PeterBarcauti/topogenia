@@ -174,6 +174,23 @@ describe('the dialog of the settings of the assistant: the providers of ADR 098'
     }]);
   });
 
+  it('the help under the model says to type its identifier, not its name shown, where a console shows one (F-165)', async () => {
+    await start({ [`GET ${SETTINGS}`]: view() });
+    await openDialog();
+    const identifier = 'Saisissez l’identifiant du modèle, pas son nom affiché.';
+    await userEvent.click(screen.getByTestId('assistant-connector-open_ai'));
+    expect(screen.getByTestId('assistant-model')).toHaveAccessibleDescription(`Le nom exact du modèle, tel que l’écrit la console de OpenAI. ${identifier}`);
+    await userEvent.click(screen.getByTestId('assistant-connector-anthropic'));
+    expect(screen.getByTestId('assistant-model')).toHaveAccessibleDescription(`claude-opus-5-5 par défaut ; claude-sonnet-5-5 coûte moitié moins. ${identifier}`);
+    // A deployment of Azure, a model of this machine and an inference profile of Bedrock keep their own help, which names what to type.
+    for (const connector of ['azure_open_ai', 'ollama', 'bedrock']) {
+      await userEvent.click(screen.getByTestId(`assistant-connector-${connector}`));
+      const hint = document.getElementById(screen.getByTestId('assistant-model').getAttribute('aria-describedby') ?? '');
+      expect(hint?.textContent).not.toContain(identifier);
+      expect(hint?.textContent).not.toBe('');
+    }
+  });
+
   it('a model of this machine takes its port, never a key; a key kept for another provider is not offered to the one chosen', async () => {
     const sent = await start({ [`GET ${SETTINGS}`]: view({ connector: 'anthropic', model: 'claude-opus-5-5', has_secret: true, secret_hint: 'wxyz' }), [`PUT ${SETTINGS}`]: view({ version: 1 }) });
     await openDialog();

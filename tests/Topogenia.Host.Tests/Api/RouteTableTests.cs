@@ -25,6 +25,8 @@ public sealed partial class RouteTableTests(ApiHosts hosts) : IClassFixture<ApiH
         "POST /api/projects/code-proposal",
         "PUT /api/projects/{id}/members", "GET /api/projects/{id}/participants", "PUT /api/projects/{id}/sharing-group-label",
         "PUT /api/projects/{id}/classification", "PUT /api/projects/{id}/translation-glossary", "PUT /api/projects/{id}/work-time",
+        // The rule set of a project (3.5, ADR 118, ADR 125): the file as the raw body, its name in a header, never in the address.
+        "GET /api/projects/{id}/rules", "POST /api/projects/{id}/rules/preview", "PUT /api/projects/{id}/rules", "DELETE /api/projects/{id}/rules",
         "PUT /api/projects/{id}/origin-language",
         "GET /api/projects/{id}/presentation-voices", "PUT /api/projects/{id}/presentation-voices/{language}",
         "POST /api/projects/{id}/export",
@@ -37,9 +39,15 @@ public sealed partial class RouteTableTests(ApiHosts hosts) : IClassFixture<ApiH
         "GET /api/projects/{id}/translations", "PUT /api/projects/{id}/translations",
         "GET /api/projects/{id}/snapshots", "POST /api/projects/{id}/snapshots", "DELETE /api/projects/{id}/snapshots/{snapshotId}",
         "POST /api/projects/{id}/target", "POST /api/projects/{id}/baseline",
+        // The milestones of a project and the comparison of two of its states (3.5, ADR 127, contract D section 2).
+        "GET /api/projects/{id}/milestones", "POST /api/projects/{id}/milestones", "PUT /api/projects/{id}/milestones/{milestoneId}",
+        "DELETE /api/projects/{id}/milestones/{milestoneId}", "POST /api/projects/{id}/milestones/{milestoneId}/open",
+        "GET /api/projects/{id}/comparison", "GET /api/projects/{id}/comparison/map",
         "GET /api/trash", "POST /api/trash/{id}/restore", "DELETE /api/trash/{id}",
         "GET /api/maps/{id}", "DELETE /api/maps/{id}", "GET /api/maps/{id}/pmap", "PUT /api/maps/{id}/summaries", "GET /api/maps/{id}/history","POST /api/maps/{id}/undo", "POST /api/maps/{id}/redo",
         "GET /api/maps/{id}/action-plan", "GET /api/maps/{id}/presentation-comments", "POST /api/maps/{id}/presentation-comments", "GET /api/maps/{id}/flow-presentation-comments",
+        // The voice of a sentence of the presentation, read by a voice of the computer (3.5, lot 13): the desktop mode only.
+        "POST /api/maps/{id}/speech",
         "POST /api/maps/{id}/lanes", "PUT /api/maps/{id}/lane-order", "POST /api/maps/{id}/steps", "PUT /api/maps/{id}/layout",
         "POST /api/maps/{id}/move", "POST /api/maps/{id}/flows", "POST /api/maps/{id}/routes/auto", "POST /api/maps/{id}/command", "POST /api/maps/{id}/deletion",
         "POST /api/maps/{id}/reattach", "POST /api/maps/{id}/paste", "POST /api/maps/{id}/transfer", "POST /api/maps/{id}/group",
@@ -53,7 +61,9 @@ public sealed partial class RouteTableTests(ApiHosts hosts) : IClassFixture<ApiH
         // The status of a pain point chosen on the sheet of the receiving step (3.4, lot 4b, ADR 116): the only route of a pain point.
         "PUT /api/steps/{id}/pain-points/{painPointId}/status",
         "POST /api/dissolutions/{id}/assign", "POST /api/dissolutions/{id}/remove", "POST /api/dissolutions/{id}/finish",
-        "PATCH /api/flows/{id}", "PUT /api/flows/{id}/share", "PUT /api/flows/{id}/route", "POST /api/flows/{id}/reverse", "DELETE /api/flows/{id}", "PUT /api/flows/{id}/translations",
+        "PATCH /api/flows/{id}", "PUT /api/flows/{id}/share", "PUT /api/flows/{id}/route", "POST /api/flows/{id}/reverse",
+        // One end of a flow moved to another step of its map (3.5, ADR 119).
+        "POST /api/flows/{id}/reconnect", "DELETE /api/flows/{id}", "PUT /api/flows/{id}/translations",
         "PUT /api/flows/{id}/presentation-comment",
         "GET /api/health", "POST /api/desktop/quit", "POST /api/desktop/sample-project", "GET /api/admin/audit",
         // What a page of the desktop mode still has to send, waited for by « Quit » of the icon near the clock (3.4, lot 7, ADR 115).

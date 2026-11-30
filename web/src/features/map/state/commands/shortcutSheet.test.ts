@@ -138,3 +138,11 @@ describe('the other keys of the sheet are each heard: Space held, Enter in the s
     ]);
   });
 });
+
+describe('Ctrl+S in the sheet (ADR 129 point 13)', () => {
+  it('says that it saves a linked project in its file, and otherwise recalls that everything is saved', () => {
+    const line = SHORTCUT_SHEET.flatMap((section) => section.lines).find((one): one is OtherLine => 'other' in one && one.other === 'saved');
+    expect([line?.label, line?.keys]).toEqual(['shortcuts.saved_shared', ['Ctrl+S']]);
+    expect(i18next.t(line?.label ?? '')).toBe('Enregistrer un projet relié dans son fichier ; sinon, rappeler que tout est enregistré');
+  });
+});

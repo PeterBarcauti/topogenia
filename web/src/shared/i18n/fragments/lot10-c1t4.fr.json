@@ -1,0 +1,11 @@
+{
+  "menu": {
+    "file_short": {
+      "map_pmap": "Enregistrer en .pmap",
+      "download": "Télécharger (.pmap)",
+      "insert": "Insérer un fichier…",
+      "export": "Exporter un paquet…",
+      "ai_comments": "Commentaires à présenter…"
+    }
+  }
+}

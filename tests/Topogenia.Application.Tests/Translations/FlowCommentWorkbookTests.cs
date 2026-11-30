@@ -195,7 +195,7 @@ public sealed class FlowCommentWorkbookTests
         var replaced = project.Database.FlowComments[(flow, "en")];
         Assert.Equal(("From the workbook.", CommentSource.Workbook, 5), (replaced.Text, replaced.Source, replaced.Version));
         var lines = project.FlowComments.Lines;
-        Assert.Equal(1, (await ImportAsync(project, "all", row)).Result.Written);
+        Assert.Equal(0, (await ImportAsync(project, "all", row)).Result.Written);
         Assert.Equal((lines, 5), (project.FlowComments.Lines, project.Database.FlowComments[(flow, "en")].Version));
 
         var outcome = await ImportAsync(project, "all", Comment(2, twice, "Original.", ("en", "First.")), Comment(3, twice, "Original.", ("en", "Second.")));

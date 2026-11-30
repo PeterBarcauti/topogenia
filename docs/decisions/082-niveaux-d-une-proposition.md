@@ -66,3 +66,14 @@ se range qu'à la main.
 - Tests : domaine (`ProposalLevelsTests`), format (`PmapProposalTests`), hôte sur les deux bases
   (`AssistantLevelsTests`), interface (`ProposalPreview.test.tsx`), parcours « répartir, Ctrl+Z, Ctrl+Y, ramener, ouvrir en
   nouveau projet » sur le faux connecteur.
+
+## Révision (28/11/2026, ADR 123, points 1 et 2)
+
+- **L'aperçu d'un détail nouveau dit ce que l'application fera** (F-74) : chaque couloir voulu du détail est annoncé
+  ajouté ; une flèche qui descend avec ses deux étapes, déjà reliées dans le même sens, est comparée comme une flèche
+  gardée ; une flèche que le détail ne veut pas, ou coupée entre deux détails ou deux profondeurs, est annoncée
+  supprimée. Essais `ProposalPreviewLevelsTests`, dont `The_preview_counts_the_flows_the_application_adds_and_removes`
+  (huit formes : l'aperçu comparé à ce qu'écrit l'application).
+- **Une proposition stationne ses étapes comme le reste du cœur** (F-75) : `PlaceKeptSteps` passe par
+  `SelectionChecks.Park`, et une proposition qui ne fait que renommer n'est plus refusée sur une carte dont une étape est
+  en dernière colonne.

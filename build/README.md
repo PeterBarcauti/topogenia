@@ -58,7 +58,7 @@ scripts n'est livré ni exécuté par l'application (AR-37).
   paquet du titulaire, écrit dans `artifacts/core-feed` pour le ZIP et le dépôt public ; avec : le paquet du licencié,
   écrit dans son entrée d'archive), vérifie son empreinte dans l'assemblage obscurci et archive le paquet, les deux
   assemblages, la carte des noms, une copie des sources et un manifeste, plus le registre `licences.json` ;
-  `node build/core/licence.mjs verify <.dll ou .nupkg> --secret <fichier> --archive <dossier>` (non publié) lit et authentifie
+  `node build/core/licence.mjs verify <.dll, .nupkg ou .exe, jamais un .zip ni un .msix> --secret <fichier> --archive <dossier>` (non publié) lit et authentifie
   l'empreinte d'un cœur trouvé et nomme son licencié. La clé, le secret et l'archive sont refusés dans le dépôt.
 - `core/Topogenia.Core.csproj` : la chaîne que `licence.mjs` lance (elle refuse un `dotnet pack` sans licence ni
   empreinte). La clé du nom fort est celle du titulaire, créée par `sn.exe -k 2048`. Le domaine construit en Release,

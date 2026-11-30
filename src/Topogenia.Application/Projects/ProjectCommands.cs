@@ -60,6 +60,12 @@ public sealed record ProjectDetail(
 
     /// <summary>The hours of a full-time equivalent in a month (spec 14.2, S6).</summary>
     public decimal FteHoursPerMonth { get; init; } = WorkTime.DefaultFteHoursPerMonth;
+
+    /// <summary>
+    /// The structure version of the project, the one its maps give (spec 4.7): it moves on with every command of the project
+    /// and every request that takes its lock, so a reader learns from it that the project changed (lot 7).
+    /// </summary>
+    public int StructureVersion { get; init; }
 }
 
 /// <summary>
@@ -128,6 +134,7 @@ public sealed class GetProjectQuery(Guid projectId) : ProjectQuery<ProjectDetail
         {
             WorkdayHours = project.WorkdayHours,
             FteHoursPerMonth = project.FteHoursPerMonth,
+            StructureVersion = project.StructureVersion,
         };
     }
 }
@@ -141,6 +148,8 @@ public sealed class GetProjectQuery(Guid projectId) : ProjectQuery<ProjectDetail
 public sealed class ChangeSharingGroupLabelCommand(Guid projectId, string? label) : ProjectCommand<Guid>(AccessTarget.Project(projectId))
 {
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
+
+    public override bool ReadsMapView => false;
 
     public override Guid Execute(ProjectWorkspace workspace, OperationContext context) => ProjectSettings.ChangeSharingGroupLabel(workspace, label).Id;
 
@@ -158,6 +167,8 @@ public sealed class ChangeSharingGroupLabelCommand(Guid projectId, string? label
 public sealed class ChangeWorkTimeCommand(Guid projectId, decimal? workdayHours, decimal? fteHoursPerMonth) : ProjectCommand<Guid>(AccessTarget.Project(projectId))
 {
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
+
+    public override bool ReadsMapView => false;
 
     public override Guid Execute(ProjectWorkspace workspace, OperationContext context) =>
         ProjectSettings.ChangeWorkTime(workspace, workdayHours, fteHoursPerMonth).Id;
@@ -182,6 +193,8 @@ public sealed class ChangeClassificationCommand(Guid projectId, string? classifi
 
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
 
+    public override bool ReadsMapView => false;
+
     public override Guid Execute(ProjectWorkspace workspace, OperationContext context) => ProjectSettings.ChangeClassification(workspace, classification).Id;
 
     /// <summary>The If-Match of the request on the project.</summary>
@@ -198,6 +211,8 @@ public sealed class ChangeClassificationCommand(Guid projectId, string? classifi
 public sealed class ChangeTranslationGlossaryCommand(Guid projectId, string? glossary) : ProjectCommand<Guid>(AccessTarget.Project(projectId))
 {
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
+
+    public override bool ReadsMapView => false;
 
     public override Guid Execute(ProjectWorkspace workspace, OperationContext context) => ProjectSettings.ChangeTranslationGlossary(workspace, glossary).Id;
 
@@ -235,6 +250,8 @@ public sealed class ChangeOriginLanguageCommand(Guid projectId, string? language
     public override string? AuditDetails(ChangeSet changes) => AuditTrail.OriginLanguageDetails(changes);
 
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
+
+    public override bool ReadsMapView => false;
 
     /// <summary>
     /// The operations of before the change are forgotten: most would be refused (the labels they knew changed), and the

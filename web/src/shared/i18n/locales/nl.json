@@ -33,7 +33,9 @@
     "update_check_help": "Opent de versiepagina van de website. Geïnstalleerd: {{version}} van {{date}}.",
     "update_check_store_help": "Opent de pagina in de Microsoft Store, die de updates installeert.",
     "quit_text_unsaved": "Een geopend formulier is niet opgeslagen: wat erin is ingevoerd, gaat verloren.",
-    "quit_anyway": "Toch afsluiten"
+    "quit_anyway": "Toch afsluiten",
+    "rules": "Voorschriften",
+    "rules_help": "Bedrijfsvoorschriften van het project"
   },
   "keys": {
     "Shift": "Shift",
@@ -196,7 +198,10 @@
       "lane_cut": "Rij {{row}}: de naam van de baan is ingekort tot 150 tekens.",
       "two_approvers": "Rij {{row}}: meer dan één goedkeurder (A); een stap kan er maar één hebben.",
       "raci_letter": "Rij {{row}}: de rol {{letter}} wordt in deze installatie niet gebruikt, hij is weggelaten.",
-      "raci_unread": "Rij {{row}}: ‘{{text}}’ is niet te lezen als RACI-rol (schrijf bijvoorbeeld ‘A: Directie’), het is weggelaten."
+      "raci_unread": "Rij {{row}}: ‘{{text}}’ is niet te lezen als RACI-rol (schrijf bijvoorbeeld ‘A: Directie’), het is weggelaten.",
+      "unknown_duration": "Regel {{row}}: werkduur “{{duration}}” onleesbaar (bijvoorbeeld 15, 15 min, 0,5 u), deze wordt terzijde gelaten.",
+      "duration_bounds_order": "Regel {{row}}: de duurgrenzen staan niet op volgorde (de kortste hoogstens gelijk aan de duur en aan de langste), de tegenstrijdige grens wordt terzijde gelaten.",
+      "no_duration_for_type": "Regel {{row}}: een begin, een einde of een EN- of inclusieve OF-ruit draagt geen werkduur, deze wordt terzijde gelaten."
     },
     "mermaid": {
       "not_flowchart": "Het Mermaid-diagram moet een stroomdiagram zijn (flowchart of graph).",
@@ -223,7 +228,6 @@
     "target_help": "De doeltoestand is een nieuw project, een volledige kopie van dit project (kaarten, fiches, documenten, knelpunten, leden), eraan gekoppeld: de indicatoren van vandaag worden de referentie. Teken er het beoogde proces in; het paneel Analyse becijfert het verschil.",
     "target_name": "{{name}} (doeltoestand)",
     "target_label": "Label van de referentie",
-    "target_label_default": "Huidige toestand",
     "target_button": "Maken",
     "map_download": "Geopende kaart opslaan (.pmap)",
     "map_downloaded": "Kaart opgeslagen met haar detailkaarten, fiches en opmerkingen: het .pmap-bestand staat in de map Downloads.",
@@ -269,14 +273,17 @@
     "collection_none": "Geen project gemaakt",
     "collection_code_twice": "{{code}} is ook aan een andere regel gegeven.",
     "collection_fix": "Tekst corrigeren",
-    "remote_locations": "Netwerk- of webadressen in de fiches: {{count}}, te controleren voordat een document wordt geopend."
+    "remote_locations": "Netwerk- of webadressen in de fiches: {{count}}, te controleren voordat een document wordt geopend.",
+    "target_origin_label": "Oorspronkelijke staat",
+    "target_origin_help": "Deze staat blijft bewaard als mijlpaal van oorsprong, voor “Ervoor en erna”.",
+    "target_too_large": "Dit project is te groot om de oorspronkelijke staat te bewaren: de doelstaat wordt niet gemaakt.",
+    "milestones": "Mijlpalen…"
   },
   "package": {
     "export": "Project exporteren ({{extension}})…",
     "export_title": "Project {{code}} exporteren",
     "export_help": "Het pakket bevat het hele project: kaarten, fiches, documenten, knelpunten en vertalingen. Hiermee zet u het project over van een werkstation naar de server, of maakt u er een back-up van.",
     "without_people": "Zonder leden en auteurs",
-    "without_people_help": "Zonder de accounts van de leden en zonder de auteurs; wat in het project geschreven staat, blijft, ook de verantwoordelijke van een actie. Vink dit uit om het team en de auteurs te behouden.",
     "export_button": "Exporteren",
     "exported": "Pakket gedownload: {{file}}.",
     "import": "{{extension}}-pakket importeren…",
@@ -302,7 +309,17 @@
     "trash_code": "Het huidige project gaat naar de prullenbak onder de code {{code}}.",
     "import_button": "Importeren",
     "replace_button": "Project vervangen",
-    "recognized": "“{{name}}” is een {{extension}}-pakket, geen .pmap-bestand: het wordt hier geïmporteerd, na controle."
+    "recognized": "“{{name}}” is een {{extension}}-pakket, geen .pmap-bestand: het wordt hier geïmporteerd, na controle.",
+    "comments": "Presentatieopmerkingen: {{total}}",
+    "comments_ignored_one": "Presentatieopmerkingen: {{total}}, waarvan {{count}} weggelaten: de taal ervan is hier niet ingesteld.",
+    "comments_ignored_other": "Presentatieopmerkingen: {{total}}, waarvan {{count}} weggelaten: hun talen zijn hier niet ingesteld.",
+    "with_milestones": "Met de mijlpalen ({{count}})",
+    "with_milestones_unknown": "Met de mijlpalen",
+    "with_milestones_help": "Ze bewaren vroegere staten van het project, ook wat er sindsdien uit verwijderd is.",
+    "classification_after": "Classificatie na de vervanging: {{classification}} (de strengere van de twee).",
+    "remote_locations_new": "Nieuwe netwerk- of webadressen in de fiches: {{count}}, te controleren voordat een document wordt geopend.",
+    "people_kept": "Alleen de accounts van de leden en de auteurs worden weggelaten; de in het project geschreven namen blijven staan: verantwoordelijke van een actie, actor, concepten en versies van de fiches, documentpaden (soms een Windows-accountnaam), bijgevoegde mijlpalen.",
+    "without_people_untick": "Vink dit uit om het team en de auteurs te behouden."
   },
   "export": {
     "pdf": "Exporteren als PDF (A3 liggend)",
@@ -582,7 +599,16 @@
     "file": "Bestand",
     "file_help": "Bestand openen, kopie downloaden, dupliceren, exporteren",
     "members": "Leden",
-    "fit": "Alles tonen"
+    "fit": "Alles tonen",
+    "zoom_level": "Zoomniveau",
+    "reconnect": {
+      "done": "Pijl opnieuw verbonden. De route is weer automatisch.",
+      "done_share": "Pijl opnieuw verbonden. Automatische route, aandeel van de dossiers gewist.",
+      "refused_loop": "Dit is het andere uiteinde van de pijl.",
+      "refused_duplicate": "Deze stappen zijn in deze richting al gekoppeld."
+    },
+    "flow_name": "Pijl van {{from}} naar {{to}}",
+    "flow_name_labelled": "Pijl “{{label}}” van {{from}} naar {{to}}"
   },
   "ribbon": {
     "name": "Lint van de kaart",
@@ -662,7 +688,6 @@
     "lane_type_group": "Type",
     "lane_colour_group": "Kleur",
     "tint_of": "tint {{index}} van {{count}}",
-    "step_type_group": "Type van de stap",
     "value_group": "Waarde voor de klant",
     "delete_lane": "Baan verwijderen",
     "lane_row_top": "Rij bovenaan toevoegen",
@@ -687,7 +712,8 @@
       "export": "Kaart exporteren",
       "project": "Project",
       "package": "Uitwisselingspakket",
-      "assistant": "AI-assistent"
+      "assistant": "AI-assistent",
+      "sharing": "Gedeeld bestand"
     },
     "file_short": {
       "pdf": "PDF (A3 liggend)",
@@ -700,8 +726,18 @@
       "import": "Pakket importeren…",
       "replace": "Vervangen door een pakket…",
       "report": "Verteld rapport (Markdown)",
-      "comments": "Presentatieopmerkingen…"
-    }
+      "map_pmap": "Opslaan als .pmap",
+      "download": "Downloaden (.pmap)",
+      "insert": "Bestand invoegen…",
+      "export": "Pakket exporteren…",
+      "ai_comments": "Presentatieopmerkingen…",
+      "rules": "Voorschriften laden…"
+    },
+    "step_cascade": {
+      "type": "Type wijzigen"
+    },
+    "reconnect_source": "Beginstap wijzigen…",
+    "reconnect_target": "Eindstap wijzigen…"
   },
   "deletion": {
     "lane_title_one": "De baan “{{name}}” bevat {{count}} stap",
@@ -752,7 +788,8 @@
       "inserer_rangees": "rijen invoegen",
       "retirer_rangee": "rij verwijderen",
       "proposition_ia": "AI-voorstel",
-      "inserer_fichier": "invoegen van een bestand"
+      "inserer_fichier": "invoegen van een bestand",
+      "changer_extremite_lien": "uiteinde van pijl wijzigen"
     }
   },
   "command": {
@@ -1000,7 +1037,8 @@
         "software": "Software",
         "other": "Overig"
       },
-      "edit_pain": "Bewerken in {{code}}"
+      "edit_pain": "Bewerken in {{code}}",
+      "open_on": "Document openen op {{host}} (nieuw tabblad)"
     },
     "pain_point": {
       "title": "Knelpunt",
@@ -1033,7 +1071,7 @@
       "status": "Status",
       "status_of": "Status van knelpunt {{code}}",
       "status_help": "Gerealiseerd, geborgd of stopgezet: het knelpunt verdwijnt van de kaart en de uren tellen niet meer mee.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "probleem gesignaleerd, actie te plannen",
         "scored": "knelpunt beoordeeld, actie te bepalen",
@@ -1071,7 +1109,29 @@
     "step_pain_points_help": "Knelpunten van de stap, zonder document. Beschrijving en plan zijn alleen te lezen.",
     "pain_points_one": "{{count}} knelpunt",
     "pain_points_other": "{{count}} knelpunten",
-    "step_pain_points_help_fill": "Knelpunten van de stap, zonder document. Hun status wijzigt u hier; beschrijving en plan zijn alleen te lezen."
+    "step_pain_points_help_fill": "Knelpunten van de stap, zonder document. Hun status wijzigt u hier; beschrijving en plan zijn alleen te lezen.",
+    "rules": "Toegepaste voorschriften",
+    "rules_help": "Nummers van de bedrijfsvoorschriften die de stap toepast",
+    "rules_add": "Typ een nummer",
+    "rule_pill": "Voorschrift {{id}}, {{state}}",
+    "rule_unknown": "Te definiëren voorschrift",
+    "rule_state": {
+      "approved": "goedgekeurd",
+      "proposed": "voorgesteld",
+      "retired": "ingetrokken",
+      "unknown": "te definiëren"
+    },
+    "rule_character": "Niet toegestaan teken: {{character}}",
+    "rule_length": "{{id}}: hoogstens {{max}} tekens.",
+    "rule_twice": "{{id}} is al aangehaald.",
+    "rules_max": "Hoogstens {{max}} voorschriften.",
+    "rule_remove": "{{id}} verwijderen",
+    "rule_proposals": "Voorschriften uit de voorschriftenbundel",
+    "rules_count_one": "{{count}} voorschrift",
+    "rules_count_other": "{{count}} voorschriften",
+    "rules_unsaved_one": "Niet opgeslagen: {{list}}.",
+    "rules_unsaved_other": "Niet opgeslagen: {{list}}.",
+    "duration_unsaved": "Duur en grenzen worden pas opgeslagen als ze in de juiste volgorde staan."
   },
   "translations": {
     "title": "Project vertalen",
@@ -1162,7 +1222,10 @@
     "origin_confirm_text": "Nieuwe oorspronkelijke taal: {{language}}. De teksten ervan worden de originelen; die van de vorige ({{origin}}) worden hun vertalingen. Daarna wordt de kaart alleen nog in deze taal bewerkt. De geschiedenis voor ongedaan maken van het project wordt gewist, op al zijn kaarten en voor al zijn leden. Ctrl+Z maakt deze wijziging niet ongedaan: voer haar opnieuw uit naar de vorige taal om terug te keren.",
     "origin_confirm": "Wijzigen",
     "origin_done": "Oorspronkelijke taal: {{language}}.",
-    "origin_title": "Oorspronkelijke taal: {{language}}"
+    "origin_title": "Oorspronkelijke taal: {{language}}",
+    "nothing_changed": "Er is niets veranderd: 0 vertalingen geschreven.",
+    "unchanged_one": "1 gekozen vertaling was al zo opgeslagen: ongewijzigd.",
+    "unchanged_other": "{{count}} gekozen vertalingen waren al zo opgeslagen: ongewijzigd."
   },
   "assistant": {
     "title": "AI-instellingen",
@@ -1503,8 +1566,11 @@
         "empty": "Het antwoord geeft geen vertaling naar {{language}}: er is niets toe te passen.",
         "comments": "Presentatieopmerkingen: {{count}}",
         "comment_mark": "opmerking",
-        "flow_comment_mark": "overdrachtsopmerking"
-      }
+        "flow_comment_mark": "overdrachtsopmerking",
+        "unrecognized_one": "{{count}} niet herkende opmerking, terzijde gelaten.",
+        "unrecognized_other": "{{count}} niet herkende opmerkingen, terzijde gelaten."
+      },
+      "open_pain_point": "De fiche openen waarop “{{label}}” staat"
     },
     "report": {
       "request": "Schrijf het rapport van deze kaart.",
@@ -1550,7 +1616,9 @@
       "save": "Bewaarde opmerkingen opslaan ({{n}})",
       "saved": "Opmerkingen opgeslagen: {{n}}",
       "done": "Presentatieopmerkingen opgeslagen: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Voer de identificatie van het model in, niet de weergegeven naam.",
+    "people_sent": "De AI ontvangt noch de accounts van de leden, noch de auteurs; de in het project geschreven namen gaan wel mee: verantwoordelijke van een actie, actor, concepten en versies van de fiches, documentpaden (soms een Windows-accountnaam)."
   },
   "interface_language": {
     "help": "De taal van de menu's en meldingen, alleen voor u. De taal waarin de kaarten worden getoond, kiest u boven in het venster wanneer een project geopend is."
@@ -1829,7 +1897,12 @@
       "waits_handoff": "Het wacht {{wait}} van {{lead}}, waarvan {{handoff}}.",
       "after_handoff": "{{value}} direct na een overdracht",
       "no_wait": "Het wacht niet: de doorlooptijd is alleen bewerking.",
-      "entered": "Ingevoerde doorlooptijden: {{entered}} van {{total}}. Bij de andere stappen telt alleen hun duur."
+      "entered": "Ingevoerde doorlooptijden: {{entered}} van {{total}}. Bij de andere stappen telt alleen hun duur.",
+      "under_one": "minder dan {{value}}",
+      "waits_most": "Het wacht bijna zijn hele doorlooptijd, {{lead}}.",
+      "waits_most_handoff": "Het wacht bijna zijn hele doorlooptijd, {{lead}}, waarvan {{handoff}}.",
+      "waits_whole": "Het wacht zijn hele doorlooptijd, {{lead}}.",
+      "waits_whole_handoff": "Het wacht zijn hele doorlooptijd, {{lead}}, waarvan {{handoff}}."
     },
     "places": {
       "title": "Waar ingrijpen",
@@ -1888,7 +1961,10 @@
     "refresh": "Referentie bijwerken",
     "refresh_help": "Leest de indicatoren van het bronproject opnieuw zoals u ze ziet; de huidige referentie wordt vervangen.",
     "refresh_role": "Een facilitator van de doeltoestand werkt de referentie bij.",
-    "refresh_button": "Bijwerken"
+    "refresh_button": "Bijwerken",
+    "before_after": "Ervoor en erna",
+    "before_after_help": "Vergelijkt de oorspronkelijke staat met de huidige staat.",
+    "without_origin": "“Ervoor en erna” is niet beschikbaar: deze doelstaat is gemaakt vóór versie 3.5. Maak hem opnieuw vanuit zijn bronproject."
   },
   "presenter": {
     "present": "Presenteren",
@@ -1927,7 +2003,12 @@
       "placeholder": "Leeg: de presentatie zegt haar eigen zinnen.",
       "count": "{{n}} / {{max}} tekens",
       "original": "Origineel ({{language}})",
-      "language": "Taal: {{language}}"
+      "language": "Taal: {{language}}",
+      "saving": "Opslaan…",
+      "revert": "Herstellen",
+      "flows": "Overdracht {{current}} van {{total}}",
+      "previous_flow": "Vorige overdracht (Alt+←)",
+      "next_flow": "Volgende overdracht (Alt+→)"
     },
     "counters": {
       "work": "Bewerkingstijd",
@@ -2004,6 +2085,32 @@
       "closing_pains_other": "{{count}} open knelpunten.",
       "closing_lost": "Tijdverlies: {{lost}} per maand.",
       "arrow": "naar"
+    },
+    "dive_passed": "De route is voorbij deze stap gegaan terwijl de detailkaart werd geladen.",
+    "before_after": {
+      "button": "Ervoor en erna",
+      "label": "Gepresenteerde staat",
+      "before_prefix": "Ervoor: {{name}}",
+      "after_title": "Erna: huidige staat",
+      "gap_short": "Afwijking",
+      "close_indicators": "“Afwijking van de indicatoren” sluiten",
+      "close": "Ervoor en erna verlaten",
+      "say_step_added": "Stap toegevoegd sinds de oorspronkelijke staat.",
+      "say_step_removed": "Stap verwijderd in de huidige staat.",
+      "say_step_changed_before": "Stap later gewijzigd.",
+      "say_step_changed_after": "Stap gewijzigd sinds de oorspronkelijke staat.",
+      "say_no_difference": "Geen verschil met de oorspronkelijke staat.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, oftewel {{share}}.",
+      "say_unchanged": "{{name}}: ongewijzigd."
+    },
+    "rules": {
+      "region": "Op de stap toegepaste voorschriften",
+      "heading": "Voorschriften",
+      "pill_aria": "Voorschrift {{id}}, {{status}}",
+      "status_unknown": "Te definiëren voorschrift",
+      "unknown_help": "Dit nummer wordt in de fiche aangehaald, maar ontbreekt in de voorschriftenbundel van het project.",
+      "close": "Voorschrift inklappen"
     }
   },
   "bpmn": {
@@ -2059,7 +2166,9 @@
       "headcount": "Bezetting: {{number}}"
     },
     "fit": "Alles tonen",
-    "fit_help": "Het hele diagram in het venster tonen"
+    "fit_help": "Het hele diagram in het venster tonen",
+    "rules_cited": "Toegepaste voorschriften: {{list}}",
+    "rule_unknown": "{{id}} (te definiëren voorschrift)"
   },
   "shortcuts": {
     "title": "Sneltoetsen",
@@ -2084,7 +2193,8 @@
     "saved": "Herinneren dat alles is opgeslagen",
     "alone_note": "Zonder één enkele gekozen stap (anders begint de toets zijn naam)",
     "type_key": "een letter",
-    "search_keys": "In het zoeken: volgende; met Shift vorige; Esc sluit"
+    "search_keys": "In het zoeken: volgende; met Shift vorige; Esc sluit",
+    "saved_shared": "Een verbonden project in zijn bestand opslaan; anders eraan herinneren dat alles is opgeslagen"
   },
   "search": {
     "command_help": "Zoeken in het project",
@@ -2107,7 +2217,13 @@
       "document": "Document",
       "tool": "Hulpmiddel",
       "pain_point": "Knelpunt",
-      "action": "Actie"
+      "action": "Actie",
+      "flow": "Pijl",
+      "map": "Kaart",
+      "summary": "Kaartsamenvatting",
+      "purpose": "Doel",
+      "procedure": "Werkwijze",
+      "free_text": "Vrije beschrijving"
     },
     "results_one": "{{count}} resultaat",
     "results_other": "{{count}} resultaten"
@@ -2173,6 +2289,350 @@
     "button": "PDF maken",
     "progress": "Voortgang",
     "too_many_maps_below": "Meer dan {{max}} kaarten: open een lager gelegen detailkaart en kies “{{scope}}”.",
-    "too_many_pages_top": "Meer dan {{max}} pagina's: schakel de fiches uit."
+    "too_many_pages_top": "Meer dan {{max}} pagina's: schakel de fiches uit.",
+    "rules_annex": "Bijlage: aangehaalde voorschriften"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Voorgesteld",
+      "approved": "Goedgekeurd",
+      "retired": "Ingetrokken"
+    },
+    "version": "Versie {{version}}",
+    "approved": "Goedgekeurd door {{by}} op {{date}}",
+    "approved_on": "Goedgekeurd op {{date}}",
+    "approved_by": "Goedgekeurd door {{by}}",
+    "updated": "Gewijzigd op {{date}}",
+    "example": "Voorbeeld",
+    "address": "Adres",
+    "unchanged": "Er verandert niets, behalve de datum van het laden.",
+    "language_changed": "De standaardtaal verandert ({{before}} → {{after}}): voorschriften zonder taal lijken gewijzigd.",
+    "language_none": "geen",
+    "removes_all": "Dit bestand verwijdert alle voorschriften.",
+    "title": "Bedrijfsvoorschriften",
+    "none": "Geen voorschriftenbundel.",
+    "search": "Een voorschrift zoeken",
+    "unknown_title": "Aangehaalde nummers zonder voorschrift",
+    "retired_cited_title": "Ingetrokken en nog aangehaald",
+    "file": "Bestand: {{name}}",
+    "file_unnamed": "zonder naam",
+    "loaded_at": "Geladen op {{date}}",
+    "generated_at": "Gemaakt op {{value}}",
+    "count_one": "{{count}} voorschrift",
+    "count_other": "{{count}} voorschriften",
+    "used_by_one": "Gebruikt door {{count}} stap",
+    "used_by_other": "Gebruikt door {{count}} stappen",
+    "load": "Voorschriftenbestand laden…",
+    "remove": "Voorschriftenbundel verwijderen",
+    "load_title": "Voorschriftenbestand laden",
+    "choose": "Bestand kiezen…",
+    "drop": "of zet het hier neer",
+    "preview_counts_one": "{{count}} voorschrift in het bestand, {{current}} in het project",
+    "preview_counts_other": "{{count}} voorschriften in het bestand, {{current}} in het project",
+    "added": "Toegevoegd: {{count}}",
+    "modified": "Gewijzigd: {{count}}",
+    "removed": "Verwijderd: {{count}}",
+    "removed_cited": "Uit de bundel verwijderd terwijl fiches ze aanhalen",
+    "retired_cited": "Gaan naar de toestand ingetrokken terwijl fiches ze aanhalen",
+    "no_undo": "Een laadactie kan niet met Ctrl+Z ongedaan worden gemaakt.",
+    "load_button": "Laden",
+    "faults_partial": "De eerste {{shown}} fouten van {{count}}.",
+    "fault_rule": "Voorschrift",
+    "fault_field": "Veld",
+    "fault_text": "Fout",
+    "copy_faults": "Lijst kopiëren",
+    "faults_copied": "Lijst gekopieerd.",
+    "conflict": "Het project is veranderd sinds het voorbeeld.",
+    "remove_title": "Voorschriftenbundel verwijderen?",
+    "remove_text": "De {{count}} voorschriften verdwijnen; {{cited}} aangehaalde nummers worden “Te definiëren voorschrift”. De fiches houden hun nummers.",
+    "loaded": "Voorschriftenbundel geladen.",
+    "removed_done": "Voorschriftenbundel verwijderd."
+  },
+  "reconnect": {
+    "title_source": "Beginstap",
+    "title_target": "Eindstap",
+    "field": "Opnieuw verbinden met",
+    "confirm": "Opnieuw verbinden"
+  },
+  "milestones": {
+    "title": "Mijlpalen van {{code}}",
+    "help": "Een mijlpaal bevriest de staat van het project, om die later te vergelijken.",
+    "usage": "{{count}} van {{max}} mijlpalen, {{size}} van {{max_size}}",
+    "none": "Geen mijlpaal.",
+    "origin": "Oorsprong",
+    "by": "{{date}}, door {{name}}",
+    "someone": "iemand",
+    "name": "Naam",
+    "note": "Notitie (optioneel)",
+    "set": "Mijlpaal plaatsen",
+    "set_help": "Ctrl+Z maakt dit niet ongedaan.",
+    "full": "Limiet bereikt: verwijder een mijlpaal.",
+    "compare": "Vergelijken met de huidige staat",
+    "before_after": "Ervoor en erna",
+    "rename": "Naam wijzigen",
+    "save": "Opslaan",
+    "delete": "“{{name}}” verwijderen",
+    "delete_confirm": "Mijlpaal “{{name}}” verwijderen? Het gegevensbestand wordt niet meteen kleiner.",
+    "delete_button": "Verwijderen",
+    "reload": "Opnieuw laden",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Openen als nieuw project…",
+    "open_button": "Openen",
+    "open_title": "“{{name}}” openen als nieuw project",
+    "open_help": "De mijlpaal en dit project veranderen niet. Het nieuwe project heeft geen leden en geen mijlpalen; u bent de facilitator.",
+    "usage_count": "{{count}} van {{max}} mijlpalen",
+    "compare_named": "Vergelijken met de huidige staat: {{name}}",
+    "before_after_named": "Ervoor en erna: {{name}}",
+    "rename_named": "Naam wijzigen: {{name}}",
+    "open_named": "Openen als nieuw project: {{name}}"
+  },
+  "comparison": {
+    "current": "Huidige staat",
+    "side_milestone": "{{name}} van {{date}}",
+    "title": "Vergelijken",
+    "before_after_title": "Ervoor en erna",
+    "before": "Ervoor",
+    "after": "Erna",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Vergelijking sluiten",
+    "up": "Omhoog",
+    "read_only": "Alleen lezen",
+    "waiting": "Vergelijking bezig…",
+    "map_absent": "Deze kaart bestaat niet aan deze kant.",
+    "panel": "Verschillen",
+    "fold": "Paneel samenvouwen",
+    "unfold": "Deelvenster openen",
+    "none": "Geen verschil.",
+    "truncated": "Lijst afgekapt op 2.000 verschillen. De tellingen blijven volledig.",
+    "languages": "Verschillende oorspronkelijke talen: {{count}} vertaalde teksten niet vergeleken.",
+    "contributor": "De getoonde afwijking volgt de gevalideerde fiches: het is niet die van uw deelvenster Analyse.",
+    "nature": {
+      "added": "Toegevoegd",
+      "changed": "Gewijzigd",
+      "removed": "Verwijderd"
+    },
+    "object": {
+      "project": "Project",
+      "map": "Kaart",
+      "lane": "Baan",
+      "step": "Stap",
+      "flow": "Pijl",
+      "sheet": "Fiche",
+      "document": "Document",
+      "use": "Gebruik van een document",
+      "pain_point": "Knelpunt"
+    },
+    "field": {
+      "work_time": "Werktijd",
+      "name": "Naam",
+      "summary": "Samenvatting",
+      "type": "Type",
+      "headcount": "Bezetting",
+      "label": "Label",
+      "lane": "Actor",
+      "map": "Kaart",
+      "automation_status": "Automatisering",
+      "value_class": "Waarde voor de klant",
+      "volume": "Volume",
+      "raci": "RACI",
+      "share": "Aandeel van de dossiers",
+      "actor": "Actor",
+      "purpose": "Doel",
+      "tools": "Hulpmiddelen",
+      "frequency": "Frequentie",
+      "duration_minutes": "Duur",
+      "duration_min_minutes": "Kortste duur",
+      "duration_max_minutes": "Langste duur",
+      "lead_time": "Doorlooptijd",
+      "procedure": "Werkwijze",
+      "free_text": "Vrije tekst",
+      "rules": "Aangehaalde voorschriften",
+      "location": "Link naar het document",
+      "medium": "Medium",
+      "wait_hours": "Wachttijd",
+      "percent_complete_accurate": "Volledig en juist",
+      "pain_point": "Knelpunt",
+      "description": "Beschrijving",
+      "status": "Status",
+      "lost_hours_per_month": "Verloren uren per maand",
+      "action": "Besloten actie",
+      "owner": "Verantwoordelijke",
+      "due_date": "Deadline",
+      "step": "Stap"
+    },
+    "indicators": "Afwijking van de indicatoren",
+    "gap": {
+      "unchanged": "ongewijzigd",
+      "not_comparable": "niet vergelijkbaar",
+      "unknown": "onbekend",
+      "share": "{{share}} ten opzichte van ervoor"
+    },
+    "limits": "Grenzen van de vergelijking",
+    "limits_text": "Een opnieuw getekende stap, een hernoemd document of een omgekeerde pijl lijken verwijderd en daarna toegevoegd.",
+    "show": "{{code}} tonen ({{nature}})",
+    "codes": "{{from}} naar {{to}}",
+    "milestone": "Mijlpaal",
+    "marks_partial": "De markeringen op de kaarten zijn dus onvolledig: een element zonder markering kan zijn gewijzigd."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: de actie is niet voltooid, het scherm toont een ander project. Open {{code}} opnieuw om de actie te herhalen.",
+    "screen_changed_none": "De actie is niet voltooid: het scherm is veranderd. Herhaal de actie.",
+    "saved": "Opgeslagen in {{file}}.",
+    "nothing_to_save": "Niets op te slaan: {{file}} is bijgewerkt.",
+    "form_not_in_file": "Er is nog een formulier geopend: wat erin is ingevoerd, staat niet in het bestand.",
+    "reloaded_elsewhere": "Dit project is in een ander tabblad opnieuw geladen. Open het opnieuw om het op te slaan. Er is niets geschreven.",
+    "writes_not_sent": "Een invoer kon niet worden verstuurd. Er is niets in het bestand geschreven; probeer het opnieuw.",
+    "link_not_kept": "De browser heeft de verbinding met {{file}} niet bewaard: gebruik “Verbinden met een bestand…”.",
+    "linked": "Verbonden met {{file}}.",
+    "linked_same": "Verbonden met {{file}}: het bestand en het project zijn gelijk.",
+    "unlinked": "Het project is niet meer verbonden met {{file}}.",
+    "reloaded": "Project opnieuw geladen uit {{file}}.",
+    "conflict_title": "Het bestand is gewijzigd",
+    "conflict_text": "{{file}} is sinds uw laatste uitwisseling elders opgeslagen, en uw project is ook gewijzigd. Er is niets geschreven.",
+    "save_as": "Opslaan als…",
+    "reload": "De versie van het bestand opnieuw laden",
+    "reload_title": "{{file}} opnieuw laden",
+    "reload_button": "Opnieuw laden",
+    "reload_effects": "Uw huidige versie gaat {{days}} dagen naar de prullenbak en kan worden hersteld. U gaat terug naar de hoofdkaart, ongedaan maken begint opnieuw, en de andere tabbladen van dit project moeten opnieuw worden geopend.",
+    "reload_people": "Het bestand bevat geen personen: u wordt de auteur van wat is gemaakt, en de actoren van de banen en de toegewezenen van de stappen worden verwijderd.",
+    "changed_elsewhere_title": "Het bestand is elders gewijzigd",
+    "changed_elsewhere_text": "Uw project is niet gewijzigd sinds het laatste opslaan. De versie van het bestand opnieuw laden?",
+    "languages_title": "Talen die hier niet bewaard worden",
+    "languages_refused": "Dit bestand bevat teksten in {{languages}}, die deze installatie niet bewaart: ze hier overnemen zou ze uit ieders bestand verwijderen. De bewaarde talen worden ingesteld in de configuratie van de installatie, door de beheerder. Er is niets geschreven.",
+    "open_title": "Gedeeld project openen",
+    "open_button": "Openen",
+    "link_replace_title": "Verbinden en vervangen",
+    "link_replace_text": "Het project {{code}} bestaat hier al en is niet verbonden met dit bestand. Verbinden vervangt uw versie door die van het bestand.",
+    "link_replace_button": "Verbinden en vervangen door het bestand",
+    "other_file": "Het project {{code}} is verbonden met een ander bestand: {{file}}.",
+    "in_trash": "Een project {{code}} staat in de prullenbak. Herstel het of wis het, en open het bestand daarna opnieuw.",
+    "other_project": "Dit bestand bevat het project {{file_code}}, niet {{code}}.",
+    "differs_title": "Bestand en project verschillen",
+    "differs_text": "{{file}} heeft niet dezelfde inhoud als uw project. Er is niets geschreven en niets verbonden.",
+    "busy_other_tab": "Dit project wordt al opgeslagen in een ander tabblad.",
+    "notice_title": "Gedeeld bestand",
+    "unlink_button": "Ontkoppelen van het bestand",
+    "permission_title": "Toestemming van de browser",
+    "permission_text": "De browser moet u toestemming vragen om {{file}} te gebruiken. Er is niets geschreven.",
+    "permission_button": "Toestemming vragen",
+    "fault": {
+      "not_found": "Het bestand is niet te vinden, of de map is niet bereikbaar. Er is niets geschreven.",
+      "busy": "Het bestand is in gebruik door een ander programma. Probeer het zo opnieuw. Er is niets geschreven.",
+      "unreadable": "Het bestand is nu niet leesbaar (bezig met synchroniseren?). Er is niets geschreven.",
+      "denied": "Toestemming om dit bestand te gebruiken is geweigerd. Er is niets geschreven.",
+      "blocked": "Toegang tot bestanden is geblokkeerd op deze computer. Gebruik “Project exporteren ({{extension}})…”, daarna “Vervangen door een pakket…”.",
+      "full": "De schijf van de map is vol. Er is niets geschreven."
+    },
+    "form_lost_on_reload": "Er is nog een formulier geopend: wat erin is ingevoerd, gaat verloren door het opnieuw laden.",
+    "nothing_written": "Er is niets geschreven.",
+    "status_saved": "{{file}} · opgeslagen om {{time}}",
+    "status_saved_on": "{{file}} · opgeslagen op {{date}} om {{time}}",
+    "status_modified": "gewijzigd",
+    "status_changed_elsewhere": "elders gewijzigd",
+    "status_help": "Project verbonden met een gedeeld bestand. Ctrl+S slaat het op.",
+    "quit_behind_one": "Het project {{code}} is niet opgeslagen in zijn gedeelde bestand. Uw werk blijft hier; het bestand loopt achter.",
+    "quit_behind_other": "De projecten {{code}} zijn niet opgeslagen in hun gedeelde bestanden. Uw werk blijft hier; deze bestanden lopen achter.",
+    "command": {
+      "save": "Opslaan in het gedeelde bestand",
+      "save_short": "Opslaan",
+      "save_as": "Opslaan als…",
+      "reload_short": "Bestand opnieuw laden",
+      "open": "Gedeeld project openen…",
+      "reload": "De versie van het bestand opnieuw laden",
+      "relink": "Verbinden met een bestand…",
+      "unlink": "Ontkoppelen van het bestand"
+    },
+    "home_open_help": "Een project in een gedeelde of gesynchroniseerde map openen",
+    "save_held": "Ctrl+S wacht: de presentatie, een dialoogvenster of de rondleiding is geopend. Sluit die en druk opnieuw op Ctrl+S; hier gaat niets verloren.",
+    "link_moved": "{{code}}: de verbinding met het bestand is gewijzigd sinds dit dialoogvenster is geopend. Er is niets gedaan; voer de actie opnieuw uit.",
+    "saved_not_shown": "{{code}}: opgeslagen in {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: niets op te slaan, {{file}} is bijgewerkt.",
+    "people_note": "Zonder de accounts van de leden en zonder de auteurs. De in het project geschreven namen blijven staan: verantwoordelijke van een actie, fiches, documentpaden, mijlpalen."
+  },
+  "video": {
+    "title": "Presentatie als video exporteren",
+    "help": "Maakt een video met ingebrande ondertitels, een blijvende classificatievermelding en een begeleidend ondertitelbestand (.vtt); als $t(app.name) op deze computer is geïnstalleerd, kan hij de stem van de presentatie bevatten.",
+    "menu_label": "Video van de presentatie…",
+    "menu_unsupported": "Video niet ondersteund",
+    "export_button": "Video exporteren",
+    "resolution": "Resolutie",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Afspeelsnelheid",
+    "step_messages": "Berichten van de stappen tonen",
+    "flow_messages": "Berichten van passages en overdrachten tonen",
+    "estimated_duration": "Geschatte duur: {{duration}}",
+    "too_long": "De geschatte duur overschrijdt de limiet van {{max}} minuten: maak het bereik kleiner of verhoog de snelheid.",
+    "webm_fallback": "Codering MP4 (H.264) is niet beschikbaar op deze computer: de video wordt opgeslagen als WebM (.webm).",
+    "unsupported": "Deze browser biedt geen compatibele video-encoder.",
+    "failed": "Het genereren van de video is onderbroken door een fout van de encoder.",
+    "progress": "Bezig met genereren: {{percent}} % ({{current}} / {{total}} beelden)",
+    "voice": {
+      "label": "Met de stem",
+      "hint": "Windows-stem gekozen voor de presentatie: {{name}}.",
+      "preparing": "De stem voorbereiden…",
+      "failed": "De stem kon niet worden verkregen: de video is stil, met zijn ondertitels.",
+      "too_long": "Met de stem zou de video {{max}} minuten overschrijden: hij is stil, met zijn ondertitels."
+    }
+  },
+  "tour": {
+    "menu": "Rondleiding",
+    "close": "Rondleiding sluiten",
+    "skip": "Overslaan",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "done": "Voltooien",
+    "progress": "{{current}} van {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Welkom bij $t(app.name)",
+        "body": "Ontdek in een paar seconden het belangrijkste. U kunt deze rondleiding op elk moment verlaten."
+      },
+      "home_create": {
+        "title": "Een project maken of importeren",
+        "body": "Maak een leeg proces, open een bestaand bestand of beschrijf een proces met de AI-assistent."
+      },
+      "home_sample": {
+        "title": "Ontdekken met het voorbeeldproject",
+        "body": "Maak het voorbeeldproject met één klik en verken een volledige kaart met banen, fiches, documenten en knelpunten."
+      },
+      "home_projects": {
+        "title": "Een project openen",
+        "body": "Klik op een project om de kaart te openen. U kunt de rondleiding altijd opnieuw starten via het menu Help."
+      },
+      "home_help": {
+        "title": "Help en rondleiding op elk moment",
+        "body": "Open de online help, de sneltoetsen of start deze rondleiding opnieuw vanuit dit menu, op de startpagina en op een kaart."
+      },
+      "map_canvas": {
+        "title": "De proceskaart",
+        "body": "Banen tonen wie handelt, stappen de acties en pijlen de volgorde. Het kruimelpad toont uw niveau. Scroll of zoom om te navigeren."
+      },
+      "map_add_step": {
+        "title": "Een stap toevoegen",
+        "body": "Kies hier het type van de volgende stap en dubbelklik in een baan."
+      },
+      "map_sheet": {
+        "title": "De fiche van de stap",
+        "body": "Kies een stap en druk op Enter om de fiche rechts te openen: actoren, documenten, hulpmiddelen, duur en knelpunten."
+      },
+      "map_assistant": {
+        "title": "De AI-assistent",
+        "body": "Standaard uit. De beheerder stelt hem eerst in bij AI-instellingen (of iedereen gebruikt kopiëren en plakken) om een vraag te stellen, de kaart te analyseren of een voorstel te vragen."
+      },
+      "map_present": {
+        "title": "Het proces presenteren",
+        "body": "Zodra de kaart stappen heeft, start u de presentatie ({{start}}) en doorloopt u het proces stap voor stap met uw publiek."
+      },
+      "map_export": {
+        "title": "Exporteren en delen",
+        "body": "Via het menu Bestand exporteert u de kaart of het hele project naar PDF, PNG- of SVG-afbeelding, Excel-werkmap, Markdown, BPMN of uitwisselingspakket."
+      },
+      "map_home_help": {
+        "title": "Startpagina en help",
+        "body": "Klik links op het logo om terug te gaan naar de startpagina. Online help, sneltoetsen en deze rondleiding staan in het menu Help."
+      }
+    }
   }
 }

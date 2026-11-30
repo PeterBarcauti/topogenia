@@ -101,6 +101,9 @@ public sealed class InMemoryProjectReader(InMemoryDatabase database) : IProjectR
         Task.FromResult<IReadOnlyList<ExistingProjectCode>>(database.All<Project>().Where(project => project.Code == code)
             .Select(project => new ExistingProjectCode(project.Code, project.IsInTrash)).ToList());
 
+    public Task<Classification?> ClassificationOfCodeAsync(string code, CancellationToken cancellationToken) =>
+        Task.FromResult(database.All<Project>().Where(project => project.Code == code).Select(project => (Classification?)project.Classification).FirstOrDefault());
+
     public Task<IReadOnlyList<string>> CodesStartingWithAsync(string prefix, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<string>>(database.All<Project>().Where(project => project.Code.StartsWith(prefix, StringComparison.Ordinal))
             .Select(project => project.Code).ToList());
@@ -175,6 +178,10 @@ public sealed class FakeTrashPurge(params InMemoryDatabase[] databases) : ITrash
             throw new InvalidOperationException("The database of this project is broken.");
         var database = databases.Single(candidate => candidate.All<Project>().Any(project => project.Id == projectId));
         database.Begin();
+        // The frozen contents of the milestones purged go before their headers, as the persistence erases them (ADR 127).
+        var milestones = plan.Records.OfType<Milestone>().Select(milestone => milestone.Id).ToHashSet();
+        foreach (var key in database.MilestoneDocuments.Keys.Where(key => milestones.Contains(key.MilestoneId)).ToList())
+            database.PutMilestoneDocument(key.MilestoneId, key.Entry, null);
         database.Save(new ChangeSet(plan.Records.Select(record => new RecordChange(ChangeKind.Removed, record, null)).ToList()));
         database.Commit();
         Purged.Add((projectId, plan));
@@ -204,8 +211,9 @@ public sealed class UsersFixture
         Comments = Project.Comments;
         FlowComments = Project.FlowComments;
         Voices = Project.Voices;
+        Milestones = new InMemoryMilestoneContentStore(Database);
         Ports = new UserPorts(Users, Projects, Store, Directory, Administrators, Purge, new InMemoryAuditStore(Database), Assistant.Ports, Comments,
-            FlowComments, Voices);
+            FlowComments, Voices, Milestones);
         Runner = new UserRunner(Project.Unit, new InMemoryAccessReader(Database), Ports, Project.CurrentUser, Project.Clock, AppSettings.Default, languages ?? Languages, Project.Versions,
             SignedIn);
         Commands = new CommandRunner(Project.Unit, new InMemoryAccessReader(Database), Store, new InMemoryOperationLog(Database),
@@ -238,6 +246,9 @@ public sealed class UsersFixture
 
     /// <summary>The voices beside the projects (ADR 103), in the database of the fixture.</summary>
     public InMemoryPresentationVoiceStore Voices { get; }
+
+    /// <summary>The frozen contents of the milestones (3.5, ADR 127), in the database of the fixture, rolled back with its unit.</summary>
+    public InMemoryMilestoneContentStore Milestones { get; }
 
     /// <summary>The ports of the assistant (3.0): its settings in memory, a protector and two connectors that answer as told.</summary>
     public AssistantDoubles Assistant { get; }

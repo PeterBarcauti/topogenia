@@ -29,10 +29,23 @@ public sealed record PackageRequest(
 
     /// <summary>The voice the project keeps for each language that has one (ADR 103), kept beside the workspace as the comments: none by default.</summary>
     public IReadOnlyList<PresentationVoice> Voices { get; init; } = [];
+
+    /// <summary>
+    /// The frozen content of each milestone to carry, by the identifier of its header in the workspace; null carries no
+    /// milestone (an export without them, a target state).
+    /// </summary>
+    public IReadOnlyDictionary<Guid, FrozenContent>? MilestoneContents { get; init; }
 }
 
 /// <summary>An entry of a package as a text: its path in the archive and its JSON.</summary>
 public sealed record PackageText(string Path, string Content);
+
+/// <summary>
+/// A package just written: its bytes and its content fingerprint (format 2.4, ADR 128), the one
+/// <see cref="IReadPackage.ContentSha256"/> gives when the same bytes are read, computed once from the manifest the writer
+/// made; null when the writer does not compute it (an implementation written before the 3.5).
+/// </summary>
+public sealed record WrittenPackage(byte[] Content, string? ContentSha256);
 
 /// <summary>
 /// Writes the package of a project (spec 7.2). The interchange implements it (ADR 051): the application never sees the
@@ -45,6 +58,12 @@ public interface IPackageExporter
 
     /// <summary>The bytes of the package.</summary>
     byte[] Write(PackageRequest request);
+
+    /// <summary>
+    /// The bytes of <see cref="Write"/> and their content fingerprint, without a second export nor a second reading. By
+    /// default the bytes alone, for an implementation written before the 3.5.
+    /// </summary>
+    WrittenPackage WriteWithFingerprint(PackageRequest request) => new(Write(request), ContentSha256: null);
 
     /// <summary>
     /// The entries of the package of a project without the people and without its translations, as texts: the schema of the

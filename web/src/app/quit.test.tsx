@@ -1,16 +1,20 @@
 // quit.test.tsx
-// The command « Quit » of the desktop mode: the menu of the account in the header, the confirmation, which says a form changed and not validated (R11), the host asked to stop, the page left (spec 5.2, S-5.2-16).
+// The command « Quit » of the desktop mode: the menu of the account in the header, the confirmation, which says a form changed and not validated (R11) and a shared file behind (ADR 129), the host asked to stop, the page left (spec 5.2, S-5.2-16); the tab closed held while a form, a write or a gesture of the shared file would be lost (audit FIAB-02, point 2).
 
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../api/client.ts';
 import { PRODUCT_NAME, i18next } from '../shared/i18n/i18n.ts';
-import { trackUnsavedForm, trackWrites } from '../shared/state/pendingWrites.ts';
+import { trackFileBehind, trackUnsavedForm, trackWrites } from '../shared/state/pendingWrites.ts';
 import { toasts } from '../shared/ui/toasts.ts';
+import { sharingStore } from '../features/project/sharing/sharingStore.ts';
 import { callsTo, fakeApi, type FakeReply } from '../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { App } from './App.tsx';
 import { stopped } from './quit.ts';
+
+// The screen of the map is read on demand (F-26): read before the tests, as a browser has it once a map was opened, so that vitest transforming it is not in the second a test waits for the map.
+beforeAll(() => import('../features/map/MapScreen.tsx'), 120_000);
 
 function start(profile: Partial<Schema<'ProfileView'>>, quit: FakeReply = { json: null, status: 202 }) {
   const sent = fakeApi({ 'GET /api/projects': { json: [] }, 'GET /api/trash': { json: { retention_days: 30, projects: [] } }, 'POST /api/desktop/quit': quit });
@@ -138,5 +142,86 @@ describe('the command « Quit » and a form not validated (R11)', () => {
     const confirm = await askToQuit();
     expect(confirm).not.toHaveTextContent('Un formulaire ouvert');
     expect(within(confirm).getByRole('button', { name: 'Quitter' })).toBeInTheDocument();
+  });
+});
+
+describe('the command « Quit » and a shared file behind (ADR 129 point 14)', () => {
+  it('the confirmation of Quit says that the shared file is behind and that nothing is lost', async () => {
+    const sent = start({ desktop: true });
+    const release = trackFileBehind('CONGES');
+    let other: () => void = () => undefined;
+    try {
+      let confirm = await askToQuit();
+      expect(within(confirm).getByTestId('quit-confirm-behind')).toHaveTextContent(
+        'Le projet CONGES n’est pas enregistré dans son fichier partagé. Votre travail reste ici ; le fichier sera en retard.');
+      // Nothing is lost: never the text of a typing lost.
+      expect(confirm).not.toHaveTextContent('sa saisie sera perdue');
+      expect(document.activeElement).toBe(within(confirm).getByRole('button', { name: 'Annuler' }));
+      expect(within(confirm).queryByRole('button', { name: 'Quitter' })).toBeNull();
+      await userEvent.click(within(confirm).getByRole('button', { name: 'Annuler' }));
+      // Two projects behind: both named.
+      other = trackFileBehind('ESSAI');
+      confirm = await askToQuit();
+      expect(within(confirm).getByTestId('quit-confirm-behind')).toHaveTextContent(
+        'Les projets CONGES, ESSAI ne sont pas enregistrés dans leurs fichiers partagés. Votre travail reste ici ; ces fichiers seront en retard.');
+      expect(callsTo(sent, 'POST', '/api/desktop/quit')).toEqual([]);
+      await userEvent.click(within(confirm).getByRole('button', { name: 'Quitter quand même' }));
+      await screen.findByTestId('page-stopped');
+      expect(callsTo(sent, 'POST', '/api/desktop/quit')).toHaveLength(1);
+    } finally {
+      release();
+      other();
+    }
+  });
+
+  it('the file saved, the confirmation is the usual one again', async () => {
+    start({ desktop: true });
+    trackFileBehind('CONGES')();
+    const confirm = await askToQuit();
+    expect(within(confirm).queryByTestId('quit-confirm-behind')).toBeNull();
+    expect(within(confirm).getByRole('button', { name: 'Quitter' })).toBeInTheDocument();
+  });
+});
+
+/** A closing of the tab as the browser asks it: true when the page holds it, the browser then asking the person first. */
+function unloadHeld(): boolean {
+  const unload = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(unload);
+  return unload.defaultPrevented;
+}
+
+describe('the tab closed while something would be lost (audit FIAB-02, point 2)', () => {
+  it('a form not validated, a write waiting or a gesture of the shared file running holds the closing; a shared file behind alone does not', async () => {
+    start({ desktop: true });
+    await screen.findByTestId('header-user');
+    expect(unloadHeld()).toBe(false);
+    const release = trackUnsavedForm();
+    expect(unloadHeld()).toBe(true);
+    release();
+    let waiting = true;
+    const untrack = trackWrites({ unsaved: () => waiting, flush: () => Promise.resolve() });
+    expect(unloadHeld()).toBe(true);
+    waiting = false;
+    untrack();
+    act(() => {
+      sharingStore.setState({ busy: true });
+    });
+    expect(unloadHeld()).toBe(true);
+    act(() => {
+      sharingStore.setState({ busy: false });
+    });
+    // Nothing is lost: the host keeps the file behind once the tab is closed, the icon asks for it.
+    const behind = trackFileBehind('CONGES');
+    expect(unloadHeld()).toBe(false);
+    behind();
+  });
+
+  it('in server mode too, a form not validated holds the closing', async () => {
+    start({});
+    await screen.findByTestId('header-user');
+    const release = trackUnsavedForm();
+    expect(unloadHeld()).toBe(true);
+    release();
+    expect(unloadHeld()).toBe(false);
   });
 });

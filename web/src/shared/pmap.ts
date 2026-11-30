@@ -79,6 +79,8 @@ export interface PmapSheet {
   readonly outputs?: readonly PmapDocumentEntry[];
   readonly inputs?: readonly PmapDocumentEntry[];
   readonly uses?: readonly PmapUse[];
+  /** The numbers of the rules the sheet applies, in the order entered (.pmap 1.6). */
+  readonly rules?: readonly string[];
 }
 
 export interface PmapStep {

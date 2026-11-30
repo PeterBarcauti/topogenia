@@ -1,0 +1,7 @@
+{
+  "translations": {
+    "nothing_changed": "Nothing changed: 0 translations written.",
+    "unchanged_one": "1 translation retained was already saved as it is: unchanged.",
+    "unchanged_other": "{{count}} translations retained were already saved as they are: unchanged."
+  }
+}

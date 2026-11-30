@@ -8,6 +8,7 @@ import { menuItemsOf, type MenuLine } from '../../../shared/commands/commands.ts
 import { Menu, type MenuGroup, type MenuSubmenu } from '../../../shared/ui/Menu.tsx';
 import { DuplicateDialog } from '../../project/files/DuplicateDialog.tsx';
 import { TargetStateDialog } from '../../project/files/TargetStateDialog.tsx';
+import { MilestonesDialog } from '../../milestones/list/MilestonesDialog.tsx';
 import { OpenPmapDialog } from '../../project/files/OpenPmapDialog.tsx';
 import { ExportPackageDialog } from '../../project/package/ExportPackageDialog.tsx';
 import { ImportPackageDialog } from '../../project/package/ImportPackageDialog.tsx';
@@ -16,7 +17,8 @@ import { FLOW_LABEL_MAX } from '../state/actions/flows.ts';
 import { flowTyped, relabelFlowIn } from '../state/actions/rename.ts';
 import { contextOf, type MapContext } from '../state/commands/context.ts';
 import { FILE_MENU, FLOW_MENU, FLOW_MENU_GROUPS, LANE_MENU, LANE_MENU_GROUPS, MAP_COMMANDS, PANE_MENU, SELECTION_MENU, STEP_MENU, STEP_MENU_GROUPS } from '../state/commands/mapCommands.ts';
-import { FILE_SUBMENUS } from '../state/commands/fileMenu.ts';
+import { FILE_SUBMENUS, FILE_TEXTS } from '../state/commands/fileMenu.ts';
+import { STEP_SUBMENUS } from '../state/commands/menuCommands.ts';
 import { runMapCommand, useEditor, useMapState } from '../state/EditorContext.tsx';
 import type { MenuTarget } from '../state/floating.ts';
 import { ArrangementDialog } from './ArrangementDialog.tsx';
@@ -25,8 +27,11 @@ import { DetailDeleteDialog, LaneDialog, MacroDialog, SelectionDeleteDialog } fr
 import { ExportSvgDialog } from './ExportSvgDialog.tsx';
 import { InsertPmapDialog } from './InsertPmapDialog.tsx';
 import { ExportBpmnDialog } from '../bpmn/export/ExportBpmnDialog.tsx';
+import { VideoExportDialog } from '../video/VideoExportDialog.tsx';
 import { RaciMatrixDialog } from './RaciMatrixDialog.tsx';
 import { RaciPanel } from './RaciPanel.tsx';
+import { RulesLoadFloating, RulesRemoveFloating } from './RulesDock.tsx';
+import { ReconnectDialog } from './ReconnectDialog.tsx';
 import { StreamEntryField } from './StreamEntryField.tsx';
 import { SummaryDialog } from './SummaryDialog.tsx';
 import { ObjectTranslations, ProjectTranslations } from './TranslationDialogs.tsx';
@@ -34,13 +39,13 @@ import { ProjectPdfDialog } from './ProjectPdfDialog.tsx';
 import { WallPrintDialog } from './WallPrintDialog.tsx';
 
 /** The lines, the groups of choices, the submenus and the name of the menu of each kind of object, and of the File menu (annex B 2.4). */
-const MENUS: Readonly<Record<MenuTarget['kind'], { lines: readonly MenuLine<MapContext>[]; label: string; groups?: readonly MenuGroup[]; submenus?: readonly MenuSubmenu[] }>> = {
-  step: { lines: STEP_MENU, label: 'menu.step', groups: STEP_MENU_GROUPS },
+const MENUS: Readonly<Record<MenuTarget['kind'], { lines: readonly MenuLine<MapContext>[]; label: string; groups?: readonly MenuGroup[]; submenus?: readonly MenuSubmenu[]; texts?: Readonly<Record<string, string>> }>> = {
+  step: { lines: STEP_MENU, label: 'menu.step', groups: STEP_MENU_GROUPS, submenus: STEP_SUBMENUS },
   selection: { lines: SELECTION_MENU, label: 'menu.selection' },
   pane: { lines: PANE_MENU, label: 'menu.pane' },
   flow: { lines: FLOW_MENU, label: 'menu.flow', groups: FLOW_MENU_GROUPS },
   lane: { lines: LANE_MENU, label: 'menu.lane', groups: LANE_MENU_GROUPS },
-  file: { lines: FILE_MENU, label: 'menu.file', submenus: FILE_SUBMENUS },
+  file: { lines: FILE_MENU, label: 'menu.file', submenus: FILE_SUBMENUS, texts: FILE_TEXTS },
 };
 
 function ContextMenu({ target, at, onClose }: { target: MenuTarget; at: { x: number; y: number }; onClose: () => void }) {
@@ -50,7 +55,7 @@ function ContextMenu({ target, at, onClose }: { target: MenuTarget; at: { x: num
   if (context === null) return null;
   const items = menuItemsOf(MAP_COMMANDS, menu.lines, context);
   if (items.length === 0) return null;
-  return <Menu label={menu.label} testId={`menu-${target.kind}`} items={items} groups={menu.groups} submenus={menu.submenus} at={at} underButton={target.kind === 'file'} onClose={onClose} onRun={(id) => { runMapCommand(editor, id, target); }} />;
+  return <Menu label={menu.label} testId={`menu-${target.kind}`} items={items} groups={menu.groups} submenus={menu.submenus} texts={menu.texts} at={at} underButton={target.kind === 'file'} onClose={onClose} onRun={(id) => { runMapCommand(editor, id, target); }} />;
 }
 
 /** The floating field of the label of a flow: Enter validates, Escape or a click elsewhere gives up; 60 characters at most (B-2.3-33, B-2.3-34). */
@@ -105,6 +110,8 @@ export function MapFloating() {
       return <LaneDialog map={map} laneId={floating.laneId} onClose={close} />;
     case 'macro-delete':
       return <MacroDialog map={map} stepId={floating.stepId} onClose={close} />;
+    case 'reconnect':
+      return <ReconnectDialog map={map} flowId={floating.flowId} end={floating.end} onClose={close} />;
     case 'selection-delete':
       return <SelectionDeleteDialog steps={floating.steps} flows={floating.flows} onClose={close} />;
     case 'detail-delete':
@@ -127,6 +134,8 @@ export function MapFloating() {
       return <DuplicateDialog projectId={map.project_id} sourceName={projectOf(map).name} onClose={close} />;
     case 'target':
       return <TargetStateDialog projectId={map.project_id} sourceName={projectOf(map).name} onClose={close} />;
+    case 'milestones':
+      return <MilestonesDialog map={map} admin={editor.admin} onClose={close} />;
     case 'export-package':
       return <ExportPackageDialog project={projectOf(map)} onClose={close} />;
     case 'insert-pmap':
@@ -135,6 +144,8 @@ export function MapFloating() {
       return <ExportSvgDialog projectId={map.project_id} onClose={close} />;
     case 'export-bpmn':
       return <ExportBpmnDialog map={map} onClose={close} />;
+    case 'export-video':
+      return <VideoExportDialog map={map} onClose={close} />;
     case 'wall-print':
       return <WallPrintDialog map={map} onClose={close} />;
     case 'project-pdf':
@@ -145,6 +156,10 @@ export function MapFloating() {
       return <ImportPackageDialog replaced={floating.replaced} onClose={close} />;
     case 'translations':
       return <ProjectTranslations map={map} assistant={floating.assistant} onClose={close} />;
+    case 'rules-load':
+      return <RulesLoadFloating projectId={map.project_id} reveal={floating.reveal === true} onClose={close} />;
+    case 'rules-remove':
+      return <RulesRemoveFloating projectId={map.project_id} onClose={close} />;
     case 'translate':
       return <ObjectTranslations map={map} object={floating.object} onClose={close} />;
     case 'stream-entry':

@@ -47,13 +47,18 @@ function FocusTile({ tile }: { tile: AnalysisTile }) {
   );
 }
 
-/** The parts of the lead time: a bar of the three with their whole percents, then one sentence, the wait after a handoff in bold. */
+/**
+ * The parts of the lead time: a bar of the three with their whole percents, a part rounded to 0 % that is not null said
+ * under 1 %; then one sentence, the wait after a handoff in bold, a wait written as the lead time said once (lot 14, K6).
+ */
 function Split({ lead, split }: { lead: string; split: LeadSplit }) {
   const { t, i18n } = useTranslation();
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 0 });
-  const parts = (['work', 'handoff', 'other'] as const).map((key, index) => ({ key, value: split.percents[index] ?? 0 }));
-  const legend = (part: (typeof parts)[number]) => t(`analysis.story.legend.${part.key}`, { value: percent.format(part.value / 100) });
-  const [before = '', after = ''] = split.handoff === null || split.wait === null ? [] : t('analysis.story.waits_handoff', { wait: split.wait, lead, handoff: STRONG }).split(STRONG);
+  const parts = (['work', 'handoff', 'other'] as const).map((key, index) => ({ key, value: split.percents[index] ?? 0, under: split.underOne[index] === true }));
+  const shown = (part: (typeof parts)[number]) => (part.under ? t('analysis.story.under_one', { value: percent.format(0.01) }) : percent.format(part.value / 100));
+  const legend = (part: (typeof parts)[number]) => t(`analysis.story.legend.${part.key}`, { value: shown(part) });
+  const says = split.waits === 'part' ? 'analysis.story.waits' : `analysis.story.waits_${split.waits}`;
+  const [before = '', after = ''] = split.handoff === null || split.wait === null ? [] : t(`${says}_handoff`, { wait: split.wait, lead, handoff: STRONG }).split(STRONG);
   return (
     <>
       <div className="analysis-bar" role="img" aria-label={parts.map(legend).join(', ')}>
@@ -64,7 +69,7 @@ function Split({ lead, split }: { lead: string; split: LeadSplit }) {
       </ul>
       <p className="analysis-say" data-testid="analysis-say">
         {split.wait === null ? t('analysis.story.no_wait')
-          : split.handoff === null ? t('analysis.story.waits', { wait: split.wait, lead })
+          : split.handoff === null ? t(says, { wait: split.wait, lead })
             : <>{before}<strong>{t('analysis.story.after_handoff', { value: split.handoff })}</strong>{after}</>}
       </p>
     </>

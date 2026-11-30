@@ -6,9 +6,13 @@ using System.Xml;
 
 namespace Topogenia.Interchange.Documents;
 
-/// <summary>The limits of an archive of Office read for its text: its entries, each entry and the whole read, uncompressed.</summary>
-public sealed record OfficeLimits(int MaxEntries, long Entry, long Total)
+/// <summary>The limits of an archive of Office read for its text: its entries, each entry and the whole read, uncompressed, and the nesting depth of its XML and Visio shapes (63 shapes: 62 nested groups and a leaf at XML depth 128).</summary>
+public sealed record OfficeLimits(int MaxEntries, long Entry, long Total, int MaxDepth = OfficeLimits.DefaultMaxDepth, int MaxShapeDepth = OfficeLimits.DefaultMaxShapeDepth)
 {
+    public const int DefaultMaxDepth = 128;
+
+    public const int DefaultMaxShapeDepth = (DefaultMaxDepth - 2) / 2;
+
     public static OfficeLimits Default { get; } = new(10_000, 64L * 1024 * 1024, 256L * 1024 * 1024);
 }
 
@@ -47,6 +51,8 @@ internal sealed class OfficeArchive : IDisposable
                 throw new InvalidDataException("An entry of the archive comes twice.");
         }
     }
+
+    public OfficeLimits Limits => limits;
 
     public bool Has(string part) => entries.ContainsKey(part);
 
@@ -91,7 +97,7 @@ internal sealed class OfficeArchive : IDisposable
             IgnoreProcessingInstructions = true,
             CloseInput = true,
         };
-        return XmlReader.Create(new BoundedStream(entry.Open(), this), settings);
+        return new BoundedXmlReader(XmlReader.Create(new BoundedStream(entry.Open(), this), settings), limits.MaxDepth);
     }
 
     /// <summary>The main part named by the relations of the root, or the usual name of the format when they name none.</summary>
@@ -171,6 +177,53 @@ internal sealed class OfficeArchive : IDisposable
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                inner.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>An XML reader that stops as soon as the nesting depth exceeds <paramref name="maxDepth"/>.</summary>
+    private sealed class BoundedXmlReader(XmlReader inner, int maxDepth) : XmlReader
+    {
+        public override XmlNodeType NodeType => inner.NodeType;
+        public override string LocalName => inner.LocalName;
+        public override string NamespaceURI => inner.NamespaceURI;
+        public override string Prefix => inner.Prefix;
+        public override string Value => inner.Value;
+        public override int Depth => inner.Depth;
+        public override string BaseURI => inner.BaseURI;
+        public override bool IsEmptyElement => inner.IsEmptyElement;
+        public override int AttributeCount => inner.AttributeCount;
+        public override bool EOF => inner.EOF;
+        public override ReadState ReadState => inner.ReadState;
+        public override XmlNameTable NameTable => inner.NameTable;
+        public override bool HasValue => inner.HasValue;
+        public override XmlReaderSettings? Settings => inner.Settings;
+
+        public override string? GetAttribute(string name) => inner.GetAttribute(name);
+        public override string? GetAttribute(string name, string? namespaceURI) => inner.GetAttribute(name, namespaceURI);
+        public override string GetAttribute(int i) => inner.GetAttribute(i);
+        public override string? LookupNamespace(string prefix) => inner.LookupNamespace(prefix);
+        public override bool MoveToAttribute(string name) => inner.MoveToAttribute(name);
+        public override bool MoveToAttribute(string name, string? ns) => inner.MoveToAttribute(name, ns);
+        public override bool MoveToFirstAttribute() => inner.MoveToFirstAttribute();
+        public override bool MoveToNextAttribute() => inner.MoveToNextAttribute();
+        public override bool MoveToElement() => inner.MoveToElement();
+        public override bool ReadAttributeValue() => inner.ReadAttributeValue();
+        public override void ResolveEntity() => inner.ResolveEntity();
+
+        public override bool Read()
+        {
+            if (!inner.Read())
+                return false;
+            if (inner.Depth > maxDepth)
+                throw new InvalidDataException("The XML of the archive is nested too deeply.");
+            return true;
+        }
 
         protected override void Dispose(bool disposing)
         {

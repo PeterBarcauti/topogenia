@@ -1,9 +1,11 @@
 // Conversions.cs
-// Value conversions of the model: UTC dates (D08), the stable codes of the closed lists (snake_case, as in the 1.x), decimals at the scale of their column (ADR 039), texts both engines compare alike (ADR 038).
+// Value conversions of the model: UTC dates (D08), the stable codes of the closed lists (snake_case, as in the 1.x), decimals at the scale of their column (ADR 039), texts both engines compare alike (ADR 038), the texts of the business rules as their JSON list (3.5).
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Topogenia.Application.Rules;
+using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
 
 namespace Topogenia.Persistence.Model;
@@ -106,13 +108,43 @@ public static class ScaledDecimals
 public sealed class StoredTextConverter : ValueConverter<string, string>
 {
     public StoredTextConverter(bool ascii)
-        : base(value => StoredTexts.ToStore(value, ascii), value => value)
+        : this(ascii, trailingSpaceKept: false)
+    {
+    }
+
+    /// <summary>
+    /// The converter of a column of <see cref="StoredTexts.TrailingSpaceKept"/> when <paramref name="trailingSpaceKept"/>
+    /// is true: the text is refused for a NUL character or, for an ASCII column, anything but printable ASCII, and keeps
+    /// its trailing spaces.
+    /// </summary>
+    public StoredTextConverter(bool ascii, bool trailingSpaceKept)
+        : base(value => trailingSpaceKept ? StoredTexts.ToSearch(value, ascii) : StoredTexts.ToStore(value, ascii), value => value)
     {
         Ascii = ascii;
+        TrailingSpaceKept = trailingSpaceKept;
     }
 
     /// <summary>True for a technical column (`varchar`): printable ASCII only.</summary>
     public bool Ascii { get; }
+
+    /// <summary>True for a column of <see cref="StoredTexts.TrailingSpaceKept"/>: its trailing spaces are kept.</summary>
+    public bool TrailingSpaceKept { get; }
+}
+
+/// <summary>
+/// A text of a business rule (title, text, example) stored as its JSON list of entries (<see cref="RuleTextJson"/>, the
+/// one form of it, the one of the operation log too). The property is a structure, never null, so its column is never
+/// null either: EF Core refuses to make a property of a type that is not nullable optional, and the only way for a
+/// converter to write NULL for a value (<c>convertsNulls</c>) is an internal API of EF Core (EF1001). The empty text,
+/// which is the default value of the structure and the example of a rule that has none, is the empty list `[]`, the
+/// one value that reads back as the empty text.
+/// </summary>
+public sealed class RuleTextConverter : ValueConverter<RuleText, string>
+{
+    public RuleTextConverter()
+        : base(text => RuleTextJson.WriteList(text), json => RuleTextJson.Read(json))
+    {
+    }
 }
 
 /// <summary>
@@ -160,14 +192,35 @@ public static class StoredTexts
         return value.All(character => character is >= ' ' and <= '~');
     }
 
-    /// <summary>Gives every string column of the model the converter, ASCII for a column that is not Unicode (`varchar`).</summary>
+    /// <summary>
+    /// The columns whose text keeps its trailing spaces, named one by one, each a record and its property; every other text
+    /// column refuses them (ADR 038). Only who approved a rule (3.5, decision 125): the core keeps it as its source wrote
+    /// it, blanks at either end included, so that a rule loaded again compares equal to the rule kept, which tells a rule
+    /// kept from a rule modified. No index, no closed list, no comparison and no search of the database ever reads it:
+    /// the gap of SQL Server on trailing spaces does not reach it. Its converter still refuses a NUL character, and its
+    /// text guard keeps only its width (<see cref="ModelGuards.TextChecks"/>).
+    /// </summary>
+    public static IReadOnlySet<(Type Record, string Property)> TrailingSpaceKept { get; } =
+        new HashSet<(Type Record, string Property)> { (typeof(Rule), nameof(Rule.ApprovedBy)) };
+
+    /// <summary>True when the column of <paramref name="property"/> keeps its trailing spaces (<see cref="TrailingSpaceKept"/>).</summary>
+    public static bool KeepsTrailingSpace(IReadOnlyProperty property)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        return TrailingSpaceKept.Contains((property.DeclaringType.ClrType, property.Name));
+    }
+
+    /// <summary>
+    /// Gives every string column of the model the converter, ASCII for a column that is not Unicode (`varchar`), keeping
+    /// the trailing spaces of a column of <see cref="TrailingSpaceKept"/>.
+    /// </summary>
     public static void Apply(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
         foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {
             if (property.ClrType == typeof(string) && property.GetValueConverter() is null)
-                property.SetValueConverter(new StoredTextConverter(property.IsUnicode() == false));
+                property.SetValueConverter(new StoredTextConverter(property.IsUnicode() == false, KeepsTrailingSpace(property)));
         }
     }
 }

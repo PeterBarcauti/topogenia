@@ -15,7 +15,7 @@ public sealed class Package21To22 : IPackageConverter
     public const string Version = "2.1";
 
     /// <summary>The format 2.1: its entries, which the 2.2 keeps, and its own schema, kept embedded.</summary>
-    public PackageDefinition From { get; } = new(Version, PackageFormat.Entries, PackageSchema.For(Version));
+    public PackageDefinition From { get; } = new(Version, PackageFormat.EntriesBefore25, PackageSchema.For(Version));
 
     public string To => Package22To23.Version;
 

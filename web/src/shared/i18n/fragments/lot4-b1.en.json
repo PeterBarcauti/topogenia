@@ -1,0 +1,21 @@
+{
+  "sheet": {
+    "rules": "Applied rules",
+    "rules_help": "Numbers of the business rules the step applies",
+    "rules_add": "Type a number",
+    "rule_pill": "Rule {{id}}, {{state}}",
+    "rule_unknown": "Rule to define",
+    "rule_state": {
+      "approved": "approved",
+      "proposed": "proposed",
+      "retired": "retired",
+      "unknown": "to define"
+    },
+    "rule_character": "Character not allowed: {{character}}",
+    "rule_length": "{{id}}: {{max}} characters at most.",
+    "rule_twice": "{{id}} is already cited.",
+    "rules_max": "{{max}} rules at most.",
+    "rule_remove": "Remove {{id}}",
+    "rule_proposals": "Rules of the rule set"
+  }
+}

@@ -144,3 +144,9 @@ l'application, dans un seul fichier.
   animateur ; `WithLocations = true` ; événement écrit au format `pmap` ou non écrit ; `pdf` lu comme `view` ; classification
   d'une passe qui commence à la page 2, ajoutée avant les pages de fiches, ou écrite par l'en-tête des cartes seulement ;
   copie lue avec `purpose: 'view'` ; fiche prise dans la vue quand la copie n'en donne pas.
+
+## Révision (28/11/2026, ADR 123, point 5)
+
+Le point 5 ne vaut plus pour l'écart d'ordre : `ProjectWorkspace.Subtree` parcourt les étapes de chaque carte dans
+l'ordre de lecture (F-223, la voie large), et le plan d'actions, l'export Excel et les cartes du PDF suivent un seul
+ordre. La phrase du manuel qui disait l'écart est à retirer (lot 10 de la 3.5).

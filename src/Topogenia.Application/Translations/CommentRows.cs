@@ -138,8 +138,8 @@ public static class CommentRows
     }
 
     /// <summary>
-    /// The lines the plan writes, with the source `workbook`: a translation already written by a workbook with the same
-    /// text is left as it is, so that the same file imported again writes nothing more; of two rows that name the same
+    /// The lines the plan writes, with the source `workbook`: a translation that changes nothing (<see cref="ChangesNothing"/>)
+    /// is left as it is, so that the same file imported again writes nothing more; of two rows that name the same
     /// comment, the last one is written, as the closed core writes its rows one after the other.
     /// </summary>
     public static IReadOnlyList<CommentLineWrite> Writes(CommentImportPlan plan, OperationContext context)
@@ -147,8 +147,19 @@ public static class CommentRows
         ArgumentNullException.ThrowIfNull(plan);
         return [.. plan.Rows
             .GroupBy(row => (row.SubjectId, row.Language)).Select(group => group.Last())
-            .Where(row => !(row.Current is { Source: CommentSource.Workbook } current && string.Equals(current.Text, row.Text, StringComparison.Ordinal)))
+            .Where(row => !ChangesNothing(row))
             .Select(row => CommentLineRules.Write(row.SubjectId, row.Language, row.Text, CommentSource.Workbook, row.Current, context))];
+    }
+
+    /// <summary>
+    /// True when a translation of a comment planned changes nothing: the line of today was written by a workbook with the
+    /// same text (F-143). Read by the writing and by the count of an import, which says it `unchanged`; a line typed by
+    /// hand or written by the assistant with the same text changes its source, and is written.
+    /// </summary>
+    public static bool ChangesNothing(PlannedCommentRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Current is { Source: CommentSource.Workbook } current && string.Equals(current.Text, row.Text, StringComparison.Ordinal);
     }
 
     private static IEnumerable<CommentLine> Translated(CommentOriginal comment) => comment.Lines.Where(line => !comment.Subject.WritesOriginalIn(line.Language));

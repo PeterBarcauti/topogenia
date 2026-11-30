@@ -9,9 +9,11 @@ import { captureDownloads } from '../../../../test/downloads.ts';
 import { showEditor } from '../../../../test/editor.tsx';
 import { editorOf } from '../../../../test/editorStore.ts';
 import { callsTo, fakeApi } from '../../../../test/fakeApi.ts';
-import { MAP_ID, PROJECT_ID, sampleMap } from '../../../../test/maps.ts';
+import { laneOf, MAP_ID, mapOf, PROJECT_ID, sampleMap, stepOf } from '../../../../test/maps.ts';
+import { labelAtTheLimit, STEP_LABEL, STEP_ROOM, stepLabelLines, textOf, withArial } from '../../../../test/officeLabels.ts';
 import { pdfTexts } from '../../../../test/pdf.ts';
 import { wallPlan } from '../../export/wallPrint.ts';
+import { wrapLines } from '../../model/textSize.ts';
 import { exportMap, wallSize } from './exports.ts';
 
 vi.mock('html-to-image', () => ({ toCanvas: vi.fn() }));
@@ -343,6 +345,27 @@ describe('the poster for a wall (Makigami M9)', () => {
     expect(plan.pages.length).toBeGreaterThan(1);
     expect(downloads.revoked).toEqual(expect.arrayContaining(plan.pages.map((page) => `blob:fake/${String(page.number)}`)));
     expect(editor.store.getState().exporting).toBeNull();
+  });
+
+  it('keeps each label of a step whole on the poster, as the canvas wraps it; the file .svg alone takes the margin of Word (F-92)', { timeout: 15_000 }, async () => {
+    drawing();
+    // The images given to the browser, the pages of the poster among them; the downloads still recorded.
+    const images: Blob[] = [];
+    const record = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (content: Blob | MediaSource) => { images.push(content as Blob); return record(content); };
+    const canvas = (text: string) => 7 * text.length;
+    const label = labelAtTheLimit(canvas);
+    fakeApi(project('internal'));
+    const { editor } = await showEditor(mapOf({ lanes: [laneOf('l1', 0)], steps: [stepOf('s1', 'l1', 0, { label })] }));
+    await act(() => exportMap(editor, 'wall', { wall: { paper: 'a4', across: 1, analysis: false } }));
+    const page = images.find((image) => image.type === 'image/svg+xml');
+    const whole = wrapLines(label, STEP_ROOM, canvas, STEP_LABEL);
+    expect(stepLabelLines(await textOf(page))).toEqual(whole);
+    await act(() => exportMap(editor, 'svg'));
+    expect(downloads.files.map((file) => file.content.type)).toEqual(['application/pdf', 'image/svg+xml']);
+    const office = stepLabelLines(await textOf(downloads.files[1]?.content));
+    expect(office).not.toEqual(whole);
+    expect(office.filter((line) => withArial(canvas)(line, STEP_LABEL) > STEP_ROOM)).toEqual([]);
   });
 
   it('a page the browser cannot draw is said as a failure, nothing saved', { timeout: 15_000 }, async () => {

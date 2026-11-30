@@ -1,0 +1,7 @@
+{
+  "target": {
+    "before_after": "Avant et après",
+    "before_after_help": "Compare l’état d’origine à l’état actuel.",
+    "without_origin": "« Avant et après » n’est pas disponible : cet état cible a été créé avant la version 3.5. Créez-le de nouveau depuis son projet source."
+  }
+}

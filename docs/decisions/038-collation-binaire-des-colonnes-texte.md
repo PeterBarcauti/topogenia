@@ -291,3 +291,7 @@ lecture seule), sans `UseTextSearchParity` en SQLite (2 échecs), sans `SqliteTe
 convertisseur de la colonne (1 échec), sans le refus hors ASCII de la recherche (1 échec), `ToUpper`, `Like` ou
 `Length` admis (2 échecs chacun, deux moteurs), coupe sans rognage (2 échecs persistance, 1 échec domaine), coupe au
 milieu d'une paire (1 échec domaine).
+
+## Révision (28/11/2026, ADR 125, point 5) : une colonne exemptée de l'espace de fin
+
+Une colonne de texte peut être exemptée du refus de l'espace de fin, par une liste nommée et courte, `StoredTexts.TrailingSpaceKept`, lue par le convertisseur et par la garde de texte : un texte de la source doit y être gardé tel qu'écrit. Elle ne contient que `project_rule.approved_by` (qui a approuvé une règle de gestion, 3.5), qui n'est ni indexée, ni comparée par la base, ni cherchée : l'écart de SQL Server sur les espaces de fin ne la touche pas. Sa garde ne porte que la longueur. Aucune autre colonne ne change ; les raisons et les essais sont à l'ADR 125 (point 5).

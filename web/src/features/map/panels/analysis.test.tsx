@@ -242,3 +242,34 @@ describe('the panel « Analysis » guided (plan 3.1)', () => {
     expect(plain(within(panel).getByTestId('analysis-place-VIS-E003').textContent)).not.toContain('par passage');
   });
 });
+
+/** The map analysed with the parts of a case and its lead time, its working days of the hours given. */
+const leadOf = (lead: Schema<'LeadParts'>, hours: number, workday: number) => {
+  const map = analysed();
+  const stream = map.value_stream;
+  return { ...map, value_stream: { ...stream, work_time: { ...stream.work_time, workday_hours: workday }, totals: { ...stream.totals, expected_lead_hours: hours },
+    analysis: { lead, leads_entered: 1, places: [] } } };
+};
+
+describe('the panel « Analysis » on a case that holds almost no work (lot 14, K6)', () => {
+  it('says « moins de 1 % » for the work of the sample CONGES rounded to 0 %, and its wait once, written as its lead time', async () => {
+    // The parts of the sample as the core gives them: ten minutes of work for 31,85 working hours of 7,5 h.
+    const { panel } = await withLayer(leadOf({ work_hours: 0.157407, waste_work_hours: 0.009259, handoff_wait_hours: 12.290741, other_wait_hours: 19.394444 }, 31.851852, 7.5));
+    expect(plain(within(panel).getByTestId('analysis-lead').textContent)).toBe('Délai4,2 jTravail10 min');
+    expect([...within(panel).getByTestId('analysis-legend').querySelectorAll('li')].map((item) => plain(item.textContent))).toEqual([
+      'Travail moins de 1 %', 'Attente après un relais 39 %', 'Autre attente 61 %',
+    ]);
+    expect(plain(panel.querySelector('.analysis-bar')?.getAttribute('aria-label'))).toBe('Travail moins de 1 %, Attente après un relais 39 %, Autre attente 61 %');
+    const say = within(panel).getByTestId('analysis-say');
+    expect(plain(say.textContent)).toBe('Il attend presque tout son délai, 4,2 j, dont 1,6 j juste après un relais.');
+    expect(plain(say.querySelector('strong')?.textContent)).toBe('1,6 j juste après un relais');
+  });
+
+  it('says a whole wait once, without « presque », when the case holds no work, and 0 % for a work that is null', async () => {
+    const { panel } = await withLayer(leadOf({ work_hours: 0, waste_work_hours: 0, handoff_wait_hours: 0, other_wait_hours: 4 }, 4, 7));
+    expect([...within(panel).getByTestId('analysis-legend').querySelectorAll('li')].map((item) => plain(item.textContent))).toEqual([
+      'Travail 0 %', 'Attente après un relais 0 %', 'Autre attente 100 %',
+    ]);
+    expect(plain(within(panel).getByTestId('analysis-say').textContent)).toBe('Il attend tout son délai, 4 h.');
+  });
+});

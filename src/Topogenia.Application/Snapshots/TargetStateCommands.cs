@@ -6,9 +6,11 @@ using Topogenia.Application.Audit;
 using Topogenia.Application.Authorization;
 using Topogenia.Application.Commands;
 using Topogenia.Application.Exchange;
+using Topogenia.Application.Milestones;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Errors;
+using Topogenia.Domain.Milestones;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Projects;
 using Topogenia.Domain.Snapshots;
@@ -17,15 +19,21 @@ using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Snapshots;
 
-/// <summary>The ports a target state needs: the package written and read again in memory, by the path every import takes.</summary>
-public sealed record TargetStatePorts(IPackageExporter Exporter, IPackageImporter Importer);
+/// <summary>
+/// The ports a target state needs: the package written and read again in memory, by the path every import takes, and the
+/// formats of a frozen content, which freeze the target itself as its milestone of origin (3.5, ADR 127, point 9).
+/// </summary>
+public sealed record TargetStatePorts(IPackageExporter Exporter, IPackageImporter Importer, IFrozenContents Format);
 
 /// <summary>
 /// `POST /api/projects/{id}/target` (administrator, as « Dupliquer »): the complete package of the source (sheets,
 /// documents, pain points, summaries, translations, people) written and imported again in memory, in one unit of work,
 /// under a free code and its name; the new project names its source (`baseline_project_id`) and keeps the indicators of
 /// the source now as its reference photo, under its label, and none of the photos of the source (P3d). The event of audit
-/// is the one of an import, with its source.
+/// is the one of an import, with its source. In the same unit, once the copy, its comments and its voices are written, the
+/// target keeps its own state of origin (ADR 127, point 9): read again, frozen without the people under its own code,
+/// marked, set as its milestone of origin named by the label of the reference, then its content; no milestone of the
+/// source goes with it. A content too large refuses the whole creation (JALONS_VOLUME, all or nothing).
 /// </summary>
 [RequiresAdmin]
 public sealed class CreateTargetStateCommand(TargetStatePorts ports, Guid projectId, string? code, string? name, string? label) : UserRequest<ImportedProject>
@@ -63,7 +71,7 @@ public sealed class CreateTargetStateCommand(TargetStatePorts ports, Guid projec
         var audit = AuditTrail.Event(scope.Operation, AuditKinds.ProjectImported, scope.User.Id, project.Id, details);
         // The photos of the source, which its package carries since the format 2.3, stay with the source: the target keeps
         // only its reference (ADR 095). Their authors are users of this installation, never created here.
-        var kept = prepared.Changes.Where(change => change.After is not StreamSnapshot);
+        var kept = prepared.Changes.Where(change => change.After is not StreamSnapshot and not Milestone);
         var changes = prepared.NewUsers.Select(user => new RecordChange(ChangeKind.Created, null, user))
             .Concat(kept.Select(change => change.After is Project ? change with { After = project } : change))
             .Append(new RecordChange(ChangeKind.Created, null, baseline))
@@ -72,7 +80,28 @@ public sealed class CreateTargetStateCommand(TargetStatePorts ports, Guid projec
         await scope.Ports.Comments.AddAsync(prepared.Comments, cancellationToken);
         await scope.Ports.FlowComments.AddAsync(prepared.FlowComments, cancellationToken);
         await scope.Ports.Voices.AddAsync(prepared.Voices, cancellationToken);
+        await SetOriginAsync(scope, project.Id, reference, cancellationToken);
         return new ImportedProject(project.Id, project.Code, prepared.RootMapId, null, [.. prepared.NewUsers.Select(user => user.Id)]);
+    }
+
+    /// <summary>
+    /// The milestone of origin of the target just written (ADR 127, point 9): the target read again with every group, its
+    /// comments and its voices as an export reads them, frozen and marked, the header set by the core (only the volume can
+    /// refuse a new project: the whole unit is then rolled back), its audit event, then the rows of its content after it.
+    /// </summary>
+    private async Task SetOriginAsync(UserScope scope, Guid targetId, string reference, CancellationToken cancellationToken)
+    {
+        var target = await scope.Ports.Store.LoadAsync(targetId, WorkspaceContent.All, cancellationToken) ?? throw DomainException.NotFound();
+        var said = await PresentationCommentRules.OfLiveStepsAsync(scope.Ports.Comments, target, cancellationToken);
+        var saidOnFlows = await FlowPresentationCommentRules.OfLiveFlowsAsync(scope.Ports.FlowComments, target, cancellationToken);
+        var voices = await scope.Ports.Voices.OfProjectAsync(targetId, cancellationToken);
+        var content = ports.Format.Freeze(new FreezeRequest(target, said, saidOnFlows, voices));
+        var origin = MilestoneRules.SetOrigin(target, scope.Operation, reference, null, ports.Format.Mark(content));
+        var changes = target.Commit(scope.Operation);
+        var header = changes.Created<Milestone>().Single(milestone => milestone.Id == origin);
+        var audit = AuditTrail.Event(scope.Operation, AuditKinds.MilestoneSet, scope.User.Id, targetId, MilestoneAudit.Of(header));
+        await scope.Ports.Store.SaveAsync(new ChangeSet([.. changes.Changes, new RecordChange(ChangeKind.Created, null, audit)]), cancellationToken);
+        await scope.Ports.Milestones.AddAsync(origin, content, cancellationToken);
     }
 }
 
@@ -81,6 +110,8 @@ public sealed class CreateTargetStateCommand(TargetStatePorts ports, Guid projec
 /// leads the workshop): the reference read again on its source, the indicators of the source as the person sees them
 /// there, by their role on it. A target without source, or whose source is gone, is VALEUR_INVALIDE on
 /// `baseline_project_id`; a source out of the projects of the person is ACCES_REFUSE (an administrator sees every one).
+/// It writes the target state outside the command template, so it takes the lock of the target: its structure version
+/// moves on, as after any command, and a reader of the detail of the project learns that it changed.
 /// </summary>
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class RefreshBaselineCommand(Guid projectId, string? label) : UserRequest<Guid>
@@ -88,6 +119,8 @@ public sealed class RefreshBaselineCommand(Guid projectId, string? label) : User
     public override AccessTarget? Target => AccessTarget.Project(projectId);
 
     public override bool InUnitOfWork => true;
+
+    public override bool LocksTarget => true;
 
     public override async Task<Guid> RunAsync(UserScope scope, CancellationToken cancellationToken)
     {

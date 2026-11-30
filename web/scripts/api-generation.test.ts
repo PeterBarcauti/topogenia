@@ -25,17 +25,20 @@ describe('the files generated from the contract', () => {
     expect(names.filter((name) => !schema.includes(`        ${name}: {`) && !schema.includes(`        ${name}: `))).toEqual([]);
   });
 
-  it('list the seven operations of the exchange whose body or reply is a file (the copy of a map for an image SVG, plan 3.1 L7), and the two streams of the assistant (read by sendStream), and only them', () => {
+  it('list the ten operations whose body or reply is a file (the copy of a map for an image SVG, plan 3.1 L7; the file of the business rules previewed and loaded, plan 3.5; the voice of a sentence, lot 13 of the 3.5), and the two streams of the assistant (read by sendStream), and only them', () => {
     expect(exchangesOf(contract)).toEqual({
       'POST /api/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
       'POST /api/maps/{id}/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
       'GET /api/maps/{id}/pmap': { reply: 'text', accept: 'text/plain' },
+      'POST /api/maps/{id}/speech': { reply: 'blob', accept: 'audio/wav' },
       'GET /api/projects/{id}/pmap': { reply: 'text', accept: 'text/plain' },
       'POST /api/projects/import': { body: 'binary' },
       'POST /api/projects/import/preview': { body: 'binary' },
       'POST /api/projects/{id}/export': { reply: 'blob', accept: 'application/zip' },
       'POST /api/projects/{id}/import': { body: 'binary' },
       'POST /api/projects/{id}/import/preview': { body: 'binary' },
+      'POST /api/projects/{id}/rules/preview': { body: 'binary' },
+      'PUT /api/projects/{id}/rules': { body: 'binary' },
     });
   });
 });

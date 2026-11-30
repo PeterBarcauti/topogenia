@@ -163,7 +163,7 @@ describe('nothing else is stored (B-7-05)', () => {
     expect([...storage.values.keys()].sort()).toEqual([...Object.values(PREFERENCE_KEYS), VOICE_NAME_KEY, UPDATE_REMINDER_CLOSED_KEY].sort());
   });
 
-  it('no other module of the interface uses the storage of the browser; the last project opened lives in the profile (AR-49)', () => {
+  it('no other module of the interface uses the storage of the browser but the links of the shared files (ADR 129); the last project opened lives in the profile (AR-49)', () => {
     const src = join(import.meta.dirname, '../../../');
     const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
       const path = join(dir, name);
@@ -173,7 +173,7 @@ describe('nothing else is stored (B-7-05)', () => {
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
       .filter((file) => /\b(localStorage|sessionStorage|indexedDB)\b/.test(readFileSync(file, 'utf8')))
       .map((file) => relative(src, file).split(sep).join('/'));
-    expect(users).toEqual(['features/map/state/preferences.ts']);
+    expect(users).toEqual(['features/map/state/preferences.ts', 'features/project/sharing/linkStore.ts']);
   });
 });
 

@@ -183,6 +183,14 @@ serveur (points 12 à 17), puis la traduction du commentaire d'une flèche par l
     refusée : le commentaire attend avec la flèche, et la rétablir le lui rend. Ces comportements sont fixés par
     `FlowCommentRoutesTests` (création annulée puis rétablie, inversion entre deux étapes de langues d'origine
     différentes, insertion d'une étape).
+    **Révisé le 28/11/2026 par l'ADR 119 (3.5)** : une flèche dont une extrémité est déplacée sur une autre étape reste
+    la même flèche et garde son commentaire, comme une flèche inversée ; quand c'est son départ qui change, l'original
+    de son commentaire devient la ligne de la langue d'origine de la nouvelle étape source, par la même définition,
+    sans rien écrire. Le libellé, lui, a un original obligatoire : depuis la 3.5 le cœur l'échange avec sa traduction
+    dans la langue de la nouvelle source, à l'inversion comme au déplacement (ADR 119, point 6) ; ce n'est pas la
+    règle des commentaires, qui n'ont rien à échanger. « Insérer sur cette flèche » devient une opération du cœur
+    (ADR 119, point 8) et remplace toujours la flèche par deux autres : son commentaire n'est pas reporté (F-174,
+    inchangé).
 17. **Le paquet `.topogenia` 2.4** (pas encore publié) : une flèche vivante porte `presentationComment` et
     `presentationCommentTranslations`, les clés et les définitions du schéma d'une étape (point 11) ; le format 2.4
     est écrit dès qu'une étape ou une flèche en porte. À l'import, les mêmes règles : chaque ligne écrite par

@@ -1,0 +1,6 @@
+{
+  "sharing": {
+    "saved_not_shown": "{{code}} : enregistré dans {{file}}.",
+    "nothing_to_save_not_shown": "{{code}} : rien à enregistrer, {{file}} est à jour."
+  }
+}

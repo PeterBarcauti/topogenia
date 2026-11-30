@@ -159,6 +159,8 @@ internal static class VisioText
             switch (xml.LocalName)
             {
                 case "Shape":
+                    if (open.Count >= archive.Limits.MaxShapeDepth)
+                        throw new InvalidDataException("The shapes of the Visio page are nested too deeply.");
                     var shape = new Shape(xml.GetAttribute("ID") ?? "", xml.GetAttribute("NameU") ?? xml.GetAttribute("Name"), xml.GetAttribute("Master"),
                         xml.GetAttribute("Type") == "Group", open.TryPeek(out var group) ? group : null, order++);
                     if (xml.IsEmptyElement)
@@ -218,11 +220,16 @@ internal static class VisioText
         public int Order { get; } = order;
 
         private double? pinX, pinY, locPinX, locPinY;
+        private bool centreComputed;
+        private (double X, double Y)? centre;
+
+        private Shape? Parent => parent;
 
         public void Set(string? cell, string? value)
         {
             if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number))
                 return;
+            centreComputed = false;
             switch (cell)
             {
                 case "PinX": pinX = number; break;
@@ -234,14 +241,29 @@ internal static class VisioText
             }
         }
 
-        /// <summary>The centre of the shape on the page: its pin, moved by the origin of its group (the rotations are not followed); null when a cell is inherited.</summary>
+        /// <summary>The centre of the shape on the page: its pin, moved by the origin of its group iteratively without recursion (the rotations are not followed); null when a cell is inherited.</summary>
         public (double X, double Y)? Centre()
+        {
+            if (centreComputed)
+                return centre;
+            var chain = new Stack<Shape>();
+            for (var current = this; current is not null && !current.centreComputed; current = current.Parent)
+                chain.Push(current);
+            while (chain.TryPop(out var shape))
+            {
+                shape.centre = shape.ComputeCentre();
+                shape.centreComputed = true;
+            }
+            return centre;
+        }
+
+        private (double X, double Y)? ComputeCentre()
         {
             if (pinX is not { } x || pinY is not { } y)
                 return null;
             if (parent is null)
                 return (x, y);
-            if (parent.Centre() is not { } origin || parent.Width is not { } width || parent.Height is not { } height)
+            if (parent.centre is not { } origin || parent.Width is not { } width || parent.Height is not { } height)
                 return null;
             return (origin.X - (parent.locPinX ?? width / 2) + x, origin.Y - (parent.locPinY ?? height / 2) + y);
         }

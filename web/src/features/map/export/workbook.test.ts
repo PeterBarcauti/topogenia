@@ -3,8 +3,9 @@
 
 import ExcelJS from 'exceljs';
 import { i18next, PRODUCT_NAME } from '../../../shared/i18n/i18n.ts';
-import { flowOf, laneOf, sampleMap } from '../../../test/maps.ts';
+import { flowOf, laneOf, sampleMap, stepOf } from '../../../test/maps.ts';
 import { french as t } from '../../../test/translations.ts';
+import { workbookSheets as readTableSheets } from '../../project/files/tableRead.ts';
 import { argbOf, buildMapWorkbook, sheetName, workbookSheets, type WorkbookLook } from './workbook.ts';
 
 beforeEach(async () => {
@@ -132,5 +133,41 @@ describe('the workbook built (B-2.14-20, B-2.14-26, B-2.14-27, B-2.14-31, S-4.1-
     const book = await opened({ header: null, letters: {} });
     const fillOf = (sheet: string, cell: string) => book.getWorksheet(sheet)?.getCell(cell).fill as { pattern?: string; fgColor?: unknown } | undefined;
     expect([fillOf('Liens', 'A1')?.pattern, fillOf('Liens', 'A1')?.fgColor, fillOf('Matrice RACI', 'C2')?.fgColor]).toEqual(['none', undefined, undefined]);
+  });
+
+  it('every text cell has the text format of Excel so formula prefixes never run, while numbers stay numbers and texts read back whole (AR-130, P1-INT-03)', { timeout: 15_000 }, async () => {
+    const hostile = sampleMap({
+      lanes: [laneOf('l1', 0, { name: '=WEBSERVICE(A1)' }), laneOf('l2', 1, { name: '@SUM(1)' })],
+      steps: [
+        stepOf('s1', 'l1', 0, { type: 'task', label: '+cmd' }),
+        stepOf('s2', 'l2', 1, { type: 'task', label: '-2+3' }),
+        stepOf('s3', 'l1', 2, { type: 'task', label: '\t=1+1' }),
+      ],
+      flows: [flowOf('f1', 's1', 's2', { label: '\r=HYPERLINK(A1)' })],
+    });
+    const sheets = [
+      ...workbookSheets(hostile, 'fr', t),
+      { name: 'Bilan', headers: ['Indicateur', 'Valeur'], rows: [['Débit', 141.25], ['Contrôle', '=ALERTE()']], widths: [20, 14] },
+    ];
+    const blob = await buildMapWorkbook(sheets, { title: 'Visites', classification: 'Interne' }, LOOK);
+    const book = new ExcelJS.Workbook();
+    const bytes = await blob.arrayBuffer();
+    await book.xlsx.load(bytes);
+
+    const steps = book.getWorksheet('Étapes');
+    const links = book.getWorksheet('Liens');
+    const matrix = book.getWorksheet('Matrice RACI');
+    const summary = book.getWorksheet('Bilan');
+    for (const cell of [steps?.getCell('A1'), steps?.getCell('C2'), steps?.getCell('C3'), steps?.getCell('C4'), steps?.getCell('E2'), links?.getCell('E2'), matrix?.getCell('C1'), matrix?.getCell('D1'), summary?.getCell('B1'), summary?.getCell('B3')]) {
+      expect([cell?.type, cell?.formula, cell?.numFmt]).toEqual([ExcelJS.ValueType.String, undefined, '@']);
+    }
+    // XML 1.0 normalises a leading CR into LF in a shared string; the cell stays a plain text in text format.
+    expect([steps?.getCell('C2').value, steps?.getCell('C3').value, steps?.getCell('C4').value, links?.getCell('E2').value, matrix?.getCell('C1').value])
+      .toEqual(['+cmd', '-2+3', '\t=1+1', '\n=HYPERLINK(A1)', '=WEBSERVICE(A1)']);
+    expect([summary?.getCell('B2').type, summary?.getCell('B2').value, summary?.getCell('B2').numFmt]).toEqual([ExcelJS.ValueType.Number, 141.25, undefined]);
+
+    const reopened = await readTableSheets(bytes);
+    expect(reopened[0]?.rows[1]?.[2]).toBe('+cmd');
+    expect(reopened[0]?.rows[2]?.[2]).toBe('-2+3');
   });
 });

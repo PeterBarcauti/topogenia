@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "load_title": "Load a rule file",
+    "choose": "Choose a file…",
+    "drop": "or drop it here",
+    "preview_counts_one": "{{count}} rule in the file, {{current}} in the project",
+    "preview_counts_other": "{{count}} rules in the file, {{current}} in the project",
+    "added": "Added: {{count}}",
+    "modified": "Modified: {{count}}",
+    "removed": "Deleted: {{count}}",
+    "removed_cited": "Deleted from the rule set although sheets cite them",
+    "retired_cited": "Become retired although sheets cite them",
+    "no_undo": "A load cannot be undone with Ctrl+Z.",
+    "load_button": "Load",
+    "faults_partial": "First {{shown}} faults out of {{count}}.",
+    "fault_rule": "Rule",
+    "fault_field": "Field",
+    "fault_text": "Fault",
+    "copy_faults": "Copy the list",
+    "faults_copied": "List copied.",
+    "conflict": "The project changed since the preview.",
+    "remove_title": "Remove the rule set?",
+    "remove_text": "Its {{count}} rules disappear; {{cited}} cited numbers will become “Rule to define”. Sheets keep their numbers."
+  }
+}

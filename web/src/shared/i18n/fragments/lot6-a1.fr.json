@@ -1,0 +1,7 @@
+{
+  "files": {
+    "target_origin_label": "État d’origine",
+    "target_origin_help": "Cet état est gardé comme jalon d’origine, pour « Avant et après ».",
+    "target_too_large": "Ce projet est trop gros pour garder son état d’origine : l’état cible n’est pas créé."
+  }
+}

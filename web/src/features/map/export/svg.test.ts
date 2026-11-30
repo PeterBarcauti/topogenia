@@ -1,14 +1,17 @@
 // svg.test.ts
-// The image SVG of a map (plan 3.1, L7): every lane, step, flow and head drawn from the layout, the labels, codes, pictograms and badges as the preferences ask, the value stream under the steps, the line of the classification; nothing a reader of Word or PowerPoint would not draw, every number finite; the copy read back whole; the same layout giving the same text.
+// The image SVG of a map (plan 3.1, L7) and its presentation stage mode (ADR 097): every lane, step, flow and head drawn from the layout, the labels, codes, pictograms and badges as the preferences ask, the value stream under the steps, the line of the classification, and the spotlight rings, lit strokes and opacities of a presentation scene; nothing a reader of Word or PowerPoint would not draw, every number finite; the copy read back whole; the same layout giving the same text.
 
 import type { Schema } from '../../../api/client.ts';
 import { i18next, type Translate } from '../../../shared/i18n/i18n.ts';
 import { flowOf, laneOf, mapOf, sampleMap, stepOf, streamOf } from '../../../test/maps.ts';
+import { labelAtTheLimit, STEP_ROOM, stepLabelLines } from '../../../test/officeLabels.ts';
 import { copyMetadata, pmapOfSvg } from '../../project/files/svgCopy.ts';
 import { FORMAT } from '../../project/files/tableImport.ts';
+import { LANE_HEADER_WIDTH } from '../model/geometry/constants.ts';
 import { layoutMap } from '../model/mapLayout.ts';
-import { estimateMeasure } from '../model/textSize.ts';
-import { mapSvg, svgSize, type SvgLook } from './svg.ts';
+import { estimateMeasure, wrapLines } from '../model/textSize.ts';
+import { arialMeasure, graphemes } from './arialWidth.ts';
+import { mapSvg, svgSize, svgStageFrame, type SvgLook, type SvgSpot } from './svg.ts';
 import { svgIcons, type SvgIcons } from './svgIcons.ts';
 
 const t: Translate = (key, options) => i18next.t(key, options);
@@ -45,6 +48,63 @@ function documentOf(svg: string): Document {
 
 const count = (document: Document, selector: string): number => document.querySelectorAll(selector).length;
 const texts = (document: Document): string[] => [...document.querySelectorAll('text')].map((text) => text.textContent);
+
+const spot = (overrides: Partial<SvgSpot> = {}): SvgSpot => ({
+  dim: true,
+  presented: null,
+  lit: new Set<string>(),
+  litFlows: new Set<string>(),
+  ahead: new Set<string>(),
+  visited: new Set<string>(),
+  visitedFlows: new Set<string>(),
+  ...overrides,
+});
+
+describe('the margin of the measure for Word and PowerPoint (F-92)', () => {
+  // Word and PowerPoint do not read the fonts an SVG carries: they write its texts in Arial, wider than Inter. Only the
+  // file .svg downloaded asks for the margin (officeMargin); every image the browser draws keeps the canvas measure.
+  const label = { size: 13, weight: 500 };
+  const wide = () => mapOf({ lanes: [laneOf('l1', 0)], steps: [stepOf('s1', 'l1', 0, { label: 'WWWW MMMM WWWW MMMM WWWW MMMM' })] });
+  const onLane = (name: string) => mapOf({ lanes: [laneOf('l1', 0, { name })], steps: [stepOf('s1', 'l1', 0, { label: 'Saisir' })] });
+  const laneLines = (svg: string) => [...documentOf(svg).querySelectorAll('g.lane text[font-weight="600"]')].map((line) => line.textContent);
+
+  it('each line of the label of a step measured in Arial holds in the card, as wrapped in the file .svg', () => {
+    const svg = mapSvg(layoutMap(wide(), 'fr', estimateMeasure), pen({ codes: false, officeMargin: true }));
+    const lines = stepLabelLines(svg);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.filter((line) => arialMeasure(line, label) > STEP_ROOM)).toEqual([]);
+  });
+
+  it('leaves a label short enough in Arial as the canvas wraps it', () => {
+    expect(stepLabelLines(mapSvg(layoutMap(sampleMap(), 'fr', estimateMeasure), pen({ codes: false, officeMargin: true })))).toEqual(['Demande reçue', 'Vérifier la demande', 'Conforme ?', 'Facture émise']);
+  });
+
+  it('an image the browser draws (no margin asked: the poster, the PDF of the project) keeps the whole label the canvas shows', () => {
+    const text = labelAtTheLimit(estimateMeasure);
+    const map = mapOf({ lanes: [laneOf('l1', 0)], steps: [stepOf('s1', 'l1', 0, { label: text })] });
+    const canvas = wrapLines(text, STEP_ROOM, estimateMeasure, label);
+    expect(stepLabelLines(mapSvg(layoutMap(map, 'fr', estimateMeasure), pen({ codes: false })))).toEqual(canvas);
+    expect(stepLabelLines(mapSvg(layoutMap(map, 'fr', estimateMeasure), pen({ codes: false, officeMargin: false })))).toEqual(canvas);
+    // The file .svg takes its margin: the same label on lines that each hold in the card in Arial.
+    const office = stepLabelLines(mapSvg(layoutMap(map, 'fr', estimateMeasure), pen({ codes: false, officeMargin: true })));
+    expect(office).not.toEqual(canvas);
+    expect(office.filter((line) => arialMeasure(line, label) > STEP_ROOM)).toEqual([]);
+  });
+
+  it('measures a text of weight 600 and more in the widths of Arial bold, wider than the regular', () => {
+    // The advances of Helvetica bold (n, o, u, d 611, the space 278), written here apart from the table of the code.
+    expect([arialMeasure('n', { size: 1000, weight: 400 }), arialMeasure('n', { size: 1000, weight: 500 }), arialMeasure('n', { size: 1000, weight: 600 }), arialMeasure('n', { size: 1000, weight: 700 })]).toEqual([556, 556, 611, 611]);
+    expect(arialMeasure('W M', { size: 1000, weight: 700 })).toBe(944 + 278 + 833);
+  });
+
+  it('each line of a long name of a lane, in weight 600, holds in its 151 px in Arial bold in the file .svg', () => {
+    const bold = (text: string) => graphemes(text).reduce((sum, character) => sum + (character === ' ' ? 278 : 611), 0) * 13 / 1000;
+    const name = 'nnnnnnnnnn ooooooooo uuuuuuuuuu ddddddddd';
+    const lines = laneLines(mapSvg(layoutMap(onLane(name), 'fr', estimateMeasure), pen({ officeMargin: true })));
+    expect(lines.join(' ')).toBe(name);
+    expect(lines.filter((line) => bold(line) > 151)).toEqual([]);
+  });
+});
 
 describe('the image SVG of a map (plan 3.1, L7)', () => {
   it('draws each lane, step, flow and its head, each label, and the line of the classification, nothing a reader of Office would not draw', () => {
@@ -157,5 +217,125 @@ describe('the marks of the layer « Analysis » (plan 3.1, Makigami M1, M3, M9)'
     expect(plain).not.toContain('#c2000');
     const none = { handoffs: new Map<string, number>(), detailed: {}, classes: {}, breaks: new Set<string>() };
     expect(mapSvg(layout, pen({ analysis: { marks: none, look: analysisLook } }))).toBe(plain);
+  });
+});
+
+describe('presentation stage SVG mode (ADR 097)', () => {
+  it('keeps static SVG byte-for-byte identical when presentation is null, and frames the stage without static lane headers, caption or layout warnings', () => {
+    const warningMap = mapOf({
+      lanes: [laneOf('l1', 0), laneOf('l2', 1)],
+      steps: [stepOf('s1', 'l1', 0, { type: 'task', label: 'Orphan step' }), stepOf('s2', 'l2', 1, { type: 'end', label: 'Done' })],
+      flows: [],
+      warnings: [{ code: 'orphan_step', step_id: 's1' }],
+    });
+    const layout = layoutMap(warningMap, 'fr', estimateMeasure);
+    expect(mapSvg(layout, pen({ presentation: null }))).toBe(mapSvg(layout, pen()));
+    expect(texts(documentOf(mapSvg(layout, pen())))).toContain('!');
+    const stage = svgStageFrame(layout, 40);
+    expect(stage).toEqual({
+      width: Math.ceil(layout.width + LANE_HEADER_WIDTH + 80),
+      height: Math.ceil(layout.height + 80),
+      originX: 40 + LANE_HEADER_WIDTH,
+      originY: 40,
+    });
+    const svg = mapSvg(layout, pen({
+      presentation: { spot: spot({ dim: false }), accent: '#5b5bd6', background: '#f7f7f8', stageMargin: 40 },
+    }));
+    const document = documentOf(svg);
+    expect([document.documentElement.getAttribute('width'), document.documentElement.getAttribute('height')]).toEqual([String(stage.width), String(stage.height)]);
+    expect(document.querySelector('svg > rect')?.getAttribute('fill')).toBe('#f7f7f8');
+    expect(document.querySelector('svg > g')?.getAttribute('transform')).toBe(`translate(${String(stage.originX)} ${String(stage.originY)})`);
+    expect(count(document, 'g.caption')).toBe(0);
+    expect(texts(document)).not.toContain('Classification : Interne');
+    expect(texts(document)).not.toContain('!');
+    expect([...document.querySelectorAll('g.lane')].map((lane) => lane.children.length)).toEqual([2, 2]);
+    expect(texts(document)).toEqual(['VIS-E001', 'Orphan step', 'VIS-E002', 'Done']);
+  });
+
+  it('lights a presented card with its gap and ink ring on top, thickens a lit gateway diamond, and styles lit, ahead, visited and faded flows and steps', () => {
+    const layout = layoutMap(sampleMap(), 'fr', estimateMeasure);
+    const sceneSpot = spot({
+      dim: true, presented: 's2', lit: new Set(['s3']), litFlows: new Set(['f2']),
+      ahead: new Set(['f4']), visited: new Set(['s1']), visitedFlows: new Set(['f1']),
+    });
+    const document = documentOf(mapSvg(layout, pen({ presentation: { spot: sceneSpot, accent: '#5b5bd6' } })));
+    const stepGroups = [...document.querySelectorAll('g.step')];
+    expect(stepGroups).toHaveLength(4);
+    const lastStep = stepGroups.at(-1);
+    expect(lastStep?.textContent).toContain('VIS-E002');
+    expect(lastStep?.getAttribute('opacity')).toBeNull();
+    expect(lastStep?.querySelectorAll('rect.spot-ring')).toHaveLength(1);
+    expect(lastStep?.querySelectorAll('rect.spot-gap')).toHaveLength(1);
+    const gatewayGroup = stepGroups.find((group) => group.textContent.includes('VIS-E003'));
+    expect(gatewayGroup?.querySelector('polygon')?.getAttribute('stroke-width')).toBe('3');
+    expect(gatewayGroup?.querySelectorAll('rect.spot-ring')).toHaveLength(0);
+    expect(stepGroups.find((group) => group.textContent.includes('VIS-E001'))?.getAttribute('opacity')).toBe('0.62');
+    expect(stepGroups.find((group) => group.textContent.includes('VIS-E004'))?.getAttribute('opacity')).toBe('0.22');
+    // Flows in layout order: f1 visited (0.62), f2 lit (accent #5b5bd6, width 2.5), f4 ahead (full opacity), f3 faded (0.45).
+    const flowGroups = [...document.querySelectorAll('g.flow')];
+    expect(flowGroups.map((group) => group.getAttribute('opacity'))).toEqual(['0.62', null, null, '0.45']);
+    const litPath = flowGroups[1]?.querySelector('path:not(.head)');
+    expect([litPath?.getAttribute('stroke'), litPath?.getAttribute('stroke-width')]).toEqual(['#5b5bd6', '2.5']);
+    expect(flowGroups[1]?.querySelector('path.head')?.getAttribute('fill')).toBe('#5b5bd6');
+    const labelGroups = [...document.querySelectorAll('g.flow-label')];
+    expect(labelGroups.map((group) => group.getAttribute('opacity'))).toEqual([null, null, '0.45']);
+    const presentedGateway = documentOf(mapSvg(layout, pen({
+      presentation: { spot: spot({ dim: true, presented: 's3' }), accent: '#5b5bd6' },
+    })));
+    expect(presentedGateway.querySelector('polygon')?.getAttribute('stroke-width')).toBe('4');
+  });
+});
+
+describe('presentation stage spotlight invariants and overrides (I-svg2)', () => {
+  it('paints the detailed step stack card under its lit or presented ring (M1) and draws a 2 px ring on lit cards', () => {
+    const base = sampleMap();
+    const detailedSteps = base.steps.map((step) => (step.id === 's2' ? { ...step, sub_map_id: 'm2', sub_map_empty: false } : step));
+    const layout = layoutMap({ ...base, steps: detailedSteps }, 'fr', estimateMeasure);
+    const s2Box = layout.steps.find((figure) => figure.step.id === 's2')?.box;
+    expect(s2Box).toBeDefined();
+
+    const litDoc = documentOf(mapSvg(layout, pen({ presentation: { spot: spot({ dim: true, lit: new Set(['s2']) }), accent: '#5b5bd6' } })));
+    const litGroup = [...litDoc.querySelectorAll('g.step')].find((group) => group.textContent.includes('VIS-E002'));
+    const litRects = [...(litGroup?.querySelectorAll('rect') ?? [])];
+    const stackIdx = litRects.findIndex((rect) => Number(rect.getAttribute('x')) === (s2Box?.x ?? 0) + 3.5);
+    const ringIdx = litRects.findIndex((rect) => rect.classList.contains('spot-ring'));
+    const mainIdx = litRects.findIndex((rect) => Number(rect.getAttribute('x')) === (s2Box?.x ?? 0) && Number(rect.getAttribute('width')) === 170);
+    expect([stackIdx >= 0, stackIdx < ringIdx, ringIdx < mainIdx]).toEqual([true, true, true]);
+    expect([Number(litRects[ringIdx]?.getAttribute('x')), Number(litRects[ringIdx]?.getAttribute('width'))]).toEqual([(s2Box?.x ?? 0) - 2, 174]);
+
+    const presDoc = documentOf(mapSvg(layout, pen({ presentation: { spot: spot({ dim: true, presented: 's2' }), accent: '#5b5bd6' } })));
+    const presRects = [...(presDoc.querySelectorAll('g.step:last-of-type > rect'))];
+    const pStack = presRects.findIndex((rect) => Number(rect.getAttribute('x')) === (s2Box?.x ?? 0) + 3.5);
+    const pRing = presRects.findIndex((rect) => rect.classList.contains('spot-ring'));
+    const pGap = presRects.findIndex((rect) => rect.classList.contains('spot-gap'));
+    expect([pStack >= 0, pStack < pRing, pRing < pGap]).toEqual([true, true, true]);
+  });
+
+  it('keeps full opacity without rings when dim is false on a map with flows, honours custom opacities, and guards stageMargin', () => {
+    const layout = layoutMap(sampleMap(), 'fr', estimateMeasure);
+    const undimmed = documentOf(mapSvg(layout, pen({
+      presentation: { spot: spot({ dim: false, presented: 's2', lit: new Set(['s1']), litFlows: new Set(['f1']) }), accent: '#5b5bd6' },
+    })));
+    expect(count(undimmed, 'rect.spot-ring')).toBe(0);
+    expect([...undimmed.querySelectorAll('g.step, g.flow, g.flow-label')].every((el) => el.getAttribute('opacity') === null)).toBe(true);
+    expect([...undimmed.querySelectorAll('g.flow > path:not(.head)')].every((el) => el.getAttribute('stroke') === look.edge)).toBe(true);
+
+    const custom = documentOf(mapSvg(layout, pen({
+      presentation: {
+        spot: spot({ dim: true, presented: 's2', visited: new Set(['s1']), visitedFlows: new Set(['f1']) }),
+        accent: '#5b5bd6', visitedOpacity: 0.75, fadedStepOpacity: 0.15, fadedFlowOpacity: 0.35,
+      },
+    })));
+    expect([...custom.querySelectorAll('g.step')].find((el) => el.textContent.includes('VIS-E001'))?.getAttribute('opacity')).toBe('0.75');
+    expect([...custom.querySelectorAll('g.step')].find((el) => el.textContent.includes('VIS-E004'))?.getAttribute('opacity')).toBe('0.15');
+    expect([...custom.querySelectorAll('g.flow')].map((el) => el.getAttribute('opacity'))).toEqual(['0.75', '0.35', '0.35', '0.35']);
+    expect([...custom.querySelectorAll('g.flow-label')].every((el) => el.getAttribute('opacity') === '0.35')).toBe(true);
+
+    const zeroMargin = svgStageFrame(layout, -25);
+    expect([zeroMargin.originX, zeroMargin.originY]).toEqual([LANE_HEADER_WIDTH, 0]);
+    const nanMargin = svgStageFrame(layout, Number.NaN);
+    const infMargin = svgStageFrame(layout, Number.POSITIVE_INFINITY);
+    const defaultMargin = svgStageFrame(layout);
+    expect([nanMargin, infMargin]).toEqual([defaultMargin, defaultMargin]);
   });
 });

@@ -1,0 +1,36 @@
+{
+  "titre": "Table d'échappement de l'écriture canonique de Topogenia",
+  "version": 1,
+  "statut": "Normative. Décrite dans LISEZMOI.md, section 3.3. Elle ne dépend d'aucune table de caractères d'un moteur et ne changera pas.",
+  "regle": "Dans une chaîne JSON (nom de propriété ou valeur), un point de code est échappé s'il appartient à l'une des plages ci-dessous ou s'il est hors du plan de base (au-delà de U+FFFF). Tout autre point de code est écrit tel quel, en UTF-8.",
+  "forme_longue": "Une barre oblique inverse, la lettre u minuscule, puis les quatre chiffres hexadécimaux du point de code, les lettres A à F en majuscules.",
+  "formes_courtes": {
+    "0008": "\\b",
+    "0009": "\\t",
+    "000A": "\\n",
+    "000C": "\\f",
+    "000D": "\\r",
+    "0022": "\\\"",
+    "005C": "\\\\"
+  },
+  "plages": [
+    { "de": "0000", "a": "001F", "nom": "caractères de contrôle C0 (cinq d'entre eux ont une forme courte)" },
+    { "de": "0022", "a": "0022", "nom": "guillemet (forme courte)" },
+    { "de": "005C", "a": "005C", "nom": "barre oblique inverse (forme courte)" },
+    { "de": "007F", "a": "009F", "nom": "suppression et caractères de contrôle C1" },
+    { "de": "00A0", "a": "00A0", "nom": "espace insécable" },
+    { "de": "1680", "a": "1680", "nom": "espace de l'écriture ogamique" },
+    { "de": "2000", "a": "200A", "nom": "les onze espaces de largeur fixe" },
+    { "de": "2028", "a": "2029", "nom": "séparateur de ligne et séparateur de paragraphe" },
+    { "de": "202F", "a": "202F", "nom": "espace fine insécable" },
+    { "de": "205F", "a": "205F", "nom": "espace moyenne mathématique" },
+    { "de": "3000", "a": "3000", "nom": "espace idéographique" },
+    { "de": "E000", "a": "F8FF", "nom": "zone à usage privé du plan de base" },
+    { "de": "FEFF", "a": "FEFF", "nom": "indicateur d'ordre des octets" }
+  ],
+  "hors_plan_de_base": {
+    "de": "10000",
+    "a": "10FFFF",
+    "forme": "Les deux substituts UTF-16 du point de code, le haut puis le bas, chacun en forme longue (douze caractères en tout)."
+  }
+}

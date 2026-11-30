@@ -1,0 +1,7 @@
+{
+  "package": {
+    "comments": "Presentation comments: {{total}}",
+    "comments_ignored_one": "Presentation comments: {{total}}, {{count}} of them left out: its language is not configured here.",
+    "comments_ignored_other": "Presentation comments: {{total}}, {{count}} of them left out: their languages are not configured here."
+  }
+}

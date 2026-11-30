@@ -77,6 +77,12 @@ public static class DesktopServices
         services.TryAddSingleton<IFolderShell, ShellFolderOpener>();
         services.TryAddSingleton(FolderOpeningOptions.Default);
         services.AddSingleton<IFolderOpener, CheckedFolderOpener>();
+        // The voice of a sentence of the presentation (3.5, lot 13, ADR 133), the desktop mode only: its bound, and the
+        // synthesis of Windows from the version that reads at a pace (1709); a test may give its own before (TryAdd). The
+        // server mode registers neither: its route answers VOIX_INDISPONIBLE.
+        services.TryAddSingleton(_ => new Speech.SpeechGate(Speech.SpeechGate.DefaultBound));
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299))
+            services.TryAddSingleton<Speech.ISpeechSynthesis, Speech.WindowsSpeechSynthesis>();
         services.AddHostedService<DesktopLaunchService>();
         services.AddHostedService<DesktopReopenService>();
         // ADR 115: the tabs that still have writes to send, which « Quit » by the icon waits for.

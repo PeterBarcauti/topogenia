@@ -33,7 +33,9 @@
     "update_check_help": "Deschide pagina de versiuni a site-ului. Instalată: {{version}} din {{date}}.",
     "update_check_store_help": "Deschide pagina din Microsoft Store, care instalează actualizările.",
     "quit_text_unsaved": "Un formular deschis nu este salvat: ce s-a introdus în el se va pierde.",
-    "quit_anyway": "Ieșire totuși"
+    "quit_anyway": "Ieșire totuși",
+    "rules": "Reguli",
+    "rules_help": "Regulile de gestiune ale proiectului"
   },
   "keys": {
     "Shift": "Shift",
@@ -198,7 +200,10 @@
       "lane_cut": "Rândul {{row}}: numele culoarului a fost tăiat la 150 de caractere.",
       "two_approvers": "Rândul {{row}}: mai mult de un aprobator (A); un pas acceptă doar unul.",
       "raci_letter": "Rândul {{row}}: rolul {{letter}} nu este folosit în această instalare, a fost lăsat deoparte.",
-      "raci_unread": "Rândul {{row}}: „{{text}}” nu se citește ca rol RACI (scrieți de exemplu „A: Direcțiune”), a fost lăsat deoparte."
+      "raci_unread": "Rândul {{row}}: „{{text}}” nu se citește ca rol RACI (scrieți de exemplu „A: Direcțiune”), a fost lăsat deoparte.",
+      "unknown_duration": "Rândul {{row}}: durata de lucru „{{duration}}” este ilizibilă (de exemplu 15, 15 min, 0,5 h), este lăsată deoparte.",
+      "duration_bounds_order": "Rândul {{row}}: limitele de durată nu sunt în ordine (cea mai scurtă cel mult egală cu durata și cu cea mai lungă), limita incoerentă este lăsată deoparte.",
+      "no_duration_for_type": "Rândul {{row}}: un început, un sfârșit sau un romb ȘI ori SAU inclusiv nu are durată de lucru, aceasta este lăsată deoparte."
     },
     "mermaid": {
       "not_flowchart": "Diagrama Mermaid trebuie să fie o schemă logică (flowchart sau graph).",
@@ -225,7 +230,6 @@
     "target_help": "Starea țintă este un proiect nou, o copie completă a acestuia (hărți, fișe, documente, neajunsuri, membri), legat de el: indicatorii de azi devin referința. Desenați în el procesul vizat; panoul Analiză cuantifică diferența.",
     "target_name": "{{name}} (starea țintă)",
     "target_label": "Eticheta referinței",
-    "target_label_default": "Starea actuală",
     "target_button": "Creare",
     "map_download": "Salvarea hărții deschise (.pmap)",
     "map_downloaded": "Harta a fost salvată cu hărțile detaliate, fișele și comentariile ei: fișierul .pmap este în dosarul Descărcări.",
@@ -271,14 +275,17 @@
     "collection_none": "Niciun proiect creat",
     "collection_code_twice": "{{code}} este dat și altui rând.",
     "collection_fix": "Corectează textul",
-    "remote_locations": "Adrese de rețea sau web în fișe: {{count}}, de verificat înainte de a deschide un document."
+    "remote_locations": "Adrese de rețea sau web în fișe: {{count}}, de verificat înainte de a deschide un document.",
+    "target_origin_label": "Stare de origine",
+    "target_origin_help": "Această stare este păstrată ca jalon de origine, pentru „Înainte și după”.",
+    "target_too_large": "Acest proiect este prea mare pentru a păstra starea de origine: starea țintă nu este creată.",
+    "milestones": "Jaloane…"
   },
   "package": {
     "export": "Exportare proiect ({{extension}})…",
     "export_title": "Exportarea proiectului {{code}}",
     "export_help": "Pachetul conține tot proiectul: hărți, fișe, documente, neajunsuri și traduceri. Servește la mutarea proiectului de pe un computer pe server sau la păstrarea unei copii de rezervă.",
     "without_people": "Fără membri și autori",
-    "without_people_help": "Fără conturile membrilor și fără autori; ce este scris în proiect rămâne, inclusiv responsabilul unei acțiuni. Debifați pentru a păstra echipa și autorii.",
     "export_button": "Export",
     "exported": "Pachet descărcat: {{file}}.",
     "import": "Importare pachet {{extension}}…",
@@ -304,7 +311,18 @@
     "trash_code": "Proiectul actual ajunge în Coșul de reciclare sub codul {{code}}.",
     "import_button": "Import",
     "replace_button": "Înlocuire proiect",
-    "recognized": "„{{name}}” este un pachet {{extension}}, nu un fișier .pmap: se importă aici, după verificare."
+    "recognized": "„{{name}}” este un pachet {{extension}}, nu un fișier .pmap: se importă aici, după verificare.",
+    "comments": "Comentarii de prezentare: {{total}}",
+    "comments_ignored_one": "Comentarii de prezentare: {{total}}, dintre care {{count}} omis: limba sa nu este configurată aici.",
+    "comments_ignored_other": "Comentarii de prezentare: {{total}}, dintre care {{count}} omise: limbile lor nu sunt configurate aici.",
+    "with_milestones": "Cu jaloanele ({{count}})",
+    "with_milestones_unknown": "Cu jaloanele",
+    "with_milestones_help": "Păstrează stări trecute ale proiectului, inclusiv ce a fost eliminat de atunci.",
+    "classification_after": "Clasificare după înlocuire: {{classification}} (cea mai strictă dintre cele două).",
+    "comments_ignored_few": "Comentarii de prezentare: {{total}}, dintre care {{count}} omise: limbile lor nu sunt configurate aici.",
+    "remote_locations_new": "Adrese noi de rețea sau web în fișe: {{count}}, de verificat înainte de a deschide un document.",
+    "people_kept": "Doar conturile membrilor și autorii sunt eliminați; numele scrise în proiect rămân: responsabilul unei acțiuni, actorul, ciornele și versiunile fișelor, căile documentelor (uneori un nume de cont Windows), jaloanele incluse.",
+    "without_people_untick": "Debifați pentru a păstra echipa și autorii."
   },
   "export": {
     "pdf": "Exportare ca PDF (A3 peisaj)",
@@ -591,7 +609,16 @@
     "file": "Fișier",
     "file_help": "Deschidere fișier, descărcare copie, dublare, export",
     "members": "Membri",
-    "fit": "Vezi tot"
+    "fit": "Vezi tot",
+    "zoom_level": "Nivel de zoom",
+    "reconnect": {
+      "done": "Săgeată reconectată. Traseul este din nou automat.",
+      "done_share": "Săgeată reconectată. Traseu automat, proporție de cazuri ștearsă.",
+      "refused_loop": "Este cealaltă extremitate a săgeții.",
+      "refused_duplicate": "Acești pași sunt deja legați în acest sens."
+    },
+    "flow_name": "Săgeată de la {{from}} la {{to}}",
+    "flow_name_labelled": "Săgeată „{{label}}” de la {{from}} la {{to}}"
   },
   "ribbon": {
     "name": "Panglica hărții",
@@ -672,7 +699,6 @@
     "lane_type_group": "Tip",
     "lane_colour_group": "Culoare",
     "tint_of": "nuanța {{index}} din {{count}}",
-    "step_type_group": "Tipul pasului",
     "value_group": "Valoare pentru client",
     "delete_lane": "Ștergere culoar",
     "lane_row_top": "Adăugare rând sus",
@@ -697,7 +723,8 @@
       "export": "Exportare hartă",
       "project": "Proiect",
       "package": "Pachet de schimb",
-      "assistant": "Asistent IA"
+      "assistant": "Asistent IA",
+      "sharing": "Fișier partajat"
     },
     "file_short": {
       "pdf": "PDF (A3 peisaj)",
@@ -710,8 +737,18 @@
       "import": "Importare pachet…",
       "replace": "Înlocuire cu un pachet…",
       "report": "Raport povestit (Markdown)",
-      "comments": "Comentarii de prezentare…"
-    }
+      "map_pmap": "Salvare ca .pmap",
+      "download": "Descărcare (.pmap)",
+      "insert": "Inserare fișier…",
+      "export": "Exportare pachet…",
+      "ai_comments": "Comentarii de prezentare…",
+      "rules": "Încărcare reguli…"
+    },
+    "step_cascade": {
+      "type": "Schimbare tip"
+    },
+    "reconnect_source": "Schimbare pas de plecare…",
+    "reconnect_target": "Schimbare pas de sosire…"
   },
   "deletion": {
     "lane_title_one": "Culoarul „{{name}}” conține {{count}} pas",
@@ -763,7 +800,8 @@
       "inserer_rangees": "inserare de rânduri",
       "retirer_rangee": "eliminare de rând",
       "proposition_ia": "propunere IA",
-      "inserer_fichier": "inserare fișier"
+      "inserer_fichier": "inserare fișier",
+      "changer_extremite_lien": "schimbare extremitate săgeată"
     }
   },
   "command": {
@@ -1015,7 +1053,8 @@
         "software": "Software",
         "other": "Altul"
       },
-      "edit_pain": "Modificare în {{code}}"
+      "edit_pain": "Modificare în {{code}}",
+      "open_on": "Deschidere document pe {{host}} (filă nouă)"
     },
     "pain_point": {
       "title": "Neajuns",
@@ -1048,7 +1087,7 @@
       "status": "Stare",
       "status_of": "Starea punctului critic {{code}}",
       "status_help": "Realizat, adoptat sau abandonat: punctul critic iese de pe hartă, iar orele lui nu se mai numără.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "problemă semnalată, acțiune de planificat",
         "scored": "punct critic evaluat, acțiune de hotărât",
@@ -1093,7 +1132,31 @@
     "pain_points_one": "{{count}} neajuns",
     "pain_points_few": "{{count}} neajunsuri",
     "pain_points_other": "{{count}} de neajunsuri",
-    "step_pain_points_help_fill": "Neajunsuri legate de pas, fără document. Starea lor se schimbă aici; descrierea și planul lor se pot doar citi."
+    "step_pain_points_help_fill": "Neajunsuri legate de pas, fără document. Starea lor se schimbă aici; descrierea și planul lor se pot doar citi.",
+    "rules": "Reguli aplicate",
+    "rules_help": "Numerele regulilor de gestiune aplicate de pas",
+    "rules_add": "Tastați un număr",
+    "rule_pill": "Regula {{id}}, {{state}}",
+    "rule_unknown": "Regulă de definit",
+    "rule_state": {
+      "approved": "aprobată",
+      "proposed": "propusă",
+      "retired": "retrasă",
+      "unknown": "de definit"
+    },
+    "rule_character": "Caracter nepermis: {{character}}",
+    "rule_length": "{{id}}: cel mult {{max}} caractere.",
+    "rule_twice": "{{id}} este deja citat.",
+    "rules_max": "Cel mult {{max}} reguli.",
+    "rule_remove": "Retragere {{id}}",
+    "rule_proposals": "Regulile setului de reguli",
+    "rules_count_one": "{{count}} regulă",
+    "rules_count_other": "{{count}} de reguli",
+    "rules_count_few": "{{count}} reguli",
+    "rules_unsaved_one": "Nesalvat: {{list}}.",
+    "rules_unsaved_other": "Nesalvate: {{list}}.",
+    "rules_unsaved_few": "Nesalvate: {{list}}.",
+    "duration_unsaved": "Durata și limitele nu sunt salvate cât timp nu sunt în ordine."
   },
   "translations": {
     "title": "Traducerea proiectului",
@@ -1191,7 +1254,11 @@
     "origin_confirm_text": "Noua limbă de origine: {{language}}. Textele ei devin originalele; cele ale limbii anterioare ({{origin}}) devin traducerile lor. Apoi harta se modifică doar în această limbă. Istoricul anulărilor din proiect este golit, pe toate hărțile sale și pentru toți membrii săi. Ctrl+Z nu anulează această schimbare: pentru a reveni, refaceți-o către limba anterioară.",
     "origin_confirm": "Schimbați",
     "origin_done": "Limba de origine: {{language}}.",
-    "origin_title": "Limba de origine: {{language}}"
+    "origin_title": "Limba de origine: {{language}}",
+    "nothing_changed": "Nu s-a schimbat nimic: 0 traduceri scrise.",
+    "unchanged_one": "1 traducere aleasă era deja salvată așa: neschimbată.",
+    "unchanged_other": "{{count}} de traduceri alese erau deja salvate așa: neschimbate.",
+    "unchanged_few": "{{count}} traduceri alese erau deja salvate așa: neschimbate."
   },
   "assistant": {
     "title": "Setări IA",
@@ -1548,8 +1615,12 @@
         "empty": "Răspunsul nu conține nicio traducere în {{language}}: nu este nimic de aplicat.",
         "comments": "Comentarii de prezentare: {{count}}",
         "comment_mark": "comentariu",
-        "flow_comment_mark": "comentariu de predare"
-      }
+        "flow_comment_mark": "comentariu de predare",
+        "unrecognized_one": "{{count}} comentariu nerecunoscut, lăsat deoparte.",
+        "unrecognized_other": "{{count}} de comentarii nerecunoscute, lăsate deoparte.",
+        "unrecognized_few": "{{count}} comentarii nerecunoscute, lăsate deoparte."
+      },
+      "open_pain_point": "Deschidere fișă în care apare „{{label}}”"
     },
     "report": {
       "request": "Redactează raportul acestei hărți.",
@@ -1595,7 +1666,9 @@
       "save": "Salvare comentarii păstrate ({{n}})",
       "saved": "Comentarii salvate: {{n}}",
       "done": "Comentarii de prezentare salvate: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Tastați identificatorul modelului, nu numele afișat.",
+    "people_sent": "IA nu primește nici conturile membrilor, nici autorii; numele scrise în proiect pleacă: responsabilul unei acțiuni, actorul, ciornele și versiunile fișelor, căile documentelor (uneori un nume de cont Windows)."
   },
   "interface_language": {
     "help": "Limba meniurilor și a mesajelor, doar pentru dumneavoastră. Limba în care se afișează hărțile se alege în partea de sus a ferestrei, când un proiect este deschis."
@@ -1878,7 +1951,12 @@
       "waits_handoff": "Așteaptă {{wait}} din {{lead}}, din care {{handoff}}.",
       "after_handoff": "{{value}} imediat după o predare",
       "no_wait": "Nu așteaptă: lead time-ul său este doar lucru.",
-      "entered": "Lead time-uri introduse: {{entered}} din {{total}}. Pentru ceilalți pași se ia în calcul doar durata."
+      "entered": "Lead time-uri introduse: {{entered}} din {{total}}. Pentru ceilalți pași se ia în calcul doar durata.",
+      "under_one": "sub {{value}}",
+      "waits_most": "Așteaptă aproape tot lead time-ul său, {{lead}}.",
+      "waits_most_handoff": "Așteaptă aproape tot lead time-ul său, {{lead}}, din care {{handoff}}.",
+      "waits_whole": "Așteaptă tot lead time-ul său, {{lead}}.",
+      "waits_whole_handoff": "Așteaptă tot lead time-ul său, {{lead}}, din care {{handoff}}."
     },
     "places": {
       "title": "Unde acționăm",
@@ -1937,7 +2015,10 @@
     "refresh": "Actualizare referință",
     "refresh_help": "Recitește indicatorii proiectului sursă așa cum îi vedeți; referința actuală este înlocuită.",
     "refresh_role": "Referința o actualizează un facilitator al stării țintă.",
-    "refresh_button": "Actualizare"
+    "refresh_button": "Actualizare",
+    "before_after": "Înainte și după",
+    "before_after_help": "Compară starea de origine cu starea actuală.",
+    "without_origin": "„Înainte și după” nu este disponibil: această stare țintă a fost creată înainte de versiunea 3.5. Creați-o din nou din proiectul ei sursă."
   },
   "presenter": {
     "present": "Prezentare",
@@ -1976,7 +2057,12 @@
       "placeholder": "Gol: prezentarea spune propriile fraze.",
       "count": "{{n}} / {{max}} caractere",
       "original": "Original ({{language}})",
-      "language": "Limbă: {{language}}"
+      "language": "Limbă: {{language}}",
+      "saving": "Se salvează…",
+      "revert": "Restabilire",
+      "flows": "Predarea {{current}} din {{total}}",
+      "previous_flow": "Predarea anterioară (Alt+←)",
+      "next_flow": "Predarea următoare (Alt+→)"
     },
     "counters": {
       "work": "Timp de lucru",
@@ -2061,6 +2147,32 @@
       "closing_pains_other": "{{count}} de neajunsuri deschise.",
       "closing_lost": "Timp pierdut: {{lost}} pe lună.",
       "arrow": "către"
+    },
+    "dive_passed": "Parcursul a trecut de acest pas în timp ce harta lui detaliată se încărca.",
+    "before_after": {
+      "button": "Înainte și după",
+      "label": "Starea prezentată",
+      "before_prefix": "Înainte: {{name}}",
+      "after_title": "După: starea actuală",
+      "gap_short": "Decalaj",
+      "close_indicators": "Închidere „Decalajul indicatorilor”",
+      "close": "Ieșire din Înainte și după",
+      "say_step_added": "Pas adăugat de la starea de origine.",
+      "say_step_removed": "Pas eliminat în starea actuală.",
+      "say_step_changed_before": "Pas modificat ulterior.",
+      "say_step_changed_after": "Pas modificat de la starea de origine.",
+      "say_no_difference": "Nicio diferență față de starea de origine.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, adică {{share}}.",
+      "say_unchanged": "{{name}}: neschimbat."
+    },
+    "rules": {
+      "region": "Reguli aplicate pasului",
+      "heading": "Reguli",
+      "pill_aria": "Regula {{id}}, {{status}}",
+      "status_unknown": "Regulă de definit",
+      "unknown_help": "Acest număr este citat de fișă, dar lipsește din setul de reguli al proiectului.",
+      "close": "Restrângere regulă"
     }
   },
   "bpmn": {
@@ -2116,7 +2228,9 @@
       "headcount": "Efectiv: {{number}}"
     },
     "fit": "Vezi tot",
-    "fit_help": "Afișează întreaga diagramă în fereastră"
+    "fit_help": "Afișează întreaga diagramă în fereastră",
+    "rules_cited": "Reguli aplicate: {{list}}",
+    "rule_unknown": "{{id}} (regulă de definit)"
   },
   "shortcuts": {
     "title": "Comenzi rapide de la tastatură",
@@ -2141,7 +2255,8 @@
     "saved": "Reamintește că totul este salvat",
     "alone_note": "Fără un singur pas ales (altfel, tasta începe numele lui)",
     "type_key": "o literă",
-    "search_keys": "În căutare: următorul; cu Shift, anteriorul; Esc închide"
+    "search_keys": "În căutare: următorul; cu Shift, anteriorul; Esc închide",
+    "saved_shared": "Salvare proiect legat în fișierul său; altfel, reamintire că totul este salvat"
   },
   "search": {
     "command_help": "Caută în proiect",
@@ -2164,7 +2279,13 @@
       "document": "Document",
       "tool": "Instrument",
       "pain_point": "Neajuns",
-      "action": "Acțiune"
+      "action": "Acțiune",
+      "flow": "Săgeată",
+      "map": "Hartă",
+      "summary": "Rezumatul hărții",
+      "purpose": "Scop",
+      "procedure": "Desfășurare",
+      "free_text": "Descriere liberă"
     },
     "results_one": "{{count}} rezultat",
     "results_few": "{{count}} rezultate",
@@ -2231,6 +2352,354 @@
     "button": "Creare PDF",
     "progress": "Progres",
     "too_many_maps_below": "Peste {{max}} hărți: deschideți o hartă detaliată de la un nivel inferior, apoi alegeți „{{scope}}”.",
-    "too_many_pages_top": "Peste {{max}} pagini: debifați fișele."
+    "too_many_pages_top": "Peste {{max}} pagini: debifați fișele.",
+    "rules_annex": "Anexă: reguli citate"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Propusă",
+      "approved": "Aprobată",
+      "retired": "Retrasă"
+    },
+    "version": "Versiunea {{version}}",
+    "approved": "Aprobată de {{by}} pe {{date}}",
+    "approved_on": "Aprobată pe {{date}}",
+    "approved_by": "Aprobată de {{by}}",
+    "updated": "Modificată pe {{date}}",
+    "example": "Exemplu",
+    "address": "Adresă",
+    "unchanged": "Nu se schimbă nimic, în afară de data încărcării.",
+    "language_changed": "Limba implicită se schimbă ({{before}} → {{after}}): regulile scrise fără limbă apar ca modificate.",
+    "language_none": "niciuna",
+    "removes_all": "Acest fișier elimină toate regulile.",
+    "title": "Reguli de gestiune",
+    "none": "Niciun set de reguli.",
+    "search": "Căutare regulă",
+    "unknown_title": "Numere citate fără regulă",
+    "retired_cited_title": "Retrase, încă citate",
+    "file": "Fișier: {{name}}",
+    "file_unnamed": "fără nume",
+    "loaded_at": "Încărcat pe {{date}}",
+    "generated_at": "Produs pe {{value}}",
+    "count_one": "{{count}} regulă",
+    "count_other": "{{count}} de reguli",
+    "used_by_one": "Folosită de {{count}} pas",
+    "used_by_other": "Folosită de {{count}} de pași",
+    "load": "Încărcare fișier de reguli…",
+    "remove": "Retragere set de reguli",
+    "load_title": "Încărcare fișier de reguli",
+    "choose": "Alegere fișier…",
+    "drop": "sau plasați-l aici",
+    "preview_counts_one": "{{count}} regulă în fișier, {{current}} în proiect",
+    "preview_counts_other": "{{count}} de reguli în fișier, {{current}} în proiect",
+    "added": "Adăugate: {{count}}",
+    "modified": "Modificate: {{count}}",
+    "removed": "Eliminate: {{count}}",
+    "removed_cited": "Eliminate din setul de reguli, deși unele fișe le citează",
+    "retired_cited": "Trec în starea retrasă, deși unele fișe le citează",
+    "no_undo": "O încărcare nu se anulează cu Ctrl+Z.",
+    "load_button": "Încărcare",
+    "faults_partial": "Primele {{shown}} defecte din {{count}}.",
+    "fault_rule": "Regulă",
+    "fault_field": "Câmp",
+    "fault_text": "Defect",
+    "copy_faults": "Copiere listă",
+    "faults_copied": "Listă copiată.",
+    "conflict": "Proiectul s-a schimbat de la previzualizare.",
+    "remove_title": "Retrageți setul de reguli?",
+    "remove_text": "Cele {{count}} reguli ale sale dispar; {{cited}} numere citate vor deveni „Regulă de definit”. Fișele își păstrează numerele.",
+    "loaded": "Set de reguli încărcat.",
+    "removed_done": "Set de reguli retras.",
+    "count_few": "{{count}} reguli",
+    "used_by_few": "Folosită de {{count}} pași",
+    "preview_counts_few": "{{count}} reguli în fișier, {{current}} în proiect"
+  },
+  "reconnect": {
+    "title_source": "Pas de plecare",
+    "title_target": "Pas de sosire",
+    "field": "Reconectare la",
+    "confirm": "Reconectare"
+  },
+  "milestones": {
+    "title": "Jaloanele lui {{code}}",
+    "help": "Un jalon fixează starea proiectului, pentru o comparare ulterioară.",
+    "usage": "{{count}} din {{max}} jaloane, {{size}} din {{max_size}}",
+    "none": "Niciun jalon.",
+    "origin": "Origine",
+    "by": "{{date}}, de {{name}}",
+    "someone": "cineva",
+    "name": "Nume",
+    "note": "Notă (opțională)",
+    "set": "Pune un jalon",
+    "set_help": "Ctrl+Z nu îl anulează.",
+    "full": "Limită atinsă: ștergeți un jalon.",
+    "compare": "Comparare cu starea actuală",
+    "before_after": "Înainte și după",
+    "rename": "Redenumire",
+    "save": "Salvare",
+    "delete": "Ștergere „{{name}}”",
+    "delete_confirm": "Ștergeți jalonul „{{name}}”? Fișierul de date nu se micșorează imediat.",
+    "delete_button": "Ștergere",
+    "reload": "Reîncărcare",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Deschidere ca proiect nou…",
+    "open_button": "Deschidere",
+    "open_title": "Deschidere „{{name}}” ca proiect nou",
+    "open_help": "Jalonul și acest proiect nu se schimbă. Proiectul nou nu are membri și nici jaloane; sunteți facilitatorul lui.",
+    "usage_count": "{{count}} din {{max}} jaloane",
+    "compare_named": "Comparare cu starea actuală: {{name}}",
+    "before_after_named": "Înainte și după: {{name}}",
+    "rename_named": "Redenumire: {{name}}",
+    "open_named": "Deschidere ca proiect nou: {{name}}"
+  },
+  "comparison": {
+    "current": "Stare actuală",
+    "side_milestone": "{{name}} din {{date}}",
+    "title": "Comparare",
+    "before_after_title": "Înainte și după",
+    "before": "Înainte",
+    "after": "După",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Închidere comparație",
+    "up": "În sus",
+    "read_only": "Numai citire",
+    "waiting": "Comparare în curs…",
+    "map_absent": "Această hartă nu există de această parte.",
+    "panel": "Diferențe",
+    "fold": "Restrângere panou",
+    "unfold": "Deschidere panou",
+    "none": "Nicio diferență.",
+    "truncated": "Listă tăiată la 2.000 de diferențe. Numărătorile rămân complete.",
+    "languages": "Limbi de origine diferite: {{count}} texte traduse necomparate.",
+    "contributor": "Decalajul afișat urmează fișele validate: nu este cel din panoul dvs. Analiză.",
+    "nature": {
+      "added": "Adăugare",
+      "changed": "Modificare",
+      "removed": "Eliminare"
+    },
+    "object": {
+      "project": "Proiect",
+      "map": "Hartă",
+      "lane": "Culoar",
+      "step": "Pas",
+      "flow": "Săgeată",
+      "sheet": "Fișă",
+      "document": "Document",
+      "use": "Utilizare a unui document",
+      "pain_point": "Neajuns"
+    },
+    "field": {
+      "work_time": "Timp de lucru",
+      "name": "Nume",
+      "summary": "Rezumat",
+      "type": "Tip",
+      "headcount": "Efectiv",
+      "label": "Etichetă",
+      "lane": "Actor",
+      "map": "Hartă",
+      "automation_status": "Automatizare",
+      "value_class": "Valoare pentru client",
+      "volume": "Volum",
+      "raci": "RACI",
+      "share": "Proporție de cazuri",
+      "actor": "Actor",
+      "purpose": "Scop",
+      "tools": "Instrumente",
+      "frequency": "Frecvență",
+      "duration_minutes": "Durată",
+      "duration_min_minutes": "Durata cea mai scurtă",
+      "duration_max_minutes": "Durata cea mai lungă",
+      "lead_time": "Lead time",
+      "procedure": "Desfășurare",
+      "free_text": "Text liber",
+      "rules": "Reguli citate",
+      "location": "Link către document",
+      "medium": "Suport",
+      "wait_hours": "Așteptare",
+      "percent_complete_accurate": "Complet și exact",
+      "pain_point": "Neajuns",
+      "description": "Descriere",
+      "status": "Stare",
+      "lost_hours_per_month": "Ore pierdute pe lună",
+      "action": "Acțiune decisă",
+      "owner": "Responsabil",
+      "due_date": "Termen",
+      "step": "Pas"
+    },
+    "indicators": "Decalajul indicatorilor",
+    "gap": {
+      "unchanged": "neschimbat",
+      "not_comparable": "necomparabil",
+      "unknown": "necunoscut",
+      "share": "{{share}} față de înainte"
+    },
+    "limits": "Limitele comparației",
+    "limits_text": "Un pas redesenat, un document redenumit sau o săgeată inversată apar ca eliminați, apoi adăugați.",
+    "show": "Afișare {{code}} ({{nature}})",
+    "codes": "{{from}} la {{to}}",
+    "milestone": "Jalon",
+    "marks_partial": "Prin urmare, marcajele hărților sunt parțiale: un element fără marcaj poate să se fi schimbat."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: acțiunea nu a fost dusă la capăt, ecranul arată alt proiect. Redeschideți {{code}} pentru a o relua.",
+    "screen_changed_none": "Acțiunea nu a fost dusă la capăt: ecranul s-a schimbat. Reluați-o.",
+    "saved": "Salvat în {{file}}.",
+    "nothing_to_save": "Nimic de salvat: {{file}} este la zi.",
+    "form_not_in_file": "Un formular este încă deschis: ce s-a introdus în el nu este în fișier.",
+    "reloaded_elsewhere": "Acest proiect a fost reîncărcat în altă filă. Deschideți-l din nou pentru a-l salva. Nu s-a scris nimic.",
+    "writes_not_sent": "O introducere nu a putut fi trimisă. Nu s-a scris nimic în fișier; reîncercați.",
+    "link_not_kept": "Browserul nu a păstrat legătura către {{file}}: folosiți „Legare la un fișier…”.",
+    "linked": "Legat de {{file}}.",
+    "linked_same": "Legat de {{file}}: fișierul și proiectul sunt identice.",
+    "unlinked": "Proiectul nu mai este legat de {{file}}.",
+    "reloaded": "Proiect reîncărcat din {{file}}.",
+    "conflict_title": "Fișierul s-a schimbat",
+    "conflict_text": "{{file}} a fost salvat în altă parte de la ultimul schimb, iar proiectul dvs. s-a schimbat și el. Nu s-a scris nimic.",
+    "save_as": "Salvare ca…",
+    "reload": "Reîncărcare a versiunii fișierului",
+    "reload_title": "Reîncărcare {{file}}",
+    "reload_button": "Reîncărcare",
+    "reload_effects": "Versiunea dvs. actuală ajunge în Coșul de reciclare și poate fi restaurată timp de {{days}} zile. Reveniți la harta principală, anularea repornește de la zero, iar celelalte file ale acestui proiect trebuie redeschise.",
+    "reload_people": "Fișierul nu conține persoane: deveniți autorul celor create, iar actorii culoarelor și cei atribuiți pașilor sunt retrași.",
+    "changed_elsewhere_title": "Fișierul a fost modificat în altă parte",
+    "changed_elsewhere_text": "Proiectul dvs. nu s-a schimbat de la ultima salvare. Reîncărcați versiunea fișierului?",
+    "languages_title": "Limbi nepăstrate aici",
+    "languages_refused": "Acest fișier conține texte în {{languages}}, pe care această instalare nu le păstrează: preluarea lor aici le-ar elimina din fișierul tuturor. Limbile păstrate se setează în configurația instalării, de către administratorul ei. Nu s-a scris nimic.",
+    "open_title": "Deschidere proiect partajat",
+    "open_button": "Deschidere",
+    "link_replace_title": "Legare și înlocuire",
+    "link_replace_text": "Proiectul {{code}} există deja aici și nu este legat de acest fișier. Legarea înlocuiește versiunea dvs. cu cea a fișierului.",
+    "link_replace_button": "Legare și înlocuire cu fișierul",
+    "other_file": "Proiectul {{code}} este legat de alt fișier: {{file}}.",
+    "in_trash": "Un proiect {{code}} este în Coșul de reciclare. Restaurați-l sau ștergeți-l, apoi redeschideți fișierul.",
+    "other_project": "Acest fișier poartă proiectul {{file_code}}, nu {{code}}.",
+    "differs_title": "Fișierul și proiectul diferă",
+    "differs_text": "{{file}} nu are același conținut ca proiectul dvs. Nu s-a scris și nu s-a legat nimic.",
+    "busy_other_tab": "O salvare a acestui proiect este deja în curs în altă filă.",
+    "notice_title": "Fișier partajat",
+    "unlink_button": "Dezlegare de fișier",
+    "permission_title": "Autorizația browserului",
+    "permission_text": "Browserul trebuie să vă ceară autorizația de a folosi {{file}}. Nu s-a scris nimic.",
+    "permission_button": "Cerere autorizație",
+    "fault": {
+      "not_found": "Fișierul nu poate fi găsit sau dosarul lui nu este accesibil. Nu s-a scris nimic.",
+      "busy": "Fișierul este ocupat de alt program. Reîncercați într-o clipă. Nu s-a scris nimic.",
+      "unreadable": "Fișierul nu poate fi citit deocamdată (sincronizare în curs?). Nu s-a scris nimic.",
+      "denied": "Autorizația de a folosi acest fișier a fost refuzată. Nu s-a scris nimic.",
+      "blocked": "Accesul la fișiere este blocat pe acest computer. Folosiți „Exportare proiect ({{extension}})…”, apoi „Înlocuire cu un pachet…”.",
+      "full": "Discul dosarului este plin. Nu s-a scris nimic."
+    },
+    "form_lost_on_reload": "Un formular este încă deschis: ce s-a introdus în el se va pierde la reîncărcare.",
+    "nothing_written": "Nu s-a scris nimic.",
+    "status_saved": "{{file}} · salvat la {{time}}",
+    "status_saved_on": "{{file}} · salvat pe {{date}} la {{time}}",
+    "status_modified": "modificat",
+    "status_changed_elsewhere": "schimbat altundeva",
+    "status_help": "Proiect legat de un fișier partajat. Ctrl+S îl salvează.",
+    "quit_behind_one": "Proiectul {{code}} nu este salvat în fișierul său partajat. Lucrul dvs. rămâne aici; fișierul va rămâne în urmă.",
+    "quit_behind_other": "Proiectele {{code}} nu sunt salvate în fișierele lor partajate. Lucrul dvs. rămâne aici; aceste fișiere vor rămâne în urmă.",
+    "command": {
+      "save": "Salvare în fișierul partajat",
+      "save_short": "Salvare",
+      "save_as": "Salvare ca…",
+      "reload_short": "Reîncărcare fișier",
+      "open": "Deschidere proiect partajat…",
+      "reload": "Reîncărcare a versiunii fișierului",
+      "relink": "Legare la un fișier…",
+      "unlink": "Dezlegare de fișier"
+    },
+    "home_open_help": "Deschidere proiect ținut într-un dosar partajat sau sincronizat",
+    "quit_behind_few": "Proiectele {{code}} nu sunt salvate în fișierele lor partajate. Lucrul dvs. rămâne aici; aceste fișiere vor rămâne în urmă.",
+    "save_held": "Ctrl+S așteaptă: prezentarea, o casetă de dialog sau turul ghidat este deschis. Închideți-l, apoi apăsați din nou Ctrl+S; aici nu se pierde nimic.",
+    "link_moved": "{{code}}: legătura cu fișierul s-a schimbat de la deschiderea acestei casete de dialog. Nu s-a făcut nimic; reluați acțiunea.",
+    "saved_not_shown": "{{code}}: salvat în {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: nimic de salvat, {{file}} este la zi.",
+    "people_note": "Fără conturile membrilor și fără autori. Numele scrise în proiect rămân: responsabilul unei acțiuni, fișele, căile documentelor, jaloanele."
+  },
+  "video": {
+    "title": "Export prezentare ca video",
+    "help": "Generează un video cu subtitrări încorporate, mențiune permanentă de clasificare și un fișier de subtitrări (.vtt) însoțitor; cu $t(app.name) instalat pe acest computer, poate purta vocea prezentării.",
+    "menu_label": "Video prezentare…",
+    "menu_unsupported": "Video neacceptat",
+    "export_button": "Export video",
+    "resolution": "Rezoluție",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Viteză de redare",
+    "step_messages": "Afișare mesaje ale pașilor",
+    "flow_messages": "Afișare mesaje ale trecerilor și predărilor",
+    "estimated_duration": "Durată estimată: {{duration}}",
+    "too_long": "Durata estimată depășește limita de {{max}} minute: reduceți perimetrul sau măriți viteza.",
+    "webm_fallback": "Codarea MP4 (H.264) nu este disponibilă pe acest computer: videoclipul va fi salvat ca WebM (.webm).",
+    "unsupported": "Acest browser nu oferă niciun codificator video compatibil.",
+    "failed": "Generarea videoclipului a fost întreruptă de o eroare a codificatorului.",
+    "progress": "Generare în curs: {{percent}} % ({{current}} / {{total}} imagini)",
+    "voice": {
+      "label": "Cu vocea",
+      "hint": "Vocea Windows aleasă pentru prezentare: {{name}}.",
+      "preparing": "Se pregătește vocea…",
+      "failed": "Vocea nu a putut fi obținută: videoclipul este fără sunet, cu subtitrările sale.",
+      "too_long": "Cu vocea, videoclipul ar depăși limita de {{max}} minute: este fără sunet, cu subtitrările sale."
+    }
+  },
+  "tour": {
+    "menu": "Tur ghidat",
+    "close": "Închideți turul ghidat",
+    "skip": "Omiteți",
+    "previous": "Anterior",
+    "next": "Următorul",
+    "done": "Terminați",
+    "progress": "{{current}} din {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Bun venit în $t(app.name)",
+        "body": "Descoperiți esențialul în câteva secunde. Puteți părăsi acest tur oricând."
+      },
+      "home_create": {
+        "title": "Creați sau importați un proiect",
+        "body": "Creați un proces gol, deschideți un fișier existent sau descrieți un proces cu asistentul IA."
+      },
+      "home_sample": {
+        "title": "Descoperiți proiectul exemplu",
+        "body": "Creați proiectul exemplu dintr-un clic și explorați o hartă completă cu culoare, fișe, documente și neajunsuri."
+      },
+      "home_projects": {
+        "title": "Deschideți un proiect",
+        "body": "Faceți clic pe un proiect pentru a-i deschide harta. Puteți relua turul ghidat oricând din meniul Ajutor."
+      },
+      "home_help": {
+        "title": "Ajutor și tur ghidat oricând",
+        "body": "Deschideți ajutorul online, comenzile rapide de la tastatură sau reluați acest tur din acest meniu, pe pagina de pornire și pe o hartă."
+      },
+      "map_canvas": {
+        "title": "Harta procesului",
+        "body": "Culoarele arată cine acționează, pașii descriu acțiunile, iar săgețile înlănțuirea. Traseul de navigare arată nivelul. Derulați sau măriți."
+      },
+      "map_add_step": {
+        "title": "Adăugați un pas",
+        "body": "Alegeți aici tipul următorului pas, apoi faceți dublu clic într-un culoar."
+      },
+      "map_sheet": {
+        "title": "Fișa pasului",
+        "body": "Alegeți un pas și apăsați Enter pentru a deschide fișa în dreapta: actori, documente, instrumente, durată și neajunsuri."
+      },
+      "map_assistant": {
+        "title": "Asistentul IA",
+        "body": "Oprit implicit. Administratorul îl configurează întâi în Setări IA (sau fiecare folosește copierea și lipirea) pentru a pune o întrebare, a analiza harta sau a cere o propunere."
+      },
+      "map_present": {
+        "title": "Prezentați procesul",
+        "body": "Când harta are pași, porniți prezentarea ({{start}}) și parcurgeți procesul pas cu pas în fața publicului."
+      },
+      "map_export": {
+        "title": "Exportați și partajați",
+        "body": "Din meniul Fișier exportați harta sau proiectul complet în PDF, imagine PNG sau SVG, registru de lucru Excel, Markdown, BPMN sau pachet de schimb."
+      },
+      "map_home_help": {
+        "title": "Pornire și ajutor",
+        "body": "Faceți clic pe logo-ul din stânga pentru a reveni la pagina de pornire. Ajutorul online, comenzile rapide și acest tur sunt în meniul Ajutor."
+      }
+    }
   }
 }

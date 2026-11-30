@@ -1,5 +1,5 @@
 // sheetBlocks.ts
-// A sheet of the copy of the project as blocks of text for the PDF, in the sections and the order of the read view: the state, the filled facts, the inputs used, the procedure numbered, the outputs, the tools, the free text; the actor written as the team wrote it, never the location of a document (ADR 113).
+// A sheet of the copy of the project as blocks of text for the PDF, in the sections and the order of the read view: the state, the filled facts, the inputs used, the procedure numbered, the outputs, the tools, the rules applied by their numbers (lot 4), the free text; the actor written as the team wrote it, never the location of a document (ADR 113).
 
 import type { TFunction } from 'i18next';
 import type { Schema } from '../../../../api/client.ts';
@@ -80,7 +80,7 @@ function procedureBlocks(sheet: PmapSheet, t: TFunction): Block[] {
 const section = (title: string, blocks: readonly Block[]): Block[] => (blocks.length === 0 ? [] : [{ kind: 'heading', text: title }, ...blocks]);
 
 /**
- * The blocks of a sheet in the order of the read view (facts, inputs used, procedure, outputs, tools, free text), each section
+ * The blocks of a sheet in the order of the read view (facts, inputs used, procedure, outputs, tools, rules, free text), each section
  * under its title, the state first when the map shows one; nothing at all for a sheet with nothing in it (no page for it).
  * Writes the actor as the team wrote it; never the location of a document, nor the owner or the action of a pain point (cited by
  * its code, which the action plan explains).
@@ -89,6 +89,8 @@ export function sheetBlocks(input: SheetInput, t: TFunction, language: string): 
   const { sheet, status } = input;
   const tools = citedTools(filled(sheet.tools));
   const free = filled(sheet.free_text);
+  // The numbers as the sheet cites them, in its order: a sheet that cites only a rule is written (lot 4).
+  const rules = sheet.rules ?? [];
   const outputs = (sheet.outputs ?? []).filter((document) => filled(document.name) !== '').map((document) => ({ kind: 'item' as const, number: BULLET, text: filled(document.name) }));
   const body: Block[] = [
     ...section(t('sheet.facts'), factBlocks(sheet, t, language)),
@@ -96,6 +98,7 @@ export function sheetBlocks(input: SheetInput, t: TFunction, language: string): 
     ...section(t('sheet.procedure'), procedureBlocks(sheet, t)),
     ...section(t('sheet.outputs'), outputs),
     ...(tools.length === 0 ? [] : [{ kind: 'fact' as const, label: t('sheet.tools'), text: tools.join(', ') }]),
+    ...(rules.length === 0 ? [] : [{ kind: 'fact' as const, label: t('sheet.rules'), text: rules.join(', ') }]),
     ...section(t('sheet.free_title'), free === '' ? [] : [{ kind: 'text' as const, text: free }]),
   ];
   if (body.length === 0) return [];

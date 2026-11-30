@@ -1,0 +1,12 @@
+{
+  "package": {
+    "people_kept": "Seuls les comptes des membres et les auteurs sont retirés ; les noms écrits dans le projet restent : responsable d’une action, acteur, brouillons et versions des fiches, chemins des documents (parfois un nom de compte Windows), jalons joints.",
+    "without_people_untick": "Décocher pour garder l’équipe et les auteurs."
+  },
+  "sharing": {
+    "people_note": "Sans les comptes des membres ni les auteurs. Les noms écrits dans le projet restent : responsable d’une action, fiches, chemins des documents, jalons."
+  },
+  "assistant": {
+    "people_sent": "L’IA ne reçoit ni les comptes des membres ni les auteurs ; les noms écrits dans le projet partent : responsable d’une action, acteur, brouillons et versions des fiches, chemins des documents (parfois un nom de compte Windows)."
+  }
+}

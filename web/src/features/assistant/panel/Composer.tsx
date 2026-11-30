@@ -107,9 +107,11 @@ export interface ComposerProps {
   readonly placeholder: string;
   /** Ctrl+I closes the panel from the field too. */
   readonly onClose?: () => void;
+  /** The identifier of what describes the field: what the AI receives of the people (CONF-02); none by default. */
+  readonly describedBy?: string | undefined;
 }
 
-export function Composer({ store, disabled = false, placeholder, onClose }: ComposerProps) {
+export function Composer({ store, disabled = false, placeholder, onClose, describedBy }: ComposerProps) {
   const { t } = useTranslation();
   const draft = useStore(store, (state) => state.draft);
   const intent = useStore(store, (state) => state.intent);
@@ -150,7 +152,7 @@ export function Composer({ store, disabled = false, placeholder, onClose }: Comp
       <FilePills files={files} onRemove={(id) => { store.getState().removeFile(id); }} />
       {copying && <CopyPasteHint files={files} />}
       <textarea ref={field} className="composer-field" data-testid="assistant-field" rows={COMPOSER_LINES.min} value={draft} maxLength={REQUEST_MAX}
-        placeholder={placeholder} aria-label={t('assistant.panel.field')} disabled={disabled} spellCheck
+        placeholder={placeholder} aria-label={t('assistant.panel.field')} aria-describedby={describedBy} disabled={disabled} spellCheck
         onChange={(event) => { store.getState().setDraft(event.target.value); }} onKeyDown={keyDown} onPaste={pastedFiles(join)} />
       <div className="composer-bar">
         <div className="composer-tools" role="toolbar" aria-label={t('assistant.panel.tools')}>

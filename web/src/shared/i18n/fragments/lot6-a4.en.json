@@ -1,0 +1,8 @@
+{
+  "milestones": {
+    "open": "Open as a new project…",
+    "open_button": "Open",
+    "open_title": "Open “{{name}}” as a new project",
+    "open_help": "The milestone and this project do not change. The new project has no members and no milestones; you are its facilitator."
+  }
+}

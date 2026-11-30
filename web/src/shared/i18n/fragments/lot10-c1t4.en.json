@@ -1,0 +1,11 @@
+{
+  "menu": {
+    "file_short": {
+      "map_pmap": "Save as .pmap",
+      "download": "Download (.pmap)",
+      "insert": "Insert a file…",
+      "export": "Export a package…",
+      "ai_comments": "Presentation comments…"
+    }
+  }
+}

@@ -1,0 +1,1312 @@
+{
+  "milestones": [
+    {
+      "content": {
+        "documents": {
+          "documents": [
+            {
+              "createdAt": "2026-09-01T08:50:00.0000000Z",
+              "direction": "output",
+              "location": "https://exemple.invalid/formulaire",
+              "locationType": "url",
+              "medium": "software",
+              "name": "Formulaire de demande",
+              "shareConfirmed": true,
+              "sourceLanguage": "fr",
+              "step": "CONGES-E002",
+              "updatedAt": "2026-09-01T08:51:00.0000000Z",
+              "uses": [
+                {
+                  "createdAt": "2026-09-01T08:55:00.0000000Z",
+                  "step": "CONGES-E003"
+                },
+                {
+                  "createdAt": "2026-09-01T08:55:00.0000000Z",
+                  "painPoint": "CONGES-I001",
+                  "percentCompleteAccurate": 80,
+                  "step": "CONGES-E004",
+                  "updatedAt": "2026-09-01T08:56:00.0000000Z",
+                  "waitHours": 4
+                }
+              ]
+            },
+            {
+              "createdAt": "2026-09-01T08:50:00.0000000Z",
+              "direction": "input",
+              "medium": "other",
+              "name": "Grille des congés",
+              "shareConfirmed": false,
+              "sourceLanguage": "fr",
+              "step": "CONGES-E003",
+              "uses": []
+            },
+            {
+              "createdAt": "2026-09-01T08:50:00.0000000Z",
+              "direction": "output",
+              "medium": "email",
+              "name": "Avis du manager",
+              "shareConfirmed": false,
+              "sourceLanguage": "fr",
+              "step": "CONGES-E004",
+              "uses": []
+            },
+            {
+              "createdAt": "2026-09-01T08:50:00.0000000Z",
+              "direction": "input",
+              "location": "\\\\partage-fictif\\planning.xlsx",
+              "locationType": "path",
+              "medium": "spreadsheet",
+              "name": "Planning d'équipe",
+              "shareConfirmed": false,
+              "sourceLanguage": "fr",
+              "step": "CONGES-E010",
+              "uses": [],
+              "waitHours": 2
+            },
+            {
+              "createdAt": "2026-09-01T07:45:00.0000000Z",
+              "direction": "output",
+              "medium": "file",
+              "name": "Relevé des soldes",
+              "shareConfirmed": false,
+              "sourceLanguage": "fr",
+              "step": "CONGES-E012",
+              "uses": []
+            }
+          ]
+        },
+        "maps": {
+          "maps": [
+            {
+              "createdAt": "2026-09-01T07:31:00.0000000Z",
+              "dissolution": {
+                "createdAt": "2026-09-01T08:30:00.0000000Z",
+                "createdFlows": [
+                  {
+                    "source": "CONGES-E004",
+                    "target": "CONGES-E013"
+                  },
+                  {
+                    "source": "CONGES-E013",
+                    "target": "CONGES-E014"
+                  },
+                  {
+                    "source": "CONGES-E014",
+                    "target": "CONGES-E006"
+                  }
+                ],
+                "createdLanes": [
+                  "CONGES-C06"
+                ],
+                "frameSteps": [
+                  "CONGES-E013",
+                  "CONGES-E014"
+                ],
+                "step": {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E012",
+                  "createdAt": "2026-09-01T07:44:00.0000000Z",
+                  "label": "Contrôler les soldes",
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:24:00.0000000Z"
+                },
+                "updatedAt": "2026-09-01T08:31:00.0000000Z"
+              },
+              "flows": [
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E001",
+                  "target": "CONGES-E002"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E002",
+                  "target": "CONGES-E003"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "label": "non",
+                  "source": "CONGES-E003",
+                  "target": "CONGES-E008"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "label": "oui",
+                  "share": 90,
+                  "source": "CONGES-E003",
+                  "target": "CONGES-E004"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E008",
+                  "target": "CONGES-E002"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E004",
+                  "target": "CONGES-E013"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E013",
+                  "target": "CONGES-E014"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E014",
+                  "target": "CONGES-E006"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E006",
+                  "target": "CONGES-E007"
+                }
+              ],
+              "lanes": [
+                {
+                  "code": "CONGES-C01",
+                  "color": "#F9DCE6",
+                  "createdAt": "2026-09-01T07:31:00.0000000Z",
+                  "headcount": 120,
+                  "laneType": "person",
+                  "name": "Salarié",
+                  "sortOrder": 0,
+                  "sourceLanguage": "fr"
+                },
+                {
+                  "code": "CONGES-C02",
+                  "color": "#E5E0F8",
+                  "createdAt": "2026-09-01T07:32:00.0000000Z",
+                  "headcount": 12,
+                  "laneType": "person",
+                  "name": "Manager",
+                  "sortOrder": 1,
+                  "sourceLanguage": "fr"
+                },
+                {
+                  "code": "CONGES-C03",
+                  "color": "#D9E9FA",
+                  "createdAt": "2026-09-01T07:33:00.0000000Z",
+                  "headcount": 3,
+                  "laneType": "department",
+                  "name": "Ressources humaines",
+                  "sortOrder": 2,
+                  "sourceLanguage": "fr"
+                },
+                {
+                  "code": "CONGES-C04",
+                  "color": "#D5F0E3",
+                  "createdAt": "2026-09-01T07:34:00.0000000Z",
+                  "laneType": "system",
+                  "name": "Logiciel de paie",
+                  "sortOrder": 3,
+                  "sourceLanguage": "fr"
+                },
+                {
+                  "code": "CONGES-C06",
+                  "color": "#FCE3D4",
+                  "createdAt": "2026-09-01T07:35:00.0000000Z",
+                  "headcount": 2,
+                  "laneType": "department",
+                  "name": "Comptabilité",
+                  "sortOrder": 4,
+                  "sourceLanguage": "fr"
+                }
+              ],
+              "name": "Demande de congés",
+              "sourceLanguage": "fr",
+              "steps": [
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E001",
+                  "column": 0,
+                  "createdAt": "2026-09-01T07:40:00.0000000Z",
+                  "label": "Besoin de congés",
+                  "lane": "CONGES-C01",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "start",
+                  "updatedAt": "2026-09-01T08:20:00.0000000Z",
+                  "volume": {
+                    "period": "month",
+                    "quantity": 40
+                  }
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E002",
+                  "column": 1,
+                  "createdAt": "2026-09-01T07:41:00.0000000Z",
+                  "label": "Saisir la demande",
+                  "lane": "CONGES-C01",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:21:00.0000000Z",
+                  "valueClass": "necessary"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E003",
+                  "column": 2,
+                  "createdAt": "2026-09-01T07:42:00.0000000Z",
+                  "label": "Demande conforme ?",
+                  "lane": "CONGES-C02",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "decision",
+                  "updatedAt": "2026-09-01T08:22:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E008",
+                  "column": 3,
+                  "createdAt": "2026-09-01T07:43:00.0000000Z",
+                  "label": "Corriger la demande",
+                  "lane": "CONGES-C01",
+                  "raci": [],
+                  "row": 1,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:23:00.0000000Z",
+                  "valueClass": "waste"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E004",
+                  "column": 3,
+                  "createdAt": "2026-09-01T07:43:00.0000000Z",
+                  "label": "Valider la demande",
+                  "lane": "CONGES-C02",
+                  "raci": [
+                    {
+                      "createdAt": "2026-09-01T08:01:00.0000000Z",
+                      "lane": "CONGES-C01",
+                      "role": "I",
+                      "updatedAt": "2026-09-01T08:12:00.0000000Z"
+                    },
+                    {
+                      "createdAt": "2026-09-01T08:00:00.0000000Z",
+                      "lane": "CONGES-C03",
+                      "role": "C"
+                    },
+                    {
+                      "createdAt": "2026-09-01T08:02:00.0000000Z",
+                      "lane": "CONGES-C04",
+                      "role": "S"
+                    }
+                  ],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:23:00.0000000Z",
+                  "valueClass": "value_added"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E013",
+                  "column": 4,
+                  "createdAt": "2026-09-01T07:44:00.0000000Z",
+                  "label": "Lire le solde",
+                  "lane": "CONGES-C03",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:24:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E014",
+                  "column": 5,
+                  "createdAt": "2026-09-01T07:45:00.0000000Z",
+                  "label": "Comparer à la demande",
+                  "lane": "CONGES-C06",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:25:00.0000000Z"
+                },
+                {
+                  "automationStatus": "automated",
+                  "code": "CONGES-E006",
+                  "column": 7,
+                  "createdAt": "2026-09-01T07:47:00.0000000Z",
+                  "label": "Enregistrer dans la paie",
+                  "lane": "CONGES-C04",
+                  "raci": [
+                    {
+                      "createdAt": "2026-09-01T08:03:00.0000000Z",
+                      "lane": "CONGES-C03",
+                      "role": "A"
+                    }
+                  ],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:27:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E007",
+                  "column": 8,
+                  "createdAt": "2026-09-01T07:48:00.0000000Z",
+                  "label": "Congés posés",
+                  "lane": "CONGES-C01",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "end",
+                  "updatedAt": "2026-09-01T08:28:00.0000000Z"
+                }
+              ],
+              "summary": {
+                "createdAt": "2026-09-01T09:05:00.0000000Z",
+                "current": true,
+                "origin": "ai",
+                "sourceLanguage": "fr",
+                "text": "Le salarié saisit sa demande de congés, le manager la valide si elle est conforme, sinon le salarié la corrige ; la paie enregistre les congés posés."
+              }
+            },
+            {
+              "createdAt": "2026-09-01T07:55:00.0000000Z",
+              "flows": [
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E009",
+                  "target": "CONGES-E010"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E010",
+                  "target": "CONGES-E017"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E017",
+                  "target": "CONGES-E018"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E017",
+                  "target": "CONGES-E019"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E018",
+                  "target": "CONGES-E020"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E019",
+                  "target": "CONGES-E020"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E020",
+                  "target": "CONGES-E021"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "label": "justificatif",
+                  "share": 30,
+                  "source": "CONGES-E021",
+                  "target": "CONGES-E022"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "label": "aucun",
+                  "share": 70,
+                  "source": "CONGES-E021",
+                  "target": "CONGES-E023"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E022",
+                  "target": "CONGES-E023"
+                },
+                {
+                  "createdAt": "2026-09-01T07:50:00.0000000Z",
+                  "source": "CONGES-E023",
+                  "target": "CONGES-E011"
+                }
+              ],
+              "lanes": [
+                {
+                  "code": "CONGES-C05",
+                  "color": "#F9DCE6",
+                  "createdAt": "2026-09-01T07:31:00.0000000Z",
+                  "headcount": 120,
+                  "laneType": "person",
+                  "name": "Salarié",
+                  "sortOrder": 0,
+                  "sourceLane": "CONGES-C01",
+                  "sourceLanguage": "fr"
+                }
+              ],
+              "name": "Saisir la demande",
+              "parentStep": "CONGES-E002",
+              "sourceLanguage": "fr",
+              "steps": [
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E009",
+                  "column": 0,
+                  "createdAt": "2026-09-01T07:40:00.0000000Z",
+                  "label": "Début de saisie",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "start",
+                  "updatedAt": "2026-09-01T08:20:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E010",
+                  "column": 1,
+                  "createdAt": "2026-09-01T07:41:00.0000000Z",
+                  "label": "Remplir le formulaire",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:21:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E017",
+                  "column": 2,
+                  "createdAt": "2026-09-01T07:42:00.0000000Z",
+                  "label": "En même temps",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "parallel",
+                  "updatedAt": "2026-09-01T08:22:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E018",
+                  "column": 3,
+                  "createdAt": "2026-09-01T07:43:00.0000000Z",
+                  "label": "Joindre le justificatif",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:23:00.0000000Z"
+                },
+                {
+                  "automationStatus": "in_progress",
+                  "code": "CONGES-E019",
+                  "column": 3,
+                  "createdAt": "2026-09-01T07:43:00.0000000Z",
+                  "label": "Prévenir l'équipe",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 1,
+                  "sourceLanguage": "fr",
+                  "stepType": "task",
+                  "updatedAt": "2026-09-01T08:23:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E020",
+                  "column": 4,
+                  "createdAt": "2026-09-01T07:44:00.0000000Z",
+                  "label": "Fin des tâches simultanées",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "parallel",
+                  "updatedAt": "2026-09-01T08:24:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E021",
+                  "column": 5,
+                  "createdAt": "2026-09-01T07:45:00.0000000Z",
+                  "label": "Pièces à fournir ?",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "inclusive",
+                  "updatedAt": "2026-09-01T08:25:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E022",
+                  "column": 6,
+                  "createdAt": "2026-09-01T07:46:00.0000000Z",
+                  "label": "Attendre l'accusé de réception",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "wait",
+                  "updatedAt": "2026-09-01T08:26:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E023",
+                  "column": 7,
+                  "createdAt": "2026-09-01T07:47:00.0000000Z",
+                  "label": "Fin des pièces",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "inclusive",
+                  "updatedAt": "2026-09-01T08:27:00.0000000Z"
+                },
+                {
+                  "automationStatus": "manual",
+                  "code": "CONGES-E011",
+                  "column": 8,
+                  "createdAt": "2026-09-01T07:48:00.0000000Z",
+                  "label": "Demande envoyée",
+                  "lane": "CONGES-C05",
+                  "raci": [],
+                  "row": 0,
+                  "sourceLanguage": "fr",
+                  "stepType": "end",
+                  "updatedAt": "2026-09-01T08:28:00.0000000Z"
+                }
+              ],
+              "summary": {
+                "createdAt": "2026-09-01T09:06:00.0000000Z",
+                "current": true,
+                "origin": "manual",
+                "sourceLanguage": "fr",
+                "text": "Le salarié remplit le formulaire, joint le justificatif et prévient son équipe en même temps, puis envoie sa demande."
+              }
+            },
+            {
+              "createdAt": "2026-09-01T08:00:00.0000000Z",
+              "flows": [],
+              "lanes": [],
+              "name": "Valider la demande",
+              "parentStep": "CONGES-E004",
+              "sourceLanguage": "fr",
+              "steps": []
+            }
+          ]
+        },
+        "painpoints": {
+          "painPoints": [
+            {
+              "action": "Rappel automatique au bout de 48 h",
+              "code": "CONGES-I001",
+              "createdAt": "2026-09-01T08:52:00.0000000Z",
+              "description": "Relances multiples du manager",
+              "dueDate": "2026-12-15",
+              "history": [
+                {
+                  "changedAt": "2026-09-01T08:52:00.0000000Z",
+                  "statusAfter": "reported"
+                },
+                {
+                  "changedAt": "2026-09-01T08:53:00.0000000Z",
+                  "comment": "Chiffré en atelier",
+                  "statusAfter": "scored",
+                  "statusBefore": "reported"
+                }
+              ],
+              "lostHoursPerMonth": 3.5,
+              "owner": "Service RH",
+              "sourceLanguage": "fr",
+              "status": "scored",
+              "step": "CONGES-E004",
+              "updatedAt": "2026-09-01T08:53:00.0000000Z"
+            },
+            {
+              "code": "CONGES-I002",
+              "createdAt": "2026-09-01T07:46:00.0000000Z",
+              "description": "Soldes recalculés à la main",
+              "history": [],
+              "lostHoursPerMonth": 2,
+              "sourceLanguage": "fr",
+              "status": "reported",
+              "step": "CONGES-E012"
+            },
+            {
+              "code": "CONGES-I003",
+              "createdAt": "2026-09-01T08:54:00.0000000Z",
+              "description": "Aucun outil unique pour les absences",
+              "history": [],
+              "sourceLanguage": "fr",
+              "status": "under_review"
+            }
+          ]
+        },
+        "project": {
+          "project": {
+            "classification": "confidential",
+            "code": "CONGES",
+            "counters": {
+              "lane": 7,
+              "pain_point": 4,
+              "solution": 0,
+              "step": 23
+            },
+            "createdAt": "2026-09-01T07:30:00.0000000Z",
+            "description": "Du besoin du salarié à l'enregistrement en paie.",
+            "fteHoursPerMonth": 151.67,
+            "name": "Demande de congés",
+            "sharedFolder": "\\\\partage-fictif\\conges",
+            "sharingGroupLabel": "Équipe RH",
+            "snapshots": [
+              {
+                "coverage": 0.08686065113062001,
+                "createdAt": "2026-09-01T09:09:00.0000000Z",
+                "handoffWaitHours": 12.06481481480275,
+                "handoffs": 5,
+                "handoffsPerCase": 4.2222222222218,
+                "label": "Avant l'atelier",
+                "leadHours": 31.962962962935137,
+                "lostHoursPerMonth": 3.5,
+                "mediaBreaks": 1,
+                "openPainPoints": 2,
+                "origin": "photo",
+                "otherWaitHours": 19.169444444429274,
+                "rolledCompleteAccurate": 0.8,
+                "valueAddedShare": 0.6017919362867337,
+                "workMinutes": 32.12361111110807
+              }
+            ],
+            "sourceLanguage": "fr",
+            "translationGlossary": "congé payé = paid leave\nsolde de congés = leave balance",
+            "updatedAt": "2026-09-01T08:10:00.0000000Z",
+            "workdayHours": 7.5
+          }
+        },
+        "sheets": {
+          "sheets": [
+            {
+              "createdAt": "2026-09-01T08:50:00.0000000Z",
+              "durationMinutes": 2,
+              "frequency": "per_case",
+              "procedure": [],
+              "purpose": "Vérifier que la demande est complète",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E003",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Vérifier que la demande est complète\"},\"frequency\":{\"text\":\"per_case\"},\"duration_minutes\":{\"number\":2}},\"procedure\":[],\"filled_count\":3}",
+                  "durationMinutes": 2,
+                  "frequency": "per_case",
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:50:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "actor": "Manager direct",
+              "createdAt": "2026-09-01T08:40:00.0000000Z",
+              "durationMaxMinutes": 30,
+              "durationMinMinutes": 10,
+              "durationMinutes": 15.5,
+              "freeText": "Vérifier le planning de l'équipe avant de répondre.\nRépondre sous 48 h.",
+              "frequency": "weekly",
+              "leadTime": {
+                "unit": "day",
+                "value": 1
+              },
+              "procedure": [
+                {
+                  "nature": "check",
+                  "position": 1,
+                  "text": "Ouvrir la demande",
+                  "tool": "Messagerie"
+                },
+                {
+                  "position": 2,
+                  "text": "Consulter le planning"
+                }
+              ],
+              "purpose": "Accorder ou refuser la demande",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E004",
+              "tools": "Messagerie",
+              "updatedAt": "2026-09-01T08:45:00.0000000Z",
+              "versions": [
+                {
+                  "content": "{\"fields\":{},\"procedure\":[{\"text\":\"Ouvrir\"}],\"filled_count\":1}",
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:42:00.0000000Z"
+                },
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Accorder ou refuser\"},\"frequency\":{\"text\":\"weekly\"},\"duration_minutes\":{\"number\":15},\"duration_min_minutes\":{\"number\":10},\"duration_max_minutes\":{\"number\":25},\"lead_time\":{\"number\":2,\"text\":\"hour\"}},\"procedure\":[{\"text\":\"Ouvrir la demande\",\"tool\":\"Messagerie\",\"nature\":\"check\"}],\"filled_count\":4}",
+                  "durationMinutes": 15,
+                  "frequency": "weekly",
+                  "leadTime": {
+                    "unit": "hour",
+                    "value": 2
+                  },
+                  "number": 2,
+                  "validatedAt": "2026-09-01T08:44:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "createdAt": "2026-09-01T08:48:00.0000000Z",
+              "durationMinutes": 1,
+              "frequency": "per_case",
+              "leadTime": {
+                "unit": "day",
+                "value": 1
+              },
+              "procedure": [],
+              "purpose": "Intégrer les congés dans la paie",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E006",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Intégrer les congés dans la paie\"},\"frequency\":{\"text\":\"per_case\"},\"duration_minutes\":{\"number\":1},\"lead_time\":{\"number\":1,\"text\":\"day\"}},\"procedure\":[],\"filled_count\":3}",
+                  "durationMinutes": 1,
+                  "frequency": "per_case",
+                  "leadTime": {
+                    "unit": "day",
+                    "value": 1
+                  },
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:48:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "createdAt": "2026-09-01T08:47:00.0000000Z",
+              "durationMinutes": 10,
+              "frequency": "per_case",
+              "leadTime": {
+                "unit": "day",
+                "value": 1
+              },
+              "procedure": [],
+              "purpose": "Reprendre la demande refusée",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E008",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Reprendre la demande refusée\"},\"frequency\":{\"text\":\"per_case\"},\"duration_minutes\":{\"number\":10},\"lead_time\":{\"number\":1,\"text\":\"day\"}},\"procedure\":[],\"filled_count\":3}",
+                  "durationMinutes": 10,
+                  "frequency": "per_case",
+                  "leadTime": {
+                    "unit": "day",
+                    "value": 1
+                  },
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:47:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "clarificationRequest": "Préciser le délai de prévenance",
+              "createdAt": "2026-09-01T08:46:00.0000000Z",
+              "durationMinutes": 5,
+              "frequency": "per_case",
+              "procedure": [
+                {
+                  "nature": "re_enter",
+                  "position": 1,
+                  "text": "Choisir les dates",
+                  "tool": "Formulaire"
+                }
+              ],
+              "purpose": "Décrire la demande",
+              "sourceLanguage": "fr",
+              "status": "needs_review",
+              "step": "CONGES-E010",
+              "versions": []
+            },
+            {
+              "actor": "Gestionnaire RH",
+              "createdAt": "2026-09-01T07:47:00.0000000Z",
+              "frequency": "per_case",
+              "procedure": [],
+              "sourceLanguage": "fr",
+              "status": "draft",
+              "step": "CONGES-E012",
+              "versions": []
+            },
+            {
+              "createdAt": "2026-09-01T08:47:00.0000000Z",
+              "durationMinutes": 5,
+              "frequency": "per_case",
+              "leadTime": {
+                "unit": "hour",
+                "value": 4
+              },
+              "procedure": [],
+              "purpose": "Consulter le solde du salarié",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E013",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Consulter le solde du salarié\"},\"frequency\":{\"text\":\"per_case\"},\"duration_minutes\":{\"number\":5},\"lead_time\":{\"number\":4,\"text\":\"hour\"}},\"procedure\":[],\"filled_count\":3}",
+                  "durationMinutes": 5,
+                  "frequency": "per_case",
+                  "leadTime": {
+                    "unit": "hour",
+                    "value": 4
+                  },
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:47:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "createdAt": "2026-09-01T08:48:00.0000000Z",
+              "durationMinutes": 10,
+              "frequency": "per_case",
+              "leadTime": {
+                "unit": "day",
+                "value": 1
+              },
+              "procedure": [],
+              "purpose": "Rapprocher le solde et la demande",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E014",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Rapprocher le solde et la demande\"},\"frequency\":{\"text\":\"per_case\"},\"duration_minutes\":{\"number\":10},\"lead_time\":{\"number\":1,\"text\":\"day\"}},\"procedure\":[],\"filled_count\":3}",
+                  "durationMinutes": 10,
+                  "frequency": "per_case",
+                  "leadTime": {
+                    "unit": "day",
+                    "value": 1
+                  },
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:48:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "createdAt": "2026-09-01T08:49:00.0000000Z",
+              "durationMinutes": 3,
+              "frequency": "per_case",
+              "procedure": [],
+              "purpose": "Scanner le justificatif",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E018",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Scanner le justificatif\"},\"frequency\":{\"text\":\"per_case\"},\"duration_minutes\":{\"number\":3}},\"procedure\":[],\"filled_count\":3}",
+                  "durationMinutes": 3,
+                  "frequency": "per_case",
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:49:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "createdAt": "2026-09-01T08:49:00.0000000Z",
+              "durationMinutes": 2,
+              "frequency": "per_case",
+              "procedure": [],
+              "purpose": "Informer l'équipe des dates",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E019",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Informer l'équipe des dates\"},\"frequency\":{\"text\":\"per_case\"},\"duration_minutes\":{\"number\":2}},\"procedure\":[],\"filled_count\":3}",
+                  "durationMinutes": 2,
+                  "frequency": "per_case",
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:49:00.0000000Z"
+                }
+              ]
+            },
+            {
+              "createdAt": "2026-09-01T08:50:00.0000000Z",
+              "frequency": "per_case",
+              "leadTime": {
+                "unit": "hour",
+                "value": 4
+              },
+              "procedure": [],
+              "purpose": "Attendre l'accusé de réception du portail",
+              "sourceLanguage": "fr",
+              "status": "validated",
+              "step": "CONGES-E022",
+              "versions": [
+                {
+                  "content": "{\"fields\":{\"purpose\":{\"text\":\"Attendre l'accusé de réception du portail\"},\"frequency\":{\"text\":\"per_case\"},\"lead_time\":{\"number\":4,\"text\":\"hour\"}},\"procedure\":[],\"filled_count\":2}",
+                  "frequency": "per_case",
+                  "leadTime": {
+                    "unit": "hour",
+                    "value": 4
+                  },
+                  "number": 1,
+                  "validatedAt": "2026-09-01T08:50:00.0000000Z"
+                }
+              ]
+            }
+          ]
+        },
+        "translations": {
+          "translations": [
+            {
+              "field": "name",
+              "language": "en",
+              "object": "project",
+              "source": "manual",
+              "text": "Leave request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "language": "en",
+              "object": "map",
+              "source": "auto",
+              "text": "Leave request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "language": "en",
+              "object": "map",
+              "parentStep": "CONGES-E002",
+              "source": "auto",
+              "text": "Enter the request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "language": "en",
+              "object": "map",
+              "parentStep": "CONGES-E004",
+              "source": "auto",
+              "text": "Approve the request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "lane": "CONGES-C01",
+              "language": "en",
+              "object": "lane",
+              "source": "manual",
+              "text": "Employee",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "lane": "CONGES-C02",
+              "language": "en",
+              "object": "lane",
+              "source": "auto",
+              "text": "Manager",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "lane": "CONGES-C03",
+              "language": "en",
+              "object": "lane",
+              "source": "auto",
+              "text": "Human resources",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "lane": "CONGES-C04",
+              "language": "en",
+              "object": "lane",
+              "source": "auto",
+              "text": "Payroll software",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "lane": "CONGES-C05",
+              "language": "en",
+              "object": "lane",
+              "source": "auto",
+              "text": "Employee",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "name",
+              "lane": "CONGES-C06",
+              "language": "en",
+              "object": "lane",
+              "source": "auto",
+              "text": "Accounting",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E001",
+              "text": "Leave needed",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E002",
+              "text": "Enter the request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E003",
+              "text": "Request compliant?",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E004",
+              "text": "Approve the request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E006",
+              "text": "Record in payroll",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E007",
+              "text": "Leave booked",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E008",
+              "text": "Correct the request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E009",
+              "text": "Start of entry",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E010",
+              "text": "Fill in the form",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E011",
+              "text": "Request sent",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "manual",
+              "step": "CONGES-E012",
+              "text": "Check the balances",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E013",
+              "text": "Read the balance",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E014",
+              "text": "Compare with the request",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E017",
+              "text": "At the same time",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E018",
+              "text": "Attach the supporting document",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E019",
+              "text": "Notify the team",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E020",
+              "text": "End of parallel tasks",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E021",
+              "text": "Documents to provide?",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E022",
+              "text": "Wait for the acknowledgement",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "step",
+              "source": "auto",
+              "step": "CONGES-E023",
+              "text": "End of documents",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "flow": {
+                "source": "CONGES-E003",
+                "target": "CONGES-E004"
+              },
+              "language": "en",
+              "object": "flow",
+              "source": "manual",
+              "text": "yes",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "flow": {
+                "source": "CONGES-E003",
+                "target": "CONGES-E008"
+              },
+              "language": "en",
+              "object": "flow",
+              "source": "auto",
+              "text": "no",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "flow": {
+                "source": "CONGES-E021",
+                "target": "CONGES-E022"
+              },
+              "language": "en",
+              "object": "flow",
+              "source": "auto",
+              "text": "supporting document",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "flow": {
+                "source": "CONGES-E021",
+                "target": "CONGES-E023"
+              },
+              "language": "en",
+              "object": "flow",
+              "source": "auto",
+              "text": "none",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "summary",
+              "source": "auto",
+              "text": "The employee enters the leave request, the manager approves it if it complies, otherwise the employee corrects it; payroll records the leave taken.",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            },
+            {
+              "field": "label",
+              "language": "en",
+              "object": "summary",
+              "parentStep": "CONGES-E002",
+              "source": "manual",
+              "text": "The employee fills in the form, attaches the supporting document and warns the team at the same time, then sends the request.",
+              "updatedAt": "2026-09-01T09:00:00.0000000Z"
+            }
+          ]
+        }
+      },
+      "contentSha256": "58732ad301b95cf56c5b9f640f1cb17e3dc5c306dbd02cc5185721da2182a4be",
+      "createdAt": "2026-11-26T14:30:00.0000000Z",
+      "formatVersion": "2.5",
+      "kind": "milestone",
+      "name": "Avant l'atelier",
+      "note": "État du processus avant l'atelier d'amélioration."
+    }
+  ]
+}

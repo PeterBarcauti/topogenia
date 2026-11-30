@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "model_hint": "{{help}} Type the identifier of the model, not its displayed name.",
+    "panel": {
+      "open_pain_point": "Open the sheet that shows “{{label}}”",
+      "translation": {
+        "unrecognized_one": "{{count}} comment not recognised, left aside.",
+        "unrecognized_other": "{{count}} comments not recognised, left aside."
+      }
+    }
+  }
+}

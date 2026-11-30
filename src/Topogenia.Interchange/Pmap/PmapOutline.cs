@@ -1,5 +1,5 @@
 // PmapOutline.cs
-// A project read as a .pmap document: the copy of a reader and the model of a duplication (A-2.17-43 to 49, AR-10, AR-93).
+// A project read as a .pmap document: the copy of a reader and the model of a duplication (A-2.17-43 to 49, AR-10, AR-93), with what each copy carries of the business rules (1.6).
 
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
@@ -44,6 +44,12 @@ public sealed record PmapOutlineOptions(bool WithSheets, Func<Step, SheetViewer>
     /// (audit of the copy 65, NEW-P2-01). Implied by <see cref="Extras"/>.
     /// </summary>
     public bool WithPainPointStates { get; init; }
+
+    /// <summary>
+    /// What the document carries of the business rules (1.6, ADR 128): the numbers the sheets cite, and the rule set whole
+    /// or the rules cited; none of them by default, as the copies given to the assistant.
+    /// </summary>
+    public PmapRuleMode Rules { get; init; } = PmapRuleMode.None;
 }
 
 /// <summary>A project as a document, and whether its sub-maps went deeper than the level asked (12 for a file, A-2.17-47).</summary>
@@ -54,7 +60,7 @@ public sealed record PmapOutlined(PmapDocument Document, bool DepthCut);
 /// step, the codes of the application as identifiers, the steps in reading order, the visible RACI only, the
 /// translations out of the language of origin (of the steps and flows too, new in 1.1) and, on option, the sheets.
 /// </summary>
-public static class PmapOutline
+public static partial class PmapOutline
 {
     public static PmapOutlined Of(ProjectWorkspace workspace, PmapOutlineOptions options)
     {
@@ -62,7 +68,7 @@ public static class PmapOutline
         ArgumentNullException.ThrowIfNull(options);
         var reading = new Reading(workspace, options);
         var document = new PmapDocument(reading.Project(), reading.Map(workspace.RootMap.Id, 1), []);
-        return new PmapOutlined(document, reading.DepthCut);
+        return new PmapOutlined(WithRules(workspace, document, options.Rules), reading.DepthCut);
     }
 
     /// <summary>
@@ -77,7 +83,7 @@ public static class PmapOutline
         var map = workspace.LiveMap(mapId);
         var reading = new Reading(workspace, options);
         var document = new PmapDocument(reading.Project(), reading.Map(map.Id, 1), []);
-        return new PmapOutlined(document, reading.DepthCut);
+        return new PmapOutlined(WithRules(workspace, document, options.Rules), reading.DepthCut);
     }
 
     private sealed class Reading(ProjectWorkspace workspace, PmapOutlineOptions options)
@@ -240,6 +246,8 @@ public static class PmapOutline
                 LeadTime = content.LeadTime is { } lead ? new PmapLeadTime(lead.Value, Codes.Of(lead.Unit)) : null,
                 DurationMinMinutes = content.DurationMinMinutes,
                 DurationMaxMinutes = content.DurationMaxMinutes,
+                // The numbers as the viewer sees them (the draft or the latest validated version), never read from the sheet itself.
+                Rules = options.Rules == PmapRuleMode.None ? [] : content.RuleIds,
             };
             return sheet.IsEmpty ? null : sheet;
         }

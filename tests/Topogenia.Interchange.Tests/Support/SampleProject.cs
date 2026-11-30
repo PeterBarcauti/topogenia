@@ -326,30 +326,33 @@ public sealed class SampleProject
     private void Content()
     {
         var validated = Id();
+        // The decision is taken at each case, a few minutes each time, so that a case holds ten minutes of work (lot 14, K6);
+        // without the value stream, the frequency at each case does not exist yet (2.1) and the decision stays weekly.
+        var decided = valueStream ? Frequency.PerCase : Frequency.Weekly;
         records.Add(new StepSheet(validated, Steps["E004"], SheetStatus.Validated, T("Manager direct"), T("Accorder ou refuser la demande"),
-            T("Messagerie"), Frequency.Weekly, 15.50m, T("Vérifier le planning de l'équipe avant de répondre.\nRépondre sous 48 h."), Language, null,
+            T("Messagerie"), decided, 2m, T("Vérifier le planning de l'équipe avant de répondre.\nRépondre sous 48 h."), Language, null,
             At(70), Bruno, At(75), Alice, 5)
         {
             LeadTime = valueStream ? 1m : null,
             LeadTimeUnit = valueStream ? LeadTimeUnit.Day : null,
-            // The shortest and the longest time of the decision around its quarter of an hour (Makigami M5).
-            DurationMinMinutes = valueStream ? 10m : null,
-            DurationMaxMinutes = valueStream ? 30m : null,
+            // The shortest and the longest time of the decision around its two minutes, longer when the planning conflicts (Makigami M5).
+            DurationMinMinutes = valueStream ? 1m : null,
+            DurationMaxMinutes = valueStream ? 10m : null,
         });
         records.Add(new SheetOperation(validated, 1, T("Ouvrir la demande"), T("Messagerie"), OperationNature.Check));
         records.Add(new SheetOperation(validated, 2, T("Consulter le planning"), null, null));
-        records.Add(new StepSheetVersion(Id(), validated, 2, SheetJson.Freeze(new SheetContent(null, T("Accorder ou refuser"), null, Frequency.Weekly, 15m,
+        records.Add(new StepSheetVersion(Id(), validated, 2, SheetJson.Freeze(new SheetContent(null, T("Accorder ou refuser"), null, decided, 1.5m,
             [new ProcedureTask(T("Ouvrir la demande"), T("Messagerie"), OperationNature.Check)], null)
             {
                 LeadTime = valueStream ? new LeadTime(2m, LeadTimeUnit.Hour) : null,
-                DurationMinMinutes = valueStream ? 10m : null,
-                DurationMaxMinutes = valueStream ? 25m : null,
+                DurationMinMinutes = valueStream ? 1m : null,
+                DurationMaxMinutes = valueStream ? 5m : null,
             }),
-            Frequency.Weekly, 15m, Alice, At(74)) { LeadTime = valueStream ? 2m : null, LeadTimeUnit = valueStream ? LeadTimeUnit.Hour : null });
+            decided, 1.5m, Alice, At(74)) { LeadTime = valueStream ? 2m : null, LeadTimeUnit = valueStream ? LeadTimeUnit.Hour : null });
         records.Add(new StepSheetVersion(Id(), validated, 1, $"{{\"fields\":{{}},\"procedure\":[{{\"text\":\"{T("Ouvrir")}\"}}],\"filled_count\":1}}",
             null, null, Denis, At(72)));
         var review = Id();
-        records.Add(new StepSheet(review, Steps["E010"], SheetStatus.NeedsReview, null, T("Décrire la demande"), null, valueStream ? Frequency.PerCase : Frequency.Occasional, 5m, null,
+        records.Add(new StepSheet(review, Steps["E010"], SheetStatus.NeedsReview, null, T("Décrire la demande"), null, valueStream ? Frequency.PerCase : Frequency.Occasional, 2m, null,
             Language, T("Préciser le délai de prévenance"), At(76), Chloe, null, null, 2));
         records.Add(new SheetOperation(review, 1, T("Choisir les dates"), T("Formulaire"), OperationNature.ReEnter));
         var form = Id();
@@ -408,14 +411,14 @@ public sealed class SampleProject
                 LeadTimeUnit = lead?.Unit,
             });
         }
-        Sheet("E008", "Reprendre la demande refusée", 10m, new LeadTime(1m, LeadTimeUnit.Day), 77);
-        Sheet("E013", "Consulter le solde du salarié", 5m, new LeadTime(4m, LeadTimeUnit.Hour), 77);
-        Sheet("E014", "Rapprocher le solde et la demande", 10m, new LeadTime(1m, LeadTimeUnit.Day), 78);
+        Sheet("E008", "Reprendre la demande refusée", 5m, new LeadTime(1m, LeadTimeUnit.Day), 77);
+        Sheet("E013", "Consulter le solde du salarié", 1m, new LeadTime(4m, LeadTimeUnit.Hour), 77);
+        Sheet("E014", "Rapprocher le solde et la demande", 1m, new LeadTime(1m, LeadTimeUnit.Day), 78);
         Sheet("E006", "Intégrer les congés dans la paie", 1m, new LeadTime(1m, LeadTimeUnit.Day), 78);
-        Sheet("E018", "Scanner le justificatif", 3m, null, 79);
-        Sheet("E019", "Informer l'équipe des dates", 2m, null, 79);
+        Sheet("E018", "Scanner le justificatif", 1m, null, 79);
+        Sheet("E019", "Informer l'équipe des dates", 1m, null, 79);
         // The decision has its duration; the wait has only its lead time, it holds no work.
-        Sheet("E003", "Vérifier que la demande est complète", 2m, null, 80);
+        Sheet("E003", "Vérifier que la demande est complète", 1m, null, 80);
         Sheet("E022", "Attendre l'accusé de réception du portail", null, new LeadTime(4m, LeadTimeUnit.Hour), 80);
         // The headcount of the other lanes of people, so that the workload of the sample is complete: 120 employees, 2 controllers.
         foreach (var (lane, headcount) in new[] { ("C01", 120), ("C05", 120), ("C06", 2) })

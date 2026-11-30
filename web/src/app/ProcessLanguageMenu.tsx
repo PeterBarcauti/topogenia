@@ -8,6 +8,7 @@ import { useStore } from 'zustand';
 import { nameIn, ownName } from '../shared/i18n/languageNames.ts';
 import type { OpenProject } from '../shared/state/openProject.ts';
 import { chooseProcessLanguage, coverageOf, processLanguage, shownLanguage, type ProjectLanguages } from '../shared/state/processLanguage.ts';
+import { useKeyLayer } from '../shared/keyboard/KeyboardContext.tsx';
 import { Icon } from '../shared/ui/Icon.tsx';
 import { useProfile } from './profile/ProfileProvider.tsx';
 
@@ -30,12 +31,23 @@ export function useShownLanguage(project: { readonly id: string; readonly langua
 
 const OPTION = '[role="option"]';
 
-/** Arrows move among the languages, Home and End go to the ends, Escape closes and gives the focus back to the button. */
+/**
+ * Arrows move among the languages, Home and End go to the ends, Escape closes and gives the focus back to the button; Tab
+ * closes it too, as a menu does (audit I-03), but from a language to the button « Translate » of the list when it has one,
+ * and Shift+Tab from that button back to the language chosen (neutral audit ERGO-01).
+ */
 function moveIn(event: KeyboardEvent<HTMLDivElement>, close: () => void): void {
   const options = [...event.currentTarget.querySelectorAll<HTMLElement>(OPTION)];
   const index = options.indexOf(document.activeElement as HTMLElement);
   const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: options.length - 1 }[event.key];
-  if (event.key === 'Escape') {
+  const translate = event.currentTarget.querySelector<HTMLElement>('.pl-translate');
+  if (event.key === 'Tab' && !event.shiftKey && index >= 0 && translate !== null) {
+    event.preventDefault();
+    translate.focus();
+  } else if (event.key === 'Tab' && event.shiftKey && translate !== null && document.activeElement === translate) {
+    event.preventDefault();
+    (options.find((option) => option.getAttribute('aria-selected') === 'true') ?? options[0])?.focus();
+  } else if (event.key === 'Escape' || event.key === 'Tab') {
     event.preventDefault();
     close();
   } else if (next !== undefined) {
@@ -109,6 +121,13 @@ export function ProcessLanguageMenu({ project }: { project: OpenProject }) {
   const configured = useProfile((state) => state.profile?.languages);
   const shown = useShownLanguage(project) ?? project.languages.origin;
   const { open, setOpen, box, button, close } = usePopover();
+  // Open, the list is a floating element: the shortcuts of the canvas are silent, its keys its own (audit I-03); the focus
+  // fallen out of it (a click on the title of a group), Escape still closes it (neutral audit ERGO-01).
+  useKeyLayer('modal', (event, chord) => {
+    if (event.type !== 'keydown' || chord !== 'Escape' || box.current?.querySelector('.pl-popover')?.contains(document.activeElement) === true) return false;
+    close();
+    return true;
+  }, open);
   const choose = (code: string) => {
     chooseProcessLanguage(project.id, code);
     close();

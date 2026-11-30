@@ -33,7 +33,9 @@
     "update_check_help": "Opens the versions page of the website. Installed: {{version}} of {{date}}.",
     "update_check_store_help": "Opens the Microsoft Store page; the Store installs updates.",
     "quit_text_unsaved": "An open form is not saved: what is typed in it will be lost.",
-    "quit_anyway": "Quit anyway"
+    "quit_anyway": "Quit anyway",
+    "rules": "Rules",
+    "rules_help": "Business rules of the project"
   },
   "keys": {
     "Shift": "Shift",
@@ -185,7 +187,8 @@
     "button": "Create the PDF",
     "progress": "Progress",
     "too_many_maps_below": "More than {{max}} maps: open a detailed map further down, then choose “{{scope}}”.",
-    "too_many_pages_top": "More than {{max}} pages: untick the sheets."
+    "too_many_pages_top": "More than {{max}} pages: untick the sheets.",
+    "rules_annex": "Appendix: cited rules"
   },
   "files": {
     "open": "Open a file…",
@@ -243,7 +246,10 @@
       "lane_cut": "Row {{row}}: the name of the lane was cut at 150 characters.",
       "two_approvers": "Row {{row}}: more than one approver (A); a step takes only one.",
       "raci_letter": "Row {{row}}: the role {{letter}} is not used in this installation, it was set aside.",
-      "raci_unread": "Row {{row}}: “{{text}}” is not read as a RACI role (write for instance “A: Management”), it was set aside."
+      "raci_unread": "Row {{row}}: “{{text}}” is not read as a RACI role (write for instance “A: Management”), it was set aside.",
+      "unknown_duration": "Row {{row}}: the work duration “{{duration}}” cannot be read (for example 15, 15 min, 0.5 h), it was set aside.",
+      "duration_bounds_order": "Row {{row}}: the duration bounds are out of order (shortest at most the duration and the longest), the inconsistent bound was set aside.",
+      "no_duration_for_type": "Row {{row}}: a start, an end or an AND or inclusive OR gateway carries no work duration; it was set aside."
     },
     "mermaid": {
       "not_flowchart": "The Mermaid diagram must be a flowchart (flowchart or graph).",
@@ -270,7 +276,6 @@
     "target_help": "The target state is a new project, a complete copy of this one (maps, sheets, documents, pain points, members), linked to it: its indicators of today become the reference. Draw the intended process in it; the Analysis panel quantifies the difference.",
     "target_name": "{{name}} (target state)",
     "target_label": "Label of the reference",
-    "target_label_default": "Current state",
     "target_button": "Create",
     "map_download": "Save the open map (.pmap)",
     "map_downloaded": "Map saved with its detailed maps, its sheets and its comments: the .pmap file is in the Downloads folder.",
@@ -301,14 +306,17 @@
     "collection_none": "No project created",
     "collection_code_twice": "{{code}} is also given to another line.",
     "collection_fix": "Correct the text",
-    "remote_locations": "Network or web addresses in the sheets: {{count}}, to check before opening a document."
+    "remote_locations": "Network or web addresses in the sheets: {{count}}, to check before opening a document.",
+    "target_origin_label": "Original state",
+    "target_origin_help": "This state is kept as the origin milestone, for “Before and after”.",
+    "target_too_large": "This project is too large to keep its original state: the target state was not created.",
+    "milestones": "Milestones…"
   },
   "package": {
     "export": "Export the project ({{extension}})…",
     "export_title": "Export project {{code}}",
     "export_help": "The package holds the whole project: maps, sheets, documents, pain points and translations. It moves the project from a desktop to the server, or keeps a backup of it.",
     "without_people": "Without the members and the authors",
-    "without_people_help": "Neither the accounts of the members nor the authors; what is written in the project stays, the owner of an action included. Untick to keep the team and the authors.",
     "export_button": "Export",
     "exported": "Package downloaded: {{file}}.",
     "import": "Import a {{extension}} package…",
@@ -334,7 +342,17 @@
     "trash_code": "The current project goes to the recycle bin under the code {{code}}.",
     "import_button": "Import",
     "replace_button": "Replace the project",
-    "recognized": "“{{name}}” is a {{extension}} package, not a .pmap file: it is imported here, once checked."
+    "recognized": "“{{name}}” is a {{extension}} package, not a .pmap file: it is imported here, once checked.",
+    "comments": "Presentation comments: {{total}}",
+    "comments_ignored_one": "Presentation comments: {{total}}, {{count}} of them left out: its language is not configured here.",
+    "comments_ignored_other": "Presentation comments: {{total}}, {{count}} of them left out: their languages are not configured here.",
+    "with_milestones": "With the milestones ({{count}})",
+    "with_milestones_unknown": "With the milestones",
+    "with_milestones_help": "They hold past states of the project, including what has since been removed.",
+    "classification_after": "Classification after the replacement: {{classification}} (the stricter of the two).",
+    "remote_locations_new": "New network or web addresses in the sheets: {{count}}, to check before opening a document.",
+    "people_kept": "Only the accounts of the members and the authors are left out; the names written in the project stay: owner of an action, actor, drafts and versions of the sheets, paths of the documents (sometimes a Windows account name), milestones included.",
+    "without_people_untick": "Untick to keep the team and the authors."
   },
   "export": {
     "pdf": "Export as PDF (A3 landscape)",
@@ -614,7 +632,16 @@
     "breadcrumb": "Breadcrumb",
     "file": "File",
     "file_help": "Open a file, download a copy, duplicate, export",
-    "members": "Members"
+    "members": "Members",
+    "zoom_level": "Zoom level",
+    "reconnect": {
+      "done": "Arrow reconnected. Its route is automatic again.",
+      "done_share": "Arrow reconnected. Automatic route, share of cases cleared.",
+      "refused_loop": "This is the other end of the arrow.",
+      "refused_duplicate": "These steps are already linked this way."
+    },
+    "flow_name": "Arrow from {{from}} to {{to}}",
+    "flow_name_labelled": "Arrow “{{label}}” from {{from}} to {{to}}"
   },
   "ribbon": {
     "name": "Ribbon of the map",
@@ -695,7 +722,6 @@
     "lane_type_group": "Type",
     "lane_colour_group": "Colour",
     "tint_of": "tint {{index}} of {{count}}",
-    "step_type_group": "Type of the step",
     "value_group": "Value for the customer",
     "delete_lane": "Delete the lane",
     "lane_row_top": "Add a row at the top",
@@ -719,7 +745,8 @@
       "export": "Export the map",
       "project": "Project",
       "package": "Exchange package",
-      "assistant": "AI assistant"
+      "assistant": "AI assistant",
+      "sharing": "Shared file"
     },
     "file_short": {
       "pdf": "PDF (A3 landscape)",
@@ -732,8 +759,18 @@
       "import": "Import a package…",
       "replace": "Replace with a package…",
       "report": "Narrated report (Markdown)",
-      "comments": "Presentation comments…"
-    }
+      "map_pmap": "Save as .pmap",
+      "download": "Download (.pmap)",
+      "insert": "Insert a file…",
+      "export": "Export a package…",
+      "ai_comments": "Presentation comments…",
+      "rules": "Load rules…"
+    },
+    "step_cascade": {
+      "type": "Change the type"
+    },
+    "reconnect_source": "Change start step…",
+    "reconnect_target": "Change end step…"
   },
   "deletion": {
     "lane_title_one": "The lane « {{name}} » holds {{count}} step",
@@ -784,7 +821,8 @@
       "inserer_rangees": "row insertion",
       "retirer_rangee": "row removal",
       "proposition_ia": "proposal of the AI",
-      "inserer_fichier": "file insertion"
+      "inserer_fichier": "file insertion",
+      "changer_extremite_lien": "flow end moved"
     }
   },
   "command": {
@@ -1038,7 +1076,8 @@
         "software": "Software",
         "other": "Other"
       },
-      "edit_pain": "Edit in {{code}}"
+      "edit_pain": "Edit in {{code}}",
+      "open_on": "Open the document on {{host}} (new tab)"
     },
     "pain_point": {
       "title": "Pain point",
@@ -1062,7 +1101,7 @@
       "status": "Status",
       "status_of": "Status of pain point {{code}}",
       "status_help": "Implemented, adopted or dropped: the pain point leaves the map and its hours no longer count.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "problem spotted, action to plan",
         "scored": "pain point assessed, action to decide",
@@ -1103,7 +1142,29 @@
     "step_pain_points_help": "Pain points attached to the step, without a document. Their description and plan are read only.",
     "pain_points_one": "{{count}} pain point",
     "pain_points_other": "{{count}} pain points",
-    "step_pain_points_help_fill": "Pain points attached to the step, without a document. Their status is changed here; their description and plan are read only."
+    "step_pain_points_help_fill": "Pain points attached to the step, without a document. Their status is changed here; their description and plan are read only.",
+    "rules": "Applied rules",
+    "rules_help": "Numbers of the business rules the step applies",
+    "rules_add": "Type a number",
+    "rule_pill": "Rule {{id}}, {{state}}",
+    "rule_unknown": "Rule to define",
+    "rule_state": {
+      "approved": "approved",
+      "proposed": "proposed",
+      "retired": "retired",
+      "unknown": "to define"
+    },
+    "rule_character": "Character not allowed: {{character}}",
+    "rule_length": "{{id}}: {{max}} characters at most.",
+    "rule_twice": "{{id}} is already cited.",
+    "rules_max": "{{max}} rules at most.",
+    "rule_remove": "Remove {{id}}",
+    "rule_proposals": "Rules of the rule set",
+    "rules_count_one": "{{count}} rule",
+    "rules_count_other": "{{count}} rules",
+    "rules_unsaved_one": "Not saved: {{list}}.",
+    "rules_unsaved_other": "Not saved: {{list}}.",
+    "duration_unsaved": "Duration and bounds not saved until they are in order."
   },
   "translations": {
     "title": "Translate the project",
@@ -1194,7 +1255,10 @@
     "origin_confirm_text": "New language of origin: {{language}}. Its texts become the originals; those of the former one ({{origin}}) become their translations. The map is then edited in this language only. The undo history of the project is cleared, on all its maps and for all its members. Ctrl+Z does not undo this change: to go back, make it again towards the former language.",
     "origin_confirm": "Change",
     "origin_done": "Language of origin: {{language}}.",
-    "origin_title": "Language of origin: {{language}}"
+    "origin_title": "Language of origin: {{language}}",
+    "nothing_changed": "Nothing changed: 0 translations written.",
+    "unchanged_one": "1 translation retained was already saved as it is: unchanged.",
+    "unchanged_other": "{{count}} translations retained were already saved as they are: unchanged."
   },
   "assistant": {
     "title": "AI settings",
@@ -1535,8 +1599,11 @@
         "empty": "The reply gives no translation into {{language}}: nothing to apply.",
         "comments": "Presentation comments: {{count}}",
         "comment_mark": "comment",
-        "flow_comment_mark": "handoff comment"
-      }
+        "flow_comment_mark": "handoff comment",
+        "unrecognized_one": "{{count}} comment not recognised, left aside.",
+        "unrecognized_other": "{{count}} comments not recognised, left aside."
+      },
+      "open_pain_point": "Open the sheet that shows “{{label}}”"
     },
     "report": {
       "request": "Write the report of this map.",
@@ -1582,7 +1649,9 @@
       "save": "Save the comments kept ({{n}})",
       "saved": "Comments saved: {{n}}",
       "done": "Presentation comments saved: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Type the identifier of the model, not its displayed name.",
+    "people_sent": "The AI receives neither the accounts of the members nor the authors; the names written in the project go: owner of an action, actor, drafts and versions of the sheets, paths of the documents (sometimes a Windows account name)."
   },
   "interface_language": {
     "help": "The language of the menus and messages, for you alone. The language the maps are shown in is chosen at the top of the window, when a project is open."
@@ -1861,7 +1930,12 @@
       "waits_handoff": "It waits {{wait}} out of {{lead}}, of which {{handoff}}.",
       "after_handoff": "{{value}} right after a handoff",
       "no_wait": "It does not wait: its lead time is all work.",
-      "entered": "Lead times entered: {{entered}} of {{total}}. For the other steps, only their duration counts."
+      "entered": "Lead times entered: {{entered}} of {{total}}. For the other steps, only their duration counts.",
+      "under_one": "less than {{value}}",
+      "waits_most": "It waits almost all of its lead time, {{lead}}.",
+      "waits_most_handoff": "It waits almost all of its lead time, {{lead}}, of which {{handoff}}.",
+      "waits_whole": "It waits all of its lead time, {{lead}}.",
+      "waits_whole_handoff": "It waits all of its lead time, {{lead}}, of which {{handoff}}."
     },
     "places": {
       "title": "Where to act",
@@ -1920,7 +1994,10 @@
     "refresh": "Refresh the reference",
     "refresh_help": "Reads the indicators of the source project again as you see them; the current reference is replaced.",
     "refresh_role": "A facilitator of the target state refreshes the reference.",
-    "refresh_button": "Refresh"
+    "refresh_button": "Refresh",
+    "before_after": "Before and after",
+    "before_after_help": "Compares the original state with the current state.",
+    "without_origin": "“Before and after” is not available: this target state was created before version 3.5. Create it again from its source project."
   },
   "presenter": {
     "present": "Present",
@@ -1959,7 +2036,12 @@
       "placeholder": "Empty: the presentation says its own sentences.",
       "count": "{{n}} / {{max}} characters",
       "original": "Original ({{language}})",
-      "language": "Language: {{language}}"
+      "language": "Language: {{language}}",
+      "saving": "Saving…",
+      "revert": "Revert",
+      "flows": "Handoff {{current}} of {{total}}",
+      "previous_flow": "Previous handoff (Alt+←)",
+      "next_flow": "Next handoff (Alt+→)"
     },
     "counters": {
       "work": "Work",
@@ -2036,6 +2118,32 @@
       "closing_pains_other": "{{count}} open pain points.",
       "closing_lost": "Time lost: {{lost}} a month.",
       "arrow": "to"
+    },
+    "rules": {
+      "region": "Rules applied to the step",
+      "heading": "Rules",
+      "pill_aria": "Rule {{id}}, {{status}}",
+      "status_unknown": "Rule to define",
+      "unknown_help": "This rule number is cited by the sheet, but missing from the project rule set.",
+      "close": "Fold rule"
+    },
+    "dive_passed": "The story moved past this step while its detailed map was loading.",
+    "before_after": {
+      "button": "Before and after",
+      "label": "Presented state",
+      "before_prefix": "Before: {{name}}",
+      "after_title": "After: current state",
+      "gap_short": "Gap",
+      "close_indicators": "Close indicator gap",
+      "close": "Leave Before and after",
+      "say_step_added": "Step added since the original state.",
+      "say_step_removed": "Step removed in the current state.",
+      "say_step_changed_before": "Step modified afterwards.",
+      "say_step_changed_after": "Step modified since the original state.",
+      "say_no_difference": "No difference with the original state.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, {{share}}.",
+      "say_unchanged": "{{name}}: unchanged."
     }
   },
   "bpmn": {
@@ -2091,7 +2199,9 @@
       "inclusiveGateway": "Inclusive gateway"
     },
     "fit": "Show all",
-    "fit_help": "Fit the whole diagram in the window"
+    "fit_help": "Fit the whole diagram in the window",
+    "rules_cited": "Applied rules: {{list}}",
+    "rule_unknown": "{{id}} (rule to define)"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -2116,7 +2226,8 @@
     "saved": "Remind that everything is saved",
     "alone_note": "Without a single step chosen (otherwise the key starts its name)",
     "type_key": "a letter",
-    "search_keys": "In the search: next; with Shift, previous; Esc closes"
+    "search_keys": "In the search: next; with Shift, previous; Esc closes",
+    "saved_shared": "Save a linked project in its file; otherwise, recall that everything is saved"
   },
   "search": {
     "command_help": "Search the project",
@@ -2139,7 +2250,13 @@
       "document": "Document",
       "tool": "Tool",
       "pain_point": "Pain point",
-      "action": "Action"
+      "action": "Action",
+      "flow": "Arrow",
+      "map": "Map",
+      "summary": "Map summary",
+      "purpose": "Purpose",
+      "procedure": "Procedure",
+      "free_text": "Free description"
     },
     "results_one": "{{count}} result",
     "results_other": "{{count}} results"
@@ -2174,5 +2291,348 @@
     "status_changed": "{{code}}: {{status}}.",
     "undo": "Undo",
     "undo_of": "Undo: set {{code}} back to “{{status}}”"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Proposed",
+      "approved": "Approved",
+      "retired": "Retired"
+    },
+    "version": "Version {{version}}",
+    "approved": "Approved by {{by}} on {{date}}",
+    "approved_on": "Approved on {{date}}",
+    "approved_by": "Approved by {{by}}",
+    "updated": "Updated on {{date}}",
+    "example": "Example",
+    "address": "Address",
+    "unchanged": "Nothing changes except the load date.",
+    "language_changed": "The default language changes ({{before}} → {{after}}): rules written without a language appear modified.",
+    "language_none": "none",
+    "removes_all": "This file deletes every rule.",
+    "title": "Business rules",
+    "none": "No rule set.",
+    "search": "Search for a rule",
+    "unknown_title": "Cited numbers without a rule",
+    "retired_cited_title": "Retired, still cited",
+    "file": "File: {{name}}",
+    "file_unnamed": "unnamed",
+    "loaded_at": "Loaded on {{date}}",
+    "generated_at": "Generated on {{value}}",
+    "count_one": "{{count}} rule",
+    "count_other": "{{count}} rules",
+    "used_by_one": "Used by {{count}} step",
+    "used_by_other": "Used by {{count}} steps",
+    "load": "Load a rule file…",
+    "remove": "Remove the rule set",
+    "load_title": "Load a rule file",
+    "choose": "Choose a file…",
+    "drop": "or drop it here",
+    "preview_counts_one": "{{count}} rule in the file, {{current}} in the project",
+    "preview_counts_other": "{{count}} rules in the file, {{current}} in the project",
+    "added": "Added: {{count}}",
+    "modified": "Modified: {{count}}",
+    "removed": "Deleted: {{count}}",
+    "removed_cited": "Deleted from the rule set although sheets cite them",
+    "retired_cited": "Become retired although sheets cite them",
+    "no_undo": "A load cannot be undone with Ctrl+Z.",
+    "load_button": "Load",
+    "faults_partial": "First {{shown}} faults out of {{count}}.",
+    "fault_rule": "Rule",
+    "fault_field": "Field",
+    "fault_text": "Fault",
+    "copy_faults": "Copy the list",
+    "faults_copied": "List copied.",
+    "conflict": "The project changed since the preview.",
+    "remove_title": "Remove the rule set?",
+    "remove_text": "Its {{count}} rules disappear; {{cited}} cited numbers will become “Rule to define”. Sheets keep their numbers.",
+    "loaded": "Rule set loaded.",
+    "removed_done": "Rule set removed."
+  },
+  "reconnect": {
+    "title_source": "Start step",
+    "title_target": "End step",
+    "field": "Reconnect to",
+    "confirm": "Reconnect"
+  },
+  "milestones": {
+    "title": "Milestones of {{code}}",
+    "help": "A milestone freezes the project as it is, to compare it later.",
+    "usage": "{{count}} of {{max}} milestones, {{size}} of {{max_size}}",
+    "none": "No milestones.",
+    "origin": "Origin",
+    "by": "{{date}}, by {{name}}",
+    "someone": "someone",
+    "name": "Name",
+    "note": "Note (optional)",
+    "set": "Set a milestone",
+    "set_help": "Ctrl+Z does not undo it.",
+    "full": "Limit reached: delete a milestone.",
+    "compare": "Compare with the current state",
+    "before_after": "Before and after",
+    "rename": "Rename",
+    "save": "Save",
+    "delete": "Delete “{{name}}”",
+    "delete_confirm": "Delete the milestone “{{name}}”? The data file does not shrink at once.",
+    "delete_button": "Delete",
+    "reload": "Reload",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Open as a new project…",
+    "open_button": "Open",
+    "open_title": "Open “{{name}}” as a new project",
+    "open_help": "The milestone and this project do not change. The new project has no members and no milestones; you are its facilitator.",
+    "usage_count": "{{count}} of {{max}} milestones",
+    "compare_named": "Compare with the current state: {{name}}",
+    "before_after_named": "Before and after: {{name}}",
+    "rename_named": "Rename: {{name}}",
+    "open_named": "Open as a new project: {{name}}"
+  },
+  "comparison": {
+    "current": "Current state",
+    "side_milestone": "{{name}} of {{date}}",
+    "title": "Compare",
+    "before_after_title": "Before and after",
+    "before": "Before",
+    "after": "After",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Close the comparison",
+    "up": "Up one level",
+    "read_only": "Read only",
+    "waiting": "Comparing…",
+    "map_absent": "This map does not exist on this side.",
+    "panel": "Differences",
+    "fold": "Fold the panel",
+    "unfold": "Open the panel",
+    "none": "No differences.",
+    "truncated": "List cut at 2,000 differences. The counts stay complete.",
+    "languages": "Different source languages: {{count}} translated texts not compared.",
+    "contributor": "The gap shown follows the validated sheets: it is not the one in your Analysis panel.",
+    "nature": {
+      "added": "Added",
+      "changed": "Changed",
+      "removed": "Removed"
+    },
+    "object": {
+      "project": "Project",
+      "map": "Map",
+      "lane": "Lane",
+      "step": "Step",
+      "flow": "Flow",
+      "sheet": "Sheet",
+      "document": "Document",
+      "use": "Use of a document",
+      "pain_point": "Pain point"
+    },
+    "field": {
+      "work_time": "Work time",
+      "name": "Name",
+      "summary": "Summary",
+      "type": "Type",
+      "headcount": "Headcount",
+      "label": "Label",
+      "lane": "Actor",
+      "map": "Map",
+      "automation_status": "Automation",
+      "value_class": "Value for the customer",
+      "volume": "Volume",
+      "raci": "RACI",
+      "share": "Share of the cases",
+      "actor": "Actor",
+      "purpose": "Purpose",
+      "tools": "Tools",
+      "frequency": "Frequency",
+      "duration_minutes": "Duration",
+      "duration_min_minutes": "Shortest duration",
+      "duration_max_minutes": "Longest duration",
+      "lead_time": "Lead time",
+      "procedure": "Procedure",
+      "free_text": "Free text",
+      "rules": "Rules cited",
+      "location": "Link to the document",
+      "medium": "Medium",
+      "wait_hours": "Wait",
+      "percent_complete_accurate": "Complete and accurate",
+      "pain_point": "Pain point",
+      "description": "Description",
+      "status": "Status",
+      "lost_hours_per_month": "Hours lost per month",
+      "action": "Action decided",
+      "owner": "Owner",
+      "due_date": "Due date",
+      "step": "Step"
+    },
+    "indicators": "Indicator gap",
+    "gap": {
+      "unchanged": "unchanged",
+      "not_comparable": "not comparable",
+      "unknown": "unknown",
+      "share": "{{share}} relative to before"
+    },
+    "limits": "Limits of the comparison",
+    "limits_text": "A step drawn again, a renamed document or a reversed flow show as removed then added.",
+    "show": "Show {{code}} ({{nature}})",
+    "codes": "{{from}} to {{to}}",
+    "milestone": "Milestone",
+    "marks_partial": "The marks on the maps are therefore partial: an element without a mark may have changed."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: the action did not go to its end, the screen shows another project. Open {{code}} again to do it again.",
+    "screen_changed_none": "The action did not go to its end: the screen changed. Do it again.",
+    "saved": "Saved in {{file}}.",
+    "nothing_to_save": "Nothing to save: {{file}} is up to date.",
+    "form_not_in_file": "A form is still open: what is typed in it is not in the file.",
+    "reloaded_elsewhere": "This project was reloaded in another tab. Open it again to save it. Nothing was written.",
+    "writes_not_sent": "Something typed could not be sent. Nothing was written in the file; try again.",
+    "link_not_kept": "The browser did not keep the link to {{file}}: use “Link to a file…”.",
+    "linked": "Linked to {{file}}.",
+    "linked_same": "Linked to {{file}}: the file and the project are the same.",
+    "unlinked": "The project is no longer linked to {{file}}.",
+    "reloaded": "Project reloaded from {{file}}.",
+    "conflict_title": "The file has changed",
+    "conflict_text": "{{file}} was saved elsewhere since your last exchange, and your project changed too. Nothing was written.",
+    "save_as": "Save as…",
+    "reload": "Reload the version of the file",
+    "reload_title": "Reload {{file}}",
+    "reload_button": "Reload",
+    "reload_effects": "Your current version goes to the recycle bin, restorable for {{days}} days. You go back to the main map, undo starts afresh, and other tabs of this project must be opened again.",
+    "reload_people": "The file does not carry people: you become the author of what was created, and lane actors and step assignees are removed.",
+    "changed_elsewhere_title": "The file was changed elsewhere",
+    "changed_elsewhere_text": "Your project has not changed since it was last saved. Reload the version of the file?",
+    "languages_title": "Languages not kept here",
+    "languages_refused": "This file holds texts in {{languages}}, which this installation does not keep: taking it here would remove them from everyone’s file. The languages kept are set in the configuration of the installation, by its administrator. Nothing was written.",
+    "open_title": "Open a shared project",
+    "open_button": "Open",
+    "link_replace_title": "Link and replace",
+    "link_replace_text": "Project {{code}} already exists here and is not linked to this file. Linking it replaces your version with the file’s.",
+    "link_replace_button": "Link and replace with the file",
+    "other_file": "Project {{code}} is linked to another file: {{file}}.",
+    "in_trash": "A project {{code}} is in the recycle bin. Restore or erase it, then open the file again.",
+    "other_project": "This file holds project {{file_code}}, not {{code}}.",
+    "differs_title": "The file and the project differ",
+    "differs_text": "{{file}} does not hold the same content as your project. Nothing was written nor linked.",
+    "busy_other_tab": "This project is already being saved in another tab.",
+    "notice_title": "Shared file",
+    "unlink_button": "Unlink from the file",
+    "permission_title": "Permission of the browser",
+    "permission_text": "The browser needs to ask your permission to use {{file}}. Nothing was written.",
+    "permission_button": "Ask for permission",
+    "fault": {
+      "not_found": "The file cannot be found, or its folder cannot be reached. Nothing was written.",
+      "busy": "The file is in use by another program. Try again in a moment. Nothing was written.",
+      "unreadable": "The file cannot be read for now (still syncing?). Nothing was written.",
+      "denied": "Permission to use this file was refused. Nothing was written.",
+      "blocked": "File access is blocked on this computer. Use “Export the project ({{extension}})…”, then “Replace with a package…”.",
+      "full": "The disk of the folder is full. Nothing was written."
+    },
+    "form_lost_on_reload": "A form is still open: what is typed in it will be lost by the reload.",
+    "nothing_written": "Nothing was written.",
+    "status_saved": "{{file}} · saved at {{time}}",
+    "status_saved_on": "{{file}} · saved on {{date}} at {{time}}",
+    "status_modified": "modified",
+    "status_changed_elsewhere": "changed elsewhere",
+    "status_help": "Project linked to a shared file. Ctrl+S saves it.",
+    "quit_behind_one": "Project {{code}} is not saved in its shared file. Your work stays here; the file will be behind.",
+    "quit_behind_other": "Projects {{code}} are not saved in their shared files. Your work stays here; these files will be behind.",
+    "command": {
+      "save": "Save in the shared file",
+      "save_short": "Save",
+      "save_as": "Save as…",
+      "reload_short": "Reload the file",
+      "open": "Open a shared project…",
+      "reload": "Reload the version of the file",
+      "relink": "Link to a file…",
+      "unlink": "Unlink from the file"
+    },
+    "home_open_help": "Open a project kept in a shared or synced folder",
+    "save_held": "Ctrl+S waits: the presentation, a dialog or the guided tour is open. Close it, then press Ctrl+S again; nothing is lost here.",
+    "link_moved": "{{code}}: the link to the file changed since this dialog opened. Nothing was done; do the action again.",
+    "saved_not_shown": "{{code}}: saved in {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: nothing to save, {{file}} is up to date.",
+    "people_note": "Without the accounts of the members or the authors. The names written in the project stay: owner of an action, sheets, paths of the documents, milestones."
+  },
+  "tour": {
+    "menu": "Guided tour",
+    "close": "Close guided tour",
+    "skip": "Skip",
+    "previous": "Previous",
+    "next": "Next",
+    "done": "Done",
+    "progress": "{{current}} of {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Welcome to $t(app.name)",
+        "body": "Take a few seconds to discover the essentials. You can leave this tour at any time."
+      },
+      "home_create": {
+        "title": "Create or import a project",
+        "body": "Create a blank process, open an existing file, or describe a process with the assistant."
+      },
+      "home_sample": {
+        "title": "Explore with the sample project",
+        "body": "Create the sample project in one click to explore a complete map with lanes, sheets, documents, and pain points."
+      },
+      "home_projects": {
+        "title": "Open a project",
+        "body": "Click a project to open its map. You can replay the guided tour at any time from the Help menu."
+      },
+      "home_help": {
+        "title": "Help and guided tour at any time",
+        "body": "Open online help, keyboard shortcuts, or replay this guided tour from this menu, both on Home and on a map."
+      },
+      "map_canvas": {
+        "title": "The process map",
+        "body": "Lanes show who acts, steps describe the work, and arrows show the flow. The breadcrumb shows your current level; scroll or zoom to move around."
+      },
+      "map_add_step": {
+        "title": "Add a step",
+        "body": "Choose the type of the next step here, then double-click inside a lane."
+      },
+      "map_sheet": {
+        "title": "Step sheet",
+        "body": "Select a step, then press Enter, to open its sheet on the right: actors, documents, tools, duration, and pain points."
+      },
+      "map_assistant": {
+        "title": "The assistant",
+        "body": "Off by default: the administrator configures it first in the AI settings (or anyone uses copy and paste) to ask a question, analyse the map, or request a proposal."
+      },
+      "map_present": {
+        "title": "Present the process",
+        "body": "Once the map has steps, start the presentation ({{start}}) to walk your audience through the process step by step."
+      },
+      "map_export": {
+        "title": "Export and share",
+        "body": "From the File menu, export the map or the whole project to PDF, PNG or SVG image, Excel workbook, Markdown, BPMN, or exchange package."
+      },
+      "map_home_help": {
+        "title": "Home and Help",
+        "body": "Click the logo on the left to return to Home. Find online help, keyboard shortcuts, and this guided tour in the Help menu."
+      }
+    }
+  },
+  "video": {
+    "title": "Export presentation as video",
+    "help": "Builds a video with burned-in subtitles, permanent classification marking, and a companion subtitle file (.vtt); with $t(app.name) installed on this computer, it can carry the voice of the presentation.",
+    "menu_label": "Presentation video…",
+    "menu_unsupported": "Video export unsupported",
+    "export_button": "Export video",
+    "resolution": "Resolution",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Playback speed",
+    "step_messages": "Show step messages",
+    "flow_messages": "Show passage and handoff messages",
+    "estimated_duration": "Estimated duration: {{duration}}",
+    "too_long": "Estimated duration exceeds the {{max}}-minute limit: narrow the scope or increase playback speed.",
+    "webm_fallback": "MP4 (H.264) encoding is unavailable on this computer: the video will be saved as WebM (.webm).",
+    "unsupported": "This browser provides no compatible video encoder.",
+    "failed": "Video generation was interrupted by an encoder error.",
+    "progress": "Rendering video: {{percent}}% ({{current}} / {{total}} frames)",
+    "voice": {
+      "label": "With the voice",
+      "hint": "Windows voice chosen for the presentation: {{name}}.",
+      "preparing": "Preparing the voice…",
+      "failed": "The voice could not be obtained: the video is silent, with its subtitles.",
+      "too_long": "With the voice, the video would exceed {{max}} minutes: it is silent, with its subtitles."
+    }
   }
 }

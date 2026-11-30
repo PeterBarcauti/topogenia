@@ -7,6 +7,7 @@ import type { LaneRows } from '../../model/gridShape.ts';
 import { growth, shrinking, type LaneEnd, type RowChange } from '../../model/laneRows.ts';
 import { lanesInOrder } from '../../model/readingOrder.ts';
 import type { MapEditor } from '../editor.ts';
+import { writeAfterTyping } from './selection.ts';
 
 type LaneView = Schema<'LaneView'>;
 
@@ -48,9 +49,9 @@ export function deleteLane(editor: MapEditor, laneId: string): void {
   else void deleteLaneWith(editor, laneId);
 }
 
-/** A lane deleted, its steps moved to another lane or deleted with it (B-2.4-50, B-2.4-51). */
+/** A lane deleted, its steps moved to another lane or deleted with it (B-2.4-50, B-2.4-51); what is typed leaves first (FIAB-05). */
 export async function deleteLaneWith(editor: MapEditor, laneId: string, steps?: 'move' | 'delete', to?: string): Promise<void> {
-  await editor.write((map) => {
+  await writeAfterTyping(editor, (map) => {
     const lane = map.lanes.find((candidate) => candidate.id === laneId);
     return lane === undefined ? null : api.delete('/api/lanes/{id}', { path: { id: laneId }, query: { steps, to }, version: lane.version });
   });

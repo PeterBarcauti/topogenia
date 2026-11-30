@@ -11,6 +11,7 @@ import { memoryStorage, renderMapScreen, showMap } from '../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../test/fakeApi.ts';
 import { MAP_ID, laneOf, mapOf, sampleMap } from '../../test/maps.ts';
 import { fakeSource, profileOf } from '../../test/profiles.ts';
+import { createMapEditor } from './state/editor.ts';
 import type { MapSource } from './state/mapStore.ts';
 
 const history: Schema<'HistoryView'> = { undo: [], redo: [] };
@@ -98,8 +99,8 @@ describe('the controls of the canvas (B-2.1-41 to B-2.1-47)', () => {
     expect([controls.querySelector('.react-flow__controls-fitview'), controls.querySelector('.react-flow__controls-interactive')]).toEqual([null, null]);
   });
 
-  // 32 real clicks: some 2 s alone, past the 5 s of a test when the whole suite runs at once; the time allowed is widened, the checks stay.
-  it('zoom out down to 0.2 and in up to 2, the view kept bounded at the start (B-2.2-01, B-2.2-08)', { timeout: 15_000 }, async () => {
+  // 32 real clicks: some 13 s alone on a loaded machine (29/11), past the 15 s of a test when the whole suite runs at once; the time allowed is widened, the checks stay.
+  it('zoom out down to 0.2 and in up to 2, the view kept bounded at the start (B-2.2-01, B-2.2-08)', { timeout: 30_000 }, async () => {
     const canvas = await showMap(sampleMap());
     const viewport = canvas.querySelector('.react-flow__viewport') as HTMLElement;
     const zoomOut = within(canvas).getByTitle('Zoom arrière');
@@ -173,5 +174,37 @@ describe('the view (B-3.1-09, B-7-09)', () => {
     const canvas = await showMap(sampleMap(), storage);
     expect((canvas.querySelector('.react-flow__viewport') as HTMLElement).style.transform).toBe('translate(192px,16px) scale(1)');
     expect(storage.written.size).toBe(0);
+  });
+
+  it('aborts an in-flight assistant stream when the map screen unmounts (P1-WEB-01)', async () => {
+    let signal: AbortSignal | null = null;
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = typeof input === 'string' ? input : '';
+      if (!path.endsWith('/assistant/exchanges')) return Promise.reject(new Error(`Unexpected fetch ${path}`));
+      signal = init?.signal ?? null;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        });
+      });
+    }));
+    const editor = createMapEditor({ source: () => Promise.resolve({ map: sampleMap(), history }), storage: memoryStorage() });
+    const { unmount } = renderMapScreen({ mapId: MAP_ID, editor });
+    expect(await screen.findByTestId('map-canvas')).toBeInTheDocument();
+
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = editor.assistant.getState().send('Décrire le processus');
+    });
+    expect(signal).not.toBeNull();
+    expect(signal).toHaveProperty('aborted', false);
+    expect(editor.assistant.getState().running).toBe(true);
+
+    unmount();
+    expect(signal).toHaveProperty('aborted', true);
+    await act(async () => {
+      await pending;
+    });
+    expect(editor.assistant.getState().running).toBe(false);
   });
 });

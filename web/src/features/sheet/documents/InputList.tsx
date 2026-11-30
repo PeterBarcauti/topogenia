@@ -36,8 +36,10 @@ function InputLine({ input, onEdit }: { input: ProposedInput; onEdit: (entry: Do
       <div className="entry-row">
         {producer !== null && fill ? (
           <label className="entry-check">
-            <input type="checkbox" checked={input.used} disabled={sheet.documentBusy} aria-label={t('sheet.document.use', { name: input.document.name })}
-              data-testid={`input-tick-${input.document.id}`} onChange={(event) => void tickDocument(sheet, input.document.id, event.target.checked, currentUse(input, painPoint))} />
+            {/* Said unavailable while the host answers, never disabled: a disabled box would lose the focus to the page (neutral audit ERGO-01). */}
+            <input type="checkbox" checked={input.used} aria-disabled={sheet.documentBusy || undefined} aria-label={t('sheet.document.use', { name: input.document.name })}
+              data-testid={`input-tick-${input.document.id}`}
+              onChange={(event) => { if (!sheet.documentBusy) void tickDocument(sheet, input.document.id, event.target.checked, currentUse(input, painPoint)); }} />
             <DocumentIcon document={input.document} />
             <DocumentName document={input.document} />
           </label>

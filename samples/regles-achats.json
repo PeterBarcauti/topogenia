@@ -1,0 +1,31 @@
+{
+  "formatVersion": "1.0",
+  "defaultLanguage": "fr",
+  "generatedAt": "2026-11-24T08:00:00Z",
+  "rules": [
+    {
+      "id": "ACH-001",
+      "title": {
+        "fr": "Trois devis au-delà d'un seuil",
+        "en": "Three quotes above a threshold"
+      },
+      "text": {
+        "fr": "Tout achat au-delà du seuil fixé par la direction demande trois devis comparés.",
+        "en": "Any purchase above the threshold set by management requires three compared quotes."
+      },
+      "example": "Seuil de 5 000 EUR : un achat de 7 200 EUR demande trois devis.",
+      "status": "approved",
+      "version": 2,
+      "approvedBy": "Direction des achats",
+      "approvedOn": "2026-11-25",
+      "updatedOn": "2026-11-25",
+      "url": "https://example.com/rules?rule=ACH-001"
+    },
+    {
+      "id": "ACH-007",
+      "title": "Commande signée avant toute livraison",
+      "text": "Aucune livraison n'est acceptée sans une commande signée.\nL'exception se demande par écrit.",
+      "status": "proposed"
+    }
+  ]
+}

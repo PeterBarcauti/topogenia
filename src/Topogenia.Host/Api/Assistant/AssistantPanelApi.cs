@@ -214,7 +214,7 @@ public sealed class AssistantPanelApi(AssistantExchanges exchanges, ErrorMessage
         if (reply?.Proposal is not { Faults.Count: > 0 } proposal)
             return reply;
         var language = currentUser.User?.Language ?? languages.DefaultLanguage;
-        var faults = proposal.Faults.Select(fault => fault with { Message = messages.Format(fault.Code, language, fault.Values) }).ToList();
+        var faults = proposal.Faults.Select(fault => fault with { Message = RefusalWords.Told(messages, fault.Code, language, fault.Values) }).ToList();
         return reply with { Proposal = proposal with { Faults = faults } };
     }
 

@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Text;
 using Anthropic;
+using Anthropic.Exceptions;
 using Anthropic.Models.Messages;
 using Topogenia.Application.Assistant;
 using Topogenia.Application.Ports;
@@ -22,6 +23,9 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
     /// <summary>The longest exchange: a large proposal written at a high effort takes minutes.</summary>
     public static readonly TimeSpan ExchangeLimit = TimeSpan.FromMinutes(15);
 
+    /// <summary>The most bytes read of a reply stream before decoding: matches <see cref="OpenAiCompatibleConnector.ReplyBytesMax"/>.</summary>
+    public const int ReplyBytesMax = OpenAiCompatibleConnector.ReplyBytesMax;
+
     /// <summary>The time between two reports of progress while the model writes.</summary>
     private static readonly TimeSpan ReportEvery = TimeSpan.FromMilliseconds(400);
 
@@ -31,9 +35,9 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
     {
         ArgumentNullException.ThrowIfNull(connection);
         var model = connection.Settings.Model ?? AssistantRules.DefaultAnthropicModel;
-        using var own = Own();
+        using var transport = ReplyLimit.Create(AssistantConnector.Anthropic, http, ReplyBytesMax);
         return await ConnectionTest.RunAsync(
-            token => Client(own ?? http!, connection.Secret, ConnectionTest.TimeLimit, 0).Messages.Create(ConnectionTest.Question(model), token),
+            token => Client(transport, connection.Secret, ConnectionTest.TimeLimit, 0).Messages.Create(ConnectionTest.Question(model), token),
             connection.Secret, cancellationToken);
     }
 
@@ -42,7 +46,9 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
     /// schema of the project, each cached (prompt caching, five minutes renewed at each read), then the former turns
     /// (cached up to the last), then the message; the reply constrained to the schema of the reply; adaptive thinking whose
     /// summary is told as it comes, the effort set by the practice. A refusal of the model and a reply cut by its ceiling
-    /// are failures said in clear.
+    /// are failures said in clear. A format refused by the API is asked once again without it, the schema told (F-164):
+    /// its outcome is said as it is, with the tokens of both attempts, the first refusal only when it refuses the format
+    /// too; both attempts share the bound of the exchange.
     /// </summary>
     public async Task<AssistantExchangeOutcome> ExchangeAsync(AssistantConnection connection, AssistantPrompt prompt, IProgress<AssistantProgress> progress,
         CancellationToken cancellationToken)
@@ -50,21 +56,39 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(prompt);
         ArgumentNullException.ThrowIfNull(progress);
-        var parameters = Parameters(connection.Settings.Model ?? AssistantRules.DefaultAnthropicModel, prompt);
+        var model = connection.Settings.Model ?? AssistantRules.DefaultAnthropicModel;
         var clock = Stopwatch.StartNew();
         var reporter = new Reporter(progress);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(ExchangeLimit);
+        using var transport = ReplyLimit.Create(AssistantConnector.Anthropic, http, ReplyBytesMax);
+        reporter.Phase(AssistantPhase.Waiting);
+        var attempt = new Attempt(Client(transport, connection.Secret, ExchangeLimit, 2), connection.Secret, reporter, clock, limit.Token, cancellationToken);
+        var (first, refused) = await StreamAsync(attempt, Parameters(model, prompt));
+        if (!refused)
+            return first;
+        var (told, toldRefused) = await StreamAsync(attempt, Parameters(model, prompt, imposed: false));
+        return ProviderErrors.AfterSecondAttempt(first, told, toldRefused);
+    }
+
+    /// <summary>What one attempt of an exchange needs: its client, the key to keep out of a message, the progress, the clock, the bound of the exchange and the token of the caller.</summary>
+    private sealed record Attempt(AnthropicClient Client, string? Secret, Reporter Reporter, Stopwatch Clock, CancellationToken Limit, CancellationToken Caller);
+
+    /// <summary>
+    /// One attempt: the stream read as it comes, every failure of the provider turned into an outcome, and whether it was a
+    /// refusal of the format imposed (F-164).
+    /// </summary>
+    private static async Task<(AssistantExchangeOutcome Outcome, bool FormatRefused)> StreamAsync(Attempt attempt, MessageCreateParams parameters)
+    {
         var text = new StringBuilder();
         string? model = null;
         int input = 0, cacheRead = 0, cacheWrite = 0, output = 0;
         string? stop = null;
         string? category = null;
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(ExchangeLimit);
-        using var own = Own();
-        reporter.Phase(AssistantPhase.Waiting);
+        var (reporter, clock) = (attempt.Reporter, attempt.Clock);
         try
         {
-            await foreach (var streamEvent in Client(own ?? http!, connection.Secret, ExchangeLimit, 2).Messages.CreateStreaming(parameters, limit.Token))
+            await foreach (var streamEvent in attempt.Client.Messages.CreateStreaming(parameters, attempt.Limit))
             {
                 if (streamEvent.TryPickStart(out var start))
                 {
@@ -101,31 +125,41 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
                 }
             }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!attempt.Caller.IsCancellationRequested)
         {
-            return AssistantExchangeOutcome.Failed(AssistantFailures.Unreachable, ConnectionTest.Elapsed(clock), Usage());
+            return (AssistantExchangeOutcome.Failed(AssistantFailures.Unreachable, ConnectionTest.Elapsed(clock), Usage()), false);
+        }
+        catch (Exception failure) when (ReplyLimit.IsExceeded(failure))
+        {
+            return (AssistantExchangeOutcome.Failed(AssistantFailures.InvalidReply, ConnectionTest.Elapsed(clock), Usage(), ReplyLimit.DetailOf(failure)) with { Model = model }, false);
         }
         catch (Exception failure) when (ConnectionTest.Failure(failure) is { } code)
         {
-            return AssistantExchangeOutcome.Failed(code, ConnectionTest.Elapsed(clock), Usage(), ConnectionTest.Detail(failure, connection.Secret));
+            var refused = failure is AnthropicApiException api && ProviderErrors.RefusesFormat((int)api.StatusCode, api.Message);
+            return (AssistantExchangeOutcome.Failed(code, ConnectionTest.Elapsed(clock), Usage(), ConnectionTest.Detail(failure, attempt.Secret)), refused);
         }
-        return stop switch
+        return (stop switch
         {
             "refusal" => AssistantExchangeOutcome.Failed(AssistantFailures.Declined, ConnectionTest.Elapsed(clock), Usage(), category),
             "max_tokens" => AssistantExchangeOutcome.Failed(AssistantFailures.Truncated, ConnectionTest.Elapsed(clock), Usage()) with { Model = model },
             _ => new AssistantExchangeOutcome(true, model, text.ToString(), Usage(), ConnectionTest.Elapsed(clock), null, null),
-        };
+        }, false);
 
         AssistantUsage Usage() => new(input, cacheRead, cacheWrite, output);
     }
 
-    /// <summary>The request of an exchange, in the order of the cache.</summary>
-    public static MessageCreateParams Parameters(string model, AssistantPrompt prompt)
+    /// <summary>
+    /// The request of an exchange, in the order of the cache; <paramref name="imposed"/> false, without the format of the
+    /// reply, the schema told after the instructions (F-164).
+    /// </summary>
+    public static MessageCreateParams Parameters(string model, AssistantPrompt prompt, bool imposed = true)
     {
         ArgumentNullException.ThrowIfNull(prompt);
         var system = new List<TextBlockParam> { new() { Text = AssistantInstructions.System, CacheControl = new CacheControlEphemeral() } };
         if (AssistantInstructions.SchemaOf(prompt) is { } schema)
             system.Add(new TextBlockParam { Text = schema, CacheControl = new CacheControlEphemeral() });
+        if (!imposed)
+            system.Add(new TextBlockParam { Text = OpenAiCompatibleConnector.SchemaTold(prompt) });
         var messages = new List<MessageParam>();
         for (var index = 0; index < prompt.History.Count; index++)
         {
@@ -144,13 +178,13 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
             System = system,
             Messages = messages,
             Thinking = new ThinkingConfigAdaptive { Display = Display.Summarized },
-            OutputConfig = new OutputConfig
-            {
-                Effort = AssistantInstructions.EffortOf(prompt.Intent) == "medium" ? Effort.Medium : Effort.High,
-                Format = new JsonOutputFormat { Schema = ReplySchema.Properties(prompt) },
-            },
+            OutputConfig = imposed
+                ? new OutputConfig { Effort = EffortOf(prompt), Format = new JsonOutputFormat { Schema = ReplySchema.Properties(prompt) } }
+                : new OutputConfig { Effort = EffortOf(prompt) },
         };
     }
+
+    private static Effort EffortOf(AssistantPrompt prompt) => AssistantInstructions.EffortOf(prompt.Intent) == "medium" ? Effort.Medium : Effort.High;
 
     /// <summary>A message of the person: its text alone, or its blocks when files are joined to it.</summary>
     private static UserMessageParam User(IReadOnlyList<AssistantAttachment> files, string text, bool cached) =>
@@ -214,15 +248,6 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
                 ApiKey = key ?? string.Empty, BaseUrl = address.GetLeftPart(UriPartial.Authority), HttpClient = transport, MaxRetries = retries, Timeout = timeout,
                 OpenTelemetry = false,
             };
-
-    /// <summary>
-    /// The HTTP client of one call when a test gives none, disposed with the call: the handler of the providers on line,
-    /// which follows no redirection and takes the proxy of the system. The client the SDK makes for itself follows the
-    /// redirections: the request of the person would be sent again where a redirection points. No limit of its own:
-    /// each call has its time.
-    /// </summary>
-    private HttpClient? Own() =>
-        http is null ? new HttpClient(OpenAiCompatibleConnector.HandlerOf(AssistantConnector.Anthropic)) { Timeout = Timeout.InfiniteTimeSpan } : null;
 
     /// <summary>Tells the progress: each change of phase at once, the thought and the characters written at most every <see cref="ReportEvery"/>.</summary>
     private sealed class Reporter(IProgress<AssistantProgress> progress)

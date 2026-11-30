@@ -1,6 +1,7 @@
 // useCanvasKeys.ts
-// The keys of the canvas on the layer of the one keyboard manager: the commands of the map, the Space bar held for the Hand, Enter on a step, a character typed on the step chosen alone (annex B 2.3, 2.5, NF08, AR-151).
+// The keys of the canvas on the layer of the one keyboard manager: the commands of the map, the Space bar held for the Hand (on a step or a flow focused too), Enter on a step, a character typed on the step chosen alone (annex B 2.3, 2.5, NF08, AR-151, F-27).
 
+import { useStoreApi } from '@xyflow/react';
 import { useEffect, useMemo, type RefObject } from 'react';
 import type { KeyHandler } from '../../../shared/keyboard/keyboard.ts';
 import { useKeyLayer } from '../../../shared/keyboard/KeyboardContext.tsx';
@@ -10,19 +11,55 @@ import { activateStep } from '../state/actions/stepActivation.ts';
 import { mapKeyHandler } from '../state/commands/mapCommands.ts';
 import type { MapEditor } from '../state/editor.ts';
 
-/** The elements that Space activates: a button, a link, a step or a flow focused keep their key (accessibility). */
-const ACTIVATED_BY_SPACE = 'button, a, [role="button"], [role="menuitem"], .react-flow__node, .react-flow__edge';
+/** The elements that keep Space as their own key: a button, a link, a menu entry focused (accessibility). */
+const OWN_SPACE = 'button, a, [role="button"], [role="menuitem"]';
 
-/** Space held gives the Hand for the time being, released with the key (B-2.3-06, B-2.5-17). */
-function spaceHandler(editor: MapEditor): KeyHandler {
+/** A step or a flow focused: Space held gives the Hand, Space released without the view having moved activates it (ADR 061 point 8, F-27). */
+const ACTIVATED_ON_RELEASE = '.react-flow__node, .react-flow__edge';
+
+/** The move and the zoom of the view, as React Flow holds them. */
+type View = readonly [number, number, number];
+
+/** A Space pressed on a step or a flow focused: the element, and the view when the key went down. */
+interface Pressed {
+  readonly target: Element;
+  readonly view: View;
+}
+
+const sameView = (one: View, other: View): boolean => one.every((value, index) => value === other[index]);
+
+/**
+ * Space held gives the Hand for the time being, released with the key (B-2.3-06, B-2.5-17), also when a step or a flow has
+ * the focus (F-27, the gesture of draw.io and Figma). On these two the key is held back: released while the Hand is still
+ * held and the view has not moved, it is given back to the element focused, which React Flow activates as before; held to
+ * move the view, it activates nothing. A button, a link or a menu entry keeps its key.
+ */
+function spaceHandler(editor: MapEditor, view: () => View): KeyHandler {
+  let pressed: Pressed | null = null;
+  let givingBack = false;
   return (event) => {
+    if (givingBack) return false;
     const held = editor.store.getState().spaceHand;
     if (event.type === 'keyup') {
       if (held) editor.store.setState({ spaceHand: false });
+      const kept = pressed;
+      pressed = null;
+      if (held && kept !== null && kept.target === kept.target.ownerDocument.activeElement && sameView(kept.view, view())) {
+        givingBack = true;
+        try {
+          kept.target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+        } finally {
+          givingBack = false;
+        }
+      }
       return held;
     }
-    if (event.target instanceof Element && event.target.closest(ACTIVATED_BY_SPACE) !== null) return false;
-    if (!held) editor.store.setState({ spaceHand: true });
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(OWN_SPACE) != null) return false;
+    if (!held) {
+      editor.store.setState({ spaceHand: true });
+      pressed = target?.closest(ACTIVATED_ON_RELEASE) == null ? null : { target, view: view() };
+    }
     return true;
   };
 }
@@ -68,7 +105,8 @@ function typeHandler(editor: MapEditor): KeyHandler {
 
 /** Registers the keys of the canvas while it is shown; the Hand held is released when the window loses the focus (B-2.3-07). */
 export function useCanvasKeys(editor: MapEditor, pointer: RefObject<Point | null>): void {
-  const space = useMemo(() => spaceHandler(editor), [editor]);
+  const flow = useStoreApi();
+  const space = useMemo(() => spaceHandler(editor, () => flow.getState().transform), [editor, flow]);
   const enter = useMemo(() => enterHandler(editor), [editor]);
   const type = useMemo(() => typeHandler(editor), [editor]);
   const commands = useMemo(() => mapKeyHandler(editor, () => pointer.current), [editor, pointer]);

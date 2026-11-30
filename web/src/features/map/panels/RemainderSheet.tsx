@@ -1,9 +1,11 @@
 // RemainderSheet.tsx
-// The sheet of the dissolved step in its remainder, read only, as the viewer may see it: its fields, its duration with its bounds and its lead time as the sheet read shows them, its procedure, its free text (annex B 2.9, B-8.1-18).
+// The sheet of the dissolved step in its remainder, read only, as the viewer may see it: its fields, its duration with its bounds and its lead time as the sheet read shows them, its procedure, its free text, the rules it cites as pills, without definition (annex B 2.9, B-8.1-18; lot 4).
 
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
 import { durationText, leadTimeText } from '../../sheet/model/durationText.ts';
+import { useRules } from '../../rules/useRules.ts';
+import { RulePills } from '../../sheet/RulePills.tsx';
 
 /**
  * The fields of the sheet in their order, each with its text in the language shown, null when empty; the duration and the
@@ -21,13 +23,17 @@ function useFields(content: Schema<'SheetContent'>): [string, string][] {
 }
 
 /** Nothing when the viewer may see no content of it (spec 5.6 point 1: a reader without validated version sees an empty sheet). */
-export function RemainderSheet({ sheet }: { sheet: Schema<'RemainderSheetView'> | null }) {
+export function RemainderSheet({ sheet, projectId = null }: { sheet: Schema<'RemainderSheetView'> | null; projectId?: string | null }) {
   const { t } = useTranslation();
+  // The pills in the state of the rule set read (lot 4), without definition: the frozen sheet is read only.
+  const { view } = useRules((sheet?.content.rule_ids ?? []).length > 0 ? projectId : null);
+  const known = (id: string) => { const rule = view?.rules.find((candidate) => candidate.id === id); return rule === undefined ? undefined : { id, title: rule.title.text, status: rule.status }; };
   const content = sheet?.content ?? null;
   const fields = useFields(content ?? { actor: null, purpose: null, tools: null, frequency: null, duration_minutes: null, procedure: [], free_text: null });
   if (content === null) return null;
   const freeText = content.free_text?.trim() ?? '';
-  if (fields.length === 0 && content.procedure.length === 0 && freeText === '') return null;
+  const rules = content.rule_ids ?? [];
+  if (fields.length === 0 && content.procedure.length === 0 && freeText === '' && rules.length === 0) return null;
   return (
     <section className="remainder-section remainder-sheet" data-testid="remainder-sheet">
       <h3>{t('frame.sheet')}</h3>
@@ -48,6 +54,12 @@ export function RemainderSheet({ sheet }: { sheet: Schema<'RemainderSheetView'> 
         </>
       )}
       {freeText !== '' && <p className="remainder-free-text">{freeText}</p>}
+      {rules.length > 0 && (
+        <div className="remainder-rules" data-testid="remainder-rules">
+          <h4>{t('sheet.rules')}</h4>
+          <RulePills ids={rules} known={known} />
+        </div>
+      )}
     </section>
   );
 }

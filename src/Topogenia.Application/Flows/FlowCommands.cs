@@ -1,5 +1,5 @@
 // FlowCommands.cs
-// The commands of the flows: create, relabel, share, route (one or several at once), reverse, delete and the command bar (annex A 1 liens, A 2.6, AR-155, ADR 091), each a call of the domain.
+// The commands of the flows: create, relabel, share, route (one or several at once), reverse, move of an end, delete and the command bar (annex A 1 liens, A 2.6, AR-155, ADR 091, ADR 119), each a call of the domain.
 
 using Topogenia.Application.Authorization;
 using Topogenia.Application.Commands;
@@ -106,6 +106,9 @@ public sealed class ResetFlowRoutesCommand(Guid mapId, IReadOnlyList<Guid> flowI
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class ReverseFlowCommand(Guid flowId) : ProjectCommand<Flow>(AccessTarget.Flow(flowId))
 {
+    /// <summary>The label follows the language of the new source (F-228): the command reads the translations itself.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Translations;
+
     public override string? LogKind => OperationKinds.ReverseFlow;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => workspace.LiveFlow(Target.Id).MapId;
@@ -115,6 +118,31 @@ public sealed class ReverseFlowCommand(Guid flowId) : ProjectCommand<Flow>(Acces
     /// <summary>The If-Match of the request on the flow.</summary>
     public static ReverseFlowCommand WithVersion(Guid flowId, int? version) =>
         new(flowId) { Versions = version is { } read ? [VersionCheck.Of<Flow>(Flow.KeyOf(flowId), read)] : [] };
+}
+
+/// <summary>
+/// `POST /api/flows/{id}/reconnect` with If-Match (new in 3.5, ADR 119, Animateur, like the reversal): one end of the flow
+/// moved to another step of its map, its other end, its label, its translations and its comment kept, its route left to
+/// the drawing; one operation of the log, undone by one Ctrl+Z. The step it already has changes nothing and logs nothing.
+/// </summary>
+[RequiresRole(MemberRole.Facilitator)]
+public sealed class ReconnectFlowCommand(ReconnectFlowRequest request) : ProjectCommand<Flow>(AccessTarget.Flow(request.FlowId))
+{
+    /// <summary>The label follows the language of the new source (F-228): the command reads the translations itself.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Translations;
+
+    public override string? LogKind => OperationKinds.ReconnectFlow;
+
+    public override Guid? MapOf(ProjectWorkspace workspace) => workspace.LiveFlow(Target.Id).MapId;
+
+    public override Flow Execute(ProjectWorkspace workspace, OperationContext context) => FlowRules.Reconnect(workspace, context, request);
+
+    /// <summary>The If-Match of the request on the flow.</summary>
+    public static ReconnectFlowCommand WithVersion(ReconnectFlowRequest request, int? version)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new(request) { Versions = version is { } read ? [VersionCheck.Of<Flow>(Flow.KeyOf(request.FlowId), read)] : [] };
+    }
 }
 
 /// <summary>`DELETE /api/flows/{id}` with If-Match (1.x `DELETE /api/liens/{id}`, Animateur): the flow goes to the batch of the operation.</summary>

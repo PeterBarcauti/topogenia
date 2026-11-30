@@ -1,0 +1,9 @@
+{
+  "files": {
+    "table": {
+      "unknown_duration": "Row {{row}}: the work duration “{{duration}}” cannot be read (for example 15, 15 min, 0.5 h), it was set aside.",
+      "duration_bounds_order": "Row {{row}}: the duration bounds are out of order (shortest at most the duration and the longest), the inconsistent bound was set aside.",
+      "no_duration_for_type": "Row {{row}}: a start, an end or an AND or inclusive OR gateway carries no work duration; it was set aside."
+    }
+  }
+}

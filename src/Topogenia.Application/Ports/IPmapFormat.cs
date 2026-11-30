@@ -28,6 +28,9 @@ public interface IPmapDocument
 
     /// <summary>What the document holds, every level of its maps counted (the proposal of the assistant, spec 3.0 section 3.4).</summary>
     PmapCounts Counts { get; }
+
+    /// <summary>The rules of the rule set the document carries (`.pmap` 1.6), shown by the preview of an insertion: none by default.</summary>
+    int RuleCount => 0;
 }
 
 /// <summary>The maps, lanes, steps, flows and sheets of a document.</summary>
@@ -50,8 +53,8 @@ public sealed record PmapProjectBuild(Project Project, Guid RootMapId, ChangeSet
 /// <summary>
 /// What a whole copy carries beside the structure (`.pmap` 1.5, ADR 105): the lines of the comments of presentation of the
 /// steps and of the flows, kept beside the core and read by the application. Given, the outline writes them with the
-/// glossary of the project and the code and the status of each pain point; not given (the context of the assistant),
-/// it writes none of the four.
+/// glossary of the project, the code and the status of each pain point and the rules (`.pmap` 1.6); not given (the
+/// context of the assistant), it writes none of the five.
 /// </summary>
 public sealed record PmapExtras(IReadOnlyList<PresentationComment> StepComments, IReadOnlyList<FlowPresentationComment> FlowComments);
 

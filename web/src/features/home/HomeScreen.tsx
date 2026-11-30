@@ -1,8 +1,8 @@
 // HomeScreen.tsx
-// The home page: banner and main button, projects and trash on two thirds, who takes part on one third, the starts (sample project, gallery, blank map, describe, open a file) of the main button without a project and of « New project » (annex B 1.3, AR-88, spec 6.1, ADR 111).
+// The home page: banner and main button, projects and trash on two thirds, who takes part on one third, the starts (sample project, gallery, blank map, describe, open a file) of the main button without a project and of « New project », the dialogs of the last two read once the page is shown (annex B 1.3, AR-88, spec 6.1, ADR 111, F-26).
 
-import { useMemo, useState, type MouseEvent } from 'react';
-import { ArrowRight, ChevronDown, FileUp, FolderOpen, Plus, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { ArrowRight, ChevronDown, FileUp, FolderOpen, FolderSync, Plus, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useProfile } from '../../app/profile/ProfileProvider.tsx';
 import { navigate, paths } from '../../app/router.ts';
@@ -11,11 +11,11 @@ import { useLocalizedName } from '../../shared/i18n/localizedName.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Icon } from '../../shared/ui/Icon.tsx';
 import { notify } from '../../shared/ui/toasts.ts';
-import { OpenPmapDialog } from '../project/files/OpenPmapDialog.tsx';
-import { DescribeDialog } from '../assistant/panel/DescribeDialog.tsx';
 import { ImportPackageDialog } from '../project/package/ImportPackageDialog.tsx';
+import { sharing, sharingOffered } from '../project/sharing/useSharing.ts';
 import { DeleteProjectDialog } from './DeleteProjectDialog.tsx';
 import type { ProjectItem } from './focus.ts';
+import { DESCRIBE, OPEN_FILE, readHomeDialogs } from './homeDialogs.ts';
 import { Participants } from './Participants.tsx';
 import { ProjectFilter } from './ProjectFilter.tsx';
 import { filterProjects } from './projectFilter.ts';
@@ -77,12 +77,7 @@ function ProjectsHead({ projects, shown, filtering, filter, isAdmin, expanded, o
       <span className="spacer" />
       {isAdmin && (
         <>
-          <Button testId="home-open-pmap" icon={FolderOpen} variant="secondary" title={t('files.open_help')} onClick={() => {
-            onDialog('pmap');
-          }}>{t('files.open')}</Button>
-          <Button testId="home-import-package" icon={FileUp} variant="secondary" title={t('package.import_help')} onClick={() => {
-            onDialog('package');
-          }}>{t('package.import')}</Button>
+          {/* The two ways to create, next to the title; the ways to bring a project in, a row of their own when the column is too narrow for all (1366 px). */}
           {/* A project yet to create described with the assistant (spec 3.0 section 3.2); the main button keeps opening the map (B-1.3-02). */}
           <Button testId="home-describe-ai" icon={Sparkles} variant="secondary" title={t('assistant.panel.describe_help')} onClick={() => {
             onDialog('describe');
@@ -91,6 +86,20 @@ function ProjectsHead({ projects, shown, filtering, filter, isAdmin, expanded, o
             {t('home.new_project')}
             <Icon icon={ChevronDown} size={14} />
           </Button>
+          <div className="home-col-actions">
+            <Button testId="home-open-pmap" icon={FolderOpen} variant="secondary" title={t('files.open_help')} onClick={() => {
+              onDialog('pmap');
+            }}>{t('files.open')}</Button>
+            <Button testId="home-import-package" icon={FileUp} variant="secondary" title={t('package.import_help')} onClick={() => {
+              onDialog('package');
+            }}>{t('package.import')}</Button>
+            {/* A project kept in a shared or synced folder, opened and linked to its file (ADR 129 point 7): desktop mode, both pickers. */}
+            {sharingOffered(desktop) && (
+              <Button testId="home-open-shared" icon={FolderSync} variant="secondary" title={t('sharing.home_open_help')} onClick={() => void sharing.open(null)}>
+                {t('sharing.command.open')}
+              </Button>
+            )}
+          </div>
         </>
       )}
     </div>
@@ -115,6 +124,8 @@ export function HomeScreen() {
   };
   // No project yet: the main button, which has no map to open, offers the starts to the administrator.
   const startsFromBanner = isAdmin && projects?.length === 0;
+  // Both dialogs read as soon as the page is shown: the first click opens them at once.
+  useEffect(() => { void readHomeDialogs(); }, []);
 
   return (
     <div className="home" data-testid="home">
@@ -140,8 +151,8 @@ export function HomeScreen() {
         <Participants participants={participants} projectName={focus === undefined ? undefined : nameOf(focus)} />
       </div>
       {starts !== null && <StartMenu anchor={starts} onSample={sample.create} onDialog={setOpen} onClose={() => { setStarts(null); }} />}
-      {open === 'pmap' && <OpenPmapDialog onClose={close} onCreated={reload} />}
-      {open === 'describe' && <DescribeDialog onClose={close} />}
+      {open === 'pmap' && <OPEN_FILE.Dialog onClose={close} onCreated={reload} />}
+      {open === 'describe' && <DESCRIBE.Dialog onClose={close} />}
       {open === 'package' && <ImportPackageDialog onClose={close} />}
       {toDelete !== null && (
         <DeleteProjectDialog project={toDelete} name={nameOf(toDelete)} retentionDays={trash?.retention_days ?? 30}

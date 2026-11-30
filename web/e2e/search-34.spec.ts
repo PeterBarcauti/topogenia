@@ -5,6 +5,9 @@ import type { Page } from '@playwright/test';
 import type { Api, ProjectRead } from './support/api.ts';
 import { expect, openMap, stepOf, test } from './support/journey.ts';
 
+/** A route answer dropped because the page gave up its request (a change of map, the page closed): only that is let go. */
+const ignoreDropped = (error: unknown): void => { if (!/already handled|has been closed/.test(String(error))) throw error; };
+
 const PANEL = 'search-panel';
 const FIELD = 'search-field';
 
@@ -85,8 +88,9 @@ const ctrlFSeen = (page: Page): Promise<boolean[]> =>
 
 /** The role of a reader given to the page for the project, as in the properties (ADR 067): the bench is an administrator. */
 async function readAs(page: Page, api: Api, id: string): Promise<void> {
+  const detail = { ...(await api.get<ProjectRead>(`/api/projects/${id}`)), role: 'reader' as const };
   await page.route(`**/api/projects/${id}`, async (route) => {
-    await route.fulfill({ json: { ...(await api.get<ProjectRead>(`/api/projects/${id}`)), role: 'reader' } });
+    await route.fulfill({ json: detail }).catch(ignoreDropped);
   });
 }
 

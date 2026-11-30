@@ -1,0 +1,61 @@
+{
+  "tour": {
+    "menu": "Guided tour",
+    "close": "Close guided tour",
+    "skip": "Skip",
+    "previous": "Previous",
+    "next": "Next",
+    "done": "Done",
+    "progress": "{{current}} of {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Welcome to $t(app.name)",
+        "body": "Take a few seconds to discover the essentials. You can leave this tour at any time."
+      },
+      "home_create": {
+        "title": "Create or import a project",
+        "body": "Create a blank process, open an existing file, or describe a process with the assistant."
+      },
+      "home_sample": {
+        "title": "Explore with the sample project",
+        "body": "Create the sample project in one click to explore a complete map with lanes, sheets, documents, and pain points."
+      },
+      "home_projects": {
+        "title": "Open a project",
+        "body": "Click a project to open its map. You can replay the guided tour at any time from the Help menu."
+      },
+      "home_help": {
+        "title": "Help and guided tour at any time",
+        "body": "Open online help, keyboard shortcuts, or replay this guided tour from this menu, both on Home and on a map."
+      },
+      "map_canvas": {
+        "title": "The process map",
+        "body": "Lanes show who acts, steps describe the work, and arrows show the flow. The breadcrumb shows your current level; scroll or zoom to move around."
+      },
+      "map_add_step": {
+        "title": "Add a step",
+        "body": "Choose the type of the next step here, then double-click inside a lane."
+      },
+      "map_sheet": {
+        "title": "Step sheet",
+        "body": "Select a step, then press Enter, to open its sheet on the right: actors, documents, tools, duration, and pain points."
+      },
+      "map_assistant": {
+        "title": "The assistant",
+        "body": "Off by default: the administrator configures it first in the AI settings (or anyone uses copy and paste) to ask a question, analyse the map, or request a proposal."
+      },
+      "map_present": {
+        "title": "Present the process",
+        "body": "Once the map has steps, start the presentation ({{start}}) to walk your audience through the process step by step."
+      },
+      "map_export": {
+        "title": "Export and share",
+        "body": "From the File menu, export the map or the whole project to PDF, PNG or SVG image, Excel workbook, Markdown, BPMN, or exchange package."
+      },
+      "map_home_help": {
+        "title": "Home and Help",
+        "body": "Click the logo on the left to return to Home. Find online help, keyboard shortcuts, and this guided tour in the Help menu."
+      }
+    }
+  }
+}

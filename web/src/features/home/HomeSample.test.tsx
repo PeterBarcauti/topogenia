@@ -128,6 +128,9 @@ describe('the classification on the card of a project (S-4.1-07)', () => {
     expect(card).toHaveTextContent('23 étapes·3 cartes·Animateur·Confidentiel');
     expect(screen.getByTestId('project-VIS-classification')).toHaveTextContent('Interne');
     expect(within(card).getByTestId('project-CONGES-classification').querySelector('svg.i')).not.toBeNull();
+    // Each level has its class, which gives « Confidential » and « Strictly confidential » their colour (F-39).
+    expect(screen.getByTestId('project-CONGES-classification')).toHaveClass('classification--confidential');
+    expect(screen.getByTestId('project-VIS-classification')).toHaveClass('classification--internal');
     await act(async () => {
       await i18next.changeLanguage('en');
     });

@@ -23,6 +23,8 @@ export type Floating =
   | { readonly kind: 'menu'; readonly target: MenuTarget; readonly at: Point }
   /** The floating field of the label of a flow (B-2.3-33). */
   | { readonly kind: 'flow-label'; readonly flowId: string; readonly at: Point }
+  /** An end of a flow moved to another step chosen in a list (ADR 119). */
+  | { readonly kind: 'reconnect'; readonly flowId: string; readonly end: 'source' | 'target' }
   /** A lane that holds steps: move them or delete them with it (B-2.4-50, B-2.4-51). */
   | { readonly kind: 'lane-delete'; readonly laneId: string }
   /** A detailed step alone: delete its map with it or give the map to another step (B-2.3-39). */
@@ -46,12 +48,16 @@ export type Floating =
   | { readonly kind: 'import-package' }
   | { readonly kind: 'duplicate' }
   | { readonly kind: 'target' }
+  /** The milestones of the project (contract D). */
+  | { readonly kind: 'milestones' }
   | { readonly kind: 'export-package' }
   /** A .pmap file inserted as a detailed step, at the cell of the menu of the map if any, or replacing the detail of a step (3.3, F-208). */
   | { readonly kind: 'insert-pmap'; readonly stepId?: string; readonly cell?: GridCell; readonly flowId?: string }
   // The export of the map as an image SVG, its copy on option (plan 3.1, L7).
   | { readonly kind: 'export-svg' }
   | { readonly kind: 'export-bpmn' }
+  // The presentation of the map as a silent subtitled video (ADR 131).
+  | { readonly kind: 'export-video' }
   // The poster of the map for a wall: its paper, its pages across, the marks of the analysis (Makigami M9).
   | { readonly kind: 'wall-print' }
   // The whole project, or the map shown and its levels, as one PDF (lot 5 of the 3.4, ADR 113).
@@ -61,6 +67,12 @@ export type Floating =
   | { readonly kind: 'replace'; readonly replaced: ReplacedProject }
   /** The translations of the project by a workbook, from the button of the header (annex B 5). */
   | { readonly kind: 'translations'; readonly assistant?: string }
+  /**
+   * The load of a rule file and the removal of the rule set, from the panel of the rules or the File menu (lot 4, 2.3, 2.4);
+   * `reveal`, from the File menu: the rules loaded show over the panel open (audit I-08).
+   */
+  | { readonly kind: 'rules-load'; readonly reveal?: boolean }
+  | { readonly kind: 'rules-remove' }
   /** The manual translations of the label of a step or a flow, or of the name of a lane (B-5-28, spec 10). */
   | { readonly kind: 'translate'; readonly object: TranslatedObject }
   /** An entry of the value stream at the point of its menu: the volume of a start, the share of an exit, the headcount of a lane (spec 14.6). */

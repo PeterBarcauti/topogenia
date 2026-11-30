@@ -1,9 +1,10 @@
 // ContentEntries.cs
-// sheets.json, documents.json and painpoints.json of the package (spec 7.2): what hangs on the exported steps.
+// sheets.json, documents.json and painpoints.json of the package (spec 7.2): what hangs on the exported steps, the numbers of the rules a sheet cites included (2.5).
 
 using System.Text;
 using System.Text.Json.Nodes;
 using Topogenia.Domain.Model;
+using Topogenia.Domain.Sheets;
 using Topogenia.Domain.Values;
 using Topogenia.Interchange.Json;
 using static Topogenia.Interchange.Packages.StructureEntries;
@@ -13,17 +14,18 @@ namespace Topogenia.Interchange.Packages;
 /// <summary>
 /// The sheets, documents and pain points of the exported steps (the dissolved step of an open frame included: its
 /// remainder). A list without a natural key is ordered by its fields and, at last, by its canonical text, so that the
-/// order never depends on the order in which the database gave the records.
+/// order never depends on the order in which the database gave the records. Without the rules (the description given to
+/// the assistant, consigne 2.06), a sheet writes no number and each frozen version is rewritten without its numbers.
 /// </summary>
 internal static class ContentEntries
 {
-    public static JsonObject Sheets(ExportScope scope, People people)
+    public static JsonObject Sheets(ExportScope scope, People people, bool withoutRules)
     {
         var workspace = scope.Workspace;
         var sheets = workspace.All<StepSheet>()
             .Where(sheet => scope.HasStep(sheet.StepId))
             .OrderBy(sheet => scope.StepCode(sheet.StepId), StringComparer.Ordinal)
-            .Select(sheet => (JsonNode)Sheet(scope, people, sheet));
+            .Select(sheet => (JsonNode)Sheet(scope, people, sheet, withoutRules));
         return new JsonObject { ["sheets"] = new JsonArray([.. sheets]) };
     }
 
@@ -32,15 +34,48 @@ internal static class ContentEntries
         var painPoints = PainPointCodes(scope);
         var documents = scope.Workspace.All<Document>()
             .Where(document => scope.HasStep(document.StepId))
-            .Select(document => (Step: scope.StepCode(document.StepId)!, document.CreatedAt, Node: Document(scope, people, painPoints, document)));
-        return new JsonObject
+            .Select(document => (JsonNode)Document(scope, people, painPoints, document));
+        return new JsonObject { ["documents"] = new JsonArray([.. OrderedDocuments(documents)]) };
+    }
+
+    /// <summary>
+    /// The documents by step, then by creation, then by their canonical text, read on the written nodes (a creation date
+    /// written in its fixed form orders as the instant): made again once the live texts are cleaned (constat P0-3C).
+    /// </summary>
+    private static IEnumerable<JsonNode> OrderedDocuments(IEnumerable<JsonNode> documents) => documents
+        .OrderBy(node => (string?)node["step"], StringComparer.Ordinal)
+        .ThenBy(node => (string?)node["createdAt"], StringComparer.Ordinal)
+        .ThenBy(Text, StringComparer.Ordinal);
+
+    /// <summary>The changes of status of a pain point by their date, then by their canonical text, read on the written nodes.</summary>
+    private static IEnumerable<JsonNode> OrderedHistory(IEnumerable<JsonNode> history) => history
+        .OrderBy(node => (string?)node["changedAt"], StringComparer.Ordinal)
+        .ThenBy(Text, StringComparer.Ordinal);
+
+    /// <summary>
+    /// The orders made on texts, made again on a written entry whose live texts were cleaned (constat P0-3C): the documents
+    /// of documents.json, the history of each pain point of painpoints.json; any other entry is ordered by codes only.
+    /// </summary>
+    public static void Reorder(string path, JsonObject entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (path == PackageFormat.Documents && entry["documents"] is JsonArray documents)
+            Replace(documents, OrderedDocuments);
+        else if (path == PackageFormat.Milestones)
+            MilestoneEntries.Reorder(entry);
+        else if (path == PackageFormat.PainPoints && entry["painPoints"] is JsonArray painPoints)
         {
-            ["documents"] = new JsonArray([.. documents
-                .OrderBy(item => item.Step, StringComparer.Ordinal)
-                .ThenBy(item => item.CreatedAt)
-                .ThenBy(item => Text(item.Node), StringComparer.Ordinal)
-                .Select(item => (JsonNode)item.Node)]),
-        };
+            foreach (var history in painPoints.OfType<JsonObject>().Select(painPoint => painPoint["history"]).OfType<JsonArray>())
+                Replace(history, OrderedHistory);
+        }
+    }
+
+    private static void Replace(JsonArray array, Func<IEnumerable<JsonNode>, IEnumerable<JsonNode>> order)
+    {
+        var items = order([.. array.OfType<JsonNode>()]).ToList();
+        array.Clear();
+        foreach (var item in items)
+            array.Add(item);
     }
 
     public static JsonObject PainPoints(ExportScope scope, People people)
@@ -59,7 +94,7 @@ internal static class ContentEntries
             .Where(painPoint => painPoint.StepId is null || scope.HasStep(painPoint.StepId))
             .ToDictionary(painPoint => painPoint.Id, painPoint => painPoint.Code);
 
-    private static JsonObject Sheet(ExportScope scope, People people, StepSheet sheet)
+    private static JsonObject Sheet(ExportScope scope, People people, StepSheet sheet, bool withoutRules)
     {
         var workspace = scope.Workspace;
         var node = new JsonObject
@@ -80,6 +115,9 @@ internal static class ContentEntries
         WriteLeadTime(node, sheet.LeadTime, sheet.LeadTimeUnit);
         Optional(node, "freeText", sheet.FreeText);
         Optional(node, "clarificationRequest", sheet.ClarificationRequest);
+        // The numbers of the rules the draft cites, in their order (2.5); none written when it cites none.
+        if (!withoutRules && sheet.RuleIds is not null)
+            node[RulesKey] = new JsonArray([.. RuleIdList.Split(sheet.RuleIds).Select(id => (JsonNode?)JsonValue.Create(id))]);
         people.WriteAudit(node, sheet.CreatedAt, sheet.CreatedBy, sheet.UpdatedAt, sheet.UpdatedBy);
         var procedure = workspace.All<SheetOperation>().Where(task => task.SheetId == sheet.Id).OrderBy(task => task.Position).Select(task =>
         {
@@ -95,7 +133,7 @@ internal static class ContentEntries
             var item = new JsonObject
             {
                 ["number"] = version.VersionNumber,
-                ["content"] = version.ContentJson,
+                ["content"] = withoutRules ? SheetJson.WithoutRules(version.ContentJson) : version.ContentJson,
                 ["validatedAt"] = CanonicalJson.Date(version.ValidatedAt),
             };
             if (version.Frequency is { } validated)
@@ -168,12 +206,27 @@ internal static class ContentEntries
                     item["statusBefore"] = Codes.Of(before);
                 Optional(item, "comment", change.Comment);
                 people.Write(item, "changedBy", change.ChangedBy);
-                return (change.ChangedAt, Node: item);
-            })
-            .OrderBy(item => item.ChangedAt)
-            .ThenBy(item => Text(item.Node), StringComparer.Ordinal);
-        node["history"] = new JsonArray([.. history.Select(item => (JsonNode)item.Node)]);
+                return (JsonNode)item;
+            });
+        node["history"] = new JsonArray([.. OrderedHistory(history)]);
         return node;
+    }
+
+    /// <summary>The key of the numbers of the rules a sheet cites, in sheets.json (2.5).</summary>
+    public const string RulesKey = "rules";
+
+    /// <summary>
+    /// Whether the written sheets.json holds a number of a rule (2.5): on a draft, or in the frozen content of a validated
+    /// version, whose numbers <see cref="SheetJson.TryThaw"/> reads (format 4, rule 2): a 3.4 refuses that key.
+    /// </summary>
+    public static bool CarriesRules(byte[] sheets)
+    {
+        ArgumentNullException.ThrowIfNull(sheets);
+        if (JsonNode.Parse(sheets) is not { } root || root["sheets"] is not JsonArray list)
+            return false;
+        return list.OfType<JsonObject>().Any(sheet => sheet.ContainsKey(RulesKey) || (sheet["versions"] is JsonArray versions
+            && versions.OfType<JsonObject>().Any(version => version["content"]?.GetValue<string>() is { } content
+                && SheetJson.TryThaw(content) is { Content.RuleIds.Count: > 0 })));
     }
 
     /// <summary>The lead time of a sheet or of a version (format 2.1, spec 14.7): <c>{ "value", "unit" }</c>, when present.</summary>
@@ -206,6 +259,13 @@ internal static class ContentEntries
         ArgumentNullException.ThrowIfNull(painPoints);
         return JsonNode.Parse(painPoints) is { } root && (HasKey(root, "action") || HasKey(root, "owner") || HasKey(root, "dueDate"));
     }
+
+    /// <summary>
+    /// An address of a document given back by the rule of an address once the dropped characters are taken out (constat
+    /// P0-3A): null when nothing is left, ADRESSE_INVALIDE on the field when what is left is no address (two backslashes
+    /// alone). It lives in this file, which reads the documents, so that the address is read in one place.
+    /// </summary>
+    internal static string? CleanedLocation(string text, string field) => DocumentLocation.Parse(text, field)?.Address;
 
     /// <summary>The canonical text of a node, the last key of an order without a natural key.</summary>
     internal static string Text(JsonNode node) => Encoding.UTF8.GetString(CanonicalJson.Write(node));

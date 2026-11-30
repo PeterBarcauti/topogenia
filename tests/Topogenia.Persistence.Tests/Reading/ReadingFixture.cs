@@ -62,7 +62,7 @@ internal static class Runners
         new(new UserReader(session), new ProjectReader(session), new WorkspaceStore(session), directory ?? new MeetingDirectory(),
             new ConfiguredAdministrators(administrators), new TrashPurge(session), new AuditStore(session),
             new AssistantPorts(new AssistantSettingsStore(session), new MarkedSecrets(), []), new PresentationCommentStore(session),
-            new FlowPresentationCommentStore(session), new PresentationVoiceStore(session));
+            new FlowPresentationCommentStore(session), new PresentationVoiceStore(session), new Persistence.Milestones.MilestoneContentStore(session));
 
     public static UserRunner Users(StoreSession session, CurrentUser? user, IUserDirectory? directory = null, params string[] administrators) =>
         new(new UnitOfWork(session), new AccessReader(session), Ports(session, directory, administrators), new RequestUser(user), new FixedClock(),

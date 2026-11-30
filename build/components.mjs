@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = fileURLToPath(new URL('..', import.meta.url));
@@ -18,6 +18,21 @@ const TESTS = ['tests/Topogenia.Architecture.Tests', CORE_TESTS, 'tests/Topogeni
   .filter((project) => project !== CORE_TESTS || existsSync(join(root, 'src', 'Topogenia.Domain')));
 /** The package of the core, restored by the public repository: a component of the product, not of a third party. */
 const CORE_PACKAGE = 'Topogenia.Core';
+/** The packs of the SDK whose assemblies a build copies into the output, so that they ship (ADR 133: the projection of WinRT). */
+export const COPIED_PACKS = ['Microsoft.Windows.SDK.NET.Ref'];
+
+/**
+ * The assemblies a pack copies for the run, by their names, as its list of the run says (`data/RuntimeList.xml`): the
+ * managed files of the profile `Windows`, the one the target of Windows references (the profile `Xaml` is not taken).
+ * What the notices and the SBOM name beside the pack.
+ */
+function assembliesOf(id, version) {
+  const list = join(nugetRoot, id.toLowerCase(), version, 'data', 'RuntimeList.xml');
+  if (!existsSync(list)) throw new Error(`${list} is missing: restore the solution first`);
+  return [...readFileSync(list, 'utf8').matchAll(/<File\s[^>]*>/g)].map(([element]) => element)
+    .filter((element) => /\bType="Managed"/.test(element) && /\bProfile="Windows"/.test(element))
+    .map((element) => basename(/\bPath="([^"]+)"/.exec(element)[1])).sort();
+}
 
 /**
  * The licences of the packages carried inside a bundled file that are neither in the lock nor carried with their
@@ -63,9 +78,18 @@ function nugetPackages(project) {
   const targets = Object.values(graph.targets).reduce((all, target) => ({ ...all, ...target }), {});
   const runs = (key) => ['runtime', 'runtimeTargets', 'native', 'resource']
     .some((kind) => Object.keys(targets[key]?.[kind] ?? {}).some((file) => !file.endsWith('_._')));
-  return Object.entries(graph.libraries)
+  const packages = Object.entries(graph.libraries)
     .filter(([key, value]) => value.type === 'package' && key.split('/')[0] !== CORE_PACKAGE)
     .map(([key, value]) => [...key.split('/'), runs(key) || !(value.files ?? []).some((file) => file.startsWith('analyzers/'))]);
+  // The packs a target restores beside the packages (`downloadDependencies`) whose assemblies the build copies beside
+  // those of the project, at the version of the restore: the projection of WinRT of the target of Windows (ADR 133).
+  const packs = Object.values(graph.project?.frameworks ?? {}).flatMap((framework) => framework.downloadDependencies ?? [])
+    .filter((pack) => COPIED_PACKS.includes(pack.name))
+    .map((pack) => {
+      const version = /^\[?\s*([^,\]\s]+)/.exec(pack.version)[1];
+      return [pack.name, version, true, assembliesOf(pack.name, version)];
+    });
+  return [...packages, ...packs];
 }
 
 const nameOf = (path) => path.replace(/^.*node_modules\//, '');
@@ -94,10 +118,10 @@ export function components() {
   const nuget = new Map();
   for (const [list, usage] of [[SHIPPED, 'livré'], [TESTS, 'tests']]) {
     for (const project of list) {
-      for (const [id, version, ships] of nugetPackages(project)) {
+      for (const [id, version, ships, assemblies] of nugetPackages(project)) {
         const key = `${id}@${version}`;
         const used = usage === 'livré' && !ships ? 'développement' : usage;
-        if (!nuget.has(key) || used === 'livré') nuget.set(key, { id, version, licence: nugetLicence(id, version), usage: used });
+        if (!nuget.has(key) || used === 'livré') nuget.set(key, { id, version, licence: nugetLicence(id, version), usage: used, ...(assemblies ? { assemblies } : {}) });
       }
     }
   }
@@ -111,8 +135,9 @@ export function components() {
     .filter(([path]) => path.startsWith('node_modules/'))
     .map(([path, value]) => ({
       id: nameOf(path), version: value.version, licence: value.license ?? 'unknown', path,
-      // Served first: a package of development by one way and of production by another (« devOptional », dompurify loaded by
-      // jsPDF and needed by mermaid in the tests) is delivered all the same (audit 3.1 V2, 6.2).
+      // Served first: a package of development by one way and of production by another (« devOptional », as dompurify was
+      // when jsPDF loaded it) is delivered all the same (audit 3.1 V2, 6.2). The optional parts of jsPDF (html2canvas,
+      // dompurify, canvg and what it carries) are no longer served: the build gives them an empty module (F-31, vite.config.ts).
       usage: servedPaths.has(path) ? 'livré' : value.dev || value.devOptional ? 'développement' : 'non servi',
     }));
 

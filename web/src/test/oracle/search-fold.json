@@ -38,7 +38,7 @@
     { "name": "a blank word finds nothing", "text": "Équipe", "word": "   ", "found": false, "start": null, "length": null },
     { "name": "left single quotation mark", "text": "l‘achat", "word": "l’achat", "found": true, "start": 0, "length": 7 },
     { "name": "en dash", "text": "A–B", "word": "a-b", "found": true, "start": 0, "length": 3 },
-    { "name": "em dash", "text": "A—B", "word": "a-b", "found": true, "start": 0, "length": 3 },
+    { "name": "em dash", "text": "A\u2014B", "word": "a-b", "found": true, "start": 0, "length": 3 },
     { "name": "o with stroke", "text": "Ørsted", "word": "orsted", "found": true, "start": 0, "length": 6 },
     { "name": "ae ligature", "text": "Æble", "word": "aeble", "found": true, "start": 0, "length": 4 },
     { "name": "d with stroke", "text": "Đorđe", "word": "dorde", "found": true, "start": 0, "length": 5 },

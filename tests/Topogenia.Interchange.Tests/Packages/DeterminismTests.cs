@@ -54,12 +54,12 @@ public sealed class DeterminismTests
     public void The_scale_kept_by_an_engine_never_changes_the_bytes()
     {
         var plain = Entries(new SampleProject());
-        var scaled = Entries(new SampleProject().With(record => record is StepSheet sheet && sheet.DurationMinutes == 15.50m
-            ? sheet with { DurationMinutes = 15.5000m }
+        var scaled = Entries(new SampleProject().With(record => record is StepSheet sheet && sheet.DurationMinutes == 2m
+            ? sheet with { DurationMinutes = 2.0000m }
             : record));
 
         Assert.All(plain.Zip(scaled), pair => Assert.Equal(pair.First.Content, pair.Second.Content));
-        Assert.Contains("\"durationMinutes\": 15.5,", Encoding.UTF8.GetString(plain.Single(entry => entry.Path == "sheets.json").Content), StringComparison.Ordinal);
+        Assert.Contains("\"durationMinutes\": 2,", Encoding.UTF8.GetString(plain.Single(entry => entry.Path == "sheets.json").Content), StringComparison.Ordinal);
     }
 
     [Fact]

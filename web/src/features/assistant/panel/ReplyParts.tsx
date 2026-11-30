@@ -32,10 +32,12 @@ export function TextWithCodes({ text, objects, reveal }: { text: string; objects
   return <>{parts}</>;
 }
 
+/** A code of an object: a step or a lane shown on its map; a pain point opens the sheet of the step that shows it (F-56). */
 function CodeChip({ object, reveal }: { object: AssistantObject; reveal: NonNullable<ThreadContext['reveal']> }) {
   const { t } = useTranslation();
+  const title = t(object.kind === 'pain_point' ? 'assistant.panel.open_pain_point' : 'assistant.panel.show_object', { label: object.label });
   return (
-    <button type="button" className={`code-chip is-${object.kind}`} title={t('assistant.panel.show_object', { label: object.label })} data-testid="assistant-code"
+    <button type="button" className={`code-chip is-${object.kind}`} title={title} data-testid="assistant-code"
       onClick={() => { reveal([object]); }}>
       {object.code}
     </button>
@@ -152,11 +154,12 @@ export function Proposal({ reply, context, translation, turnId }: { reply: Assis
       {!valid && (
         <div className="proposal-faults" role="alert">
           <p><Icon icon={TriangleAlert} size={14} />{t('assistant.panel.faults', { count: proposal.faults.length })}</p>
-          <ul>{proposal.faults.map((fault, index) => <li key={index}><code>{fault.path || '—'}</code> {fault.message}</li>)}</ul>
+          <ul>{proposal.faults.map((fault, index) => <li key={index}><code>{fault.path || '-'}</code> {fault.message}</li>)}</ul>
         </div>
       )}
       {/* On a map, the preview and the application first; the new project and the file stay at hand. */}
       {onMap && <ProposalOnMap pmap={proposal.pmap} context={context} translation={translation} comments={translatedComments(reply)} turnId={turnId} />}
+      {onMap && translation !== undefined && <Unrecognized reply={reply} />}
       <div className="reply-actions">
         {valid && translation === undefined && context.createProject !== undefined && (
           <button type="button" className={`reply-action${onMap ? '' : ' is-primary'}`} data-testid="assistant-create-project" onClick={() => context.createProject?.(proposal.pmap)}>
@@ -167,6 +170,14 @@ export function Proposal({ reply, context, translation, turnId }: { reply: Assis
       </div>
     </div>
   );
+}
+
+/** The comments of a translation the reply named but that name no comment asked, left aside and counted (F-177); typed here until the contract is generated again. */
+function Unrecognized({ reply }: { reply: AssistantReply & { readonly unrecognized_comments?: number | null } }) {
+  const { t } = useTranslation();
+  const count = reply.unrecognized_comments ?? 0;
+  if (count === 0) return null;
+  return <p className="proposal-note" data-testid="assistant-translation-unrecognized">{t('assistant.panel.translation.unrecognized', { count })}</p>;
 }
 
 /**

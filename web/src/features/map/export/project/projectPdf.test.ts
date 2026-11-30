@@ -384,3 +384,36 @@ describe('the bounds, the progress and the abandon', () => {
     expect(image).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the annex of the rules cited (lot 4, C3)', () => {
+  const RULES: NonNullable<ProjectPdfContent['rules']> = {
+    project_version: 3, language: 'fr', rule_set: { loaded_at: '2026-11-28T09:15:00Z', source_name: null, generated_at: null, default_language: 'fr', count: 1 },
+    rules: [{
+      id: 'PRET-001', status: 'approved', title: { language: 'fr', text: 'Prêt d’une œuvre' }, text: { language: 'fr', text: 'Un constat avant la sortie.' },
+      example: null, source_version: 2, approved_by: null, approved_on: null, updated_on: null, url: null, steps: [],
+    }],
+    unknown: [], retired_still_cited: [],
+  };
+  const cited = copySheets({
+    format: PMAP_FORMAT, version: '1.6', project: { name: 'Visites' },
+    map: { lanes: [], steps: [{ id: 'VIS-E001', lane: 'c1', label: 'Accueillir', sheet: sheetOf({ rules: ['PRET-001', 'ASSUR-7'] }) }] },
+  });
+  const maps = [entry(MAIN, 'Visites')];
+  const kinds = (pages: readonly PdfPage[]) => pages.slice(2).map((page) => `${sizeOf(page)} ${titleOf(page).replace(/ · .*$/, '')}`);
+
+  it('the annex comes last, the rules cited in it once each, a number without a rule to define, in the contents and the bookmarks', async () => {
+    const file = await pdfOf(contentOf({ maps, choice: { ...NONE, sheets: true, plan: true }, plan: PLAN, sheets: cited, rules: RULES }));
+    const pages = pdfPages(file);
+    expect(kinds(pages)).toEqual(['A3 VIS - Visites', 'A4 Fiches', 'A3 Plan d’actions', 'A4 Annexe : règles citées']);
+    const annex = pages.at(-1);
+    expect(textsOf(annex)).toEqual(expect.arrayContaining(['ASSUR-7', 'Règle à définir', 'PRET-001 Prêt d’une œuvre', 'Un constat avant la sortie.']));
+    expect(textsOf(pages.find((page) => titleOf(page).startsWith('Fiches')))).toEqual(expect.arrayContaining(['Règles appliquées', 'PRET-001, ASSUR-7']));
+    expect(textsOf(pages[1])).toContain('Annexe : règles citées');
+    expect(pdfOutline(file).map((item) => item.title)).toContain('Annexe : règles citées');
+  });
+
+  it('no rule cited, no annex; nor without the sheets', async () => {
+    expect(kinds(pdfPages(await pdfOf(contentOf({ maps, choice: { ...NONE, sheets: true }, sheets: SHEETS, rules: RULES }))))).toEqual(['A3 VIS - Visites', 'A4 Fiches']);
+    expect(kinds(pdfPages(await pdfOf(contentOf({ maps, choice: NONE, sheets: cited, rules: RULES }))))).toEqual(['A3 VIS - Visites']);
+  });
+});

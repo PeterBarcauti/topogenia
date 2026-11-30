@@ -1,0 +1,29 @@
+{
+  "presenter": {
+    "dive_passed": "Le parcours a dépassé cette étape pendant la lecture de son détail.",
+    "comment": {
+      "saving": "Enregistrement…",
+      "revert": "Rétablir",
+      "flows": "Relais {{current}} sur {{total}}",
+      "previous_flow": "Relais précédent (Alt+←)",
+      "next_flow": "Relais suivant (Alt+→)"
+    },
+    "before_after": {
+      "button": "Avant et après",
+      "label": "État présenté",
+      "before_prefix": "Avant : {{name}}",
+      "after_title": "Après : état actuel",
+      "gap_short": "Écart",
+      "close_indicators": "Fermer l’écart des indicateurs",
+      "close": "Quitter Avant et après",
+      "say_step_added": "Étape ajoutée depuis l’état d’origine.",
+      "say_step_removed": "Étape retirée dans l’état actuel.",
+      "say_step_changed_before": "Étape modifiée par la suite.",
+      "say_step_changed_after": "Étape modifiée depuis l’état d’origine.",
+      "say_no_difference": "Aucune différence avec l’état d’origine.",
+      "say_gain": "{{name}} : {{gain}}.",
+      "say_gain_share": "{{name}} : {{gain}}, soit {{share}}.",
+      "say_unchanged": "{{name}} : inchangé."
+    }
+  }
+}

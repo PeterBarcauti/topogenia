@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { api, type Schema } from '../../../api/client.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { trackWrites } from '../../../shared/state/pendingWrites.ts';
-import { boundOutOfOrder, draftOf, EMPTY_DRAFT, onlyFreeText, summaryOf, bodyOf, type SheetDraft } from '../model/draft.ts';
+import { rulesCitedChanged } from '../../rules/rulesStore.ts';
+import { boundOutOfOrder, draftOf, EMPTY_DRAFT, onlyFreeText, summaryOf, bodyOf, inOrderDraft, type SheetDraft } from '../model/draft.ts';
+import { hasRuleFaults, isRulesRefusal, savableRuleIds } from '../model/ruleIds.ts';
 import type { SheetPanelProps, SheetValue } from '../SheetContext.tsx';
 import { createAutoSave, type AutoSave } from './autoSave.ts';
 
@@ -140,6 +142,7 @@ export function useSheetState(props: SheetPanelProps): SheetState {
   const [view, setView] = useState<SheetView | null>(null);
   const [draft, setDraft] = useState<SheetDraft>(EMPTY_DRAFT);
   const [mode, setMode] = useState<SheetMode>('form');
+  const [rulesRefusal, setRulesRefusal] = useState<string | null>(null);
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
@@ -147,11 +150,16 @@ export function useSheetState(props: SheetPanelProps): SheetState {
   // The sheet received before it is drawn: the version of a write that waited for another one (audit 3.1 V3, U1).
   const received = useRef<SheetView | null>(null);
   const show = useCallback((next: SheetView) => {
+    const before = received.current;
     received.current = next;
+    // The rules cited changed on the host: the rule set of the project shown is read again (cross review 1, defect 1).
+    const projectId = latest.current.rules?.projectId;
+    if (before !== null && projectId !== undefined && !sameRules(before.content.rule_ids, next.content.rule_ids)) rulesCitedChanged(projectId);
     setView(next);
     latest.current.onSummary(summaryOf(next));
   }, []);
   const save = useAutoSave(props.step.id, show, (failure) => {
+    if (isRulesRefusal(failure)) setRulesRefusal(messageOf(failure));
     latest.current.notify(messageOf(failure), 'error');
   });
   const apply = useCallback((next: SheetView) => {
@@ -169,9 +177,13 @@ export function useSheetState(props: SheetPanelProps): SheetState {
     : props.project.members.find((member) => member.user_id === userId)?.display_name ?? t('sheet.former_member');
   const edit = (next: SheetDraft) => {
     setDraft(next);
-    // A bound of the duration out of order, which the host refuses, waits for the keystroke that puts it in order; the
-    // closing sends it all the same (ADR 095, M5 point 1; audit 3.1 V3, U2).
-    save.change(bodyOf(next), { hold: boundOutOfOrder(next) !== null });
+    if (next.rules !== draft.rules) setRulesRefusal(null);
+    // A fault the host would refuse with the whole sheet holds nothing, so that nothing typed elsewhere is lost, the closing
+    // included (audit 3.1 V3, U2; lot 4, cross review 2, R2-1, R2-9, S6): with a fault of the rules cited, the sheet leaves
+    // with the list shown less its faulty numbers alone; with a bound of the duration out of order (ADR 095, M5 point 1),
+    // with every duration typed in order, the faulty bound alone left out (second reading, B); what does not leave is said.
+    const body = bodyOf(boundOutOfOrder(next) !== null ? inOrderDraft(next, (received.current ?? view)?.content) : next);
+    save.change(hasRuleFaults(next.rules) ? { ...body, rules: savableRuleIds(next.rules) } : body);
   };
   // The sheet read only (the view in BPMN 2.0, ADR 106): what is drawn in it reads its rights from the sheet, so the sheet
   // given to them has none, and no document of it reports a pain point; the writes of the panel keep the sheet as read
@@ -179,9 +191,15 @@ export function useSheetState(props: SheetPanelProps): SheetState {
   const readOnly = props.readOnly === true;
   const value: SheetValue | null = view === null ? null : {
     props: readOnly ? { ...props, onReport: undefined } : props, view: readOnly ? { ...view, permissions: NO_RIGHT } : view,
-    draft, edit, apply, save, runDocument: documents.run, documentBusy: documents.busy, received: () => received.current ?? view, nameOf,
+    draft, edit, apply, save, runDocument: documents.run, documentBusy: documents.busy, received: () => received.current ?? view, nameOf, rulesRefusal,
   };
   return { value, mode, setMode };
+}
+
+/** The same numbers cited, whatever their order. */
+function sameRules(before: readonly string[] | undefined, after: readonly string[] | undefined): boolean {
+  const sorted = (ids: readonly string[] | undefined) => [...(ids ?? [])].sort().join('\n');
+  return sorted(before) === sorted(after);
 }
 
 const NO_RIGHT: Schema<'SheetPermissions'> = { fill: false, validate: false, request_clarification: false, assign: false };

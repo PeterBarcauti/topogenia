@@ -139,6 +139,40 @@ public sealed class AssistantFlowCommentsTests
     }
 
     [Fact]
+    public void The_texts_that_name_no_comment_asked_are_counted_an_arrow_that_goes_back_among_them_and_a_repetition_not()
+    {
+        AssistantCommentTarget[] steps = [new(Commented, "VIS-E001", "Le commercial saisit.")];
+        AssistantCommentText[] texts =
+        [
+            new("VIS-E001", "The salesman enters it."), new("VIS-E001 -> VIS-E002", "The request goes to the manager."),
+            new("VIS-E002 > VIS-E003", "The approved file goes to the shop."), new("VIS-E002 > VIS-E003", "A repetition, recognised."),
+            new("VIS-E003 > VIS-E002", "The other way: unknown."), new("VIS-E002 <- VIS-E001", "An arrow that goes back."), new("VIS-E001 VIS-E002", "No arrow."),
+            new("VIS-E009", "A step not asked."), new("VIS-E002", "A code of a step whose comment is not asked."),
+        ];
+
+        Assert.Equal(5, AssistantCommentsReader.Unrecognized(texts, steps, Targets));
+        Assert.Equal(0, AssistantCommentsReader.Unrecognized(texts[..4], steps, Targets));
+        // Without the flows asked, every reference of a flow names nothing.
+        Assert.Equal(8, AssistantCommentsReader.Unrecognized(texts, steps, []));
+    }
+
+    [Fact]
+    public void The_entries_of_the_field_comments_that_cannot_be_read_are_counted_not_lost_in_silence()
+    {
+        // Review of lot 10, defect 4: no step, a step that is no text, an empty text, an entry that is no object.
+        const string Reply = """
+            {"form":"comments","message":"","cited":[],"questions":[],"findings":[],"pmap":null,
+             "comments":[{"text":"Bonjour"},{"step":12,"text":"Salut"},{"step":"VIS-E001","text":"   "},"VIS-E002 seul",{"step":"VIS-E001","text":"ok"}]}
+            """;
+
+        var reply = Read(Reply);
+
+        Assert.Equal([new AssistantCommentText("VIS-E001", "ok")], reply.Comments!);
+        Assert.Equal(4, reply.RejectedComments);
+        Assert.Equal(0, Read(Reply.Replace("{\"text\":\"Bonjour\"},{\"step\":12,\"text\":\"Salut\"},{\"step\":\"VIS-E001\",\"text\":\"   \"},\"VIS-E002 seul\",", "", StringComparison.Ordinal)).RejectedComments);
+    }
+
+    [Fact]
     public void A_text_too_long_for_the_comment_of_a_flow_is_cut_as_the_one_of_a_step()
     {
         var words = string.Join(' ', Enumerable.Repeat("processus", 80));

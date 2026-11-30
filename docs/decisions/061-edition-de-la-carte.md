@@ -68,3 +68,15 @@ Les zones vont dans l'ordre Niveau, Formes, Branchements, Liens, Édition, Affic
 `state/commands/mapCommands.ts`) : la zone Niveau, neuve, porte « Remonter d'un niveau » (Alt+↑, grisé sur la carte
 racine, vue aussi par un lecteur) ; Sélection et Main passent au bout, à côté de l'Affichage. Un lecteur voit Niveau,
 Affichage et Outils. Le premier arrêt de tabulation du ruban devient le bouton de niveau.
+
+## Révision (29/11/2026, 3.5, lot 10, C1-T2) : Espace sur une étape ou une flèche (registre F-27)
+
+Le point 8 change pour une étape ou une flèche qui a le focus, hors d'un champ de saisie : Espace pressé donne la Main
+tout de suite, comme sur le fond, et la touche est retenue. Au relâcher, si la vue n'a pas bougé (déplacement et zoom
+comparés à ceux de l'appui) et que l'élément a toujours le focus, c'est un appui bref : la touche est rendue à
+l'élément, qui s'active comme avant (ADR 061 point 8, accessibilité) ; si la vue a bougé, c'est un appui tenu : rien
+n'est activé. La perte du focus de la fenêtre pendant l'appui retire la Main, et rien n'est activé au relâcher. « Tenu »
+se juge à la vue qui a bougé, pas à une durée : une durée priverait de l'activation une personne lente au clavier, et un
+bouton natif s'active aussi au relâcher après un appui long. Bouton, lien, `role="button"`, ligne de menu et champ de
+saisie gardent Espace pour eux, inchangés. Code : `web/src/features/map/canvas/useCanvasKeys.ts` (`spaceHandler`) ;
+essais : `tools.test.tsx`, bloc « Space on a focused step or flow (F-27, ADR 061 point 8) ».

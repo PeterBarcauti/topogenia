@@ -1,10 +1,13 @@
 // ImportPreparation.cs
-// What an import writes, prepared without writing: the users of its logins, its records, the importer facilitator, its consistency.
+// What an import writes, prepared without writing: the users of its logins, its records, the importer facilitator, its consistency, the frozen contents of its milestones and their check before the writing; a refused address names its document.
 
+using System.Collections.ObjectModel;
+using System.Text.Json;
 using Topogenia.Application.Commands;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Errors;
+using Topogenia.Domain.Milestones;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Projects;
 using Topogenia.Domain.Summaries;
@@ -24,6 +27,40 @@ internal sealed record PreparedImport(Project Project, Guid RootMapId, int Membe
 {
     /// <summary>The voices its project keeps (format 2.4, ADR 103), written beside it: none by default.</summary>
     public IReadOnlyList<PresentationVoice> Voices { get; init; } = [];
+
+    /// <summary>The comments of presentation of the package, of its steps and of its flows, that the import leaves out (F-146): none by default.</summary>
+    public int IgnoredComments { get; init; }
+
+    /// <summary>
+    /// For a replacement, the classifications of the replaced project, of the package and the one kept (P1-C6, ADR 123
+    /// point 9), which the preview gives and the audit follows; null for a new project.
+    /// </summary>
+    public ReplacedClassification? Classification { get; init; }
+
+    /// <summary>
+    /// The frozen content of each milestone of the import, by the identifier of its header among <see cref="Changes"/>, as
+    /// the format gave it (ADR 127, point 10): only the contents whose key is a milestone of the import (consigne P.04), none
+    /// by default; written after the records.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, FrozenContent> Milestones { get; init; } = ReadOnlyDictionary<Guid, FrozenContent>.Empty;
+
+    /// <summary>
+    /// The languages of the package that this installation does not configure and that the import leaves out (lot 7,
+    /// ADR 129 point 12), each once, in ordinal order: none by default.
+    /// </summary>
+    public IReadOnlyList<string> IgnoredLanguages { get; init; } = [];
+
+    /// <summary>
+    /// For a replacement, the addresses of the documents of the replaced project, which the preview does not count among the
+    /// remote addresses the package brings (audit CYB-02): none for a new project.
+    /// </summary>
+    public IReadOnlyList<string> KeptLocations { get; init; } = [];
+
+    /// <summary>
+    /// For a replacement, the fingerprints of the milestones of the replaced project: a milestone of the package with one of
+    /// them brings no address the preview counts (lot 12 C7, point 7.7). None for a new project.
+    /// </summary>
+    public IReadOnlyList<string> KeptMilestones { get; init; } = [];
 }
 
 /// <summary>
@@ -33,14 +70,16 @@ internal sealed record PreparedImport(Project Project, Guid RootMapId, int Membe
 /// member); only the users that the rebuilt records name are kept for creation. The project, rebuilt under
 /// <c>code</c>, takes a language of origin configured here (LANGUE_INVALIDE otherwise), the importer becomes facilitator
 /// and the holders who are not members are released (`ImportedProjects.Settle`); a value that the rule of its entry
-/// would refuse is refused PAQUET_INVALIDE, reason <c>values</c>, with the names of the fields (`ImportedRecords`), and a
+/// would refuse is refused PAQUET_INVALIDE, reason <c>values</c>, with the names of the fields (`ImportedRecords`) and the
+/// documents whose address it refuses, by their name and the code of their step (`RefusedDocuments`, lot 14 K5), and a
 /// project that breaks a rule of the structure, reason <c>structure</c>, with the names of the rules (ADR 052).
 /// </summary>
 internal static class ImportPreparation
 {
     /// <summary>
     /// <paramref name="replaced"/> is the project that the import replaces, none for a new project: the imported project
-    /// keeps its classification (AR-117) and its members when the import brings none (AR-115).
+    /// keeps the stricter of its classification and that of the replaced project (ADR 123), and its members when the
+    /// import brings none (AR-115).
     /// </summary>
     public static async Task<PreparedImport> PrepareAsync(UserScope scope, IPackageImporter importer, IReadPackage package, string code, bool withMembers,
         ProjectWorkspace? replaced, CancellationToken cancellationToken)
@@ -64,16 +103,18 @@ internal static class ImportPreparation
         var voices = PresentationVoiceRules.Imported(rebuilt.Voices, scope.Languages);
         var project = (Project)records[0];
         scope.Languages.Require(project.SourceLanguage, "source_language");
-        if (replaced is not null)
-            project = ImportedProjects.KeepClassification(project, replaced.Project);
+        var classification = replaced is null ? null : ImportedProjects.ClassificationAfter(project, replaced.Project);
+        if (classification is not null)
+            project = project with { Classification = classification.Kept };
         if (await SourceOfAsync(scope, package, replaced, cancellationToken) is { } source)
             project = project with { BaselineProjectId = source };
         var workspace = new ProjectWorkspace(project.Id, [project]);
         foreach (var record in records.Skip(1))
             workspace.Put(record);
+        var leftOut = LanguagesLeftOut(workspace, rebuilt, scope.Languages);
         var ignored = ImportedRecords.IgnoreTranslations(workspace, scope.Languages);
         if (ImportedRecords.Violations(workspace, scope.Languages) is { Count: > 0 } fields)
-            throw ImportedRecords.Refusal(fields);
+            throw RefusedDocuments.With(ImportedRecords.Refusal(fields), RefusedDocuments.Of(workspace, scope.Languages, fields, package.ProjectCode));
         if (replaced is not null)
             ImportedProjects.KeepMembers(workspace, replaced.All<ProjectMember>());
         var settlement = ImportedProjects.Settle(workspace, scope.Operation);
@@ -88,10 +129,81 @@ internal static class ImportPreparation
             });
         var rootMapId = workspace.RootMap.Id;
         var members = workspace.All<ProjectMember>().Count();
+        // Only the contents of the milestones the import writes: never the package naming what is written (consigne P.04).
+        var milestones = rebuilt.MilestoneContents.Where(pair => workspace.Find<Milestone>(Milestone.KeyOf(pair.Key)) is not null)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
         var changes = workspace.Commit(scope.Operation);
         return new PreparedImport(project, rootMapId, members, [.. newUsers.Values], [new RecordChange(ChangeKind.Created, null, project), .. changes.Changes],
-            settlement, ignored, comments, flowComments) { Voices = voices };
+            settlement, ignored, comments, flowComments)
+        {
+            Voices = voices, Classification = classification, Milestones = milestones, IgnoredLanguages = leftOut,
+            KeptLocations = replaced is null ? [] : [.. replaced.All<Document>().Select(document => document.Location).OfType<string>()],
+            KeptMilestones = replaced is null ? [] : [.. replaced.All<Milestone>().Select(milestone => milestone.ContentSha256)],
+            IgnoredComments = rebuilt.Comments.Count + rebuilt.FlowComments.Count - comments.Count - flowComments.Count,
+        };
     }
+
+    /// <summary>
+    /// At the writing of an import or of a replacement, before anything is written (ADR 127, point 10): each content of a
+    /// milestone of the import thawed and checked by the formats as a package imported (fields, frozen versions of the
+    /// sheets, structure), one at a time, nothing kept of the thawed workspace but its documents. A content refused refuses the whole package,
+    /// with its own code (PAQUET_INVALIDE, PAQUET_TROP_RECENT), its details, and the name of the milestone; a JSON that cannot
+    /// be read is PAQUET_INVALIDE too, never an internal error. The previews call it too, and write nothing: they refuse what
+    /// the import would refuse (lot 12, C10). Returns the documents of the milestones thawed, for the addresses the preview
+    /// counts (lot 12 C7, point 7.7), except those of a milestone whose fingerprint the replaced project holds already.
+    /// </summary>
+    public static IReadOnlyList<Document> CheckMilestones(IFrozenContents frozen, PreparedImport prepared, OperationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(frozen);
+        ArgumentNullException.ThrowIfNull(prepared);
+        var documents = new List<Document>();
+        foreach (var header in prepared.Changes.Select(change => change.After).OfType<Milestone>())
+        {
+            if (!prepared.Milestones.TryGetValue(header.Id, out var content))
+                continue;
+            try
+            {
+                var thawed = frozen.Thaw(content, new ContentMark(header.ContentSha256, header.ContentBytes), context);
+                if (!prepared.KeptMilestones.Contains(header.ContentSha256, StringComparer.Ordinal))
+                    documents.AddRange(thawed.Workspace.All<Document>());
+            }
+            catch (DomainException refusal) when (refusal.Code is ErrorCodes.InvalidPackage or ErrorCodes.PackageTooRecent)
+            {
+                throw MilestoneRefusal(header, refusal.Code, refusal.Kind, refusal.Details);
+            }
+            catch (JsonException)
+            {
+                throw MilestoneRefusal(header, ErrorCodes.InvalidPackage, RefusalKind.Invalid,
+                    new Dictionary<string, object?> { ["entry"] = "milestones.json", ["reason"] = "json" });
+            }
+        }
+        return documents;
+    }
+
+    /// <summary>The refusal of a package for the content of one of its milestones: the refusal of the formats, the milestone named.</summary>
+    private static DomainException MilestoneRefusal(Milestone header, string code, RefusalKind kind, IReadOnlyDictionary<string, object?> details)
+    {
+        var named = new Dictionary<string, object?>(details) { ["milestone"] = header.Name };
+        return new DomainException(code, kind, named);
+    }
+
+    /// <summary>
+    /// The languages that the import leaves out (lot 7, ADR 129 point 12), read before anything is left out: those of the
+    /// translations, of the lines of the comments of the steps and of the flows and of the voices of the package that
+    /// <paramref name="languages"/> does not configure, each once, in ordinal order. A translation in the language of origin
+    /// of its object is left out too, but names no language: that language is configured, or the package is refused
+    /// (`ImportedRecords.Violations`). The rules and the milestones keep every language of the package.
+    /// </summary>
+    private static IReadOnlyList<string> LanguagesLeftOut(ProjectWorkspace workspace, RebuiltPackage rebuilt, LanguageSettings languages) =>
+    [
+        .. workspace.All<Translation>().Select(translation => translation.Language)
+            .Concat(rebuilt.Comments.Select(comment => comment.Language))
+            .Concat(rebuilt.FlowComments.Select(comment => comment.Language))
+            .Concat(rebuilt.Voices.Select(voice => voice.Language))
+            .Where(language => !languages.IsSupported(language))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal),
+    ];
 
     /// <summary>
     /// The source of a target state (Makigami M6, ADR 095): the live project of the code the package gives, when the importer

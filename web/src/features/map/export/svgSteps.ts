@@ -1,10 +1,10 @@
 // svgSteps.ts
-// The steps in the image SVG of a map (plan 3.1, L7), as the canvas draws them in its state of export: the card of each type in the ink of its lane, the diamond of a gateway and its marker, the code, the label cut as on the screen, the pictograms, the warning, the badges of a detailed step and its frequency, the RACI badges; under the layer « Analysis », the band of its class, the dashes of a break of medium and the handoffs of its detail; the cartouches of the value stream under them.
+// The steps in the image SVG of a map (plan 3.1, L7), as the canvas draws them in its state of export or on a presentation stage (ADR 097): the card of each type in the ink of its lane, the diamond of a gateway and its marker, the code, the label cut as on the screen, the pictograms, the warning (left out on stage), the badges of a detailed step and its frequency, the RACI badges, the spotlight rings and opacities of a presentation scene; under the layer « Analysis », the band of its class, the dashes of a break of medium and the handoffs of its detail; the cartouches of the value stream under them.
 
 import type { Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
 import type { AnalysisMarks } from '../model/analysis.ts';
-import { GATEWAY_LABEL, STEP_HEIGHT, STEP_WIDTH, UNDER_STEP } from '../model/geometry/constants.ts';
+import { GATEWAY_LABEL, PRESENTED_RING, STEP_HEIGHT, STEP_WIDTH, UNDER_STEP } from '../model/geometry/constants.ts';
 import type { StepFigure } from '../model/mapLayout.ts';
 import { readableDuration } from '../model/stepFacts.ts';
 import { wrapLines, type TextFont, type TextMeasure } from '../model/textSize.ts';
@@ -50,6 +50,28 @@ export interface SvgAnalysis {
   readonly look: AnalysisLook;
 }
 
+/** The steps and the flows a scene of a presentation lights; `dim` false shows the map as it is (ADR 097). */
+export interface SvgSpot {
+  readonly dim: boolean;
+  readonly presented: string | null;
+  readonly lit: ReadonlySet<string>;
+  readonly litFlows: ReadonlySet<string>;
+  readonly ahead: ReadonlySet<string>;
+  readonly visited: ReadonlySet<string>;
+  readonly visitedFlows: ReadonlySet<string>;
+}
+
+/** How a scene of a presentation styles the map in SVG (ADR 097): spotlight rings, lit strokes and opacities. */
+export interface SvgPresentation {
+  readonly spot: SvgSpot;
+  readonly accent: string;
+  readonly background?: string;
+  readonly stageMargin?: number;
+  readonly visitedOpacity?: number;
+  readonly fadedStepOpacity?: number;
+  readonly fadedFlowOpacity?: number;
+}
+
 /** What the steps are drawn with: the colours, the texts, the measure of the canvas, the icons, the preferences of the person. */
 export interface StepPen {
   readonly look: SvgLook;
@@ -62,7 +84,15 @@ export interface StepPen {
   readonly stream: boolean;
   /** The marks of the layer « Analysis »: with the layer on, or asked by the poster of the map (Makigami M9); none else. */
   readonly analysis?: SvgAnalysis | null;
+  /** The spotlight of a presentation scene when drawing a frame of the presentation stage (ADR 097); none for static exports. */
+  readonly presentation?: SvgPresentation | null;
 }
+
+type SpotStepState = 'none' | 'presented' | 'lit' | 'visited' | 'faded';
+
+const DEFAULT_VISITED_OPACITY = 0.62;
+const DEFAULT_FADED_STEP_OPACITY = 0.22;
+const CARD_RADIUS = 10;
 
 const LABEL: TextFont = { size: 13, weight: 500 };
 const CODE: TextFont = { size: 10.5, weight: 400 };
@@ -73,15 +103,43 @@ const GATEWAYS: Readonly<Partial<Record<string, SvgIconName>>> = { decision: 'de
 
 const inkOf = (pen: StepPen, figure: StepFigure): string => pen.look.inks[figure.tint - 1] ?? pen.look.text;
 
-/** The card of a task, a wait, a start or an end: its ground, its left stripe of ink, its sides; the second card of a detailed step behind. */
+function stepStateOf(pen: StepPen, id: string): SpotStepState {
+  const presentation = pen.presentation ?? null;
+  if (presentation === null || !presentation.spot.dim) return 'none';
+  const { spot } = presentation;
+  if (id === spot.presented) return 'presented';
+  if (spot.lit.has(id)) return 'lit';
+  if (spot.visited.has(id)) return 'visited';
+  return 'faded';
+}
+
+/** The second stacked card behind a detailed step (`z-index: -1` on screen, so drawn under any spotlight ring). */
+function macroStackOf(pen: StepPen, figure: StepFigure): string {
+  const { box } = figure;
+  const { look } = pen;
+  return rectOf(box.x + 3.5, box.y + 3.5, STEP_WIDTH - 1, STEP_HEIGHT - 1, CARD_RADIUS - 0.5, `fill="${look.surface}" stroke="${look.border}"`);
+}
+
+/** The spotlight ring behind a presented or lit card: 3 px surface gap + 6 px lane ink when presented, 2 px lane ink when lit (ADR 097). */
+function cardRingOf(pen: StepPen, figure: StepFigure, state: 'presented' | 'lit'): string {
+  const { box, step } = figure;
+  const radius = step.type === 'start' || step.type === 'end' ? STEP_HEIGHT / 2 : CARD_RADIUS;
+  const ink = inkOf(pen, figure);
+  if (state === 'lit') {
+    return rectOf(box.x - 2, box.y - 2, STEP_WIDTH + 4, STEP_HEIGHT + 4, radius + 2, `class="spot-ring" fill="${ink}"`);
+  }
+  const { gap, outer } = PRESENTED_RING;
+  return rectOf(box.x - outer, box.y - outer, STEP_WIDTH + 2 * outer, STEP_HEIGHT + 2 * outer, radius + outer, `class="spot-ring" fill="${ink}"`)
+    + rectOf(box.x - gap, box.y - gap, STEP_WIDTH + 2 * gap, STEP_HEIGHT + 2 * gap, radius + gap, `class="spot-gap" fill="${pen.look.surface}"`);
+}
+
+/** The card of a task, a wait, a start or an end: its ground, its left stripe of ink, its sides. */
 function cardOf(pen: StepPen, figure: StepFigure): string {
   const { box, step } = figure;
   const { look } = pen;
   const pill = step.type === 'start' || step.type === 'end';
-  const [radius, side] = [pill ? STEP_HEIGHT / 2 : 10, step.type === 'end' ? 3 : 1];
-  const out: string[] = [];
-  if (figure.macro) out.push(rectOf(box.x + 3.5, box.y + 3.5, STEP_WIDTH - 1, STEP_HEIGHT - 1, 9.5, `fill="${look.surface}" stroke="${look.border}"`));
-  out.push(rectOf(box.x, box.y, STEP_WIDTH, STEP_HEIGHT, radius, `fill="${look.surface}"`));
+  const [radius, side] = [pill ? STEP_HEIGHT / 2 : CARD_RADIUS, step.type === 'end' ? 3 : 1];
+  const out = [rectOf(box.x, box.y, STEP_WIDTH, STEP_HEIGHT, radius, `fill="${look.surface}"`)];
   // A double border of 3 px for an end: two lines of 1 px with 1 px between them, in the colour of the flows (AR-59); dashes for a wait.
   const lines = step.type === 'end' ? [0.5, 2.5] : [0.5];
   const stroke = step.type === 'end' || step.type === 'wait' ? look.edge : look.border;
@@ -112,12 +170,12 @@ function cardTextOf(pen: StepPen, figure: StepFigure): string {
 }
 
 /** A gateway: its diamond and its marker in the ink, its code above, its label under it on the ground of its lane, two lines at most. */
-function gatewayOf(pen: StepPen, figure: StepFigure, marker: SvgIconName): string {
+function gatewayOf(pen: StepPen, figure: StepFigure, marker: SvgIconName, strokeWidth = 1.5): string {
   const { box, step } = figure;
   const { look, measure } = pen;
   const ink = inkOf(pen, figure);
   const points = [[1, 32], [85, 1], [169, 32], [85, 63]].map(([x = 0, y = 0]) => `${num(box.x + x)},${num(box.y + y)}`).join(' ');
-  const out = [`<polygon points="${points}" fill="${look.surface}" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round"/>`, iconOf(pen.icons, marker, box.x + 77, box.y + 24, 16, ink, 2.5)];
+  const out = [`<polygon points="${points}" fill="${look.surface}" stroke="${ink}" stroke-width="${num(strokeWidth)}" stroke-linejoin="round"/>`, iconOf(pen.icons, marker, box.x + 77, box.y + 24, 16, ink, 2.5)];
   if (pen.codes) out.push(lineOf(box.x, box.y - 13, 12, { font: CODE, fill: look.textMuted, family: MONO }, esc(step.code)));
   // Aside of the axis, the label has its padding on one side only (map.css, is-under-left and is-under-right).
   const padding = (figure.under === 'centre' ? 2 : 1) * GATEWAY_LABEL.paddingX;
@@ -240,7 +298,7 @@ function raciOf(pen: StepPen, figure: StepFigure): string {
 /** The dashes of a break of medium round a step, 4 units out as the outline of the canvas (2 wide, 3 away). */
 function mediaBreakOf(analysis: SvgAnalysis, figure: StepFigure): string {
   const { box, step } = figure;
-  const radius = GATEWAYS[step.type] !== undefined ? 0 : step.type === 'start' || step.type === 'end' ? STEP_HEIGHT / 2 : 10;
+  const radius = GATEWAYS[step.type] !== undefined ? 0 : step.type === 'start' || step.type === 'end' ? STEP_HEIGHT / 2 : CARD_RADIUS;
   return rectOf(box.x - 4, box.y - 4, STEP_WIDTH + 8, STEP_HEIGHT + 8, radius + 4, `fill="none" stroke="${analysis.look.mediaBreak}" stroke-width="2" stroke-dasharray="6 4"`);
 }
 
@@ -261,27 +319,44 @@ function handoffBadgeOf(pen: StepPen, analysis: SvgAnalysis, figure: StepFigure,
     { icon: 'handoff', text, ground: analysis.look.badgeBg, ink: analysis.look.badgeFg, padding: [5, 7] }, true);
 }
 
+function stepOpacityOf(presentation: SvgPresentation | null, state: SpotStepState): number | null {
+  if (presentation === null) return null;
+  if (state === 'visited') return presentation.visitedOpacity ?? DEFAULT_VISITED_OPACITY;
+  if (state === 'faded') return presentation.fadedStepOpacity ?? DEFAULT_FADED_STEP_OPACITY;
+  return null;
+}
+
 /**
  * A step and what hangs on it, in the order the canvas paints them; under the layer « Analysis », the dashes of a break
  * of medium first, the band of its class on the card, the handoffs of its detail in the place of « Détaillée », its
- * frequency kept under it.
+ * frequency kept under it; on a presentation stage, its spotlight ring or thickened diamond, its opacity, and no warning.
  */
 export function stepOf(pen: StepPen, figure: StepFigure): string {
   const marker = GATEWAYS[figure.step.type];
   const analysis = pen.analysis ?? null;
+  const presentation = pen.presentation ?? null;
   const id = figure.step.id;
+  const state = stepStateOf(pen, id);
   const out = analysis !== null && analysis.marks.breaks.has(id) ? [mediaBreakOf(analysis, figure)] : [];
-  out.push(...(marker === undefined ? [cardOf(pen, figure), cardTextOf(pen, figure)] : [gatewayOf(pen, figure, marker)]));
+  if (marker === undefined) {
+    if (figure.macro) out.push(macroStackOf(pen, figure));
+    if (state === 'presented' || state === 'lit') out.push(cardRingOf(pen, figure, state));
+    out.push(cardOf(pen, figure), cardTextOf(pen, figure));
+  } else {
+    const gatewayStroke = state === 'presented' ? 4 : state === 'lit' ? 3 : 1.5;
+    out.push(gatewayOf(pen, figure, marker, gatewayStroke));
+  }
   const value = analysis?.marks.classes[id];
   if (analysis !== null && value !== undefined) out.push(valueStripeOf(analysis, figure, value));
   if (pen.pictos && hasPictos(figure.step)) out.push(pictosOf(pen, figure));
-  if (figure.warnings.length > 0) out.push(warningOf(pen, figure));
+  if (presentation === null && figure.warnings.length > 0) out.push(warningOf(pen, figure));
   const handoffs = analysis?.marks.detailed[id];
   if (analysis !== null && handoffs !== undefined) out.push(handoffBadgeOf(pen, analysis, figure, handoffs));
   else if (figure.macro && !pen.stream) out.push(detailedOf(pen, figure));
   if (figure.macro && !pen.stream) out.push(frequencyOf(pen, figure));
   if (pen.raci) out.push(raciOf(pen, figure));
-  return `<g class="step">${out.join('')}</g>`;
+  const opacity = stepOpacityOf(presentation, state);
+  return `<g class="step"${opacity === null ? '' : ` opacity="${num(opacity)}"`}>${out.join('')}</g>`;
 }
 
 /** A case of a cartouche: its icon, its value in the accent when computed and underlined dotted when of a draft, its unit. */

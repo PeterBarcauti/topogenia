@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "model_hint": "{{help}} Saisissez l’identifiant du modèle, pas son nom affiché.",
+    "panel": {
+      "open_pain_point": "Ouvrir la fiche où figure « {{label}} »",
+      "translation": {
+        "unrecognized_one": "{{count}} commentaire non reconnu, laissé de côté.",
+        "unrecognized_other": "{{count}} commentaires non reconnus, laissés de côté."
+      }
+    }
+  }
+}

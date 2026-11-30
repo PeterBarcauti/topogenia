@@ -1,7 +1,7 @@
 // fileCommands.ts
 // The commands of the File menu of the map: open a .pmap file, import a package as a new project, download a copy, insert a file as a detailed step (F-208), duplicate the project, export the map as a PDF, a PNG or a workbook, copy it as an image (ADR 109), print it large for a wall (Makigami M9), export the project, replace it by a package, its properties (annex B 2.4, 2.14, spec 4.1, ADR 058, ADR 066, AR-154).
 
-import { CopyPlus, Crosshair, Download, FileCode, FileImage, FileInput, FileSpreadsheet, FileStack, FileText, FileUp, FolderOpen, Images, LayoutGrid, MessageSquareQuote, MessageSquareText, Package, ScrollText, SlidersHorizontal, VectorSquare, Workflow } from 'lucide-react';
+import { CopyPlus, Crosshair, Download, FileCode, FileImage, FileInput, FileSpreadsheet, FileStack, FileText, FileUp, Film, FolderOpen, Images, LayoutGrid, MessageSquareQuote, Milestone, MessageSquareText, Package, ScrollText, SlidersHorizontal, VectorSquare, Workflow } from 'lucide-react';
 import type { Command } from '../../../../shared/commands/commands.ts';
 import { PACKAGE_EXTENSION } from '../../../../shared/i18n/i18n.ts';
 import { openProjectProperties } from '../../../project/properties/projectProperties.ts';
@@ -11,6 +11,7 @@ import { askComments } from '../actions/commentDrafts.ts';
 import { askSummaries } from '../actions/summaries.ts';
 import { askReplacement, downloadCopy, downloadMapCopy } from '../actions/files.ts';
 import type { Floating } from '../floating.ts';
+import { canOfferVideoExport } from '../../video/videoCodecs.ts';
 import type { MapContext } from './context.ts';
 
 const admin = (context: MapContext) => context.editor.admin;
@@ -41,6 +42,10 @@ export const FILE_COMMANDS: readonly Command<MapContext>[] = [
   { id: 'file.insert', label: 'files.insert', icon: FileInput, enabled: (context) => context.map.lanes.length > 0, visible: facilitator, run: opens({ kind: 'insert-pmap' }) },
   { id: 'file.duplicate', label: 'files.duplicate', icon: CopyPlus, enabled: () => true, visible: admin, run: opens({ kind: 'duplicate' }) },
   { id: 'file.target', label: 'files.target', icon: Crosshair, enabled: () => true, visible: admin, run: opens({ kind: 'target' }) },
+  // The milestones of the project: listed and compared by every member, set by the facilitator (contract D, decision 127 point 8).
+  { id: 'file.milestones', label: 'files.milestones', icon: Milestone, enabled: () => true, run: opens({ kind: 'milestones' }) },
+  // A rule file loaded in the place of the rule set of the project, after its preview: the facilitator's (lot 4, 2.3).
+  { id: 'file.rules', label: 'rules.load', icon: FileUp, enabled: () => true, visible: facilitator, run: opens({ kind: 'rules-load', reveal: true }) },
   { id: 'file.pdf', label: 'export.pdf', icon: FileText, enabled: () => true, run: (context) => void exportMap(context.editor, 'pdf') },
   // Every map of the project, with its sheets, in one PDF; no canvas is read, so the view in BPMN 2.0 may ask it (ADR 113).
   { id: 'file.project-pdf', label: 'export.project_pdf', icon: FileStack, enabled: () => true, run: opens({ kind: 'project-pdf' }) },
@@ -54,6 +59,8 @@ export const FILE_COMMANDS: readonly Command<MapContext>[] = [
   { id: 'file.md', label: 'export.md', icon: FileCode, enabled: () => true, run: (context) => void exportMap(context.editor, 'md') },
   // The map as a .bpmn of the OMG for the modellers, its sheets in its documentation (ADR 106), for every reader as the other exports.
   { id: 'file.bpmn', label: 'bpmn.export_menu', icon: Workflow, enabled: (context) => context.map.steps.length > 0, run: opens({ kind: 'export-bpmn' }) },
+  // The presentation as a silent subtitled video (ADR 131): offered only where the browser has WebCodecs, greyed with a short reason otherwise.
+  { id: 'file.video', label: canOfferVideoExport() ? 'video.menu_label' : 'video.menu_unsupported', icon: Film, enabled: (context) => context.map.steps.length > 0 && canOfferVideoExport(), run: opens({ kind: 'export-video' }) },
   { id: 'file.report', label: 'export.report', icon: ScrollText, enabled: () => true, run: (context) => void askReport(context.editor) },
   // The summaries of the maps, written in the structure: the facilitator's (plan 3.1, lot R).
   { id: 'file.summaries', label: 'summary.menu', icon: MessageSquareText, enabled: () => true, visible: facilitator, run: (context) => void askSummaries(context.editor) },

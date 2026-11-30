@@ -1,5 +1,5 @@
 // PmapExchangeTests.cs
-// The .pmap requests (ADR 054): copy with the sheets as the user sees them, opening under the code and name entered, duplication, audit.
+// The .pmap requests (ADR 054): copy with the sheets as the user sees them, opening under the code and name entered, duplication, audit; a project born from another one keeps its classification (neutral audit of the 3.5, CONF-01).
 
 using System.Text.Json;
 using Topogenia.Application.Audit;
@@ -229,6 +229,88 @@ public sealed class PmapExchangeTests
 
         Assert.Equal(ErrorCodes.NotFound, refusal.Code);
         Assert.Null(format.ModelOf);
+    }
+
+    /// <summary>The project of the fixture under a classification, as it was set before the gesture.</summary>
+    private static void Classified(UsersFixture fixture, Classification classification) =>
+        fixture.Database.Add(fixture.Project.Project with { Classification = classification });
+
+    /// <summary>The classification of a project written, and its events of audit: a creation writes one, and none of a change of classification.</summary>
+    private static (Classification Classification, AuditEvent Audit) Born(UsersFixture fixture, Guid projectId) =>
+        (fixture.Database.Get<Project>(Project.KeyOf(projectId)).Classification, Assert.Single(fixture.Database.All<AuditEvent>(), audit => audit.ProjectId == projectId));
+
+    /// <summary>
+    /// A project born from another one is never less strict than it (audit 3.5, CONF-01): the copy takes the classification
+    /// of its source, which the format does not carry, and no more than it; its event of audit stays the one of a duplication.
+    /// </summary>
+    [Theory]
+    [InlineData(Classification.StrictlyConfidential)]
+    [InlineData(Classification.Confidential)]
+    [InlineData(Classification.Internal)]
+    public async Task A_duplication_keeps_the_classification_of_its_source(Classification classification)
+    {
+        var (fixture, format) = Arrange();
+        Classified(fixture, classification);
+        fixture.ActingAs(fixture.Project.Admin);
+
+        var copy = await fixture.Runner.RunAsync(new DuplicateProjectCommand(format, fixture.Project.ProjectId, "COPIE", null), Token);
+
+        var (kept, audit) = Born(fixture, copy.Id);
+        Assert.Equal((classification, classification), (kept, fixture.Project.Project.Classification));
+        Assert.Equal((AuditKinds.ProjectDuplicated, JsonSerializer.Serialize(new { source = fixture.Project.ProjectId })), (audit.Kind, audit.Details));
+    }
+
+    /// <summary>
+    /// A proposal of the assistant opened as a new project (ADR 082) is born from the project of its map of origin: it takes
+    /// its classification (audit 3.5, CONF-01), and no more than it; its event of audit stays the one of an opening.
+    /// </summary>
+    [Theory]
+    [InlineData(Classification.StrictlyConfidential)]
+    [InlineData(Classification.Confidential)]
+    [InlineData(Classification.Internal)]
+    public async Task A_proposal_opened_as_a_new_project_keeps_the_classification_of_the_project_of_its_map_of_origin(Classification classification)
+    {
+        var (fixture, format) = Arrange();
+        Classified(fixture, classification);
+        fixture.ActingAs(fixture.Project.Admin);
+        var origin = fixture.Project.RootMapId;
+
+        var opened = await fixture.Runner.RunAsync(new OpenPmapCommand(format, "texte", "ESSAI", null, origin), Token);
+
+        var (kept, audit) = Born(fixture, opened.Id);
+        Assert.True(format.ReadAsProposal);
+        Assert.Equal((classification, classification), (kept, fixture.Project.Project.Classification));
+        Assert.Equal((AuditKinds.ProjectImported, JsonSerializer.Serialize(new { mode = "pmap", origin })), (audit.Kind, audit.Details));
+    }
+
+    /// <summary>
+    /// A file is born from no project and carries no classification (decision of 29/11/2026, CONF-01): opened, it is
+    /// confidential, or at the stricter level of the project of the base, live or in the trash, whose code it carries; never
+    /// lower. Its event of audit stays the one of an opening, alone: no change of classification is written.
+    /// </summary>
+    [Theory]
+    [InlineData("PRJ", Classification.StrictlyConfidential, false, Classification.StrictlyConfidential)]
+    [InlineData("PRJ", Classification.StrictlyConfidential, true, Classification.StrictlyConfidential)]
+    [InlineData("PRJ", Classification.Confidential, false, Classification.Confidential)]
+    [InlineData("PRJ", Classification.Internal, false, Classification.Confidential)]
+    [InlineData("VIS", Classification.StrictlyConfidential, false, Classification.Confidential)]
+    [InlineData(null, Classification.StrictlyConfidential, false, Classification.Confidential)]
+    public async Task A_file_opened_without_a_map_of_origin_is_born_confidential_or_at_the_stricter_level_of_the_project_it_names(string? fileCode,
+        Classification named, bool inTrash, Classification expected)
+    {
+        var (fixture, format) = Arrange();
+        Classified(fixture, named);
+        if (inTrash)
+            fixture.Project.PutInTrash();
+        format.File = new(fileCode, "Visites", []);
+        fixture.ActingAs(fixture.Project.Admin);
+
+        var opened = await fixture.Runner.RunAsync(new OpenPmapCommand(format, "texte", "ESSAI", null), Token);
+
+        var (born, audit) = Born(fixture, opened.Id);
+        Assert.False(format.ReadAsProposal);
+        Assert.Equal((expected, named), (born, fixture.Project.Project.Classification));
+        Assert.Equal((AuditKinds.ProjectImported, """{"mode":"pmap"}"""), (audit.Kind, audit.Details));
     }
 
     [Theory]

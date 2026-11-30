@@ -31,6 +31,8 @@ internal sealed class StepSheetConfiguration : IEntityTypeConfiguration<StepShee
         builder.Text(sheet => sheet.FreeText, null);
         builder.Language(sheet => sheet.SourceLanguage);
         builder.Text(sheet => sheet.ClarificationRequest, SheetWorkflow.ClarificationMax);
+        // 50 numbers of 40 characters and their 49 commas, null when the sheet cites none.
+        builder.Ascii(sheet => sheet.RuleIds, (RuleIdList.MaxPerSheet * RuleIdList.MaxLength) + RuleIdList.MaxPerSheet - 1);
         builder.AuditedBy(sheet => sheet.CreatedBy, sheet => sheet.UpdatedBy);
         builder.Versioned();
     }

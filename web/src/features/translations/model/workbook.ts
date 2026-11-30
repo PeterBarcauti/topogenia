@@ -32,6 +32,10 @@ export const CONTROL = { project: 'project', scope: 'scope', languages: 'languag
 /** The header of the texts: the light blue of the charter (the 1.x used the same shade). */
 const HEADER_FILL = `FF${LANE_TINTS.find((tint) => tint.key === 'sky')?.pastel.slice(1) ?? 'FFFFFF'}`;
 
+/** The text format of Excel: every text and every empty translation column stays a text so formula prefixes never run nor alter the round-trip (AR-130). */
+const TEXT_FORMAT = '@';
+const TEXT_STYLE = { numFmt: TEXT_FORMAT } as const;
+
 /** The instruction for the AI: its paragraphs, then the glossary of the project, one term a line (B-5-10, B-5-11). */
 export interface Instruction {
   readonly paragraphs: readonly string[];
@@ -62,14 +66,14 @@ function rowsOf(list: TextsToTranslate): { type: string; id: string; code: strin
   ];
 }
 
-/** One row a text, its original in the column of its language and the other languages empty; frozen pane, filter, wrapping (B-5-07 to B-5-09). */
+/** One row a text, its original in the column of its language and the other languages empty; frozen pane, filter, wrapping, text format on every column (B-5-07 to B-5-09, AR-130). */
 function writeTexts(sheet: Worksheet, list: TextsToTranslate, t: Translate): void {
   sheet.columns = [
-    { header: 'id', width: 10 },
-    { header: t('translations.column_type'), width: 14 },
-    { header: t('translations.column_code'), width: 18 },
-    { header: t('translations.column_context'), width: 40 },
-    ...list.languages.map((language) => ({ header: language.toUpperCase(), width: 50 })),
+    { header: 'id', width: 10, style: TEXT_STYLE },
+    { header: t('translations.column_type'), width: 14, style: TEXT_STYLE },
+    { header: t('translations.column_code'), width: 18, style: TEXT_STYLE },
+    { header: t('translations.column_context'), width: 40, style: TEXT_STYLE },
+    ...list.languages.map((language) => ({ header: language.toUpperCase(), width: 50, style: TEXT_STYLE })),
   ];
   for (const text of rowsOf(list)) {
     const row: (string | null)[] = [`${text.type}:${text.id}`, t(`translations.types.${text.type}`), text.code, text.context === '' ? null : text.context];
@@ -88,6 +92,7 @@ function writeTexts(sheet: Worksheet, list: TextsToTranslate, t: Translate): voi
 
 function writeInstruction(sheet: Worksheet, instruction: Instruction, t: Translate): void {
   sheet.getColumn(1).width = 110;
+  sheet.getColumn(1).numFmt = TEXT_FORMAT;
   sheet.getColumn(1).alignment = { wrapText: true, vertical: 'top' };
   sheet.addRow([t('translations.instruction_title')]).font = { bold: true, size: 13 };
   sheet.addRow([]);
@@ -108,6 +113,8 @@ export async function buildWorkbook(list: TextsToTranslate, glossary: string | n
   writeTexts(book.addWorksheet(textsSheet, { views: [{ state: 'frozen', ySplit: 1 }] }), list, t);
   writeInstruction(book.addWorksheet(t('translations.sheet_instruction')), instructionOf(list.languages, glossary, t), t);
   const control = book.addWorksheet(CONTROL_SHEET, { state: 'veryHidden' });
+  control.getColumn(1).numFmt = TEXT_FORMAT;
+  control.getColumn(2).numFmt = TEXT_FORMAT;
   control.addRow([CONTROL.project, list.project_id]);
   control.addRow([CONTROL.scope, list.scope]);
   control.addRow([CONTROL.languages, list.languages.join(',')]);

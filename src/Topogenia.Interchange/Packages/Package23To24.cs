@@ -16,9 +16,9 @@ public sealed class Package23To24 : IPackageConverter
     public const string Version = "2.3";
 
     /// <summary>The format 2.3: its entries, which the 2.4 keeps, and its own schema, kept embedded.</summary>
-    public PackageDefinition From { get; } = new(Version, PackageFormat.Entries, PackageSchema.For(Version));
+    public PackageDefinition From { get; } = new(Version, PackageFormat.EntriesBefore25, PackageSchema.For(Version));
 
-    public string To => PackageFormat.Version;
+    public string To => Package24To25.Version;
 
     public void Convert(JsonObject manifest, IDictionary<string, JsonObject> content)
     {

@@ -41,7 +41,7 @@ internal sealed class ActionPlanLines
         }
         foreach (var use in workspace.All<DocumentUse>())
         {
-            if (use.PainPointId is { } painPointId && LiveStep(workspace, use.StepId) is not null)
+            if (use.PainPointId is { } painPointId && workspace.LiveStepOnLiveMap(use.StepId) is not null)
                 uses.TryAdd(painPointId, use);
         }
     }
@@ -62,7 +62,7 @@ internal sealed class ActionPlanLines
         ArgumentNullException.ThrowIfNull(entry);
         var (point, step, map, lane) = entry;
         var use = uses.GetValueOrDefault(point.Id);
-        var receiving = use is null ? null : LiveStep(workspace, use.StepId);
+        var receiving = use is null ? null : workspace.LiveStepOnLiveMap(use.StepId);
         var place = receiving ?? step;
         return new ActionPlanLine(point.Id, point.Code, point.Description, point.Status, point.LostHoursPerMonth, point.Action, point.Owner,
             point.DueDate, map.Id, Named(TranslationObject.Map, map.Id, map.Name, map.SourceLanguage),
@@ -79,13 +79,6 @@ internal sealed class ActionPlanLines
             StatusChangedAt = PainPointRules.LatestChange(workspace, point.Id)?.ChangedAt,
         };
     }
-
-    /// <summary>
-    /// A live step on a live map, whose sheet may be read and, with content, written; null otherwise. A use of such a step
-    /// is a live use: the one that carries a pain point (the sheet of the step reads it the same way, R10).
-    /// </summary>
-    internal static Step? LiveStep(ProjectWorkspace workspace, Guid stepId) =>
-        workspace.Step(stepId) is { DeletedAt: null } step && workspace.Map(step.MapId) is { DeletedAt: null } ? step : null;
 
     private NamedText Named(TranslationObject type, Guid id, string text, string sourceLanguage) =>
         new(text, sourceLanguage, translations.TryGetValue((type, id), out var texts) ? texts : NoTranslation);

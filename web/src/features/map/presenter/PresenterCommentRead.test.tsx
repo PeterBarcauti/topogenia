@@ -152,7 +152,7 @@ describe('a comment open, the focus out of its field (relecture 2: R2-05, R2-10;
     expect([comments.writes.map((write) => write.text), editor.presenter.getState().active]).toEqual([['Brouillon'], true]);
   });
 
-  it('does nothing on Lecture while a comment is written: the story stays paused on its step, the text stays, nothing is written', async () => {
+  it('keeps the comment written first and starts playing when Lecture is clicked (F-162)', async () => {
     const { editor, comments } = await onTheSecondStep();
     const { scene } = editor.presenter.getState().player;
     key('t');
@@ -160,8 +160,9 @@ describe('a comment open, the focus out of its field (relecture 2: R2-05, R2-10;
     act(() => {
       screen.getByTestId('presenter-play').click();
     });
+    await closed();
     const state = editor.presenter.getState();
-    expect([state.player.scene, state.player.playing, state.writing, field().value, comments.writes]).toEqual([scene, false, 's2', 'Brouillon', []]);
+    expect([state.player.scene, state.player.playing, state.writing, comments.writes.map((write) => write.text)]).toEqual([scene, true, null, ['Brouillon']]);
   });
 
   it('gives the focus back to the pencil when the field closes, left by Échap or kept by Entrée; Espace then plays the story, it does not open the field again (R2-10)', async () => {

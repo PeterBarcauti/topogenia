@@ -1,0 +1,42 @@
+{
+  "sharing": {
+    "conflict_title": "Le fichier a changé",
+    "conflict_text": "{{file}} a été enregistré ailleurs depuis votre dernier échange, et votre projet a changé aussi. Rien n’a été écrit.",
+    "save_as": "Enregistrer sous…",
+    "reload": "Recharger la version du fichier",
+    "reload_title": "Recharger {{file}}",
+    "reload_button": "Recharger",
+    "reload_effects": "Votre version actuelle part à la corbeille, restaurable {{days}} jours. Vous revenez à la carte principale, l’annulation repart de zéro, et les autres onglets de ce projet sont à rouvrir.",
+    "reload_people": "Le fichier ne porte pas les personnes : vous devenez l’auteur des créations, et les acteurs des couloirs et les assignés des étapes sont retirés.",
+    "changed_elsewhere_title": "Le fichier a été modifié ailleurs",
+    "changed_elsewhere_text": "Votre projet n’a pas changé depuis le dernier enregistrement. Recharger la version du fichier ?",
+    "languages_title": "Langues non gardées ici",
+    "languages_refused": "Ce fichier contient des textes en {{languages}}, que cette installation ne garde pas : les reprendre ici les retirerait du fichier de tous. Les langues gardées se règlent dans la configuration de l’installation, par son administrateur. Rien n’a été écrit.",
+    "open_title": "Ouvrir un projet partagé",
+    "open_button": "Ouvrir",
+    "link_replace_title": "Relier et remplacer",
+    "link_replace_text": "Le projet {{code}} existe déjà ici sans être relié à ce fichier. Le relier remplace votre version par celle du fichier.",
+    "link_replace_button": "Relier et remplacer par le fichier",
+    "other_file": "Le projet {{code}} est relié à un autre fichier : {{file}}.",
+    "in_trash": "Un projet {{code}} est à la corbeille. Restaurez-le ou effacez-le, puis rouvrez le fichier.",
+    "other_project": "Ce fichier porte le projet {{file_code}}, pas {{code}}.",
+    "differs_title": "Le fichier et le projet diffèrent",
+    "differs_text": "{{file}} ne porte pas le même contenu que votre projet. Rien n’a été écrit ni relié.",
+    "busy_other_tab": "Un enregistrement de ce projet est déjà en cours dans un autre onglet.",
+    "notice_title": "Fichier partagé",
+    "unlink_button": "Délier du fichier",
+    "permission_title": "Autorisation du navigateur",
+    "permission_text": "Le navigateur doit vous demander l’autorisation d’utiliser {{file}}. Rien n’a été écrit.",
+    "permission_button": "Demander l’autorisation",
+    "fault": {
+      "not_found": "Le fichier est introuvable, ou son dossier n’est pas joignable. Rien n’a été écrit.",
+      "busy": "Le fichier est occupé par un autre programme. Réessayez dans un instant. Rien n’a été écrit.",
+      "unreadable": "Le fichier n’est pas lisible pour l’instant (synchronisation en cours ?). Rien n’a été écrit.",
+      "denied": "L’autorisation d’utiliser ce fichier a été refusée. Rien n’a été écrit.",
+      "blocked": "L’accès aux fichiers est bloqué sur ce poste. Utilisez « Exporter le projet ({{extension}})… », puis « Remplacer par un paquet… ».",
+      "full": "Le disque du dossier est plein. Rien n’a été écrit."
+    },
+    "form_lost_on_reload": "Un formulaire est encore ouvert : ce qui y est saisi sera perdu par le rechargement.",
+    "nothing_written": "Rien n’a été écrit."
+  }
+}

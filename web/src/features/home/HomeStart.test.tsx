@@ -9,6 +9,10 @@ import { i18next } from '../../shared/i18n/i18n.ts';
 import { fakeApi } from '../../test/fakeApi.ts';
 import { TEST_LINKS, fakeSource, profileOf } from '../../test/profiles.ts';
 import type { ProjectItem } from './focus.ts';
+import { readHomeDialogs } from './homeDialogs.ts';
+
+// The dialogs of the home page are read after the page (F-26): read before the tests, as a browser has them a moment after the page, so that vitest transforming them is not in a test that opens one at once.
+beforeAll(() => readHomeDialogs(), 120_000);
 
 const VIS: ProjectItem = {
   id: 'p-vis', code: 'VIS', name: 'Visites', source_language: 'fr', name_translations: {}, description: null, classification: 'internal', root_map_id: 'm-vis', role: 'facilitator',

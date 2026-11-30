@@ -2,7 +2,10 @@
 // The routes of the panel of the assistant through the whole host on both databases: its state, the exchange written as a stream of JSON lines, the refusals before the stream, the context sent, the proposal corrected once, the prompt copied, the reply pasted, the home page, the audit without any text (spec 3.0 sections 3 to 8).
 
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Topogenia.Application.Assistant;
 using Topogenia.Application.Ports;
 using Topogenia.Host.Tests.Infrastructure;
@@ -242,7 +245,7 @@ public sealed class AssistantPanelTests(ApiHosts hosts) : IClassFixture<ApiHosts
         await SetAsync(host, "copy_paste");
         using var facilitator = project.Facilitator;
         var prompt = (await facilitator.PostAsync($"/api/maps/{project.RootMapId}/assistant/prompt", Ask("Résume la carte.", "modify"))).Ok().GetProperty("prompt").GetString()!;
-        foreach (var part in new[] { "## docs/pmap/PMAP_GUIDE_IA.md", "# The schema of the project", code, "Résume la carte.", "# The schema of your reply" })
+        foreach (var part in new[] { "## " + global::Topogenia.Assistant.AssistantInstructions.FormatFiles[0], "# The schema of the project", code, "Résume la carte.", "# The schema of your reply" })
             Assert.Contains(part, prompt, StringComparison.Ordinal);
         var url = $"/api/maps/{project.RootMapId}/assistant/replies";
         var fenced = (await facilitator.PostAsync(url, new { intent = "modify", request = "Résume la carte.", reply = $"Voici :\n```json\n{Answer}\n```" })).Ok();
@@ -289,6 +292,40 @@ public sealed class AssistantPanelTests(ApiHosts hosts) : IClassFixture<ApiHosts
         Assert.Equal(before, connector.Prompts.Count);
     }
 
+    /// <summary>
+    /// The end of the request of an exchange as a server sees it, outside every middleware of the host: what Kestrel does
+    /// next is to end the scope of the request, its unit of work and its audit. The server in memory keeps that scope while
+    /// the stream of the reply is open, so that a run left behind still writes with it (F-78): the test looks at this end,
+    /// not at the scope.
+    /// </summary>
+    private sealed class ExchangeEnds : IStartupFilter
+    {
+        public TaskCompletionSource Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => application =>
+        {
+            application.Use(async (context, following) =>
+            {
+                try
+                {
+                    await following(context);
+                }
+                finally
+                {
+                    if (context.Request.Path.Value?.EndsWith("/assistant/exchanges", StringComparison.Ordinal) == true)
+                        Ended.TrySetResult();
+                }
+            });
+            next(application);
+        };
+    }
+
+    /// <summary>
+    /// The person gives up an exchange while the model works (F-101): the request ends only once its run has ended and
+    /// written the event of the exchange with the services of the request (audit 4.3, ADR 089). Read at the very moment
+    /// the request ends, the event is there: a request that ended before its run (the wait in `finally` taken away) would
+    /// leave Kestrel to end the services the run still writes with (F-78).
+    /// </summary>
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task An_exchange_given_up_by_the_person_is_audited_as_cancelled_once_the_request_ends(EngineKind kind)
@@ -296,33 +333,25 @@ public sealed class AssistantPanelTests(ApiHosts hosts) : IClassFixture<ApiHosts
         var host = await hosts.OfAsync(kind);
         var project = await ApiProject.CreateAsync(host);
         await SetAsync(host, "anthropic");
-        var connector = Anthropic(host);
-        connector.Delay = TimeSpan.FromSeconds(5);
         // The connector takes a second to give up, as a call over the network does: the request of the person ends meanwhile.
-        // The person gives up once the exchange has started, its line `started` read: in the call to the model (F-101).
-        connector.CancelDelay = TimeSpan.FromSeconds(1);
-        try
+        var connector = new TestConnector(AssistantConnector.Anthropic) { Delay = TimeSpan.FromSeconds(5), CancelDelay = TimeSpan.FromSeconds(1) };
+        var ends = new ExchangeEnds();
+        await host.WithVariantAsync(services =>
         {
-            // No reply queued: the exchange is stopped before it reads one, which would be left to the next test.
-            using var facilitator = project.Facilitator;
+            services.RemoveAll<IAssistantConnector>();
+            services.AddSingleton<IAssistantConnector>(connector);
+            services.AddSingleton<IStartupFilter>(ends);
+        }, async clientOf =>
+        {
+            // The person gives up once the exchange has started, its line `started` read: in the call to the model (F-101).
+            using var facilitator = clientOf(Logins.Facilitator);
             Assert.True(await facilitator.AbandonAsync($"/api/maps/{project.RootMapId}/assistant/exchanges", Ask("Bonjour"), TimeSpan.FromMilliseconds(300)));
-            // The request ends once its run has written the event of the exchange, with the services of the request (audit 4.3).
-            using var admin = host.As(Logins.Admin);
-            var cancelled = false;
-            for (var attempt = 0; attempt < 50 && !cancelled; attempt++)
-            {
-                var events = (await admin.GetAsync("/api/admin/audit?kind=assistant.exchanged")).Ok().EnumerateArray();
-                cancelled = events.Any(item => item.GetProperty("details").GetString()!.Contains("\"failure\":\"cancelled\"", StringComparison.Ordinal));
-                if (!cancelled)
-                    await Task.Delay(100, TestContext.Current.CancellationToken);
-            }
-            Assert.True(cancelled);
-        }
-        finally
-        {
-            connector.Delay = TimeSpan.Zero;
-            connector.CancelDelay = TimeSpan.Zero;
-        }
+            await ends.Ended.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            using var admin = clientOf(Logins.Admin);
+            var events = (await admin.GetAsync("/api/admin/audit?kind=assistant.exchanged")).Ok().EnumerateArray();
+            Assert.Contains(events, item => item.GetProperty("details").GetString()!.Contains("\"failure\":\"cancelled\"", StringComparison.Ordinal));
+        });
+        Assert.Single(connector.Prompts);
     }
 
     [Fact]

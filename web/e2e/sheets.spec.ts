@@ -162,7 +162,8 @@ test('the outputs of the step before are offered unticked; a tick uses the docum
   const outputs = before.getByTestId('sheet-outputs');
   await declareOutput(outputs, 'Tableau des visites', ADDRESS);
   await expect(outputs.getByRole('link', { name: 'Tableau des visites' })).toHaveAttribute('href', ADDRESS);
-  await expect(outputs.getByText(/^pas encore utilisé · déclaré par /)).toBeVisible();
+  // The server the link opens is written between the use and the author (audit CYB-02).
+  await expect(outputs.getByText(/^pas encore utilisé · localhost · déclaré par /)).toBeVisible();
   await expect(before.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '14');
   // Not used yet: nothing goes through the flow.
   await expect(page.getByTestId('edge-documents')).toHaveCount(0);

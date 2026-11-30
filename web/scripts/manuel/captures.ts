@@ -1,62 +1,23 @@
 // captures.ts
-// The captures of the user manual, in French, or in English with MANUEL_LANG=en (the interface, the sample LEAVE and the texts typed in English): the home page, a new project and a proposal of the assistant on its empty map, the sample project (map, menus, sheet, RACI, the route of a flow, detailed map, value stream, the layer Analyse of the Makigami), the dialogs of the header and of the File menu, a collection of the gallery; a capture that fails is noted and the run goes on.
+// The captures of the user manual, in French, or in English with MANUEL_LANG=en (the interface, the sample LEAVE and the texts typed in English): the home page, a new project and a proposal of the assistant on its empty map, the sample project (map, menus, sheet, RACI, the route of a flow, detailed map, value stream, the layer Analyse of the Makigami), the dialogs of the header and of the File menu, a collection of the gallery; the screens of the 3.5 (ends of a flow, guided tour, BPMN documents, video, before and after, milestones and comparison, rules, shared file); a capture that fails is noted and the run goes on.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { Api } from '../../e2e/support/api.ts';
 import { fileEntry } from '../../e2e/support/file-menu.ts';
 import { expect, stepOf, test } from '../../e2e/support/journey.ts';
+import { flowEnds, mapScreens } from './scenes-map.ts';
+import { beforeAfter, milestonesOfSample } from './scenes-milestones.ts';
+import { rules } from './scenes-rules.ts';
+import { sharedFile } from './scenes-sharing.ts';
+import { capture, failures, FOLDER, mapIdOf, settled, shot, zoomIn, zoomOut } from './shots.ts';
 import { ANALYSIS, code, FRENCH, label, LANGUAGE, PROPOSAL, PURCHASE_NAME, SAMPLE, TARGET } from './texts.ts';
 
-const FOLDER = process.env.MANUEL_CAPTURES ?? '';
-const failures: string[] = [];
 /** The code of the small project of purchases: the one the form proposed from its name (capture 02). */
 let purchase = '';
-
-async function settled(page: Page): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations()
-    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-    .map((animation) => animation.finished.catch(() => undefined))));
-}
-
-type Zone = { x: number; y: number; width: number; height: number };
-
-/** A capture of the page, of one element, or of a zone of the page, once the notifications are gone and the pointer is put away. */
-async function shot(page: Page, name: string, element?: Locator, keepPointer = false, zone?: Zone): Promise<void> {
-  if (!keepPointer) await page.mouse.move(700, 12);
-  await expect(page.getByTestId('toasts').getByRole('status')).toHaveCount(0, { timeout: 15_000 });
-  await settled(page);
-  await page.waitForTimeout(250);
-  if (element !== undefined) await element.screenshot({ path: join(FOLDER, `${name}.png`) });
-  else await page.screenshot({ path: join(FOLDER, `${name}.png`), ...(zone === undefined ? {} : { clip: zone }) });
-}
-
-/** The colours of a terminal message (the escape sign, a bracket, numbers, m); the folder where the screen at a failure is kept, outside the manual. */
-const COLOURS = new RegExp(`${String.fromCodePoint(27)}\\[[0-9;]*m`, 'g');
-const FAILURES = process.env.MANUEL_FAILURES;
 /** The folder of the site, read only, whose gallery gives the collection of capture 47. */
 const SITE = process.env.MANUEL_SITE ?? '';
-
-/** One capture and the gestures before it: a failure is noted, the menus and dialogs are closed, and the run goes on. */
-async function capture(page: Page, name: string, gestures: () => Promise<void>): Promise<void> {
-  try {
-    await gestures();
-  } catch (error) {
-    const lines = (error instanceof Error ? error.message : String(error)).replace(COLOURS, '').split('\n');
-    failures.push(`${name}: ${[lines[0], lines.find((line) => line.startsWith('Locator:'))].filter(Boolean).join(' ')}`);
-    if (FAILURES !== undefined) await page.screenshot({ path: join(FAILURES, `${name}.png`) }).catch(() => undefined);
-    for (let index = 0; index < 3; index++) await page.keyboard.press('Escape').catch(() => undefined);
-  }
-}
-
-async function zoomOut(page: Page, steps: number): Promise<void> {
-  for (let step = 0; step < steps; step++) await page.locator('.react-flow__controls-zoomout').click();
-}
-
-async function zoomIn(page: Page, steps: number): Promise<void> {
-  for (let step = 0; step < steps; step++) await page.locator('.react-flow__controls-zoomin').click();
-}
 
 /** The interface in the language of the captures, the assistant by copy and paste, allowed on the confidential sample. */
 async function prepare(api: Api): Promise<void> {
@@ -151,9 +112,12 @@ async function sampleMap(page: Page): Promise<void> {
     await shot(page, '10-en-tete', page.getByTestId('app-header'));
   });
 
+  // « Changer le type » is a submenu since F-28: opened, the type of the step checked in it.
   await capture(page, '11-menu-etape', async () => {
     await stepOf(page, code(4)).click({ button: 'right' });
     await expect(page.getByRole('menu').first()).toBeVisible();
+    await page.getByTestId('menu-step-cascade-type').click();
+    await expect(page.getByTestId('menu-step-cascade-type-menu')).toBeVisible();
     await shot(page, '11-menu-etape', undefined, true);
     await page.keyboard.press('Escape');
   });
@@ -334,9 +298,11 @@ async function presentation(page: Page): Promise<void> {
     await stepOf(page, code(4)).click();
     await page.keyboard.press('Shift+F5');
     await expect(stage).toBeVisible();
-    // It opens paused (lot J10): started on the step, done by sessions, it runs on to its work by case (the figure of its counter), then a pause.
+    // It opens paused (lot J10): started on the step, it runs on to its lead time (the figure of its counter), then a pause.
+    // The step is done at each case since the sample counts ten minutes of work (lot 14, K6): no work by case is said.
     for (const key of ['ArrowRight', 'Space']) await page.keyboard.press(key);
-    await expect(page.getByTestId('presenter-line')).toContainText(label('presenter.say.per_case').split('}}')[1] ?? '', { timeout: 15_000 });
+    const lead = label('presenter.say.lead').split('{{lead}}').reduce((longest, part) => (part.length > longest.length ? part : longest));
+    await expect(page.getByTestId('presenter-line')).toContainText(lead, { timeout: 15_000 });
     await page.keyboard.press('Space');
     await shot(page, '45-presentation');
   });
@@ -368,9 +334,11 @@ async function menusAndSettings(page: Page): Promise<void> {
     await page.getByTestId('ribbon-assistant').click();
   });
 
+  // The short labels of F-30 and the group « Projet » opened, its « Jalons… » and « Charger des règles… » in view.
   await capture(page, '23-menu-fichier', async () => {
     await page.getByTestId('header-file').click();
-    await expect(await fileEntry(page, 'file.pdf')).toBeVisible();
+    await expect(await fileEntry(page, 'file.milestones')).toBeVisible();
+    await expect(page.getByTestId('menu-file-file.rules')).toBeVisible();
     await shot(page, '23-menu-fichier', undefined, true);
     await page.keyboard.press('Escape');
   });
@@ -380,14 +348,6 @@ async function menusAndSettings(page: Page): Promise<void> {
     await (await fileEntry(page, 'file.properties')).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await shot(page, '24-proprietes');
-    await page.keyboard.press('Escape');
-  });
-
-  await capture(page, '25-export-paquet', async () => {
-    await page.getByTestId('header-file').click();
-    await (await fileEntry(page, 'file.export')).click();
-    await expect(page.getByTestId('export-package-without-people')).toBeVisible();
-    await shot(page, '25-export-paquet');
     await page.keyboard.press('Escape');
   });
 
@@ -474,12 +434,13 @@ async function targetState(page: Page, api: Api): Promise<void> {
     await expect(page).toHaveURL(/\/maps\//);
     await expect(stepOf(page, `${TARGET}-E001`)).toBeVisible();
     // The process wanted: 97 % of the requests compliant, no longer 90 %: fewer sent back to be corrected.
-    const target = await api.map(/\/maps\/([^/?#]+)/.exec(page.url())?.[1] ?? '');
+    const target = await api.map(mapIdOf(page));
     const compliant = target.flows.find((flow) => flow.label === (FRENCH ? 'oui' : 'yes'));
     if (compliant !== undefined) await api.send('PUT', `/api/flows/${compliant.id}/share`, { share: 97 }, compliant.version);
     await page.reload();
     await layer.click();
     await expect(panel.getByTestId('target-comparison')).toBeVisible();
+    await expect(panel.getByTestId('target-before-after')).toBeVisible();
     await panel.getByTestId('target-state').scrollIntoViewIfNeeded();
     await shot(page, '43-etat-cible-compare', panel);
   });
@@ -523,13 +484,20 @@ test('the captures of the manual', async ({ page, api, context }) => {
   await firstProject(page);
   await sampleMap(page);
   await flowRoute(page);
+  await flowEnds(page, api);
   await detailAndStream(page);
   await analysis(page);
   await presentation(page);
+  await mapScreens(page, api);
   await menusAndSettings(page);
   await settingsAndAccount(page);
   await homeDialogs(page);
+  // The scenarios that change the projects come last: the target state, its milestones, those of the sample, the rules, the shared file.
   await targetState(page, api);
+  await beforeAfter(page, api);
+  await milestonesOfSample(page, api);
+  await rules(page);
+  await sharedFile(page, api, purchase);
 
   writeFileSync(join(FOLDER, 'echecs.txt'), failures.length === 0 ? 'aucun\n' : `${failures.join('\n')}\n`, 'utf8');
   // A capture missing makes the run red: the folders of the manual are then not replaced (harnais, series F).

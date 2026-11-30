@@ -1,10 +1,11 @@
 // streamSheets.test.ts
-// The value stream in the workbook (spec 14.9): its two sheets with the layer on only, a row a step with content in the reading order, its figures in numbers at full precision with their origins, the totals and the settings, the completeness check; the numbers read back as numbers.
+// The value stream in the workbook (spec 14.9): its two sheets with the layer on only, a row a step with content in the reading order, its figures in numbers at full precision with their origins, the bounds of the duration of its sheet as the viewer sees them (F-111), the totals and the settings, the completeness check; the numbers read back as numbers, the bounds read back by the import of a table.
 
 import ExcelJS from 'exceljs';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
-import { sampleMap, streamOf } from '../../../test/maps.ts';
+import { i18next, type Translate } from '../../../shared/i18n/i18n.ts';
+import { sampleMap, sheetOf, streamOf } from '../../../test/maps.ts';
+import { tableToPmap } from '../../project/files/tableImport.ts';
 import { french as t } from '../../../test/translations.ts';
 import { buildMapWorkbook, workbookSheets } from './workbook.ts';
 
@@ -48,10 +49,10 @@ describe('the sheets of the value stream (spec 14.9)', () => {
     const sheet = workbookSheets(streamed(), 'fr', t, true)[3];
     expect(sheet?.headers.slice(0, 5)).toEqual(['Code', 'Étape', 'Couloir', 'Débit (dossiers par mois)', 'Exécutions par mois']);
     expect(sheet?.rows).toEqual([
-      ['VIS-E002', 'Vérifier la demande', 'Commercial', 141.17647058823528, 141.17647058823528, 'une par dossier', 20, 'fiche', 14, 'fiche', 20, 47.05882352941176, 0.31027,
-        'à remplir', ''],
-      ['VIS-E003', 'Conforme ?', 'Commercial', 141.17647058823528, 141.17647058823528, 'une par dossier, faute de fréquence', 10, 'fiche', 10, 'durée, faute de délai', '', '', '',
-        'à remplir', 'Oui'],
+      ['VIS-E002', 'Vérifier la demande', 'Commercial', 141.17647058823528, 141.17647058823528, 'une par dossier', 20, 'fiche', '', '', 14, 'fiche', 20, 47.05882352941176,
+        0.31027, 'à remplir', ''],
+      ['VIS-E003', 'Conforme ?', 'Commercial', 141.17647058823528, 141.17647058823528, 'une par dossier, faute de fréquence', 10, 'fiche', '', '', 10, 'durée, faute de délai', '',
+        '', '', 'à remplir', 'Oui'],
     ]);
   });
 
@@ -94,7 +95,7 @@ describe('the sheets of the value stream (spec 14.9)', () => {
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(await blob.arrayBuffer());
     const sheet = book.getWorksheet('Flux de valeur');
-    expect([sheet?.getCell('D2').value, sheet?.getCell('M2').value, sheet?.getCell('M3').value]).toEqual([141.17647058823528, 0.31027, null]);
+    expect([sheet?.getCell('D2').value, sheet?.getCell('O2').value, sheet?.getCell('O3').value]).toEqual([141.17647058823528, 0.31027, null]);
   });
 });
 
@@ -123,5 +124,50 @@ describe('the analysis in the workbook (plan 3.1)', () => {
     ]);
     // Without the parts, their cells stay empty.
     expect((workbookSheets(streamed(), 'fr', t, true)[4]?.rows ?? []).find((row) => row[0] === 'Autre attente')).toEqual(['Autre attente', '', 'heures ouvrées']);
+  });
+});
+
+/** The sample map as the host gives it to a viewer: s2 with the summary of its sheet carrying the bounds that viewer may see. */
+const withBounds = (summary: Partial<Schema<'SheetSummary'>>) => {
+  const map = streamed();
+  return { ...map, steps: map.steps.map((step) => (step.id === 's2' ? { ...step, sheet: sheetOf({ ...step.sheet, ...summary }) } : step)) };
+};
+
+const boundsOf = (map: ReturnType<typeof streamed>, translate: Translate = t) => {
+  const sheet = workbookSheets(map, 'fr', translate, true)[3];
+  const column = (key: string) => sheet?.headers.indexOf(translate(key)) ?? -1;
+  return sheet?.rows.map((row) => [row[0], row[column('sheet.duration_min')], row[column('sheet.duration_max')]]);
+};
+
+describe('the bounds of the duration of a sheet in « Flux de valeur » (F-111)', () => {
+  it('two columns after the work, headed as the sheet names them, each bound a number at full precision, a bound unknown empty', () => {
+    const sheet = workbookSheets(withBounds({ duration_min_minutes: 12.5, duration_max_minutes: null }), 'fr', t, true)[3];
+    expect(sheet?.headers.slice(6, 10)).toEqual(['Travail par exécution (min)', 'Origine du travail', 'Durée la plus courte', 'Durée la plus longue']);
+    expect(sheet?.headers).toHaveLength(sheet?.widths.length ?? 0);
+    expect(sheet?.rows.map((row) => row.slice(8, 10))).toEqual([[12.5, ''], ['', '']]);
+  });
+
+  it('a facilitator or a contributor who sees the draft: the bounds the host gives from the draft, never hidden again by the interface', () => {
+    // The host applies the rule of the reading of the sheets (SheetVisibility): who sees the draft gets its bounds in the summary.
+    expect(boundsOf(withBounds({ status: 'draft', duration_min_minutes: 10, duration_max_minutes: 35 }))).toEqual([['VIS-E002', 10, 35], ['VIS-E003', '', '']]);
+  });
+
+  it('a reader: the summary of a draft without a version carries no bound, the cells stay empty, never filled from the duration', () => {
+    expect(boundsOf(withBounds({ status: 'draft', duration_minutes: 20 }))).toEqual([['VIS-E002', '', ''], ['VIS-E003', '', '']]);
+    // A sheet validated before: the reader gets the bounds of that version, which the host gave.
+    expect(boundsOf(withBounds({ status: 'needs_review', duration_min_minutes: 15, duration_max_minutes: 30 }))).toEqual([['VIS-E002', 15, 30], ['VIS-E003', '', '']]);
+  });
+
+  it('read back by the import of a table in French and in English: the work and its two bounds come back on their step', async () => {
+    for (const language of ['fr', 'en']) {
+      await i18next.changeLanguage(language);
+      const translate: Translate = (key, options) => i18next.getFixedT(language)(key, options);
+      const sheet = workbookSheets(withBounds({ duration_min_minutes: 10, duration_max_minutes: 35 }), language, translate, true)[3];
+      const rows = sheet === undefined ? [] : [sheet.headers, ...sheet.rows.map((row) => row.map(String))];
+      const file = JSON.parse(tableToPmap([{ name: sheet?.name ?? '', rows }], 'Visites', translate)) as { map: { steps: { label: string; sheet?: Record<string, unknown> }[] } };
+      // The label in the language of the export, as the map shows it.
+      const checked = file.map.steps.find((step) => step.label === (language === 'fr' ? 'Vérifier la demande' : 'Check the request'));
+      expect({ language, sheet: checked?.sheet }).toEqual({ language, sheet: expect.objectContaining({ duration_minutes: 20, duration_min_minutes: 10, duration_max_minutes: 35 }) as unknown });
+    }
   });
 });

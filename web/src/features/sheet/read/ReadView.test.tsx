@@ -227,3 +227,31 @@ describe('a reader writes nothing (B-4-58, B-4-70, B-4-77, B-4-78)', () => {
     expect(panel.querySelectorAll('input, textarea, select')).toHaveLength(0);
   });
 });
+
+describe('the rules of the sheet read (lot 4, B2)', () => {
+  const pills = () => [...screen.getByTestId('sheet-read-rules').querySelectorAll('.rule-pill')].map((pill) => pill.textContent.replace('Règle à définir', ''));
+
+  it('a draft that cites only a rule is shown read only', async () => {
+    // The sheet read only of the view in BPMN 2.0, whose draft is shown (ADR 106): citing a rule is a content.
+    const content = contentOf({ rule_ids: ['PRET-001'] });
+    const view = sheetViewOf({ status: 'empty', is_draft: true, content, permissions: { ...reader, fill: true } });
+    mountSheet({ 'GET /api/steps/s2/sheet': { json: view } }, { readOnly: true });
+    await screen.findByTestId('sheet-read');
+    expect(screen.getByTestId('sheet-read-draft')).toBeInTheDocument();
+    expect(screen.queryByTestId('sheet-read-empty')).toBeNull();
+    expect(pills()).toEqual(['PRET-001']);
+  });
+
+  it('a reader sees the numbers of the validated version, in their order, without a field', async () => {
+    const content = contentOf({ purpose: 'Prêter', rule_ids: ['PRET-002', 'PRET-001'] });
+    await renderSheet(sheetViewOf({ status: 'validated', is_draft: false, validated, content, permissions: reader }));
+    expect(screen.getByTestId('sheet-read-rules')).toHaveTextContent('Règles appliquées');
+    expect(pills()).toEqual(['PRET-002', 'PRET-001']);
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('a sheet without rule shows no rule', async () => {
+    await renderSheet(sheetViewOf({ status: 'validated', is_draft: false, validated, content: contentOf({ purpose: 'Prêter' }), permissions: reader }));
+    expect(screen.queryByTestId('sheet-read-rules')).toBeNull();
+  });
+});

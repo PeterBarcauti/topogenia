@@ -44,7 +44,7 @@ public sealed class PackageExportTests
         var exporter = new RecordingExporter(fixture.Project.Facilitator.Id, fixture.Project.Contributor.Id);
         var users = new CountingUserReader(fixture.Users);
         var export = new PackageExport(fixture.Queries, exporter, users, fixture.Projects, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock,
-            fixture.Project.CurrentUser, fixture.Comments, fixture.FlowComments, fixture.Voices);
+            fixture.Project.CurrentUser, fixture.Comments, fixture.FlowComments, fixture.Voices, fixture.Milestones, new FrozenContentsDouble());
         return (fixture, exporter, users, export);
     }
 

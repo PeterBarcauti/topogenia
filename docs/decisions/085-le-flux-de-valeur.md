@@ -59,3 +59,13 @@ volumes.
 - Allumer le calque change la hauteur des rangées : la carte se redessine plus haute, les positions des étapes dans la
   grille ne changent pas. Le cartouche d'un branchement pend sous son libellé, plus bas que les autres : une flèche qui
   passe dans la bande peut le traverser, dessinée par-dessus, donc toujours visible.
+
+## Révision (28/11/2026, ADR 123, point 7)
+
+Quatre corrections du flux d'une boucle (F-79) : le délai parcourt une composante de la fin vers le début ; les parts du
+délai ne sont pas calculées quand le délai à l'entrée est inconnu ; une décision ou une passerelle inclusive lit sa part
+dès une sortie ; une part de relais qui bouge encore à la dernière passe devient inconnue. À reste égal, la sortie qui
+avance passe avant celle qui reboucle, et des parts qui ne font pas le délai à 1e-6 près (relatif) sont rendues
+inconnues. **Restent, au registre** : la fausse convergence à la première passe (une règle de structure commune aux
+débits et au délai, pas une correction de deux lignes) ; la borne d'une boucle qui reboucle à 99,99 % : **ni le délai
+ni le débit** ne convergent alors en 100 000 passes, et la carte se dit « sans sortie ».

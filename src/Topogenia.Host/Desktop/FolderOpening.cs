@@ -127,6 +127,9 @@ public static class FolderPaths
     /// <summary>The two kinds of ports named by three letters and a digit.</summary>
     private static readonly string[] Ports = ["COM", "LPT"];
 
+    /// <summary>The characters Windows forbids in any file or folder name, besides the colon and the separators.</summary>
+    private static readonly char[] InvalidNameCharacters = ['"', '<', '>', '|', '?', '*'];
+
     /// <summary>The errors of Windows that say the folder is not there (`winerror.h`): no file, no path, no drive, no share, a name that is none, no folder, nothing to show it.</summary>
     private static readonly int[] MissingErrors = [2, 3, 15, 67, 87, 123, 161, 206, 267, 1155];
 
@@ -140,7 +143,11 @@ public static class FolderPaths
             return new FolderPath(FolderOutcome.TooLong, path, null);
         if (Hidden(path) || Parts(path) is not var (root, segments) || segments.Any(Reshaped))
             return new FolderPath(FolderOutcome.Unsupported, path, null);
-        return new FolderPath(null, Join(root, segments), segments.Count == 0 ? null : Join(root, segments[..^1]));
+        var item = Join(root, segments);
+        var parent = segments.Count == 0 ? null : Join(root, segments[..^1]);
+        if (parent is null && AsFolder(item).Length > MaxLength)
+            return new FolderPath(FolderOutcome.TooLong, path, null);
+        return new FolderPath(null, item, parent);
     }
 
     /// <summary>
@@ -231,16 +238,17 @@ public static class FolderPaths
         && !DeviceServers.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// A name Windows would read as another: one that climbs or stays (`..`, `.`), one it would cut (a final dot or
-    /// space), a stream of a file (a colon), a device (`NUL`, `COM1`, with or without an extension), a name that holds
-    /// the mark of an object of Windows (`name.{identifier}`, wherever the mark stands), which the Explorer would show
-    /// in the place of the content of the folder. A name that ends with any other space (a no-break space, the space of
-    /// the scripts of Asia) is refused with them: Windows keeps it, and nobody sees it there. Inside a name such a space
-    /// is drawn as a space, and kept.
+    /// A name Windows would read as another or forbids: one that climbs or stays (`..`, `.`), one it would cut (a final
+    /// dot or space), a stream of a file (a colon), a character Windows forbids in names (`"`, `&lt;`, `&gt;`, `|`, `?`,
+    /// `*`), a device (`NUL`, `COM1`, with or without an extension), a name that holds the mark of an object of Windows
+    /// (`name.{identifier}`, wherever the mark stands), which the Explorer would show in the place of the content of the
+    /// folder. A name that ends with any other space (a no-break space, the space of the scripts of Asia) is refused with
+    /// them: Windows keeps it, and nobody sees it there. Inside a name such a space is drawn as a space, and kept.
     /// </summary>
     private static bool Reshaped(string name) =>
         name is "." or ".." || name[^1] == '.' || char.GetUnicodeCategory(name[^1]) == UnicodeCategory.SpaceSeparator
-        || name.Contains(':', StringComparison.Ordinal) || Device(name) || name.Contains(".{", StringComparison.Ordinal);
+        || name.Contains(':', StringComparison.Ordinal) || name.IndexOfAny(InvalidNameCharacters) >= 0
+        || Device(name) || name.Contains(".{", StringComparison.Ordinal);
 
     /// <summary>The name of a device of Windows: what stands before the first dot, its final spaces left out, whatever the case.</summary>
     private static bool Device(string name)

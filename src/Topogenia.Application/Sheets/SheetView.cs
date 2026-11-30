@@ -1,7 +1,6 @@
 // SheetView.cs
 // The sheet of a step as its reader may see it, with its documents, rights, responsible and suggestions (annex A 2.10, 2.11).
 
-using Topogenia.Application.Documents;
 using Topogenia.Domain.Documents;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Sheets;
@@ -74,11 +73,11 @@ public static class SheetProjection
 
     /// <summary>
     /// The pain points raised on the step that no live use carries, in the order of their codes: the use of a live step on
-    /// a live map is the one the plan reads (`ActionPlanLines.LiveStep`), the one the rule of the core reads (R10).
+    /// a live map is the one the plan reads (`ProjectWorkspace.LiveStepOnLiveMap`), the one the rule of the core reads (R10).
     /// </summary>
     private static List<PainPoint> StepPainPointsOf(ProjectWorkspace workspace, Guid stepId)
     {
-        var carried = workspace.All<DocumentUse>().Where(use => use.PainPointId is not null && ActionPlanLines.LiveStep(workspace, use.StepId) is not null)
+        var carried = workspace.All<DocumentUse>().Where(use => use.PainPointId is not null && workspace.LiveStepOnLiveMap(use.StepId) is not null)
             .Select(use => use.PainPointId!.Value).ToHashSet();
         return [.. workspace.All<PainPoint>().Where(point => point.StepId == stepId && !carried.Contains(point.Id)).OrderBy(point => point.Code, StringComparer.Ordinal)];
     }

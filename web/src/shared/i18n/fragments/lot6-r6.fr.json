@@ -1,0 +1,12 @@
+{
+  "comparison": {
+    "marks_partial": "Les marques des cartes sont donc partielles : un élément sans marque a pu changer."
+  },
+  "milestones": {
+    "usage_count": "{{count}} sur {{max}} jalons",
+    "compare_named": "Comparer à l’état actuel : {{name}}",
+    "before_after_named": "Avant et après : {{name}}",
+    "rename_named": "Renommer : {{name}}",
+    "open_named": "Ouvrir en nouveau projet : {{name}}"
+  }
+}

@@ -18,6 +18,8 @@ public static class ApiRoutes
         var api = routes.MapGroup("");
         api.AddEndpointFilterFactory(IfMatchRequirement.Filter);
         api.MapProjectRoutes();
+        api.MapMilestoneRoutes();
+        api.MapRuleRoutes();
         api.MapMapRoutes();
         api.MapStepRoutes();
         api.MapSelectionRoutes();

@@ -42,7 +42,8 @@ public sealed class ProposeProjectCodeQuery(string? name) : UserRequest<Proposed
 /// The first free code from a code (3.4, lot 3, admin; the sample project whose code is taken, ADR 111 point 6): the code
 /// itself when no project, live or in the trash, holds it; otherwise the first code of the rule of the trash,
 /// <see cref="ProjectCodeRules.TrashCode"/> of the closed core, called as it is (CONGES, then CONGEA, CONGEB…). The codes
-/// of the same start are read once; nothing is written. PROJET_CODE_INVALIDE for a code out of the format.
+/// of the same start are read once; nothing is written. PROJET_CODE_INVALIDE for a code out of the format;
+/// PROJET_CODES_CORBEILLE_EPUISES when every derived code is taken (<see cref="ProjectCodeErrors"/>).
 /// </summary>
 [RequiresAdmin]
 public sealed class FreeProjectCodeQuery(string code) : UserRequest<string>
@@ -66,6 +67,6 @@ public sealed class FreeProjectCodeQuery(string code) : UserRequest<string>
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(reserved);
         var used = (await scope.Ports.Projects.CodesStartingWithAsync(ProjectCodeRules.TrashCodePrefix(code), cancellationToken)).Concat(reserved).ToList();
-        return used.Contains(code, StringComparer.OrdinalIgnoreCase) ? ProjectCodeRules.TrashCode(code, used) : code;
+        return used.Contains(code, StringComparer.OrdinalIgnoreCase) ? ProjectCodeErrors.TrashCode(code, used) : code;
     }
 }

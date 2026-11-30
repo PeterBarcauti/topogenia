@@ -1,0 +1,21 @@
+{
+  "video": {
+    "title": "Exporter la présentation en vidéo",
+    "help": "Génère une vidéo muette avec sous-titres incrustés, mention permanente de classification et fichier de sous-titres (.vtt) compagnon.",
+    "menu_label": "Vidéo de la présentation…",
+    "menu_unsupported": "Vidéo non prise en charge",
+    "export_button": "Exporter la vidéo",
+    "resolution": "Définition de l’image",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Vitesse de lecture",
+    "step_messages": "Afficher les messages des étapes",
+    "flow_messages": "Afficher les messages des passages et relais",
+    "estimated_duration": "Durée estimée : {{duration}}",
+    "too_long": "La durée estimée dépasse la limite de {{max}} minutes : réduisez le périmètre ou accélérez la vitesse.",
+    "webm_fallback": "L’encodage MP4 (H.264) n’est pas disponible sur ce poste : la vidéo sera enregistrée au format WebM (.webm).",
+    "unsupported": "Ce navigateur ne propose aucun encodeur vidéo compatible.",
+    "failed": "La génération de la vidéo a été interrompue par une erreur de l’encodeur.",
+    "progress": "Génération en cours : {{percent}} % ({{current}} / {{total}} images)"
+  }
+}

@@ -1,7 +1,7 @@
 // ui.test.tsx
-// The shared components: dialog and confirmation (focus, Escape, layers), menu and toolbar drawn from commands, field, button (spec 3.5, 9.5, annex B 2.5).
+// The shared components: dialog and confirmation (focus, Escape, layers, the focus fallen on the page, the hidden controls), menu and toolbar drawn from commands, field, button (spec 3.5, 9.5, annex B 2.5).
 
-import { useState, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Copy, Scissors, Trash2 } from 'lucide-react';
@@ -101,6 +101,102 @@ describe('the dialog', () => {
   });
 });
 
+describe('the dialog with its focus fallen on the page, and its hidden controls (neutral audit P2-WEB-02)', () => {
+  /** A dialog whose button « Retirer » goes away once pressed, as the line of an element deleted; « Ajouter » opens a second dialog over it. */
+  function Stacked({ onClose }: { onClose: (title: string) => void }) {
+    const [over, setOver] = useState(false);
+    const [kept, setKept] = useState(true);
+    return (
+      <>
+        <button type="button">{'Derrière'}</button>
+        <Dialog title="Membres" testId="members" onClose={() => { onClose('Membres'); }} footer={<button type="button">OK</button>}>
+          <input aria-label="Nom" />
+          {kept && <button type="button" onClick={() => { setKept(false); }}>{'Retirer'}</button>}
+          <button type="button" onClick={() => { setOver(true); }}>{'Ajouter'}</button>
+        </Dialog>
+        {over && <Dialog title="Ajout" testId="adding" onClose={() => { setOver(false); onClose('Ajout'); }}><input aria-label="Code" /></Dialog>}
+      </>
+    );
+  }
+
+  const leave = () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    expect(document.activeElement).toBe(document.body);
+  };
+
+  it('Escape closes the dialog once the focus has fallen on the page with the button that went away', async () => {
+    const closed = vi.fn();
+    render(<KeyboardProvider><Stacked onClose={closed} /></KeyboardProvider>);
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer' }));
+    expect(document.activeElement).toBe(document.body);
+    await userEvent.keyboard('{Escape}');
+    expect(closed.mock.calls).toEqual([['Membres']]);
+  });
+
+  it('Escape with the focus on the page closes the dialog on top alone, then the one below', async () => {
+    const closed = vi.fn();
+    render(<KeyboardProvider><Stacked onClose={closed} /></KeyboardProvider>);
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(screen.getByRole('textbox', { name: 'Code' })).toHaveFocus();
+    leave();
+    await userEvent.keyboard('{Escape}');
+    expect([closed.mock.calls, screen.queryByRole('dialog', { name: 'Ajout' }), screen.getByRole('dialog', { name: 'Membres' }).isConnected]).toEqual([[['Ajout']], null, true]);
+    leave();
+    await userEvent.keyboard('{Escape}');
+    expect(closed.mock.calls).toEqual([['Ajout'], ['Membres']]);
+  });
+
+  it('Tab and Shift+Tab from the page bring the focus back to the first and the last control of the dialog', async () => {
+    render(<KeyboardProvider><Stacked onClose={vi.fn()} /></KeyboardProvider>);
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer' }));
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+    leave();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus();
+  });
+
+});
+
+describe('the release of a key and the hidden controls of a dialog (neutral audit P2-WEB-02)', () => {
+  /** A dialog holding a form that Escape gives up alone on its press, its field gone with it and the focus on the page. */
+  function WithForm({ onClose }: { onClose: () => void }) {
+    const [editing, setEditing] = useState(true);
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setEditing(false);
+    };
+    return <Dialog title="Jalons" testId="milestones" onClose={onClose}>{editing && <input aria-label="Nom" onKeyDown={cancel} />}</Dialog>;
+  }
+
+  it('Escape that gives up a form alone, its field gone and the focus on the page, does not close the dialog on its release', async () => {
+    const closed = vi.fn();
+    render(<KeyboardProvider><WithForm onClose={closed} /></KeyboardProvider>);
+    expect(screen.getByRole('textbox', { name: 'Nom' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect([screen.queryByRole('textbox'), document.activeElement, closed.mock.calls.length]).toEqual([null, document.body, 0]);
+  });
+
+  it.each([
+    ['a hidden file field', <input key="file" type="file" hidden aria-label="Choisir" />],
+    ['an input of type hidden', <input key="kept" type="hidden" />],
+    ['a closed group', <details key="more"><summary>{'Plus'}</summary><button type="button">{'Plié'}</button></details>],
+    ['an element not displayed', <span key="none" style={{ display: 'none' }}><button type="button">{'Caché'}</button></span>],
+    ['an element not visible', <button key="invisible" type="button" style={{ visibility: 'hidden' }}>{'Invisible'}</button>],
+    ['an inert element', <div key="inert" inert><button type="button">{'Inerte'}</button></div>],
+  ])('Tab and Shift+Tab stay in the dialog past %s at its end', async (_, last) => {
+    render(<KeyboardProvider><button type="button">{'Derrière'}</button>
+      <Dialog title="Fichier" testId="file" onClose={vi.fn()} footer={<><button type="button">OK</button>{last}</>}><input aria-label="Nom" /></Dialog></KeyboardProvider>);
+    const end = screen.queryByText('Plus') ?? screen.getByRole('button', { name: 'OK' });
+    act(() => { end.focus(); });
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(end).toHaveFocus();
+  });
+});
+
 describe('the confirmation', () => {
   it('asks with Cancel and the confirming button, disabled until ready', async () => {
     const [confirm, cancel] = [vi.fn(), vi.fn()];
@@ -170,7 +266,7 @@ describe('the menu drawn from commands (S-3.5-01, B-2.5-36)', () => {
     render(<KeyboardProvider><Menu label="sheet.pain_point.status_of" labelValues={{ code: 'VIS-I001' }} testId="status" at={{ x: 40, y: 60 }} focusChecked onRun={onRun} onClose={vi.fn()}
       items={[choice('reported', 'Signalé', 'problème repéré', false), choice('in_progress', 'En cours', 'action en cours', true)]} /></KeyboardProvider>);
     const menu = screen.getByRole('menu', { name: 'État de l’irritant VIS-I001' });
-    const current = within(menu).getByRole('menuitemradio', { name: 'En cours — action en cours' });
+    const current = within(menu).getByRole('menuitemradio', { name: 'En cours - action en cours' });
     expect([document.activeElement, current.getAttribute('aria-checked')]).toEqual([current, 'true']);
     expect([...current.querySelectorAll('.menu-name, .menu-help')].map((line) => line.textContent)).toEqual(['En cours', 'action en cours']);
     expect(current).toHaveClass('menu-item--lines');

@@ -2,7 +2,7 @@
 // The HTTP entry points of the profile and of the projects: me, list, create, code proposed (ADR 111), detail, label of the sharing group, classification, glossary of the translations, export, import, .pmap and the preview of a collection (annex A 1, spec 3.6, 4.1, 7), voices kept for the presentation (ADR 103), search (ADR 110).
 
 using Microsoft.AspNetCore.Mvc;
-using Topogenia.Domain.Errors;
+using Topogenia.Application.Exchange;
 using Topogenia.Host.Api.Exchange;
 using Topogenia.Host.Api.Presentation;
 using Topogenia.Host.Api.Profile;
@@ -52,9 +52,11 @@ public static class ProjectEndpoints
         projects.MapPut("/{id:guid}/work-time",
             async (Guid id, WorkTimeBody body, [FromHeader(Name = "If-Match")] string? ifMatch, ProjectApi api, CancellationToken token) =>
                 TypedResults.Ok(await api.ChangeWorkTimeAsync(id, body, ifMatch, token)));
-        projects.MapPost("/{id:guid}/export", async (Guid id, ExportPackageBody body, ExchangeApi api, CancellationToken token) =>
+        projects.MapPost("/{id:guid}/export", async (Guid id, ExportPackageBody body, ExchangeApi api, HttpResponse response, CancellationToken token) =>
         {
             var package = await api.ExportAsync(id, body, token);
+            if (package.ContentSha256 is { } hash)
+                response.Headers[ExchangeApi.ContentHashHeader] = hash;
             return TypedResults.File(package.Content, ExchangeApi.ExportMediaType, package.FileName);
         }).Produces(StatusCodes.Status200OK, typeof(Stream), ExchangeApi.ExportMediaType);
         // The search of a word in the whole project (3.4, lot 2, ADR 110): the word in the body of a POST, never in the
@@ -91,7 +93,7 @@ public static class ProjectEndpoints
         {
             var copy = await api.CopyAsync(id, withSheets, token);
             if (copy.DepthCut)
-                response.Headers[PmapApi.WarningHeader] = WarningCodes.PmapDepthTruncated;
+                response.Headers[PmapApi.WarningHeader] = PmapApi.DepthTruncatedWarning;
             return TypedResults.File(System.Text.Encoding.UTF8.GetBytes(copy.Content), "text/plain; charset=utf-8", copy.FileName);
         }).Produces(StatusCodes.Status200OK, typeof(Stream), "text/plain");
         projects.MapPost("/import-pmap", async (HttpRequest request, PmapApi api, CancellationToken token) =>
@@ -107,7 +109,7 @@ public static class ProjectEndpoints
         {
             var duplicated = await api.DuplicateAsync(id, body, token);
             if (duplicated.DepthCut)
-                response.Headers[PmapApi.WarningHeader] = WarningCodes.PmapDepthTruncated;
+                response.Headers[PmapApi.WarningHeader] = PmapApi.DepthTruncatedWarning;
             return TypedResults.Created($"/api/projects/{duplicated.Id}", duplicated);
         });
         MapSnapshotRoutes(projects);
@@ -135,8 +137,14 @@ public static class ProjectEndpoints
     private static void MapImportRoutes(RouteGroupBuilder projects)
     {
         var limit = new RequestSizeLimitAttribute(ExchangeApi.PackageLimit);
+        // `fingerprint_only=true` (lot 7, ADR 129): the reply holds `content_sha256` alone, the package read up to its manifest,
+        // nothing rebuilt. The contract keeps one schema per reply, the whole preview, which has that field too: two types
+        // under one status would keep only one of them.
         projects.MapPost("/import/preview", async (HttpRequest request, [FromQuery] string? code, [FromQuery(Name = "with_members")] string? withMembers,
-            ExchangeApi api, CancellationToken token) => TypedResults.Ok(await api.PreviewAsync(request, code, withMembers, token))).WithMetadata(limit).Accepts<Stream>(ExchangeApi.PackageMediaType);
+            [FromQuery(Name = "fingerprint_only")] string? fingerprintOnly, ExchangeApi api, CancellationToken token) => ExchangeApi.FingerprintOnly(fingerprintOnly)
+                ? (IResult)TypedResults.Ok(await api.FingerprintAsync(request, withMembers, token))
+                : TypedResults.Ok(await api.PreviewAsync(request, code, withMembers, token)))
+            .Produces<ImportPreview>().WithMetadata(limit).Accepts<Stream>(ExchangeApi.PackageMediaType);
         projects.MapPost("/import", async (HttpRequest request, [FromQuery] string? code, [FromQuery(Name = "with_members")] string? withMembers,
             ExchangeApi api, CancellationToken token) =>
         {
@@ -144,7 +152,10 @@ public static class ProjectEndpoints
             return TypedResults.Created($"/api/projects/{imported.Id}", imported);
         }).WithMetadata(limit).Accepts<Stream>(ExchangeApi.PackageMediaType);
         projects.MapPost("/{id:guid}/import/preview", async (Guid id, HttpRequest request, [FromQuery(Name = "with_members")] string? withMembers,
-            ExchangeApi api, CancellationToken token) => TypedResults.Ok(await api.PreviewReplacementAsync(id, request, withMembers, token))).WithMetadata(limit).Accepts<Stream>(ExchangeApi.PackageMediaType);
+            [FromQuery(Name = "fingerprint_only")] string? fingerprintOnly, ExchangeApi api, CancellationToken token) => ExchangeApi.FingerprintOnly(fingerprintOnly)
+                ? (IResult)TypedResults.Ok(await api.ReplacementFingerprintAsync(id, request, withMembers, token))
+                : TypedResults.Ok(await api.PreviewReplacementAsync(id, request, withMembers, token)))
+            .Produces<ImportPreview>().WithMetadata(limit).Accepts<Stream>(ExchangeApi.PackageMediaType);
         projects.MapPost("/{id:guid}/import", async (Guid id, HttpRequest request, [FromQuery(Name = "with_members")] string? withMembers,
             [FromHeader(Name = "If-Match")] string? ifMatch, ExchangeApi api, CancellationToken token) =>
         {

@@ -1,13 +1,14 @@
 // UseEditor.tsx
-// The use of a ticked input: its wait, its share usable as is (%C&A) and the pain point noted where it is suffered (always offered, F-118), raised on the producing step, its status once the host holds it (ADR 116); sent on leaving a field, the fields open while the host answers (annex B 4).
+// The use of a ticked input: its wait, its share usable as is (%C&A) and the pain point noted where it is suffered (always offered, F-118), raised on the producing step, its status once the host holds it (ADR 116); sent on leaving a field, as the editor goes away and before the sheet is validated, followed by the page while typed and not sent, the fields open while the host answers (annex B 4, audit of the 3.5, FIAB-01).
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Flame } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { useUnsavedForm } from '../../../shared/state/useUnsavedForm.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { currentUse, bodyOfUse, entryOfUse, retyped, type UseEntry } from '../model/documents.ts';
-import { useSheet } from '../SheetContext.tsx';
+import { useSheet, type SheetValue } from '../SheetContext.tsx';
 import { describeUse, setPainPointStatus } from './documentWrites.ts';
 import { PainPointStatusField } from './PainPointStatusField.tsx';
 
@@ -16,10 +17,32 @@ const leaveOnEnter = (event: KeyboardEvent<HTMLElement>) => {
   if (event.key === 'Enter' && event.target instanceof HTMLElement) event.target.blur();
 };
 
+/** The sending of each use shown, by the queue of the saving of its sheet, made once for the panel (audit of the 3.5, FIAB-01). */
+const panels = new WeakMap<object, Set<() => Promise<unknown>>>();
+
+/** Follows the sending of a use in the panel of its sheet, until the function returned is called. */
+function followUse(panel: object, send: () => Promise<unknown>): () => void {
+  const uses = panels.get(panel) ?? new Set<() => Promise<unknown>>();
+  panels.set(panel, uses);
+  uses.add(send);
+  return () => {
+    uses.delete(send);
+  };
+}
+
+/**
+ * Sends each use of the sheet typed and not sent, and waits for every write of its uses asked: answered or refused, the
+ * refusal said by the queue of the documents, the typing kept (audit of the 3.5, FIAB-01).
+ */
+export async function sendTypedUses(sheet: SheetValue): Promise<void> {
+  await Promise.all([...(panels.get(sheet.save) ?? [])].map((send) => send()));
+}
+
 /**
  * A field of the use: its value typed, open while the host answers, so that the next field takes the focus and the typing
  * (audit 3.1 V3, U1); the use leaves when the field is left, and only when something changed (B-4-75), after the writes
- * of the documents asked before it.
+ * of the documents asked before it. The editor taken away with the caret in a field leaves no blur (audit 3.2): what is
+ * typed leaves as it goes, as the rules do; typed and not sent, it is a form changed for the page (R11, FIAB-01).
  */
 function useFields(input: Schema<'ProposedInput'>, painPoint: Schema<'PainPoint'> | null) {
   const sheet = useSheet();
@@ -38,21 +61,44 @@ function useFields(input: Schema<'ProposedInput'>, painPoint: Schema<'PainPoint'
     setEntry(retyped(entry, sent, initial));
     setSent(initial);
   }
-  const send = () => {
-    const body = bodyOfUse(entry);
-    // Compared with the use that left while it is not answered, else with the use of the host.
-    const reference = writing > 0 ? bodyOfUse(sent) : currentUse(input, painPoint);
-    if (JSON.stringify(body) === JSON.stringify(reference)) return;
+  const body = JSON.stringify(bodyOfUse(entry));
+  // Compared with the use that left while it is not answered, else with the use of the host.
+  useUnsavedForm(body !== JSON.stringify(writing > 0 ? bodyOfUse(sent) : currentUse(input, painPoint)));
+  // The same, kept as each use leaves and is answered: a sending before the fields are drawn again (the field left by
+  // Escape, the panel closed in the same event) reads it there; the end of the last write asked, and its rank.
+  const flight = useRef<{ writes: number; sent: string; done: Promise<unknown>; asked: number }>({ writes: 0, sent: '', done: Promise.resolve(), asked: 0 });
+  const send = (): Promise<unknown> => {
+    if (body === (flight.current.writes > 0 ? flight.current.sent : JSON.stringify(currentUse(input, painPoint)))) return flight.current.done;
     setSent(entry);
     setWriting((count) => count + 1);
-    void describeUse(sheet, input.document.id, body).then((written) => {
-      // Refused: the host still holds the use it held when this one left, the typing differs from it and stays.
-      if (!written) setSent(initial);
+    flight.current.writes += 1;
+    flight.current.sent = body;
+    flight.current.asked += 1;
+    const rank = flight.current.asked;
+    flight.current.done = describeUse(sheet, input.document.id, bodyOfUse(entry)).then((written) => {
+      // Refused: the host still holds the use it held when this one left, the typing differs from it and stays; a newer
+      // use asked since stays the one that left (second reading).
+      if (!written && rank === flight.current.asked) {
+        setSent(initial);
+        flight.current.sent = JSON.stringify(bodyOfUse(initial));
+      }
+      flight.current.writes -= 1;
       setWriting((count) => count - 1);
     });
+    return flight.current.done;
   };
+  // Settled as it goes, before the panel sends what waits (the cleanups of layout effects run before the others); and
+  // sent first by the validation of the sheet.
+  const leaving = useRef(send);
+  useLayoutEffect(() => {
+    leaving.current = send;
+  });
+  useLayoutEffect(() => () => {
+    void leaving.current();
+  }, []);
+  useLayoutEffect(() => followUse(sheet.save, () => leaving.current()), [sheet.save]);
   const field = (name: keyof UseEntry) => ({
-    value: entry[name], onBlur: send, 'data-testid': `use-${name}-${input.document.id}`,
+    value: entry[name], onBlur: () => void send(), 'data-testid': `use-${name}-${input.document.id}`,
     onChange: (event: { target: { value: string } }) => { setEntry((current) => ({ ...current, [name]: event.target.value })); },
   });
   return { entry, field };

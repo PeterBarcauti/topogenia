@@ -1,0 +1,16 @@
+{
+  "menu": {
+    "reconnect_source": "Change start step…",
+    "reconnect_target": "Change end step…"
+  },
+  "reconnect": {
+    "title_source": "Start step",
+    "title_target": "End step",
+    "field": "Reconnect to",
+    "confirm": "Reconnect"
+  },
+  "map": {
+    "flow_name": "Arrow from {{from}} to {{to}}",
+    "flow_name_labelled": "Arrow “{{label}}” from {{from}} to {{to}}"
+  }
+}

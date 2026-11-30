@@ -3,6 +3,8 @@
 
 import { api } from '../../../api/client.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
+import { boundOutOfOrder, type SheetDraft } from '../model/draft.ts';
+import { hasRuleFaults, unsavedRuleIds } from '../model/ruleIds.ts';
 import type { SheetValue } from '../SheetContext.tsx';
 
 /** Runs a write of the sheet; a refusal is said and gives false. */
@@ -27,10 +29,22 @@ async function afterSaving(sheet: SheetValue, write: () => Promise<void>): Promi
 }
 
 /**
+ * What the screen shows and a saving leaves out (the duration and its bounds while a bound is out of order, the numbers
+ * of a faulty form), null when nothing is: the validation is not offered meanwhile (second reading, A).
+ */
+export function heldBack(draft: SheetDraft): { readonly bounds: boolean; readonly rules: readonly string[] } | null {
+  const bounds = boundOutOfOrder(draft) !== null;
+  const rules = hasRuleFaults(draft.rules) ? unsavedRuleIds(draft.rules) : [];
+  return bounds || rules.length > 0 ? { bounds, rules } : null;
+}
+
+/**
  * Validates the sheet: what waits is saved first; when that saving failed, nothing is validated, since the host would
  * fix another content than the one shown (B-4-53). The message of the failure is already said.
  */
 export function validateSheet(sheet: SheetValue): Promise<boolean> {
+  // What a saving would leave out of the content shown is never validated (second reading, A).
+  if (heldBack(sheet.draft) !== null) return Promise.resolve(false);
   return afterSaving(sheet, async () => {
     sheet.apply(await api.post('/api/steps/{id}/sheet/validate', { path: { id: sheet.props.step.id }, version: sheet.save.version() }));
   });

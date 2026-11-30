@@ -8,9 +8,11 @@ import { captureDownloads } from '../../../../test/downloads.ts';
 import { editorOf } from '../../../../test/editorStore.ts';
 import { callsTo, fakeApi, heldReply, type FakeRoutes, type SentCall } from '../../../../test/fakeApi.ts';
 import { laneOf, mapOf, PROJECT_ID, sheetOf, stepOf } from '../../../../test/maps.ts';
+import { labelAtTheLimit, STEP_LABEL, STEP_ROOM, stepLabelLines, textOf } from '../../../../test/officeLabels.ts';
 import { pdfPages, type PdfPage } from '../../../../test/pdf.ts';
 import { PDF_FACES, PDF_MARGIN } from '../../export/pdf.ts';
 import type { ProjectPdfChoice } from '../../export/project/projectPdf.ts';
+import { wrapLines } from '../../model/textSize.ts';
 import { exportProjectPdf, type ProjectPdfAsk, type ProjectPdfStatus } from './projectPdf.ts';
 
 // The faces of Inter read from the package on the disk: jsdom serves no file of the application.
@@ -143,6 +145,39 @@ const index = (sent: readonly SentCall[], path: string): number => sent.findInde
 const DONE: [string, 'success'] = ['Export terminé : le fichier est dans le dossier Téléchargements.', 'success'];
 const day = () => new Date().toISOString().slice(0, 10);
 
+/** The copy whose sheet of Facturer cites a rule of the project and a number without a rule. */
+const CITING: PmapDocument = { ...COPY, map: { ...COPY.map, steps: [COPY.map.steps?.[0] ?? { id: 'VIS-E001', lane: 'c1', label: 'Accueillir' }, { id: 'VIS-E002', lane: 'c1', label: 'Facturer', sheet: { rules: ['PRET-001', 'ASSUR-7'] } }] } };
+const RULES_ROUTE = `/api/projects/${PROJECT_ID}/rules`;
+const RULE_SET = {
+  project_version: 4, language: 'fr', rule_set: null, unknown: [], retired_still_cited: [],
+  rules: [{
+    id: 'PRET-001', status: 'approved', title: { language: 'fr', text: 'Prêt d’une œuvre' }, text: { language: 'fr', text: 'Toute sortie demande un constat.' },
+    example: null, source_version: null, approved_by: null, approved_on: null, updated_on: null, url: null, steps: [],
+  }],
+};
+
+describe('the annex of the rules: the rule set read once, only for sheets that cite one (lot 4, C3)', () => {
+  it('the sheets citing rules, the rule set is read once in the language of the interface, after the copy, and the annex closes the document', { timeout: 15_000 }, async () => {
+    const { sent, outcome } = await run(SHEETS, routesOf({ 'GET /api/maps/root/pmap': { text: JSON.stringify(CITING) }, [`GET ${RULES_ROUTE}`]: { json: RULE_SET } }));
+    expect(outcome).toEqual({ kind: 'done' });
+    expect(callsTo(sent, 'GET', RULES_ROUTE).map((call) => call.query.get('language'))).toEqual(['fr']);
+    expect(index(sent, RULES_ROUTE)).toBeGreaterThan(index(sent, '/api/maps/root/pmap'));
+    const pages = await savedPages();
+    const last = pages.at(-1);
+    expect(titleOf(last)).toBe('Annexe : règles citées');
+    expect(textsOf(last)).toEqual(expect.arrayContaining(['ASSUR-7', 'Règle à définir', 'PRET-001 Prêt d’une œuvre', 'Toute sortie demande un constat.']));
+  });
+
+  it('no sheet citing a rule, or no sheet asked, the rule set is not read and there is no annex', { timeout: 15_000 }, async () => {
+    const plain = await run(SHEETS);
+    expect([plain.outcome, callsTo(plain.sent, 'GET', RULES_ROUTE)]).toEqual([{ kind: 'done' }, []]);
+    expect((await savedPages()).some((page) => titleOf(page).startsWith('Annexe'))).toBe(false);
+    downloads.files.length = 0;
+    const none = await run({ scope: 'project', choice: { ...NONE, plan: true } }, routesOf({ 'GET /api/maps/root/pmap': { text: JSON.stringify(CITING) } }));
+    expect([none.outcome, callsTo(none.sent, 'GET', RULES_ROUTE)]).toEqual([{ kind: 'done' }, []]);
+  });
+});
+
 describe('the sheets: the copy for a pdf, the only source', () => {
   it('with the sheets, the copy is read once, with the purpose pdf, from the map the export starts at, after the walk', { timeout: 15_000 }, async () => {
     const { sent, notes, outcome } = await run(SHEETS);
@@ -212,6 +247,21 @@ describe('the action plan, the pages, the file', () => {
     await run({ scope: 'branch', choice: NONE });
     expect(downloads.files.map((file) => file.name)).toEqual([`VIS_Customer-visits-project_${day()}.pdf`]);
     expect(textsOf((await savedPages())[0])).toEqual(expect.arrayContaining(['Customer visits', 'November 21, 2026', 'Map “Accueillir” and its levels']));
+  });
+
+  it('the image of each map keeps every label of a step whole, as the canvas wraps it: no margin of Word (F-92)', { timeout: 15_000 }, async () => {
+    const images: Blob[] = [];
+    const record = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (content: Blob | MediaSource) => { images.push(content as Blob); return record(content); };
+    const canvas = (text: string) => 7 * text.length;
+    const label = labelAtTheLimit(canvas);
+    const root = { ...ROOT, steps: ROOT.steps.map((step) => (step.id === 'b' ? { ...step, label } : step)) };
+    await run({ scope: 'project', choice: NONE }, routesOf({ 'GET /api/maps/root': replyOf(root) }));
+    const drawnImages = images.filter((image) => image.type === 'image/svg+xml');
+    expect(drawnImages).toHaveLength(2);
+    const lines = (await Promise.all(drawnImages.map(textOf))).flatMap(stepLabelLines);
+    expect(lines).toEqual(expect.arrayContaining(wrapLines(label, STEP_ROOM, canvas, STEP_LABEL)));
+    expect(lines.filter((line) => line.endsWith('…'))).toEqual([]);
   });
 
   it('each map is drawn once, from its own image, when its page is written', { timeout: 15_000 }, async () => {

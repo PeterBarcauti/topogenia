@@ -144,7 +144,7 @@ export function RemainderPanel({ map, onClose }: { map: MapView; onClose: () => 
             </ul>
           </section>
         ))}
-        <RemainderSheet sheet={map.dissolution_sheet} />
+        <RemainderSheet sheet={map.dissolution_sheet} projectId={map.project_id} />
       </div>
       {map.rights.structure && (
         <footer className="side-panel-foot">

@@ -3,15 +3,17 @@
 
 import {
   ArrowDown, ArrowLeft, ArrowLeftFromLine, ArrowLeftRight, ArrowRight, ArrowRightFromLine, ArrowUp, BetweenHorizontalEnd, BetweenHorizontalStart, ClipboardPaste, ExternalLink, FileInput,
-  FoldVertical, Group, Hash, Images, PanelRightOpen, Pencil, PencilLine, Route, RouteOff, SquareStack, SquareX, Trash2, Ungroup, UsersRound,
+  FoldVertical, Group, Hash, Images, PanelRightOpen, Pencil, PencilLine, Route, RouteOff, Shapes, SquareStack, SquareX, Trash2, Ungroup, Unplug, UsersRound,
 } from 'lucide-react';
 import type { Schema } from '../../../../api/client.ts';
 import { paths } from '../../../../app/router.ts';
 import type { Command } from '../../../../shared/commands/commands.ts';
 import { i18next } from '../../../../shared/i18n/i18n.ts';
+import type { MenuSubmenu } from '../../../../shared/ui/menuBlocks.ts';
 import { LANE_TINTS } from '../../../../shared/theme/laneTints.ts';
 import { LANE_ICONS, SHAPE_ICONS } from '../../chrome/shapeIcons.ts';
 import { isEmpty, ROUTE_CHOICES, withSide } from '../../model/flowRoutes.ts';
+import { reconnectChoices, type FlowEnd } from '../../model/reconnectTargets.ts';
 import { allowedSides } from '../../model/routeGestures.ts';
 import { roomOf, shrinking, type LaneEnd } from '../../model/laneRows.ts';
 import { hasContent, isMacro } from '../../model/stepFacts.ts';
@@ -42,6 +44,15 @@ const targetLane = (context: MapContext) => {
   const { target } = context;
   return target?.kind === 'lane' ? context.map.lanes.find((lane) => lane.id === target.laneId) : undefined;
 };
+
+/** An end of the flow of the menu moved to another step by a dialog (ADR 119): greyed when no step is allowed, never an empty list. */
+const reconnect = (end: FlowEnd): Command<MapContext> => ({
+  id: `flow.reconnect.${end}`, label: end === 'source' ? 'menu.reconnect_source' : 'menu.reconnect_target', icon: Unplug,
+  enabled: (context) => context.canEdit && context.target?.kind === 'flow' && reconnectChoices(context.map, context.target.flowId, end).length > 0,
+  run: (context) => {
+    if (context.target?.kind === 'flow') context.editor.floating.getState().open({ kind: 'reconnect', flowId: context.target.flowId, end });
+  },
+});
 
 const insert = (position: InsertPosition, label: string): Command<MapContext> => ({
   id: `step.insert-${position}`, label, icon: position === 'before' ? ArrowLeftFromLine : ArrowRightFromLine, enabled: editing,
@@ -74,6 +85,16 @@ const changeType = (type: StepType): Command<MapContext> => ({
     if (step !== undefined) void updateStep(context.editor, step.id, { type });
   },
 });
+
+/**
+ * « Changer le type » on one row of the menu of a step, its seven types in a submenu, the type of the moment checked, a
+ * radio then its shape, as Visio and draw.io offer it (F-28, ADR 117): the menu keeps fewer rows. Each type shows its
+ * name; the whole label « Changer le type : X » stays its name for assistive technologies.
+ */
+export const STEP_SUBMENUS: readonly MenuSubmenu[] = [{
+  id: 'type', name: 'menu.step_cascade.type', icon: Shapes, look: 'radio-icon', ids: STEP_TYPES.map((type) => `step.type.${type}`),
+  texts: Object.fromEntries(STEP_TYPES.map((type) => [`step.type.${type}`, `map.step_types.${type}`])),
+}];
 
 /**
  * « Valeur : X » under the layer « Analysis » (Makigami M1): a step with content that is not detailed, whose value comes
@@ -196,6 +217,7 @@ const SELECTION_COMMANDS: readonly Command<MapContext>[] = [
     run: (context) => {
       if (context.target?.kind === 'flow') void reverseFlow(context.editor, context.target.flowId);
     } },
+  reconnect('source'), reconnect('target'),
   { id: 'flow.delete', label: 'menu.delete_flow', icon: Trash2, danger: true, enabled: editing,
     run: (context) => {
       if (context.target?.kind === 'flow') void deleteSelection(context.editor, [], [context.target.flowId]);

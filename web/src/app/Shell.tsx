@@ -1,14 +1,19 @@
 // Shell.tsx
-// The envelope of every screen: profile loading or its error, header, the screen of the address, notifications, Ctrl+S, the project opened remembered, the writes waiting declared in desktop mode, the application stopped (annex B 1.2, B-2.5-05, AR-49, spec 5.2, ADR 115).
+// The envelope of every screen: profile loading or its error, header, the screen of the address, notifications, Ctrl+S (the shared file of a linked project, else « all is saved »), the dialogs of the shared file, the project opened remembered, the writes waiting declared in desktop mode, the tab closed held while something would be lost, the application stopped (annex B 1.2, B-2.5-05, AR-49, spec 5.2, ADR 115, ADR 129, audit FIAB-02).
 
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import { messageOf } from '../shared/i18n/errorMessage.ts';
-import { useGlobalShortcut } from '../shared/keyboard/KeyboardContext.tsx';
+import { useGlobalShortcut, useKeyboard } from '../shared/keyboard/KeyboardContext.tsx';
 import { openProject } from '../shared/state/openProject.ts';
+import { formsUnsaved, writesWaiting } from '../shared/state/pendingWrites.ts';
 import { notify } from '../shared/ui/toasts.ts';
 import { Toaster } from '../shared/ui/Toaster.tsx';
+import { GuidedTour } from '../features/tour/GuidedTour.tsx';
+import { SharingDialogs } from '../features/project/sharing/SharingDialogs.tsx';
+import { sharingBusy } from '../features/project/sharing/sharingGestures.ts';
+import { saveShown, sharing, sharingOffered, useSharing } from '../features/project/sharing/useSharing.ts';
 import { declareWrites } from './desktopWrites.ts';
 import { ErrorPage } from './ErrorPage.tsx';
 import { Header } from './Header.tsx';
@@ -46,6 +51,26 @@ function Stopped() {
 const screenKey = (route: Route): string =>
   route.screen === 'map' ? `map:${route.mapId}` : route.screen === 'members' ? `members:${route.projectId}` : route.screen;
 
+/**
+ * Closing the tab now would lose something: a form changed and not validated, a write still waiting, a gesture of the
+ * shared file running or its dialog shown (audit FIAB-02, point 2). A shared file behind alone loses nothing: the host
+ * keeps it once the tab is closed, and the icon asks for it.
+ */
+const holdsTheTab = (): boolean => formsUnsaved() || writesWaiting() || sharingBusy();
+
+/** The browser asks the person before the tab is closed while {@link holdsTheTab}. */
+function useHeldClosing(): void {
+  useEffect(() => {
+    const leave = (event: BeforeUnloadEvent) => {
+      if (holdsTheTab()) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', leave);
+    return () => {
+      window.removeEventListener('beforeunload', leave);
+    };
+  }, []);
+}
+
 function screenOf(route: Route, screens: Screens): ReactNode {
   switch (route.screen) {
     case 'home':
@@ -71,8 +96,11 @@ export function Shell({ screens }: { screens: Screens }) {
   const projectId = useStore(openProject, (state) => state.project?.id ?? null);
   const halted = useStore(stopped, (state) => state.stopped);
   const desktop = profile?.desktop === true;
+  const keyboard = useKeyboard();
+  useSharing(desktop);
+  // Ctrl+S saves a linked project in its shared file (ADR 129 point 13); left alone while a gesture of it runs or one of its dialogs is shown.
   useGlobalShortcut('Ctrl+S', () => {
-    notify(t('app.autosaved'));
+    if (!sharingOffered(desktop) || !saveShown(sharing, keyboard.modalOpen())) notify(t('app.autosaved'));
   });
   // The project of the map opened becomes the last one opened, put forward by the home page (AR-49, B-1.3-02, B-1.3-24).
   useEffect(() => {
@@ -80,6 +108,7 @@ export function Shell({ screens }: { screens: Screens }) {
   }, [projectId, rememberProject]);
   // The icon near the clock waits for what this tab still has to write before it stops the host (ADR 115).
   useEffect(() => (desktop ? declareWrites() : undefined), [desktop]);
+  useHeldClosing();
   if (halted) return <Stopped />;
   if (profile === null && error !== null)
     return <ErrorPage testId="page-profile-error" message={messageOf(error)} actionLabel={t('app.retry')} onAction={() => void load()} />;
@@ -89,6 +118,8 @@ export function Shell({ screens }: { screens: Screens }) {
       <Header />
       <main key={screenKey(route)} className="screen" data-testid={`screen-${route.screen}`}>{screenOf(route, screens)}</main>
       <Toaster />
+      {sharingOffered(desktop) && <SharingDialogs actions={sharing.actions} />}
+      <GuidedTour />
     </>
   );
 }

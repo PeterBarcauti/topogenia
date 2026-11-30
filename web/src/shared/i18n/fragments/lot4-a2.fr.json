@@ -1,0 +1,23 @@
+{
+  "app": {
+    "rules": "Règles",
+    "rules_help": "Règles de gestion du projet"
+  },
+  "rules": {
+    "title": "Règles de gestion",
+    "none": "Aucun référentiel de règles.",
+    "search": "Rechercher une règle",
+    "unknown_title": "Numéros cités sans règle",
+    "retired_cited_title": "Retirées encore citées",
+    "file": "Fichier : {{name}}",
+    "file_unnamed": "sans nom",
+    "loaded_at": "Chargé le {{date}}",
+    "generated_at": "Produit le {{value}}",
+    "count_one": "{{count}} règle",
+    "count_other": "{{count}} règles",
+    "used_by_one": "Utilisée par {{count}} étape",
+    "used_by_other": "Utilisée par {{count}} étapes",
+    "load": "Charger un fichier de règles…",
+    "remove": "Retirer le référentiel"
+  }
+}

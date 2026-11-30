@@ -1,0 +1,61 @@
+{
+  "tour": {
+    "menu": "Visite guidée",
+    "close": "Fermer la visite guidée",
+    "skip": "Passer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "done": "Terminer",
+    "progress": "{{current}} sur {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Bienvenue dans $t(app.name)",
+        "body": "Découvrons ensemble l’essentiel en quelques secondes. Vous pouvez quitter cette visite à tout moment."
+      },
+      "home_create": {
+        "title": "Créer ou importer un projet",
+        "body": "Créez un processus vierge, ouvrez un fichier existant ou décrivez un processus avec l’assistant."
+      },
+      "home_sample": {
+        "title": "Découvrir avec le projet d’exemple",
+        "body": "Créez le projet d’exemple en un clic pour explorer une carte complète avec couloirs, fiches, documents et irritants."
+      },
+      "home_projects": {
+        "title": "Ouvrir un projet",
+        "body": "Cliquez sur un projet pour ouvrir sa carte. Vous pourrez à tout moment relancer la visite guidée depuis le menu Aide."
+      },
+      "home_help": {
+        "title": "Aide et visite guidée à tout moment",
+        "body": "Ouvrez l’aide en ligne, les raccourcis clavier ou relancez cette visite guidée depuis ce menu, sur l’accueil comme sur une carte."
+      },
+      "map_canvas": {
+        "title": "La carte du processus",
+        "body": "Les couloirs montrent qui agit, les étapes décrivent les actions et les flèches l’enchaînement. Le fil d’Ariane indique votre niveau ; faites défiler ou zoomez pour naviguer."
+      },
+      "map_add_step": {
+        "title": "Ajouter une étape",
+        "body": "Choisissez ici le type de la prochaine étape, puis double-cliquez dans un couloir."
+      },
+      "map_sheet": {
+        "title": "La fiche d’étape",
+        "body": "Choisissez une étape, puis Entrée, pour ouvrir sa fiche à droite : acteurs, documents, outils, durée et irritants."
+      },
+      "map_assistant": {
+        "title": "L’assistant",
+        "body": "Éteint par défaut : l’administrateur le règle d’abord dans les Paramètres de l’IA (ou chacun l’utilise en copier-coller) pour poser une question, analyser la carte ou demander une proposition."
+      },
+      "map_present": {
+        "title": "Présenter le processus",
+        "body": "Dès que la carte comporte des étapes, lancez la présentation ({{start}}) pour parcourir le processus étape par étape devant votre auditoire."
+      },
+      "map_export": {
+        "title": "Exporter et partager",
+        "body": "Depuis le menu Fichier, exportez la carte ou le projet complet en PDF, image PNG ou SVG, classeur Excel, Markdown, BPMN ou paquet d’échange."
+      },
+      "map_home_help": {
+        "title": "Accueil et aide",
+        "body": "Cliquez sur le logo à gauche pour revenir à l’accueil. Retrouvez l’aide en ligne, les raccourcis clavier et cette visite guidée dans le menu Aide."
+      }
+    }
+  }
+}

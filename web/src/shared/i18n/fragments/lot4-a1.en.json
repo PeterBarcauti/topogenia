@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "status": {
+      "proposed": "Proposed",
+      "approved": "Approved",
+      "retired": "Retired"
+    },
+    "version": "Version {{version}}",
+    "approved": "Approved by {{by}} on {{date}}",
+    "approved_on": "Approved on {{date}}",
+    "approved_by": "Approved by {{by}}",
+    "updated": "Updated on {{date}}",
+    "example": "Example",
+    "address": "Address",
+    "unchanged": "Nothing changes except the load date.",
+    "language_changed": "The default language changes ({{before}} → {{after}}): rules written without a language appear modified.",
+    "language_none": "none",
+    "removes_all": "This file deletes every rule."
+  }
+}

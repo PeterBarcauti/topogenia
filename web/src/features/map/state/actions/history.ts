@@ -7,6 +7,7 @@ import { messageOf } from '../../../../shared/i18n/errorMessage.ts';
 import { i18next } from '../../../../shared/i18n/i18n.ts';
 import type { MapEditor } from '../editor.ts';
 import type { MapState } from '../mapStore.ts';
+import { rulesAfterChange, writeAfterTyping } from './selection.ts';
 
 /** Undo takes the last operation back, redo plays the last one undone again. */
 export type Replay = 'undo' | 'redo';
@@ -28,12 +29,13 @@ function count(editor: MapEditor, step: 1 | -1): void {
  * something to take back, and nothing is sent when there is not. A refusal of the host (409: OPERATION_DEPASSEE,
  * CARTE_MODIFIEE) shows its message and the map is read again with its stacks, cleared by the host (AR-05); an empty
  * stack on the host (INTROUVABLE) is silent (AR-108); another failure says the operation could not be replayed (B-2.6-49).
- * In both last cases the map and its history are read again; the host keeps its stack (AR-121).
+ * In both last cases the map and its history are read again; the host keeps its stack (AR-121). What is typed in the sheet
+ * open leaves first, answered: the step it belongs to may go with the operation (audit 3.5, FIAB-05).
  */
 export async function replay(editor: MapEditor, which: Replay): Promise<void> {
   count(editor, 1);
   try {
-    const reply = await editor.write(async (map) => {
+    const reply = await writeAfterTyping(editor, async (map) => {
       if ((editor.store.getState().history?.[which].length ?? 0) === 0) return null;
       try {
         return await (which === 'undo' ? api.post('/api/maps/{id}/undo', { path: { id: map.id } }) : api.post('/api/maps/{id}/redo', { path: { id: map.id } }));
@@ -46,6 +48,8 @@ export async function replay(editor: MapEditor, which: Replay): Promise<void> {
     });
     // The code of the reply is the kind of the operation (1.x `historique.action.*`): « Annulé : déplacement » (B-2.6-15).
     if (reply?.code != null) editor.notify(i18next.t(`history.${which}_done`, { action: i18next.t(`history.actions.${reply.code}`) }));
+    // What is taken back or played again may cite rules, or delete steps that cite them (cross review 1, defect 1).
+    if (reply != null) rulesAfterChange(editor);
   } finally {
     count(editor, -1);
   }

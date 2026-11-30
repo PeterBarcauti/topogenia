@@ -52,4 +52,7 @@ public static class OperationKinds
 
     /// <summary>New in 3.3: a `.pmap` file copied as the detail of a step, new or replaced (F-208), one operation undone by one undo.</summary>
     public const string InsertFile = "inserer_fichier";
+
+    /// <summary>New in 3.5: one end of a flow moved to another step of its map, its route left to the drawing (ADR 119), one gesture undone by one undo.</summary>
+    public const string ReconnectFlow = "changer_extremite_lien";
 }

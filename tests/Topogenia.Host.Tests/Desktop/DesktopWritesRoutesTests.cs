@@ -1,5 +1,5 @@
 // DesktopWritesRoutesTests.cs
-// The declaration by a page of the desktop mode of what it still has to send to the host (F-204, ADR 115) and of a form changed and not validated (R11): its bounds (64 characters, 32 tabs), the session it needs, nothing in server mode.
+// The declaration by a page of the desktop mode of what it still has to send to the host (F-204, ADR 115), of a form changed and not validated (R11) and of a linked project not saved in its shared file (ADR 129): its bounds (64 characters, 32 tabs), the session it needs, nothing in server mode.
 
 using Microsoft.Extensions.DependencyInjection;
 using Topogenia.Host.Desktop;
@@ -40,6 +40,67 @@ public sealed class DesktopWritesRoutesTests(ApiHosts hosts) : IClassFixture<Api
     {
         ArgumentNullException.ThrowIfNull(client);
         return client.PostAsync(Route, new { tab, waiting, unsaved });
+    }
+
+    /// <summary>What a tab declares with a linked project not saved in its shared file (ADR 129, point 14), as the page sends it.</summary>
+    public static Task<ApiResponse> DeclareBehindAsync(ApiClient client, string tab, bool waiting, bool unsaved, bool behind)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        return client.PostAsync(Route, new { tab, waiting, unsaved, behind });
+    }
+
+    /// <summary>
+    /// A shared file behind is counted apart from the writes waiting and the forms not validated (ADR 129, point 14): a tab
+    /// that says it alone, or with the two others, counts once within the 32 tabs; the same bounds refuse a 33rd tab.
+    /// </summary>
+    [Fact]
+    public async Task A_tab_whose_shared_file_is_behind_is_counted_apart_from_the_writes_and_the_forms()
+    {
+        await using var run = await DesktopRun.StartAsync();
+        using var client = await SignedInAsync(run);
+        var writes = run.Services.GetRequiredService<DesktopWrites>();
+
+        (await DeclareBehindAsync(client, "tab-1", false, false, true)).Ok(204);
+        Assert.Equal((0, 0, 1), (writes.Waiting, writes.Unsaved, writes.Behind));
+        (await DeclareBehindAsync(client, "tab-1", true, true, true)).Ok(204);
+        Assert.Equal((1, 1, 1), (writes.Waiting, writes.Unsaved, writes.Behind));
+        (await DeclareBehindAsync(client, "tab-1", true, false, false)).Ok(204);
+        Assert.Equal((1, 0, 0), (writes.Waiting, writes.Unsaved, writes.Behind));
+        (await DeclareBehindAsync(client, "tab-1", false, false, false)).Ok(204);
+        Assert.Equal((0, 0, 0), (writes.Waiting, writes.Unsaved, writes.Behind));
+
+        for (var tab = 1; tab <= DesktopWrites.MaxTabs / 2; tab++)
+            (await DeclareBehindAsync(client, $"file-{tab}", false, false, true)).Ok(204);
+        for (var tab = 1; tab <= DesktopWrites.MaxTabs / 2; tab++)
+            (await DeclareAsync(client, $"form-{tab}", false, true)).Ok(204);
+        Assert.Equal((0, DesktopWrites.MaxTabs / 2, DesktopWrites.MaxTabs / 2), (writes.Waiting, writes.Unsaved, writes.Behind));
+        Assert.Equal(("tab", DesktopWrites.MaxTabs), Bound((await DeclareBehindAsync(client, "thirty-third", false, false, true)).Refused(400, "VALEUR_INVALIDE")));
+        Assert.Equal(("tab", DesktopWrites.MaxTabs), Bound((await DeclareAsync(client, "thirty-third", true)).Refused(400, "VALEUR_INVALIDE")));
+        // A tab counted already says the three: it keeps its one place.
+        (await DeclareBehindAsync(client, "file-1", true, true, true)).Ok(204);
+        (await DeclareBehindAsync(client, "form-1", true, true, true)).Ok(204);
+        Assert.Equal((2, DesktopWrites.MaxTabs / 2 + 1, DesktopWrites.MaxTabs / 2 + 1), (writes.Waiting, writes.Unsaved, writes.Behind));
+        // A tab whose file is no longer behind, with nothing else, leaves its place.
+        (await DeclareBehindAsync(client, "file-2", false, false, false)).Ok(204);
+        (await DeclareBehindAsync(client, "thirty-third", false, false, true)).Ok(204);
+        Assert.Equal(DesktopWrites.MaxTabs / 2 + 1, writes.Behind);
+    }
+
+    /// <summary>`behind` absent reads false: a page of before the 3.5, or one with no linked project behind, lifts what it said.</summary>
+    [Fact]
+    public async Task Behind_is_read_false_when_absent()
+    {
+        await using var run = await DesktopRun.StartAsync();
+        using var client = await SignedInAsync(run);
+        var writes = run.Services.GetRequiredService<DesktopWrites>();
+
+        (await DeclareBehindAsync(client, "tab-1", false, false, true)).Ok(204);
+        Assert.Equal(1, writes.Behind);
+        (await DeclareAsync(client, "tab-1", true, true)).Ok(204);
+        Assert.Equal((1, 1, 0), (writes.Waiting, writes.Unsaved, writes.Behind));
+        (await DeclareBehindAsync(client, "tab-2", false, false, true)).Ok(204);
+        (await DeclareAsync(client, "tab-2", false)).Ok(204);
+        Assert.Equal(0, writes.Behind);
     }
 
     /// <summary>

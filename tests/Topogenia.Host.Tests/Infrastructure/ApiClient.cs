@@ -53,14 +53,17 @@ public sealed class ApiClient(HttpClient client) : IDisposable
 
     /// <summary>
     /// Sends <paramref name="content"/> as it is, with the anti-CSRF header and the `If-Match` given: a body of an exact
-    /// size, with its length announced or sent in chunks without it.
+    /// size, with its length announced or sent in chunks without it; <paramref name="headers"/> as given (a raw `If-Match`).
     /// </summary>
-    public async Task<ApiResponse> SendContentAsync(HttpMethod method, string url, HttpContent content, int? ifMatch)
+    public async Task<ApiResponse> SendContentAsync(HttpMethod method, string url, HttpContent content, int? ifMatch, params (string Name, string Value)[] headers)
     {
+        ArgumentNullException.ThrowIfNull(headers);
         using var request = new HttpRequestMessage(method, url) { Content = content };
         request.Headers.Add("X-Requested-With", "XMLHttpRequest");
         if (ifMatch is { } version)
             request.Headers.TryAddWithoutValidation("If-Match", $"\"{version}\"");
+        foreach (var (name, value) in headers)
+            request.Headers.TryAddWithoutValidation(name, value);
         return await ReplyAsync(request);
     }
 

@@ -54,15 +54,17 @@ describe('the menu of a lane (mock-up 05-menus, ARIA 1.2)', () => {
 });
 
 describe('the menu of a step (mock-up 05-menus)', () => {
-  it('an icon before each action, the seven types in a group named « Type de l’étape », a radio before them and their shape after', async () => {
+  it('an icon before each action, « Changer le type » among them; in its submenu the seven types, a radio before them and their shape after (F-28)', async () => {
     const { canvas } = await showEditor(sampleMap());
     fireEvent.contextMenu(canvas.querySelector('.react-flow__node[data-id="s2"]') as HTMLElement, { clientX: 300, clientY: 50 });
     const menu = screen.getByRole('menu', { name: 'Menu de l’étape' });
     const actions = within(menu).getAllByRole('menuitem');
     expect(actions.filter((item) => item.firstElementChild?.tagName.toLowerCase() !== 'svg').map((item) => item.getAttribute('data-testid'))).toEqual([]);
-    const types = within(within(menu).getByRole('group', { name: 'Type de l’étape' })).getAllByRole('menuitemradio');
+    expect([within(menu).queryByRole('group', { name: 'Type de l’étape' }), within(menu).queryAllByRole('menuitemradio')]).toEqual([null, []]);
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Changer le type' }));
+    const types = within(screen.getByRole('menu', { name: 'Changer le type' })).getAllByRole('menuitemradio');
     expect(types.map((item) => [item.firstElementChild?.classList.contains('menu-check'), item.lastElementChild?.querySelector('svg') !== null])).toEqual(Array(7).fill([true, true]));
-    expect(types.filter((item) => item.getAttribute('aria-checked') === 'true').map((item) => item.textContent)).toEqual(['Changer le type : Étape']);
+    expect(types.filter((item) => item.getAttribute('aria-checked') === 'true').map((item) => item.textContent)).toEqual(['Étape']);
   });
 
   it('an icon before each action of the other menus too: a detailed step, a selection, the background, a flow', async () => {

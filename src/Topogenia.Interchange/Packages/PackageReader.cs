@@ -4,6 +4,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Topogenia.Application.Ports;
 using Topogenia.Domain.Errors;
 using Topogenia.Interchange.Json;
 
@@ -13,15 +14,36 @@ namespace Topogenia.Interchange.Packages;
 internal sealed record PackageEntries(JsonObject Manifest, IReadOnlyDictionary<string, JsonObject> Content)
 {
     public bool WithPeople => Content.ContainsKey(PackageFormat.Members);
+
+    /// <summary>The content fingerprint of the package (format 2.4), from its manifest as it is in the file, before any conversion; null for a content that is not a file.</summary>
+    public string? ContentSha256 { get; init; }
 }
 
 /// <summary>
 /// The limits of a received package (spec 5.4, ADR 052): entries, manifest, each entry and the whole, uncompressed. The
 /// application keeps <see cref="Default"/>; a test gives smaller ones to reach a limit without writing hundreds of megabytes.
+/// Ten entries at most, the manifest included, whatever the version (format 2.4): the nine content entries of the 2.5.
 /// </summary>
 public sealed record PackageLimits(int MaxEntries, long Manifest, long Entry, long Total)
 {
-    public static PackageLimits Default { get; } = new(8, 1024 * 1024, 200L * 1024 * 1024, 500L * 1024 * 1024);
+    public static PackageLimits Default { get; } = new(10, 1024 * 1024, 200L * 1024 * 1024, 500L * 1024 * 1024);
+
+    /// <summary>
+    /// The depth of a JSON document of a package, written out as the .pmap writes its own: the deepest entry the format
+    /// writes (a frozen content in milestones.json) stays far below it; one level beyond, the entry is not read (reason
+    /// <c>json</c>).
+    /// </summary>
+    public const int MaxDepth = 64;
+
+    /// <summary>
+    /// The bytes of the archive itself, the file as it is received (100 MiB, spec 5.4): the single source of the bound,
+    /// which the route of the import reads for its body, the writer holds so that a package it writes is always received
+    /// again, and the reader holds before it opens anything.
+    /// </summary>
+    public const long DefaultArchive = 100L * 1024 * 1024;
+
+    /// <summary>The bytes of the archive at most: <see cref="DefaultArchive"/> for the application, smaller in a test.</summary>
+    public long Archive { get; init; } = DefaultArchive;
 }
 
 /// <summary>
@@ -41,15 +63,11 @@ internal static class PackageReader
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(chain);
+        if (package.LongLength > limits.Archive)
+            throw Invalid("size");
         using var archive = Open(package);
-        var entries = Entries(archive, limits.MaxEntries, chain.KnownEntries);
-        var total = new Total(limits.Total);
-        var manifestBytes = Content(entries[PackageFormat.Manifest], limits.Manifest, total);
-        var manifest = Parse(PackageFormat.Manifest, manifestBytes);
-        var (definition, links) = EnsureFormat(manifest, chain);
-        Validate(definition, PackageFormat.Manifest, manifestBytes);
+        var (entries, total, manifest, definition, links, fingerprint) = ReadManifest(archive, limits, chain);
         var announced = Announced(manifest);
-        EnsureSameEntries(entries.Keys, announced.Keys, manifest, definition);
         var content = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         foreach (var path in definition.Entries.Where(announced.ContainsKey))
         {
@@ -64,7 +82,40 @@ internal static class PackageReader
         }
         foreach (var link in links)
             Convert(link, manifest, content, chain.DefinitionOf(link.To));
-        return new PackageEntries(manifest, content);
+        return new PackageEntries(manifest, content) { ContentSha256 = fingerprint };
+    }
+
+    /// <summary>
+    /// The content fingerprint of a package read up to its manifest only (lot 7, ADR 129): the same guards as
+    /// <see cref="Read"/> for what it reads (the archive, its entries by name, the manifest, its format and its schema, the
+    /// entries it announces against those of the archive), the same fingerprint, and no other entry decompressed.
+    /// </summary>
+    public static string Fingerprint(byte[] package, PackageLimits limits, PackageChain chain)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(limits);
+        ArgumentNullException.ThrowIfNull(chain);
+        using var archive = Open(package);
+        return ReadManifest(archive, limits, chain).Fingerprint;
+    }
+
+    /// <summary>
+    /// The guards of the archive and of its manifest, in the order of ADR 052: the entries by name, the manifest first and
+    /// bounded, its format, its schema, then its entries against those of the archive; the content fingerprint is taken on
+    /// the manifest as the file holds it, before any conversion rewrites it (constat P0-2).
+    /// </summary>
+    private static (Dictionary<string, ZipArchiveEntry> Entries, Total Total, JsonObject Manifest, PackageDefinition Definition,
+        IReadOnlyList<IPackageConverter> Links, string Fingerprint) ReadManifest(ZipArchive archive, PackageLimits limits, PackageChain chain)
+    {
+        var entries = Entries(archive, limits.MaxEntries, chain.KnownEntries);
+        var total = new Total(limits.Total);
+        var manifestBytes = Content(entries[PackageFormat.Manifest], limits.Manifest, total);
+        var manifest = Parse(PackageFormat.Manifest, manifestBytes);
+        var (definition, links) = EnsureFormat(manifest, chain);
+        Validate(definition, PackageFormat.Manifest, manifestBytes);
+        var fingerprint = ContentMarks.PackageFingerprint(manifestBytes);
+        EnsureSameEntries(entries.Keys, Announced(manifest).Keys, manifest, definition);
+        return (entries, total, manifest, definition, links, fingerprint);
     }
 
     /// <summary>
@@ -92,6 +143,28 @@ internal static class PackageReader
             Validate(next, path, bytes);
     }
 
+    /// <summary>
+    /// The documents of a frozen content whose mark is known good (format 2.3), read as the entries of its version: each
+    /// one strict JSON of a bounded depth, then checked against its definition; a fault is on the entry milestones.json.
+    /// The content follows the format 2.5 (its mark has checked the version); its code is the one of its project, never the
+    /// one of a manifest, and it carries no people.
+    /// </summary>
+    public static PackageEntries ReadContent(FrozenContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var definition = PackageDefinition.Current;
+        var parsed = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var document in content.Documents)
+        {
+            var bytes = System.Text.Encoding.UTF8.GetBytes(document.Content);
+            parsed[document.Path] = Parse(PackageFormat.Milestones, bytes);
+            Validate(definition, document.Path, bytes, PackageFormat.Milestones);
+        }
+        var code = new ImportJson(PackageFormat.Milestones).Text(parsed[PackageFormat.Project]["project"]!, "code");
+        var manifest = new JsonObject { ["projectCode"] = code, ["options"] = new JsonObject { ["withoutPeople"] = true } };
+        return new PackageEntries(manifest, parsed);
+    }
+
     /// <summary>PAQUET_INVALIDE with its reason and, when there is one, the entry at fault.</summary>
     public static DomainException Invalid(string reason, string? entry = null, IReadOnlyList<string>? paths = null)
     {
@@ -116,7 +189,7 @@ internal static class PackageReader
     }
 
     /// <summary>
-    /// The entries by name: eight at most, each a known name once (of the current format or of a format of the chain),
+    /// The entries by name: ten at most, each a known name once (of the current format or of a format of the chain),
     /// never a path that leaves the archive.
     /// </summary>
     private static Dictionary<string, ZipArchiveEntry> Entries(ZipArchive archive, int maxEntries, IReadOnlyList<string> known)
@@ -189,7 +262,7 @@ internal static class PackageReader
             // A key written twice in an object is not JSON that the package can mean (the second one would be lost), nor
             // a text that does not read as one (half of a surrogate pair). The search of the keys written twice reads
             // each name while it parses: a name that does not read fails there, before the texts are read.
-            var options = new JsonDocumentOptions { AllowDuplicateProperties = false };
+            var options = new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = PackageLimits.MaxDepth };
             using (var document = JsonDocument.Parse(bytes, options))
             {
                 if (!JsonText.Reads(document.RootElement))
@@ -203,12 +276,12 @@ internal static class PackageReader
         }
     }
 
-    private static void Validate(PackageDefinition definition, string path, byte[] bytes)
+    private static void Validate(PackageDefinition definition, string path, byte[] bytes, string? entry = null)
     {
-        using var document = JsonDocument.Parse(bytes);
+        using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = PackageLimits.MaxDepth });
         var errors = definition.Validate(path, document.RootElement);
         if (errors.Count > 0)
-            throw Invalid("schema", path, [.. errors.Take(10).Select(error => error.Path)]);
+            throw Invalid("schema", entry ?? path, [.. errors.Take(10).Select(error => error.Path)]);
     }
 
     /// <summary>
@@ -248,8 +321,9 @@ internal static class PackageReader
     }
 
     /// <summary>
-    /// The archive holds the manifest and exactly the announced entries of its format, every one but members.json being
-    /// required; members.json is there exactly when the export kept the people.
+    /// The archive holds the manifest and exactly the announced entries of its format, every one but the optional ones of
+    /// its version being required (members.json up to 2.4; with rules.json and milestones.json in 2.5, format 2.4); an entry
+    /// foreign to the version is refused; members.json is there exactly when the export kept the people.
     /// </summary>
     private static void EnsureSameEntries(IEnumerable<string> present, IEnumerable<string> announced, JsonObject manifest,
         PackageDefinition definition)
@@ -258,7 +332,7 @@ internal static class PackageReader
         var named = announced.ToHashSet(StringComparer.Ordinal);
         foreach (var path in definition.Entries)
         {
-            var required = path != PackageFormat.Members;
+            var required = !definition.Optional.Contains(path, StringComparer.Ordinal);
             if (inArchive.Contains(path) != named.Contains(path) || (required && !named.Contains(path)))
                 throw Invalid("entries", path);
         }

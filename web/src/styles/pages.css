@@ -27,7 +27,10 @@ h1, h2, h3, p { margin: 0; }
 .banner h1 { font-size: var(--font-size-display); font-weight: 600; line-height: 1.25; letter-spacing: -.018em; }
 .update-reminder { display: flex; align-items: center; gap: 10px; margin: -12px 0 0; font-size: 12px; color: var(--text-muted); }
 .home-cols { display: grid; grid-template-columns: 2fr 1fr; gap: 28px; align-items: start; }
-.home-col-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-height: 32px; }
+/* The column of the projects never widens the grid past the window (NF02): its head wraps, the ways to bring a project in on a row of their own at the right. */
+.home-projects { min-width: 0; }
+.home-col-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; min-height: 32px; }
+.home-col-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-left: auto; }
 .home-col-head .count { font-size: 12px; color: var(--text-muted); font-weight: 500; }
 .home-col-head .spacer { flex: 1; }
 .project-list, .trash-list, .people-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -40,6 +43,9 @@ h1, h2, h3, p { margin: 0; }
 .project p { grid-column: 1; color: var(--text-muted); font-size: 13px; max-width: 640px; }
 .project-meta { grid-column: 1; display: flex; gap: 8px; font-size: 12px; color: var(--text-muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .project-meta span { display: inline-flex; align-items: center; gap: 5px; }
+/* the level of classification of a project (F-39): internal stays muted, confidential in the text of a warning, strictly confidential in the danger colour */
+.project-meta .classification--confidential { color: var(--warning-text); }
+.project-meta .classification--strictly_confidential { color: var(--danger); font-weight: 600; }
 .project-actions { grid-column: 2; grid-row: 1 / span 3; display: flex; gap: 4px; align-items: center; align-self: center; }
 .trash { margin-top: 26px; }
 .trash-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }

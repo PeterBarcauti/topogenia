@@ -1,0 +1,14 @@
+{
+  "comparison": {
+    "title": "Comparer",
+    "before_after_title": "Avant et après",
+    "before": "Avant",
+    "after": "Après",
+    "side_title": "{{side}} : {{name}}",
+    "close": "Fermer la comparaison",
+    "up": "Remonter",
+    "read_only": "Lecture seule",
+    "waiting": "Comparaison en cours…",
+    "map_absent": "Cette carte n’existe pas de ce côté."
+  }
+}

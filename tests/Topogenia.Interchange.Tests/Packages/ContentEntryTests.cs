@@ -37,10 +37,10 @@ public sealed class ContentEntryTests
         Assert.Equal("Manager direct", (string?)sheet["actor"]);
         Assert.Equal("Accorder ou refuser la demande", (string?)sheet["purpose"]);
         Assert.Equal("Messagerie", (string?)sheet["tools"]);
-        Assert.Equal("weekly", (string?)sheet["frequency"]);
-        Assert.Equal(15.5m, (decimal)sheet["durationMinutes"]!);
+        Assert.Equal("per_case", (string?)sheet["frequency"]);
+        Assert.Equal(2m, (decimal)sheet["durationMinutes"]!);
         // The shortest and the longest duration of the draft (2.3, Makigami M5).
-        Assert.Equal((10m, 30m), ((decimal)sheet["durationMinMinutes"]!, (decimal)sheet["durationMaxMinutes"]!));
+        Assert.Equal((1m, 10m), ((decimal)sheet["durationMinMinutes"]!, (decimal)sheet["durationMaxMinutes"]!));
         Assert.Equal("""{"unit":"day","value":1}""", sheet["leadTime"]!.ToJsonString());
         Assert.Equal("Vérifier le planning de l'équipe avant de répondre.\nRépondre sous 48 h.", (string?)sheet["freeText"]);
         Assert.Equal("""[{"nature":"check","position":1,"text":"Ouvrir la demande","tool":"Messagerie"},{"position":2,"text":"Consulter le planning"}]""",
@@ -48,11 +48,11 @@ public sealed class ContentEntryTests
         var versions = sheet["versions"]!.AsArray();
         Assert.Equal([1, 2], versions.Select(version => (int)version!["number"]!));
         Assert.Equal("""{"fields":{},"procedure":[{"text":"Ouvrir"}],"filled_count":1}""", (string?)versions[0]!["content"]);
-        Assert.Equal("""{"fields":{"purpose":{"text":"Accorder ou refuser"},"frequency":{"text":"weekly"},"duration_minutes":{"number":15},"duration_min_minutes":{"number":10},"duration_max_minutes":{"number":25},"lead_time":{"number":2,"text":"hour"}},"procedure":[{"text":"Ouvrir la demande","tool":"Messagerie","nature":"check"}],"filled_count":4}""",
+        Assert.Equal("""{"fields":{"purpose":{"text":"Accorder ou refuser"},"frequency":{"text":"per_case"},"duration_minutes":{"number":1.5},"duration_min_minutes":{"number":1},"duration_max_minutes":{"number":5},"lead_time":{"number":2,"text":"hour"}},"procedure":[{"text":"Ouvrir la demande","tool":"Messagerie","nature":"check"}],"filled_count":4}""",
             (string?)versions[1]!["content"]);
         Assert.Equal("EXEMPLE\\denis", (string?)versions[0]!["validatedBy"]);
-        Assert.Equal("weekly", (string?)versions[1]!["frequency"]);
-        Assert.Equal(15m, (decimal)versions[1]!["durationMinutes"]!);
+        Assert.Equal("per_case", (string?)versions[1]!["frequency"]);
+        Assert.Equal(1.5m, (decimal)versions[1]!["durationMinutes"]!);
         Assert.Equal("""{"unit":"hour","value":2}""", versions[1]!["leadTime"]!.ToJsonString());
         Assert.False(versions[0]!.AsObject().ContainsKey("leadTime"));
         Assert.Equal("2026-09-01T08:44:00.0000000Z", (string?)versions[1]!["validatedAt"]);

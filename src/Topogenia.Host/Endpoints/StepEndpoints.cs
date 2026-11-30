@@ -1,5 +1,5 @@
 // StepEndpoints.cs
-// The HTTP entry points of the steps, flows (their reversal too, AR-155), layout, command bar, RACI, detail, insertion, translations of steps and flows (lot A), comment of presentation of a step and of a flow (ADR 099).
+// The HTTP entry points of the steps, flows (their reversal too, AR-155, and the move of an end, ADR 119), layout, command bar, RACI, detail, insertion, translations of steps and flows (lot A), comment of presentation of a step and of a flow (ADR 099).
 
 using Microsoft.AspNetCore.Mvc;
 using Topogenia.Host.Api.Exchange;
@@ -67,6 +67,9 @@ public static class StepEndpoints
             TypedResults.Ok(await api.ShareAsync(id, body, ifMatch, token)));
         flows.MapPost("/reverse", async (Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, FlowApi api, CancellationToken token) =>
             TypedResults.Ok(await api.ReverseAsync(id, ifMatch, token)));
+        // One end of the flow moved to another step of its map (3.5, ADR 119), If-Match on the flow.
+        flows.MapPost("/reconnect", async (Guid id, ReconnectFlowBody body, [FromHeader(Name = "If-Match")] string? ifMatch, FlowApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.ReconnectAsync(id, body, ifMatch, token)));
         flows.MapPut("/route", async (Guid id, FlowRouteBody body, [FromHeader(Name = "If-Match")] string? ifMatch, FlowApi api, CancellationToken token) =>
             TypedResults.Ok(await api.RouteAsync(id, body, ifMatch, token)));
         flows.MapDelete("", async (Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, FlowApi api, CancellationToken token) =>

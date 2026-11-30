@@ -1,6 +1,7 @@
 // IPackageImporter.cs
 // Port of the reading of a received exchange package (spec 7.3, 5.4): its guards, what it holds, the records it rebuilds.
 
+using System.Collections.ObjectModel;
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Workspace;
@@ -11,7 +12,23 @@ namespace Topogenia.Application.Ports;
 public sealed record PackageMember(string Login, string DisplayName);
 
 /// <summary>What a package holds, counted for the preview (spec 7.3).</summary>
-public sealed record PackageCounts(int Maps, int Lanes, int Steps, int Flows, int Sheets, int Documents, int PainPoints, int Translations);
+public sealed record PackageCounts(int Maps, int Lanes, int Steps, int Flows, int Sheets, int Documents, int PainPoints, int Translations)
+{
+    /// <summary>The rules of the rule set of its project (format 2.5): none by default, and none in a package of an earlier format.</summary>
+    public int Rules { get; init; }
+
+    /// <summary>The milestones of its project, the origin counted (format 2.5): none by default, and none in a package of an earlier format.</summary>
+    public int Milestones { get; init; }
+
+    /// <summary>
+    /// The comments of presentation of its steps and of its flows, one a language (format 2.4), as the preview counts them
+    /// (F-146): none by default; the reader of a package leaves it to the application.
+    /// </summary>
+    public int PresentationComments { get; init; }
+
+    /// <summary>Among <see cref="PresentationComments"/>, those the import leaves out, in a language this installation does not configure (AR-119).</summary>
+    public int IgnoredComments { get; init; }
+}
 
 /// <summary>
 /// A package that passed every guard (ADR 052, section 3) and is consistent in itself: what the application decides on
@@ -38,6 +55,13 @@ public interface IReadPackage
     /// application links it again to a live project of that code that the importer may see, or leaves it unlinked.
     /// </summary>
     string? BaselineProjectCode { get; }
+
+    /// <summary>
+    /// The content fingerprint of the package (format 2.4, ADR 128): the SHA-256 of the lines `path sha256` of its manifest
+    /// as it is in the file, before any conversion, in 64 lowercase hexadecimal digits; the same for two exports of an
+    /// unchanged project. Null when the reader does not compute it (an implementation written before the 3.5).
+    /// </summary>
+    string? ContentSha256 => null;
 }
 
 /// <summary>
@@ -63,6 +87,12 @@ public sealed record RebuiltPackage(IReadOnlyList<IRecord> Records, IReadOnlyLis
     /// written beside it: none by default.
     /// </summary>
     public IReadOnlyList<PresentationVoice> Voices { get; init; } = [];
+
+    /// <summary>
+    /// The frozen content of each milestone of the package, by the new identifier of its header among the records, as it
+    /// is to be kept: none by default.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, FrozenContent> MilestoneContents { get; init; } = ReadOnlyDictionary<Guid, FrozenContent>.Empty;
 }
 
 /// <summary>
@@ -73,6 +103,13 @@ public interface IPackageImporter
 {
     /// <summary>Checks the archive, its entries, sizes, hashes and schema, then the references of its content.</summary>
     IReadPackage Read(byte[] content);
+
+    /// <summary>
+    /// The content fingerprint of a package (lot 7, ADR 129), the one <see cref="IReadPackage.ContentSha256"/> gives, read
+    /// up to its manifest only with the same guards for what it reads: nothing else is decompressed nor rebuilt. By
+    /// default the whole reading, for an implementation written before the 3.5.
+    /// </summary>
+    string? Fingerprint(byte[] content) => Read(content).ContentSha256;
 
     /// <summary>
     /// The records of the project the package describes, under new identifiers: the project first, then every other

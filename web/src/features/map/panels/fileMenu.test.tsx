@@ -176,14 +176,25 @@ describe('« Enregistrer la carte ouverte (.pmap) » (3.3, lot 4, F-208)', () =>
   });
 });
 
+describe('the short labels of the File menu (F-30)', () => {
+  it('an entry at a click shows its short label and is named by its whole label; so is an entry of a group', async () => {
+    await fileMenu();
+    const save = screen.getByTestId('menu-file-file.map_pmap');
+    expect([save.querySelector('.menu-label')?.textContent, save.getAttribute('aria-label')]).toEqual(['Enregistrer en .pmap', 'Enregistrer la carte ouverte (.pmap)']);
+    await userEvent.click(screen.getByTestId('menu-file-cascade-package'));
+    const exported = screen.getByRole('menuitem', { name: `Exporter le projet (${PACKAGE_EXTENSION})…` });
+    expect(exported.querySelector('.menu-label')?.textContent).toBe('Exporter un paquet…');
+  });
+});
+
 describe('the exports of the map (B-2.4-56 to B-2.4-58, B-2.14-01)', () => {
   it('the group « Exporter la carte » shows short labels, each entry named by its whole label, the print for a wall set apart', async () => {
     await fileMenu();
     await userEvent.click(screen.getByTestId('menu-file-cascade-export'));
     const entries = within(screen.getByRole('menu', { name: 'Exporter la carte' })).getAllByRole('menuitem');
-    expect(entries.map((entry) => entry.textContent)).toEqual(['PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…', 'Imprimer en grand…']);
-    expect(entries.map((entry) => entry.getAttribute('aria-label'))).toEqual(['Exporter en PDF (A3 paysage)', 'Exporter en image PNG', 'Exporter en image SVG…', 'Exporter en Excel', 'Exporter en Markdown (Mermaid)', 'Exporter en BPMN 2.0 (.bpmn)…', null]);
-    expect(entries.map((entry) => entry.classList.contains('menu-item--group'))).toEqual([false, false, false, false, false, false, true]);
+    expect(entries.map((entry) => entry.textContent)).toEqual(['PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…', 'Vidéo non prise en charge', 'Imprimer en grand…']);
+    expect(entries.map((entry) => entry.getAttribute('aria-label'))).toEqual(['Exporter en PDF (A3 paysage)', 'Exporter en image PNG', 'Exporter en image SVG…', 'Exporter en Excel', 'Exporter en Markdown (Mermaid)', 'Exporter en BPMN 2.0 (.bpmn)…', null, null]);
+    expect(entries.map((entry) => entry.classList.contains('menu-item--group'))).toEqual([false, false, false, false, false, false, false, true]);
   });
 
   it('« Exporter en PDF (A3 paysage) », « Exporter en image PNG », « Exporter en Excel » and « Exporter en Markdown (Mermaid) » each save their file at once', { timeout: 20_000 }, async () => {

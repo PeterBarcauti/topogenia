@@ -1,5 +1,5 @@
 // exportBpmn.ts
-// Exports the map shown as a .bpmn (OMG BPMN 2.0.2, ADR 106): its copy read as an export (its event written by the host), its diagram compiled in the language the map is shown in, its words too, the classification of the project in its documentation, the file named by the rule of the exports.
+// Exports the map shown as a .bpmn (OMG BPMN 2.0.2, ADR 106): its copy read as an export (its event written by the host), its diagram compiled in the language the map is shown in, its words too, the classification of the project and the titles of the rules cited in its documentation, the file named by the rule of the exports.
 
 import { api } from '../../../../api/client.ts';
 import { download, exportFileName } from '../../../../shared/download.ts';
@@ -8,7 +8,8 @@ import { localizedName } from '../../../../shared/i18n/localizedName.ts';
 import { EXPORT_TOAST_KEY } from '../../../../shared/ui/toasts.ts';
 import { shownTexts } from '../../state/shownTexts.ts';
 import type { MapEditor } from '../../state/editor.ts';
-import { diagramOfMap, readCopy } from '../bpmnSource.ts';
+import { readRules } from '../../../rules/rulesApi.ts';
+import { citesRules, diagramOfMap, readCopy } from '../bpmnSource.ts';
 import { bpmnXml } from '../model/bpmnXml.ts';
 
 const t: Translate = (key, options) => i18next.t(key, options);
@@ -27,9 +28,13 @@ export async function bpmnFile(editor: MapEditor, choice: BpmnExportChoice): Pro
   if (map === null) return null;
   const [document, project] = await Promise.all([readCopy(map.id, 'bpmn'), api.get('/api/projects/{id}', { path: { id: map.project_id } })]);
   const language = editor.store.getState().shown?.language ?? i18next.language;
-  // Every word the file writes is of the language shown, not of the interface: the roles, the headings, the classification (ADR 106).
+  // Every word the file writes is of the language shown, not of the interface: the roles, the headings, the classification,
+  // the titles of the rules cited, read only when a sheet of the copy cites one (ADR 106, lot 4).
   const texts = await shownTexts(language);
-  const definitions = diagramOfMap(map, document, { ...choice, language, classification: texts(`classification.${project.classification}`), t: texts });
+  const rules = citesRules(document.map) ? await readRules(map.project_id, language) : null;
+  const titles = new Map((rules?.rules ?? []).map((rule) => [rule.id, rule.title.text]));
+  const ruleTitle = (id: string) => titles.get(id) ?? null;
+  const definitions = diagramOfMap(map, document, { ...choice, language, classification: texts(`classification.${project.classification}`), t: texts, ruleTitle });
   const name = localizedName({ name: map.name, source_language: map.source_language, name_translations: map.translations }, language);
   return { text: bpmnXml(definitions), name: exportFileName(map.project_code, name, '.bpmn') };
 }

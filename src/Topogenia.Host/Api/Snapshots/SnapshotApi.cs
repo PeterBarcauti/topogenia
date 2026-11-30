@@ -16,7 +16,8 @@ public sealed record SnapshotBody(string? Label);
 public sealed record TargetStateBody(string? Code, string? Name, string? Label);
 
 /// <summary>Reads the bodies of the routes of the photos and runs their requests; a write answers the photos read again.</summary>
-public sealed class SnapshotApi(QueryRunner queries, CommandRunner commands, UserRunner users, IPackageExporter exporter, IPackageImporter importer)
+public sealed class SnapshotApi(QueryRunner queries, CommandRunner commands, UserRunner users, IPackageExporter exporter, IPackageImporter importer,
+    IFrozenContents frozen)
 {
     /// <summary>The photos, the comparison, and for a target state where its source stands for the reader.</summary>
     public async Task<SnapshotsView> ReadAsync(Guid projectId, CancellationToken cancellationToken)
@@ -41,7 +42,7 @@ public sealed class SnapshotApi(QueryRunner queries, CommandRunner commands, Use
     public Task<ImportedProject> CreateTargetAsync(Guid projectId, TargetStateBody body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
-        return users.RunAsync(new CreateTargetStateCommand(new TargetStatePorts(exporter, importer), projectId, body.Code, body.Name, body.Label), cancellationToken);
+        return users.RunAsync(new CreateTargetStateCommand(new TargetStatePorts(exporter, importer, frozen), projectId, body.Code, body.Name, body.Label), cancellationToken);
     }
 
     public async Task<SnapshotsView> RefreshAsync(Guid projectId, SnapshotBody body, CancellationToken cancellationToken)

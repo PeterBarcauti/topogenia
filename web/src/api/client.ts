@@ -1,8 +1,8 @@
 // client.ts
-// The client of the API typed by the contract: each route, its values, its body, its version and its reply come from the generated types (D09).
+// The client of the API typed by the contract: each route, its values, its body, its version, its headers and its reply come from the generated types (D09, D3).
 
 import type { components, paths } from './generated/schema.ts';
-import { send, type Method } from './request.ts';
+import { send, sendForFile, type FileReply, type Method, type SentHeaderName, type SentHeaders } from './request.ts';
 
 /** A schema of the contract by its name (`Schema<'ProfileView'>`). */
 export type Schema<Name extends keyof components['schemas']> = components['schemas'][Name];
@@ -36,6 +36,18 @@ type VersionPart<P> = P extends { header?: infer H }
   ? IsNever<NonNullable<H>> extends true ? unknown : 'If-Match' extends keyof NonNullable<H> ? { readonly version: number } : unknown
   : unknown;
 
+/** The options of the closed list {@link SentHeaders} whose header the operation declares among its `header` parameters. */
+type DeclaredOptions<H> = { [K in keyof SentHeaders]-?: SentHeaderName<K> extends keyof H ? K : never }[keyof SentHeaders];
+
+/**
+ * A route that declares a header of the closed list takes it, optional, under `headers` (`{ fileName }` where the contract
+ * declares `X-File-Name`); a route that declares none takes no `headers` (D3). Never a free dictionary of headers.
+ */
+export type HeaderPart<P> = P extends { header?: infer H }
+  ? IsNever<NonNullable<H>> extends true ? unknown
+    : IsNever<DeclaredOptions<NonNullable<H>>> extends true ? unknown : { readonly headers?: Pick<SentHeaders, DeclaredOptions<NonNullable<H>>> }
+  : unknown;
+
 /** A body sent as bytes: a package of the exchange (spec 7). */
 export type BinaryBody = Blob | ArrayBuffer | Uint8Array<ArrayBuffer>;
 
@@ -51,6 +63,7 @@ type BodyPart<O> = O extends { requestBody: { content: infer C } }
 export type CallOptions<R extends Route, M extends Method> = PathPart<ParametersOf<Operation<R, M>>>
   & QueryPart<ParametersOf<Operation<R, M>>>
   & VersionPart<ParametersOf<Operation<R, M>>>
+  & HeaderPart<ParametersOf<Operation<R, M>>>
   & BodyPart<Operation<R, M>>
   & { readonly signal?: AbortSignal; readonly keepalive?: boolean };
 
@@ -80,4 +93,21 @@ export const api = {
   put: call('put'),
   patch: call('patch'),
   delete: call('delete'),
+};
+
+/** The routes of the contract that answer a method with a file. */
+export type FileRouteOf<M extends Method> = { [R in RouteOf<M>]: [Reply<R, M>] extends [Blob] ? R : never }[RouteOf<M>];
+
+function callForFile<M extends Method>(method: M) {
+  return <R extends FileRouteOf<M>>(route: R, ...[options]: Arguments<R, M>): Promise<FileReply<Reply<R, M>>> =>
+    sendForFile(method, route, options) as Promise<FileReply<Reply<R, M>>>;
+}
+
+/** The routes that answer a file, with the headers of their reply read (D3): `apiForFile.post('/api/projects/{id}/export', { path: { id }, body })`. */
+export const apiForFile = {
+  get: callForFile('get'),
+  post: callForFile('post'),
+  put: callForFile('put'),
+  patch: callForFile('patch'),
+  delete: callForFile('delete'),
 };

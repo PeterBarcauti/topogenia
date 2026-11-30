@@ -82,6 +82,8 @@ export function SheetDock({ map, stepId, project, report }: { map: Schema<'MapVi
       onAssign={(userId) => assignStep(editor, step.id, userId)}
       notify={editor.notify}
       desktop={editor.desktop}
-      onReport={report.onReport} painFocus={report.focus} onPainFocused={report.onFocused} readOnly={bpmnOpen} />
+      onReport={report.onReport} painFocus={report.focus} onPainFocused={report.onFocused} readOnly={bpmnOpen}
+      // Read only beside the view in BPMN 2.0: no load of a rules file either, the only write the sheet would offer (R2-6).
+      rules={{ projectId: map.project_id, canLoad: map.rights.structure && !bpmnOpen, onLoad: () => { editor.floating.getState().open({ kind: 'rules-load' }); } }} />
   );
 }

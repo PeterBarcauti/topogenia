@@ -1,0 +1,42 @@
+{
+  "sharing": {
+    "conflict_title": "The file has changed",
+    "conflict_text": "{{file}} was saved elsewhere since your last exchange, and your project changed too. Nothing was written.",
+    "save_as": "Save as…",
+    "reload": "Reload the version of the file",
+    "reload_title": "Reload {{file}}",
+    "reload_button": "Reload",
+    "reload_effects": "Your current version goes to the recycle bin, restorable for {{days}} days. You go back to the main map, undo starts afresh, and other tabs of this project must be opened again.",
+    "reload_people": "The file does not carry people: you become the author of what was created, and lane actors and step assignees are removed.",
+    "changed_elsewhere_title": "The file was changed elsewhere",
+    "changed_elsewhere_text": "Your project has not changed since it was last saved. Reload the version of the file?",
+    "languages_title": "Languages not kept here",
+    "languages_refused": "This file holds texts in {{languages}}, which this installation does not keep: taking it here would remove them from everyone’s file. The languages kept are set in the configuration of the installation, by its administrator. Nothing was written.",
+    "open_title": "Open a shared project",
+    "open_button": "Open",
+    "link_replace_title": "Link and replace",
+    "link_replace_text": "Project {{code}} already exists here and is not linked to this file. Linking it replaces your version with the file’s.",
+    "link_replace_button": "Link and replace with the file",
+    "other_file": "Project {{code}} is linked to another file: {{file}}.",
+    "in_trash": "A project {{code}} is in the recycle bin. Restore or erase it, then open the file again.",
+    "other_project": "This file holds project {{file_code}}, not {{code}}.",
+    "differs_title": "The file and the project differ",
+    "differs_text": "{{file}} does not hold the same content as your project. Nothing was written nor linked.",
+    "busy_other_tab": "This project is already being saved in another tab.",
+    "notice_title": "Shared file",
+    "unlink_button": "Unlink from the file",
+    "permission_title": "Permission of the browser",
+    "permission_text": "The browser needs to ask your permission to use {{file}}. Nothing was written.",
+    "permission_button": "Ask for permission",
+    "fault": {
+      "not_found": "The file cannot be found, or its folder cannot be reached. Nothing was written.",
+      "busy": "The file is in use by another program. Try again in a moment. Nothing was written.",
+      "unreadable": "The file cannot be read for now (still syncing?). Nothing was written.",
+      "denied": "Permission to use this file was refused. Nothing was written.",
+      "blocked": "File access is blocked on this computer. Use “Export the project ({{extension}})…”, then “Replace with a package…”.",
+      "full": "The disk of the folder is full. Nothing was written."
+    },
+    "form_lost_on_reload": "A form is still open: what is typed in it will be lost by the reload.",
+    "nothing_written": "Nothing was written."
+  }
+}

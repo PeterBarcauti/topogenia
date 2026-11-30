@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "load_title": "Charger un fichier de règles",
+    "choose": "Choisir un fichier…",
+    "drop": "ou déposez-le ici",
+    "preview_counts_one": "{{count}} règle dans le fichier, {{current}} dans le projet",
+    "preview_counts_other": "{{count}} règles dans le fichier, {{current}} dans le projet",
+    "added": "Ajoutées : {{count}}",
+    "modified": "Modifiées : {{count}}",
+    "removed": "Supprimées : {{count}}",
+    "removed_cited": "Supprimées du référentiel alors que des fiches les citent",
+    "retired_cited": "Passent à l’état retiré alors que des fiches les citent",
+    "no_undo": "Un chargement ne s’annule pas par Ctrl+Z.",
+    "load_button": "Charger",
+    "faults_partial": "{{shown}} premiers défauts sur {{count}}.",
+    "fault_rule": "Règle",
+    "fault_field": "Champ",
+    "fault_text": "Défaut",
+    "copy_faults": "Copier la liste",
+    "faults_copied": "Liste copiée.",
+    "conflict": "Le projet a changé depuis l’aperçu.",
+    "remove_title": "Retirer le référentiel ?",
+    "remove_text": "Ses {{count}} règles disparaissent ; {{cited}} numéros cités passeront à « Règle à définir ». Les fiches gardent leurs numéros."
+  }
+}

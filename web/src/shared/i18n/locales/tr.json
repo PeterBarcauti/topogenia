@@ -33,7 +33,9 @@
     "update_check_help": "Web sitesinin sürümler sayfasını açar. Yüklü: {{date}} tarihli {{version}}.",
     "update_check_store_help": "Güncellemeleri yükleyen Microsoft Store sayfasını açar.",
     "quit_text_unsaved": "Açık bir form kaydedilmedi: içine girilenler kaybolacak.",
-    "quit_anyway": "Yine de çık"
+    "quit_anyway": "Yine de çık",
+    "rules": "Kurallar",
+    "rules_help": "Projenin iş kuralları"
   },
   "keys": {
     "Shift": "Shift",
@@ -196,7 +198,10 @@
       "lane_cut": "{{row}}. satır: kulvar adı 150 karakterde kesildi.",
       "two_approvers": "{{row}}. satır: birden fazla onaylayan (A) var; bir adım yalnızca birini alır.",
       "raci_letter": "{{row}}. satır: {{letter}} rolü bu kurulumda kullanılmıyor, atlandı.",
-      "raci_unread": "{{row}}. satır: “{{text}}” bir RACI rolü olarak okunamıyor (örneğin “A: Yönetim” yazın), atlandı."
+      "raci_unread": "{{row}}. satır: “{{text}}” bir RACI rolü olarak okunamıyor (örneğin “A: Yönetim” yazın), atlandı.",
+      "unknown_duration": "Satır {{row}}: çalışma süresi “{{duration}}” okunamıyor (örneğin 15, 15 dk, 0,5 sa), dikkate alınmadı.",
+      "duration_bounds_order": "Satır {{row}}: süre sınırları sırada değil (en kısa, süreye ve en uzuna en fazla eşit), tutarsız sınır dikkate alınmadı.",
+      "no_duration_for_type": "Satır {{row}}: başlangıç, bitiş ya da VE veya kapsayıcı VEYA eşkenar dörtgeni çalışma süresi taşımaz, dikkate alınmadı."
     },
     "mermaid": {
       "not_flowchart": "Mermaid diyagramı bir akış şeması olmalı (flowchart ya da graph).",
@@ -223,7 +228,6 @@
     "target_help": "Hedef durum, bu projenin tam kopyası (haritalar, kartlar, belgeler, aksaklıklar, üyeler) olan ve ona bağlı yeni bir projedir: bugünkü göstergeleri referans olur. İstenen süreci orada çizin; Analiz paneli farkı hesaplar.",
     "target_name": "{{name}} (hedef durum)",
     "target_label": "Referansın etiketi",
-    "target_label_default": "Mevcut durum",
     "target_button": "Oluştur",
     "map_download": "Açık haritayı kaydet (.pmap)",
     "map_downloaded": "Harita ayrıntılı haritaları, kartları ve yorumlarıyla kaydedildi: .pmap dosyası İndirilenler klasöründe.",
@@ -269,14 +273,17 @@
     "collection_none": "Hiçbir proje oluşturulmadı",
     "collection_code_twice": "{{code}} başka bir satıra da verilmiş.",
     "collection_fix": "Metni düzelt",
-    "remote_locations": "Kartlardaki ağ veya web adresleri: {{count}}, bir belgeyi açmadan önce kontrol edin."
+    "remote_locations": "Kartlardaki ağ veya web adresleri: {{count}}, bir belgeyi açmadan önce kontrol edin.",
+    "target_origin_label": "Köken durumu",
+    "target_origin_help": "Bu durum, köken kilometre taşı olarak durur, “Önce ve sonra” için.",
+    "target_too_large": "Bu proje köken durumunu tutmak için çok büyük: hedef durum oluşturulmaz.",
+    "milestones": "Kilometre taşları…"
   },
   "package": {
     "export": "Projeyi dışa aktar ({{extension}})…",
     "export_title": "{{code}} projesini dışa aktar",
     "export_help": "Paket projenin tamamını içerir: haritalar, kartlar, belgeler, aksaklıklar ve çeviriler. Projeyi bir bilgisayardan sunucuya taşımaya veya yedeklemeye yarar.",
     "without_people": "Üyeler ve yazarlar olmadan",
-    "without_people_help": "Üyelerin hesapları ve yazarlar olmadan; projede yazılanlar, bir eylemin sorumlusu da dahil olmak üzere kalır. Ekibi ve yazarları korumak için işareti kaldırın.",
     "export_button": "Dışa aktar",
     "exported": "Paket indirildi: {{file}}.",
     "import": "{{extension}} paketi içe aktar…",
@@ -302,7 +309,17 @@
     "trash_code": "Mevcut proje {{code}} koduyla çöp kutusuna gider.",
     "import_button": "İçe aktar",
     "replace_button": "Projeyi değiştir",
-    "recognized": "“{{name}}” bir .pmap dosyası değil, bir {{extension}} paketi: kontrol edildikten sonra buradan içe aktarılır."
+    "recognized": "“{{name}}” bir .pmap dosyası değil, bir {{extension}} paketi: kontrol edildikten sonra buradan içe aktarılır.",
+    "comments": "Sunum yorumları: {{total}}",
+    "comments_ignored_one": "Sunum yorumları: {{total}}, bunlardan {{count}} tanesi dışarıda bırakıldı: dili burada yapılandırılmamış.",
+    "comments_ignored_other": "Sunum yorumları: {{total}}, bunlardan {{count}} tanesi dışarıda bırakıldı: dilleri burada yapılandırılmamış.",
+    "with_milestones": "Kilometre taşlarıyla ({{count}})",
+    "with_milestones_unknown": "Kilometre taşlarıyla",
+    "with_milestones_help": "Projenin geçmiş durumlarını, o zamandan beri kaldırılanlar dahil, saklarlar.",
+    "classification_after": "Değiştirmeden sonra sınıflandırma: {{classification}} (ikisinden daha katı olanı).",
+    "remote_locations_new": "Kartlardaki yeni ağ veya web adresleri: {{count}}, bir belgeyi açmadan önce kontrol edin.",
+    "people_kept": "Yalnızca üyelerin hesapları ve yazarlar çıkarılır; projede yazılı adlar kalır: bir eylemin sorumlusu, aktör, kartların taslakları ve sürümleri, belgelerin yolları (bazen bir Windows hesap adı), eklenen kilometre taşları.",
+    "without_people_untick": "Ekibi ve yazarları korumak için işareti kaldırın."
   },
   "export": {
     "pdf": "PDF olarak dışa aktar (A3 yatay)",
@@ -582,7 +599,16 @@
     "file": "Dosya",
     "file_help": "Dosya aç, kopya indir, çoğalt, dışa aktar",
     "members": "Üyeler",
-    "fit": "Tümünü göster"
+    "fit": "Tümünü göster",
+    "zoom_level": "Yakınlaştırma düzeyi",
+    "reconnect": {
+      "done": "Ok yeniden bağlandı. Güzergahı yine otomatik.",
+      "done_share": "Ok yeniden bağlandı. Otomatik güzergah, dosya payı silindi.",
+      "refused_loop": "Bu, okun öteki ucu.",
+      "refused_duplicate": "Bu adımlar bu yönde zaten bağlı."
+    },
+    "flow_name": "{{from}} adımından {{to}} adımına ok",
+    "flow_name_labelled": "{{from}} adımından {{to}} adımına “{{label}}” oku"
   },
   "ribbon": {
     "name": "Harita şeridi",
@@ -662,7 +688,6 @@
     "lane_type_group": "Tür",
     "lane_colour_group": "Renk",
     "tint_of": "renk tonu {{index}} / {{count}}",
-    "step_type_group": "Adım türü",
     "value_group": "Müşteri için değer",
     "delete_lane": "Kulvarı sil",
     "lane_row_top": "Üste satır ekle",
@@ -687,7 +712,8 @@
       "export": "Haritayı dışa aktar",
       "project": "Proje",
       "package": "Değişim paketi",
-      "assistant": "YZ asistanı"
+      "assistant": "YZ asistanı",
+      "sharing": "Paylaşılan dosya"
     },
     "file_short": {
       "pdf": "PDF (A3 yatay)",
@@ -700,8 +726,18 @@
       "import": "Paketi içe aktar…",
       "replace": "Paketle değiştir…",
       "report": "Anlatılan rapor (Markdown)",
-      "comments": "Sunum yorumları…"
-    }
+      "map_pmap": ".pmap olarak kaydet",
+      "download": "İndir (.pmap)",
+      "insert": "Dosya ekle…",
+      "export": "Paketi dışa aktar…",
+      "ai_comments": "Sunum yorumları…",
+      "rules": "Kuralları yükle…"
+    },
+    "step_cascade": {
+      "type": "Türü değiştir"
+    },
+    "reconnect_source": "Başlangıç adımını değiştir…",
+    "reconnect_target": "Varış adımını değiştir…"
   },
   "deletion": {
     "lane_title_one": "“{{name}}” kulvarında {{count}} adım var",
@@ -752,7 +788,8 @@
       "inserer_rangees": "satır ekleme",
       "retirer_rangee": "satır kaldırma",
       "proposition_ia": "yapay zeka önerisi",
-      "inserer_fichier": "dosya ekleme"
+      "inserer_fichier": "dosya ekleme",
+      "changer_extremite_lien": "ok ucunu değiştirme"
     }
   },
   "command": {
@@ -1000,7 +1037,8 @@
         "software": "Yazılım",
         "other": "Diğer"
       },
-      "edit_pain": "{{code}} adımında düzenle"
+      "edit_pain": "{{code}} adımında düzenle",
+      "open_on": "Belgeyi {{host}} üzerinde aç (yeni sekme)"
     },
     "pain_point": {
       "title": "Aksaklık",
@@ -1033,7 +1071,7 @@
       "status": "Durum",
       "status_of": "{{code}} sorununun durumu",
       "status_help": "Uygulandı, benimsendi veya vazgeçildi: sorun haritadan çıkar ve saatleri artık sayılmaz.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "sorun tespit edildi, eylem planlanacak",
         "scored": "sorun değerlendirildi, eylem kararlaştırılacak",
@@ -1071,7 +1109,29 @@
     "step_pain_points_help": "Adıma bağlı, belgesiz aksaklıklar. Açıklama ve plan yalnızca okunur.",
     "pain_points_one": "{{count}} aksaklık",
     "pain_points_other": "{{count}} aksaklık",
-    "step_pain_points_help_fill": "Adıma bağlı, belgesiz aksaklıklar. Durumları burada değiştirilir; açıklama ve plan yalnızca okunur."
+    "step_pain_points_help_fill": "Adıma bağlı, belgesiz aksaklıklar. Durumları burada değiştirilir; açıklama ve plan yalnızca okunur.",
+    "rules": "Uygulanan kurallar",
+    "rules_help": "Adımın uyguladığı iş kurallarının numaraları",
+    "rules_add": "Bir numara yazın",
+    "rule_pill": "Kural {{id}}, {{state}}",
+    "rule_unknown": "Tanımlanacak kural",
+    "rule_state": {
+      "approved": "onaylanmış",
+      "proposed": "önerilmiş",
+      "retired": "kullanımdan kaldırılmış",
+      "unknown": "tanımlanacak"
+    },
+    "rule_character": "İzin verilmeyen karakter: {{character}}",
+    "rule_length": "{{id}}: en fazla {{max}} karakter.",
+    "rule_twice": "{{id}} için atıf zaten var.",
+    "rules_max": "En fazla {{max}} kural.",
+    "rule_remove": "{{id}} kaldır",
+    "rule_proposals": "Kural kümesindeki kurallar",
+    "rules_count_one": "{{count}} kural",
+    "rules_count_other": "{{count}} kural",
+    "rules_unsaved_one": "Kaydedilmedi: {{list}}.",
+    "rules_unsaved_other": "Kaydedilmedi: {{list}}.",
+    "duration_unsaved": "Süre ve sınırları, sıraya girene kadar kaydedilmez."
   },
   "translations": {
     "title": "Projeyi çevir",
@@ -1162,7 +1222,10 @@
     "origin_confirm_text": "Yeni özgün dil: {{language}}. Bu dildeki metinler özgün metin olur; önceki dildekiler ({{origin}}) onların çevirisi olur. Harita bundan sonra yalnızca bu dilde değiştirilir. Projenin geri alma geçmişi, tüm haritalarında ve tüm üyeleri için temizlenir. Ctrl+Z bu değişikliği geri almaz: geri dönmek için aynı işlemi önceki dile doğru yeniden yapın.",
     "origin_confirm": "Değiştir",
     "origin_done": "Özgün dil: {{language}}.",
-    "origin_title": "Özgün dil: {{language}}"
+    "origin_title": "Özgün dil: {{language}}",
+    "nothing_changed": "Hiçbir şey değişmedi: 0 çeviri yazıldı.",
+    "unchanged_one": "Seçilen 1 çeviri zaten böyle kaydedilmişti: değişmedi.",
+    "unchanged_other": "Seçilen {{count}} çeviri zaten böyle kaydedilmişti: değişmedi."
   },
   "assistant": {
     "title": "Yapay zeka ayarları",
@@ -1503,8 +1566,11 @@
         "empty": "Yanıt hiçbir çeviri vermiyor ({{language}}): uygulanacak bir şey yok.",
         "comments": "Sunum yorumları: {{count}}",
         "comment_mark": "yorum",
-        "flow_comment_mark": "devir yorumu"
-      }
+        "flow_comment_mark": "devir yorumu",
+        "unrecognized_one": "Tanınmayan {{count}} yorum dikkate alınmadı.",
+        "unrecognized_other": "Tanınmayan {{count}} yorum dikkate alınmadı."
+      },
+      "open_pain_point": "“{{label}}” öğesinin bulunduğu kartı aç"
     },
     "report": {
       "request": "Bu haritanın raporunu yaz.",
@@ -1550,7 +1616,9 @@
       "save": "Saklanan yorumları kaydet ({{n}})",
       "saved": "Kaydedilen yorumlar: {{n}}",
       "done": "Kaydedilen sunum yorumları: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Modelin görünen adını değil, tanımlayıcısını yazın.",
+    "people_sent": "Yapay zeka ne üyelerin hesaplarını ne de yazarları alır; projede yazılı adlar gider: bir eylemin sorumlusu, aktör, kartların taslakları ve sürümleri, belgelerin yolları (bazen bir Windows hesap adı)."
   },
   "interface_language": {
     "help": "Menülerin ve mesajların dili, yalnızca sizin için. Haritaların görüntülendiği dil, bir proje açıkken pencerenin üst kısmından seçilir."
@@ -1829,7 +1897,12 @@
       "waits_handoff": "{{lead}} sürenin {{wait}} kadarı bekleme; bunun {{handoff}}.",
       "after_handoff": "{{value}} kadarı devirden hemen sonra",
       "no_wait": "Beklemiyor: akış süresinin tamamı iş.",
-      "entered": "Girilen akış süreleri: {{entered}} / {{total}}. Diğer adımlarda yalnızca süreleri hesaba katılır."
+      "entered": "Girilen akış süreleri: {{entered}} / {{total}}. Diğer adımlarda yalnızca süreleri hesaba katılır.",
+      "under_one": "{{value}} altında",
+      "waits_most": "Akış süresinin ({{lead}}) neredeyse tamamı bekleme.",
+      "waits_most_handoff": "Akış süresinin ({{lead}}) neredeyse tamamı bekleme; bunun {{handoff}}.",
+      "waits_whole": "Akış süresinin ({{lead}}) tamamı bekleme.",
+      "waits_whole_handoff": "Akış süresinin ({{lead}}) tamamı bekleme; bunun {{handoff}}."
     },
     "places": {
       "title": "Nerede harekete geçilmeli",
@@ -1888,7 +1961,10 @@
     "refresh": "Referansı güncelle",
     "refresh_help": "Kaynak projenin göstergelerini sizin gördüğünüz şekilde yeniden okur; mevcut referansın yerine geçer.",
     "refresh_role": "Referansı hedef durumun bir kolaylaştırıcısı günceller.",
-    "refresh_button": "Güncelle"
+    "refresh_button": "Güncelle",
+    "before_after": "Önce ve sonra",
+    "before_after_help": "Köken durumunu güncel durumla karşılaştırır.",
+    "without_origin": "“Önce ve sonra” kullanılamıyor: bu hedef durum 3.5 sürümünden önce oluşturuldu. Kaynak projesinden yeniden oluşturun."
   },
   "presenter": {
     "present": "Sunum yap",
@@ -1927,7 +2003,12 @@
       "placeholder": "Boş: sunum kendi cümlelerini söyler.",
       "count": "{{n}} / {{max}} karakter",
       "original": "Özgün metin ({{language}})",
-      "language": "Dil: {{language}}"
+      "language": "Dil: {{language}}",
+      "saving": "Kaydediliyor…",
+      "revert": "Geri al",
+      "flows": "Devir {{current}}/{{total}}",
+      "previous_flow": "Önceki devir (Alt+←)",
+      "next_flow": "Sonraki devir (Alt+→)"
     },
     "counters": {
       "work": "İş süresi",
@@ -2004,6 +2085,32 @@
       "closing_pains_other": "{{count}} açık aksaklık.",
       "closing_lost": "Kaybedilen süre: ayda {{lost}}.",
       "arrow": "ardından"
+    },
+    "dive_passed": "Ayrıntılı haritası yüklenirken süreç bu adımı geçti.",
+    "before_after": {
+      "button": "Önce ve sonra",
+      "label": "Sunulan durum",
+      "before_prefix": "Önce: {{name}}",
+      "after_title": "Sonra: güncel durum",
+      "gap_short": "Fark",
+      "close_indicators": "“Gösterge farkı” panelini kapat",
+      "close": "Önce ve sonra görünümünden çık",
+      "say_step_added": "Köken durumundan bu yana eklenen adım.",
+      "say_step_removed": "Güncel durumda kaldırılan adım.",
+      "say_step_changed_before": "Sonradan değiştirilen adım.",
+      "say_step_changed_after": "Köken durumundan bu yana değiştirilen adım.",
+      "say_no_difference": "Köken durumuyla fark yok.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, yani {{share}}.",
+      "say_unchanged": "{{name}}: değişmedi."
+    },
+    "rules": {
+      "region": "Adıma uygulanan kurallar",
+      "heading": "Kurallar",
+      "pill_aria": "Kural {{id}}, {{status}}",
+      "status_unknown": "Tanımlanacak kural",
+      "unknown_help": "Bu numaraya kartta atıf yapılıyor, ancak projenin kural kümesinde yok.",
+      "close": "Kuralı daralt"
     }
   },
   "bpmn": {
@@ -2059,7 +2166,9 @@
       "headcount": "Personel sayısı: {{number}}"
     },
     "fit": "Tümünü göster",
-    "fit_help": "Diyagramın tamamını pencerede göster"
+    "fit_help": "Diyagramın tamamını pencerede göster",
+    "rules_cited": "Uygulanan kurallar: {{list}}",
+    "rule_unknown": "{{id}} (tanımlanacak kural)"
   },
   "shortcuts": {
     "title": "Klavye kısayolları",
@@ -2084,7 +2193,8 @@
     "saved": "Her şeyin kaydedildiğini hatırlat",
     "alone_note": "Tek bir adım seçili değilken (aksi halde tuş adını yazmaya başlar)",
     "type_key": "bir harf",
-    "search_keys": "Aramada: sonraki; Shift ile önceki; Esc kapatır"
+    "search_keys": "Aramada: sonraki; Shift ile önceki; Esc kapatır",
+    "saved_shared": "Bağlı bir projeyi dosyasına kaydet; değilse her şeyin kayıtlı olduğunu hatırlat"
   },
   "search": {
     "command_help": "Projede ara",
@@ -2107,7 +2217,13 @@
       "document": "Belge",
       "tool": "Araç",
       "pain_point": "Aksaklık",
-      "action": "Eylem"
+      "action": "Eylem",
+      "flow": "Ok",
+      "map": "Harita",
+      "summary": "Harita özeti",
+      "purpose": "Amaç",
+      "procedure": "İşleyiş",
+      "free_text": "Serbest açıklama"
     },
     "results_one": "{{count}} sonuç",
     "results_other": "{{count}} sonuç"
@@ -2173,6 +2289,350 @@
     "button": "PDF oluştur",
     "progress": "İlerleme",
     "too_many_maps_below": "{{max}} haritadan fazla: daha alt seviyedeki ayrıntılı bir haritayı açın, ardından “{{scope}}” seçeneğini belirleyin.",
-    "too_many_pages_top": "{{max}} sayfadan fazla: kartların işaretini kaldırın."
+    "too_many_pages_top": "{{max}} sayfadan fazla: kartların işaretini kaldırın.",
+    "rules_annex": "Ek: atıfta bulunulan kurallar"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Önerilmiş",
+      "approved": "Onaylanmış",
+      "retired": "Kullanımdan kaldırılmış"
+    },
+    "version": "Sürüm {{version}}",
+    "approved": "{{date}} tarihinde onaylayan: {{by}}",
+    "approved_on": "{{date}} tarihinde onaylandı",
+    "approved_by": "Onaylayan: {{by}}",
+    "updated": "{{date}} tarihinde değiştirildi",
+    "example": "Örnek",
+    "address": "Adres",
+    "unchanged": "Yükleme tarihi dışında hiçbir şey değişmez.",
+    "language_changed": "Varsayılan dil değişiyor ({{before}} → {{after}}): dilsiz yazılmış kurallar değiştirilmiş görünür.",
+    "language_none": "yok",
+    "removes_all": "Bu dosya tüm kuralları kaldırır.",
+    "title": "İş kuralları",
+    "none": "Kural kümesi yok.",
+    "search": "Kural ara",
+    "unknown_title": "Kuralı olmayan atıflı numaralar",
+    "retired_cited_title": "Kullanımdan kaldırılmış, hâlâ atıflı",
+    "file": "Dosya: {{name}}",
+    "file_unnamed": "adsız",
+    "loaded_at": "{{date}} tarihinde yüklendi",
+    "generated_at": "{{value}} tarihinde üretildi",
+    "count_one": "{{count}} kural",
+    "count_other": "{{count}} kural",
+    "used_by_one": "{{count}} adımda kullanılıyor",
+    "used_by_other": "{{count}} adımda kullanılıyor",
+    "load": "Kural dosyası yükle…",
+    "remove": "Kural kümesini kaldır",
+    "load_title": "Kural dosyası yükle",
+    "choose": "Dosya seç…",
+    "drop": "veya buraya bırakın",
+    "preview_counts_one": "Dosyada {{count}} kural, projede {{current}}",
+    "preview_counts_other": "Dosyada {{count}} kural, projede {{current}}",
+    "added": "Eklendi: {{count}}",
+    "modified": "Değiştirildi: {{count}}",
+    "removed": "Kaldırıldı: {{count}}",
+    "removed_cited": "Kartların bunlara atıfta bulunduğu hâlde kural kümesinden kaldırıldı",
+    "retired_cited": "Kartların bunlara atıfta bulunduğu hâlde kullanımdan kaldırılmış duruma geçerler",
+    "no_undo": "Yükleme Ctrl+Z ile geri alınamaz.",
+    "load_button": "Yükle",
+    "faults_partial": "{{count}} hatanın ilk {{shown}} tanesi.",
+    "fault_rule": "Kural",
+    "fault_field": "Alan",
+    "fault_text": "Hata",
+    "copy_faults": "Listeyi kopyala",
+    "faults_copied": "Liste kopyalandı.",
+    "conflict": "Proje önizlemeden sonra değişti.",
+    "remove_title": "Kural kümesi kaldırılsın mı?",
+    "remove_text": "{{count}} kuralı kaybolur; atıflı {{cited}} numara “Tanımlanacak kural” olur. Kartlar numaralarını korur.",
+    "loaded": "Kural kümesi yüklendi.",
+    "removed_done": "Kural kümesi kaldırıldı."
+  },
+  "reconnect": {
+    "title_source": "Başlangıç adımı",
+    "title_target": "Varış adımı",
+    "field": "Yeniden bağlanacak adım",
+    "confirm": "Yeniden bağla"
+  },
+  "milestones": {
+    "title": "{{code}} kilometre taşları",
+    "help": "Bir kilometre taşı projenin durumunu dondurur, sonra karşılaştırmak için.",
+    "usage": "{{max}} kilometre taşından {{count}}, {{max_size}} içinden {{size}}",
+    "none": "Kilometre taşı yok.",
+    "origin": "Köken",
+    "by": "{{date}}, {{name}}",
+    "someone": "biri",
+    "name": "Ad",
+    "note": "Not (isteğe bağlı)",
+    "set": "Kilometre taşı koy",
+    "set_help": "Ctrl+Z bunu geri almaz.",
+    "full": "Sınıra ulaşıldı: bir kilometre taşı silin.",
+    "compare": "Güncel durumla karşılaştır",
+    "before_after": "Önce ve sonra",
+    "rename": "Yeniden adlandır",
+    "save": "Kaydet",
+    "delete": "“{{name}}” öğesini sil",
+    "delete_confirm": "“{{name}}” kilometre taşı silinsin mi? Veri dosyası hemen küçülmez.",
+    "delete_button": "Sil",
+    "reload": "Yeniden yükle",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Yeni proje olarak aç…",
+    "open_button": "Aç",
+    "open_title": "“{{name}}” öğesini yeni proje olarak aç",
+    "open_help": "Kilometre taşı ve bu proje değişmez. Yeni projenin üyesi ve kilometre taşı yoktur; kolaylaştırıcısı sizsiniz.",
+    "usage_count": "{{max}} kilometre taşından {{count}}",
+    "compare_named": "Güncel durumla karşılaştır: {{name}}",
+    "before_after_named": "Önce ve sonra: {{name}}",
+    "rename_named": "Yeniden adlandır: {{name}}",
+    "open_named": "Yeni proje olarak aç: {{name}}"
+  },
+  "comparison": {
+    "current": "Güncel durum",
+    "side_milestone": "{{date}} tarihli {{name}}",
+    "title": "Karşılaştır",
+    "before_after_title": "Önce ve sonra",
+    "before": "Önce",
+    "after": "Sonra",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Karşılaştırmayı kapat",
+    "up": "Yukarı",
+    "read_only": "Salt okunur",
+    "waiting": "Karşılaştırma sürüyor…",
+    "map_absent": "Bu harita bu tarafta yok.",
+    "panel": "Farklar",
+    "fold": "Paneli daralt",
+    "unfold": "Paneli aç",
+    "none": "Fark yok.",
+    "truncated": "Liste 2.000 farkta kesildi. Sayımlar tam kalır.",
+    "languages": "Farklı özgün diller: karşılaştırılmayan {{count}} çevrilmiş metin.",
+    "contributor": "Gösterilen fark onaylanmış kartlara göredir: Analiz panelinizdeki fark değildir.",
+    "nature": {
+      "added": "Ekleme",
+      "changed": "Değişiklik",
+      "removed": "Kaldırma"
+    },
+    "object": {
+      "project": "Proje",
+      "map": "Harita",
+      "lane": "Kulvar",
+      "step": "Adım",
+      "flow": "Ok",
+      "sheet": "Kart",
+      "document": "Belge",
+      "use": "Belge kullanımı",
+      "pain_point": "Aksaklık"
+    },
+    "field": {
+      "work_time": "Çalışma süresi",
+      "name": "Ad",
+      "summary": "Özet",
+      "type": "Tür",
+      "headcount": "Kişi sayısı",
+      "label": "Etiket",
+      "lane": "Aktör",
+      "map": "Harita",
+      "automation_status": "Otomasyon",
+      "value_class": "Müşteri için değer",
+      "volume": "Hacim",
+      "raci": "RACI",
+      "share": "Dosya payı",
+      "actor": "Aktör",
+      "purpose": "Amaç",
+      "tools": "Araçlar",
+      "frequency": "Sıklık",
+      "duration_minutes": "Süre",
+      "duration_min_minutes": "En kısa süre",
+      "duration_max_minutes": "En uzun süre",
+      "lead_time": "Akış süresi",
+      "procedure": "İşleyiş",
+      "free_text": "Serbest metin",
+      "rules": "Atıfta bulunulan kurallar",
+      "location": "Belgenin bağlantısı",
+      "medium": "Ortam",
+      "wait_hours": "Bekleme",
+      "percent_complete_accurate": "Eksiksiz ve doğru",
+      "pain_point": "Aksaklık",
+      "description": "Açıklama",
+      "status": "Durum",
+      "lost_hours_per_month": "Ayda kaybedilen saat",
+      "action": "Kararlaştırılan eylem",
+      "owner": "Sorumlu",
+      "due_date": "Son tarih",
+      "step": "Adım"
+    },
+    "indicators": "Gösterge farkı",
+    "gap": {
+      "unchanged": "değişmedi",
+      "not_comparable": "karşılaştırılamaz",
+      "unknown": "bilinmiyor",
+      "share": "önceye göre {{share}}"
+    },
+    "limits": "Karşılaştırmanın sınırları",
+    "limits_text": "Yeniden çizilen bir adım, adı değiştirilen bir belge veya ters çevrilen bir ok, kaldırılmış ve sonra eklenmiş görünür.",
+    "show": "{{code}} göster ({{nature}})",
+    "codes": "{{from}} → {{to}}",
+    "milestone": "Kilometre taşı",
+    "marks_partial": "Bu nedenle haritalardaki işaretler kısmidir: işareti olmayan bir öğe değişmiş olabilir."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: işlem tamamlanmadı, ekranda başka bir proje görünüyor. Yeniden yapmak için {{code}} projesini tekrar açın.",
+    "screen_changed_none": "İşlem tamamlanmadı: ekran değişti. Yeniden yapın.",
+    "saved": "{{file}} dosyasına kaydedildi.",
+    "nothing_to_save": "Kaydedilecek bir şey yok: {{file}} güncel.",
+    "form_not_in_file": "Bir form hâlâ açık: içine yazılanlar dosyada yok.",
+    "reloaded_elsewhere": "Bu proje başka bir sekmede yeniden yüklendi. Kaydetmek için yeniden açın. Hiçbir şey yazılmadı.",
+    "writes_not_sent": "Girilen bir şey gönderilemedi. Dosyaya hiçbir şey yazılmadı; yeniden deneyin.",
+    "link_not_kept": "Tarayıcı {{file}} bağlantısını tutmadı: “Bir dosyaya bağla…” kullanın.",
+    "linked": "{{file}} dosyasına bağlı.",
+    "linked_same": "{{file}} dosyasına bağlı: dosya ve proje aynı.",
+    "unlinked": "Proje artık {{file}} dosyasına bağlı değil.",
+    "reloaded": "Proje {{file}} dosyasından yeniden yüklendi.",
+    "conflict_title": "Dosya değişti",
+    "conflict_text": "{{file}}, son alışverişinizden beri başka yerde kaydedildi ve projeniz de değişti. Hiçbir şey yazılmadı.",
+    "save_as": "Farklı kaydet…",
+    "reload": "Dosya sürümünü yeniden yükle",
+    "reload_title": "Yeniden yükle: {{file}}",
+    "reload_button": "Yeniden yükle",
+    "reload_effects": "Geçerli sürümünüz {{days}} gün geri yüklenebilir olarak çöp kutusuna gider. Ana haritaya dönersiniz, geri alma sıfırdan başlar ve bu projenin diğer sekmeleri yeniden açılmalıdır.",
+    "reload_people": "Dosyada kişi yok: oluşturulanların yazarı siz olursunuz, kulvar aktörleri ve adımların atananları kaldırılır.",
+    "changed_elsewhere_title": "Dosya başka yerde değiştirildi",
+    "changed_elsewhere_text": "Projeniz son kayıttan beri değişmedi. Dosya sürümü yeniden yüklensin mi?",
+    "languages_title": "Burada saklanmayan diller",
+    "languages_refused": "Bu dosya, bu kurulumun saklamadığı {{languages}} dillerinde metinler içeriyor: onları burada almak, herkesin dosyasından kaldırır. Saklanan dilleri kurulumun yöneticisi, kurulum yapılandırmasında belirler. Hiçbir şey yazılmadı.",
+    "open_title": "Paylaşılan projeyi aç",
+    "open_button": "Aç",
+    "link_replace_title": "Bağla ve değiştir",
+    "link_replace_text": "{{code}} projesi burada zaten var ve bu dosyaya bağlı değil. Bağlamak, sizin sürümünüzü dosyanınkiyle değiştirir.",
+    "link_replace_button": "Bağla ve dosyayla değiştir",
+    "other_file": "{{code}} projesi başka bir dosyaya bağlı: {{file}}.",
+    "in_trash": "{{code}} projesi çöp kutusunda. Geri yükleyin veya silin, sonra dosyayı yeniden açın.",
+    "other_project": "Bu dosyadaki proje {{file_code}}, {{code}} değil.",
+    "differs_title": "Dosya ve proje farklı",
+    "differs_text": "{{file}}, projenizle aynı içeriği taşımıyor. Hiçbir şey yazılmadı ve bağlanmadı.",
+    "busy_other_tab": "Bu proje başka bir sekmede zaten kaydediliyor.",
+    "notice_title": "Paylaşılan dosya",
+    "unlink_button": "Dosya bağını kaldır",
+    "permission_title": "Tarayıcı izni",
+    "permission_text": "Tarayıcının {{file}} dosyasını kullanmak için sizden izin istemesi gerekiyor. Hiçbir şey yazılmadı.",
+    "permission_button": "İzin iste",
+    "fault": {
+      "not_found": "Dosya bulunamıyor veya klasörüne ulaşılamıyor. Hiçbir şey yazılmadı.",
+      "busy": "Dosyayı başka bir program kullanıyor. Biraz sonra yeniden deneyin. Hiçbir şey yazılmadı.",
+      "unreadable": "Dosya şu an okunamıyor (eşitleme sürüyor mu?). Hiçbir şey yazılmadı.",
+      "denied": "Bu dosyayı kullanma izni reddedildi. Hiçbir şey yazılmadı.",
+      "blocked": "Bu bilgisayarda dosya erişimi engelli. “Projeyi dışa aktar ({{extension}})…”, ardından “Paketle değiştir…” seçeneğini kullanın.",
+      "full": "Klasörün diski dolu. Hiçbir şey yazılmadı."
+    },
+    "form_lost_on_reload": "Bir form hâlâ açık: içine yazılanlar yeniden yüklemede kaybolur.",
+    "nothing_written": "Hiçbir şey yazılmadı.",
+    "status_saved": "{{file}} · {{time}} saatinde kaydedildi",
+    "status_saved_on": "{{file}} · {{date}} {{time}} saatinde kaydedildi",
+    "status_modified": "değişti",
+    "status_changed_elsewhere": "başka yerde değişti",
+    "status_help": "Paylaşılan dosyaya bağlı proje. Ctrl+S kaydeder.",
+    "quit_behind_one": "{{code}} projesi paylaşılan dosyasına kaydedilmedi. Çalışmanız burada kalır; dosya geride kalır.",
+    "quit_behind_other": "{{code}} projeleri paylaşılan dosyalarına kaydedilmedi. Çalışmanız burada kalır; bu dosyalar geride kalır.",
+    "command": {
+      "save": "Paylaşılan dosyaya kaydet",
+      "save_short": "Kaydet",
+      "save_as": "Farklı kaydet…",
+      "reload_short": "Dosyayı yeniden yükle",
+      "open": "Paylaşılan proje aç…",
+      "reload": "Dosya sürümünü yeniden yükle",
+      "relink": "Bir dosyaya bağla…",
+      "unlink": "Dosya bağını kaldır"
+    },
+    "home_open_help": "Paylaşılan veya eşitlenmiş klasördeki bir projeyi aç",
+    "save_held": "Ctrl+S bekliyor: sunum, bir iletişim kutusu veya rehberli tur açık. Kapatın, ardından Ctrl+S tuşuna yeniden basın; burada hiçbir şey kaybolmaz.",
+    "link_moved": "{{code}}: bu iletişim kutusu açıldığından beri dosya bağı değişti. Hiçbir şey yapılmadı; işlemi yeniden yapın.",
+    "saved_not_shown": "{{code}}: {{file}} dosyasına kaydedildi.",
+    "nothing_to_save_not_shown": "{{code}}: kaydedilecek bir şey yok, {{file}} güncel.",
+    "people_note": "Üyelerin hesapları ve yazarlar olmadan. Projede yazılı adlar kalır: bir eylemin sorumlusu, kartlar, belgelerin yolları, kilometre taşları."
+  },
+  "video": {
+    "title": "Sunumu video olarak dışa aktar",
+    "help": "Gömülü altyazılı, kalıcı sınıflandırma işaretli ve eşlik eden altyazı dosyalı (.vtt) bir video oluşturur; $t(app.name) bu bilgisayarda yüklüyse sunumun sesini taşıyabilir.",
+    "menu_label": "Sunum videosu…",
+    "menu_unsupported": "Video desteklenmiyor",
+    "export_button": "Videoyu dışa aktar",
+    "resolution": "Çözünürlük",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Oynatma hızı",
+    "step_messages": "Adım iletilerini göster",
+    "flow_messages": "Geçiş ve devir iletilerini göster",
+    "estimated_duration": "Tahmini süre: {{duration}}",
+    "too_long": "Tahmini süre {{max}} dakika sınırını aşıyor: kapsamı daraltın veya hızı artırın.",
+    "webm_fallback": "MP4 (H.264) kodlaması bu bilgisayarda yok: video WebM (.webm) olarak kaydedilecek.",
+    "unsupported": "Bu tarayıcı uyumlu bir video kodlayıcı sunmuyor.",
+    "failed": "Video oluşturma, kodlayıcı hatası nedeniyle yarıda kesildi.",
+    "progress": "Oluşturma sürüyor: %{{percent}} ({{current}} / {{total}} kare)",
+    "voice": {
+      "label": "Sesle",
+      "hint": "Sunum için seçilen Windows sesi: {{name}}.",
+      "preparing": "Ses hazırlanıyor…",
+      "failed": "Ses alınamadı: video, altyazılarıyla birlikte sessizdir.",
+      "too_long": "Sesle birlikte video {{max}} dakikayı aşar: altyazılarıyla birlikte sessizdir."
+    }
+  },
+  "tour": {
+    "menu": "Rehberli tur",
+    "close": "Rehberli turu kapat",
+    "skip": "Atla",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "done": "Bitir",
+    "progress": "{{current}} / {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "$t(app.name) uygulamasına hoş geldiniz",
+        "body": "Temel noktaları birkaç saniyede keşfedin. Bu turdan istediğiniz zaman çıkabilirsiniz."
+      },
+      "home_create": {
+        "title": "Proje oluşturun veya içe aktarın",
+        "body": "Boş bir süreç oluşturun, var olan bir dosyayı açın veya süreci YZ asistanı ile anlatın."
+      },
+      "home_sample": {
+        "title": "Örnek projeyle keşfedin",
+        "body": "Örnek projeyi tek tıklamayla oluşturun ve kulvarlar, kartlar, belgeler ve aksaklıklar içeren tam bir haritayı gezin."
+      },
+      "home_projects": {
+        "title": "Bir proje açın",
+        "body": "Haritasını açmak için bir projeye tıklayın. Rehberli turu istediğiniz zaman Yardım menüsünden yeniden başlatabilirsiniz."
+      },
+      "home_help": {
+        "title": "Yardım ve tur her an",
+        "body": "Çevrimiçi yardımı, klavye kısayollarını açın veya bu turu bu menüden yeniden başlatın, ana sayfada da haritada da."
+      },
+      "map_canvas": {
+        "title": "Süreç haritası",
+        "body": "Kulvarlar kimin hareket ettiğini, adımlar eylemleri, oklar sırayı gösterir. Gezinti yolu düzeyinizi gösterir. Kaydırın veya yakınlaştırın."
+      },
+      "map_add_step": {
+        "title": "Adım ekleyin",
+        "body": "Sonraki adımın türünü burada seçin, sonra bir kulvara çift tıklayın."
+      },
+      "map_sheet": {
+        "title": "Adım kartı",
+        "body": "Kartını sağda açmak için bir adım seçip Enter tuşuna basın: aktörler, belgeler, araçlar, süre ve aksaklıklar."
+      },
+      "map_assistant": {
+        "title": "YZ asistanı",
+        "body": "Varsayılan olarak kapalı. Yönetici onu önce “Yapay zeka ayarları” penceresinde ayarlar (ya da herkes kopyala-yapıştır kullanır): soru sormak, haritayı analiz etmek veya öneri istemek için."
+      },
+      "map_present": {
+        "title": "Süreci sunun",
+        "body": "Haritada adımlar olunca sunumu başlatın ({{start}}) ve süreci dinleyicilerinize adım adım sunun."
+      },
+      "map_export": {
+        "title": "Dışa aktarın ve paylaşın",
+        "body": "Dosya menüsünden haritayı veya tüm projeyi PDF, PNG veya SVG görüntüsü, Excel çalışma kitabı, Markdown, BPMN ya da değişim paketi olarak dışa aktarın."
+      },
+      "map_home_help": {
+        "title": "Ana sayfa ve yardım",
+        "body": "Ana sayfaya dönmek için soldaki logoya tıklayın. Çevrimiçi yardım, klavye kısayolları ve bu tur Yardım menüsündedir."
+      }
+    }
   }
 }

@@ -6,6 +6,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Topogenia.Application.Milestones;
 using Topogenia.Application.Ports;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
@@ -31,7 +32,8 @@ public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<Migra
     private static readonly string[] MigrationHistories = [TableNames.SchemaHistory, TableNames.MigrationsHistory];
 
     /// <summary>The application appends to them and may purge them, never rewrites them (1.x `DENY UPDATE`).</summary>
-    private static readonly string[] DataHistories = [TableNames.StepSheetVersion, TableNames.PainPointStatusHistory, TableNames.AuditEvent];
+    private static readonly string[] DataHistories =
+        [TableNames.StepSheetVersion, TableNames.PainPointStatusHistory, TableNames.AuditEvent, TableNames.MilestoneContent];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -75,9 +77,12 @@ public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<Migra
         var expected = tables.SelectMany(table => SqlServerAccessProbe.DataPermissions.Where(permission => ApplicationMay(table, permission))
             .Select(permission => $"{table}|{permission}"));
         Assert.Equal(expected.Order(StringComparer.Ordinal), held);
-        // 31 tables: the summaries of the maps (plan 3.1, lot R) and the photos of the indicators (Makigami M8) came with the 3.1,
-        // the comments of presentation of the steps and of the flows (ADR 099) and the voices of the projects (ADR 103) with the 3.2.
-        Assert.Equal(31, tables.Count);
+        // 35 tables: the summaries of the maps (plan 3.1, lot R) and the photos of the indicators (Makigami M8) came with the 3.1,
+        // the comments of presentation of the steps and of the flows (ADR 099) and the voices of the projects (ADR 103) with the 3.2,
+        // the rule set of a project and its rules (ADR 118 and 125), the milestones and their frozen contents (ADR 120 and 127) with the 3.5.
+        Assert.Equal(35, tables.Count);
+        Assert.Subset(tables.ToHashSet(StringComparer.Ordinal), new[] { TableNames.ProjectRuleSet, TableNames.ProjectRule, TableNames.Milestone,
+            TableNames.MilestoneContent }.Select(table => $"{SqlServerEngine.Schema}.{table}").ToHashSet(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -161,15 +166,24 @@ public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<Migra
         context.Entry(audit).Property(item => item.Kind).CurrentValue = "project.rewritten";
         await AssertDeniedAsync(() => context.SaveChangesAsync(Token));
         context.ChangeTracker.Clear();
+        // A frozen content is written then erased, never rewritten (ADR 127, point 1).
+        var frozen = await context.Set<MilestoneDocument>().FirstAsync(item => item.MilestoneId == graph.Milestone.Id, Token);
+        context.Entry(frozen).Property(item => item.Content).CurrentValue = "{}\n";
+        await AssertDeniedAsync(() => context.SaveChangesAsync(Token));
+        context.ChangeTracker.Clear();
 
         context.Add(new PainPointStatusChange(Guid.CreateVersion7(), graph.PainPoint.Id, PainPointStatus.Dropped, PainPointStatus.Reported, "Reopened",
             graph.Owner.Id, graph.At(20)));
         var appended = new AuditEvent(Guid.CreateVersion7(), graph.At(20), graph.Owner.Id, "project.export", graph.Project.Id, null);
         context.Add(appended);
-        context.RemoveRange(change, version, audit);
+        context.Add(new MilestoneDocument(graph.Milestone.Id, "notes.json", "2.5", "{}\n"));
+        context.RemoveRange(change, version, audit, frozen);
         await context.SaveChangesAsync(Token);
         context.ChangeTracker.Clear();
         Assert.False(await context.Set<StepSheetVersion>().AnyAsync(item => item.Id == version.Id, Token));
+        Assert.Equal(graph.MilestoneDocuments.Where(item => item.MilestoneId == graph.Milestone.Id && item.Entry != frozen.Entry).Select(item => item.Entry)
+            .Append("notes.json").Order(StringComparer.Ordinal), (await context.Set<MilestoneDocument>().Where(item => item.MilestoneId == graph.Milestone.Id)
+            .Select(item => item.Entry).ToListAsync(Token)).Order(StringComparer.Ordinal));
         Assert.Equal(appended.Id, (await context.Set<AuditEvent>().SingleAsync(item => item.ProjectId == graph.Project.Id, Token)).Id);
         Assert.Equal(PainPointStatus.Reported, (await context.Set<PainPointStatusChange>()
             .Where(item => item.PainPointId == graph.PainPoint.Id).OrderBy(item => item.ChangedAt).LastAsync(Token)).StatusAfter);

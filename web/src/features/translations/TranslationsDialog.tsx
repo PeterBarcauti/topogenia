@@ -101,7 +101,7 @@ export function TranslationsDialog({ project, languages, coverage, preselected, 
       {steps.rowErrors.length > 0 && (
         <ul className="file-faults" data-testid="translations-errors">{steps.rowErrors.map((error) => <li key={error}>{error}</li>)}</ul>
       )}
-      {steps.report !== null && <ImportReport written={steps.report.written} groups={steps.report.groups} />}
+      {steps.report !== null && <ImportReport written={steps.report.written} unchanged={steps.report.unchanged} groups={steps.report.groups} />}
     </Dialog>
   );
 }

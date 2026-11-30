@@ -15,7 +15,7 @@ coché. Elle se lit au Bloc-notes comme un `.pmap` : du texte JSON, ni archive n
 | Contenu | JSON (RFC 8259), UTF-8 |
 | Schéma | `schemas/topogenia-collection-1.0.schema.json` (l'enveloppe seule ; chaque élément suit `schemas/pmap-<version>.schema.json`) |
 | Marqueur | `"format": "topogenia-collection"` |
-| Version | `"version": "1.0"`, indépendante de la version de chaque `.pmap` (1.1 à 1.5) |
+| Version | `"version": "1.0"`, indépendante de la version de chaque `.pmap` (1.1 et suivantes, donc aussi la 1.6 de la 3.5) |
 | Application | 3.4 et suivantes pour la collection ; un élément copié seul s'ouvre dans toute version qui lit sa version de `.pmap` (`format-pmap.md` § 10) |
 
 Un exemple est dans `samples/exemple.pmaps` : les deux `.pmap` d'exemple, `samples/minimal.pmap` et
@@ -96,7 +96,8 @@ message), et les autres s'ouvrent. Un élément d'une langue que l'installation 
 (`PMAP_LANGUE`) ; la galerie offre alors la collection de l'autre langue.
 
 Une collection n'est pas un `.pmap` : la 3.3 et les versions d'avant la refusent (`PMAP_FORMAT`,
-`PMAP_PROPRIETE_INCONNUE`) ; il faut la 3.4 pour l'ouvrir. L'insertion d'un fichier comme étape détaillée (ADR 108)
+`PMAP_PROPRIETE_INCONNUE`) ; il faut la 3.4 pour l'ouvrir. Un élément en `.pmap` 1.6 (avec son référentiel de règles,
+`format-pmap.md` § 12) demande la 3.5 : une 3.4 ne refuse que lui (`PMAP_VERSION`), et ouvre les autres. L'insertion d'un fichier comme étape détaillée (ADR 108)
 refuse une collection avant de l'envoyer et renvoie à « Ouvrir un fichier… ».
 
 ## 5. Ouverture
@@ -130,7 +131,8 @@ navigateur, et peut vérifier son empreinte SHA-256 publiée à côté du fichie
 
 - Recopier chaque `.pmap` entier, sans le changer, comme élément de `processes` ; un élément s'ouvre ensuite seul s'il
   est recopié hors de la collection.
-- Donner à chaque processus son code et sa langue dans son `.pmap`, jamais dans l'enveloppe.
+- Donner à chaque processus son code et sa langue dans son `.pmap`, jamais dans l'enveloppe ; de même son référentiel de
+  règles (1.6) : chaque projet créé prend celui de son élément.
 - Une IA écrit un processus à la fois, en `.pmap` ; la collection se fait ensuite, en réunissant les fichiers.
 
 ## 7. Versions

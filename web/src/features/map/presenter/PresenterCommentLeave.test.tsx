@@ -252,6 +252,8 @@ describe('an Entrée held down in the field of a comment acts once (critical rea
     enterHeld(3);
     const lines = await comments.source.read(MAP_ID, new AbortController().signal);
     expect([comments.writes.length, lines.find((kept) => kept.step_id === 's2')?.text]).toEqual([before, 'Texte d’un autre.']);
+    const enteredAt = performance.now();
+    vi.spyOn(performance, 'now').mockReturnValue(enteredAt + 1500);
     act(() => {
       fireEvent.keyDown(field(), { key: 'Enter' });
     });

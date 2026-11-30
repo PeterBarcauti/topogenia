@@ -1,8 +1,8 @@
 // MapSidePanel.tsx
-// The panel docked on the right of the canvas, one at a time, in its frame that resizes and folds: the remainder of the open frame, the sheet of the step open (a new one for each step), the search in the project or its action plan, the assistant, the value stream or the analysis with its layer on (spec 9.5, annex B 2.9, B 4, spec 3.0 sections 3.1 and 15.2, plan 3.1, ADR 110, ADR 112).
+// The panel docked on the right of the canvas, one at a time, in its frame that resizes and folds: the remainder of the open frame, the sheet of the step open (a new one for each step), the search in the project or its action plan, the assistant, the rule set of the project, the value stream or the analysis with its layer on (spec 9.5, annex B 2.9, B 4, spec 3.0 sections 3.1 and 15.2, plan 3.1, ADR 110, ADR 112).
 
 import { useCallback, useEffect, useState } from 'react';
-import { ClipboardList, FileText, Search, Sparkles, SquareDashed } from 'lucide-react';
+import { BookCheck, ClipboardList, FileText, Search, Sparkles, SquareDashed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import { AssistantPanel } from '../../assistant/panel/AssistantPanel.tsx';
@@ -15,10 +15,12 @@ import { leaveOtherPlan, planShownIn } from '../plan/usePlan.ts';
 import { SearchPanel } from '../search/SearchPanel.tsx';
 import { searchStore } from '../search/searchStore.ts';
 import { leaveOtherProject } from '../search/useSearch.ts';
+import { leaveOtherProject as leaveOtherRules, rulesStore } from '../../rules/rulesStore.ts';
 import { useEditor, useMapState } from '../state/EditorContext.tsx';
 import type { MapEditor } from '../state/editor.ts';
 import { AnalysisPanel } from './AnalysisPanel.tsx';
 import { RemainderPanel } from './RemainderPanel.tsx';
+import { RulesDock } from './RulesDock.tsx';
 import { SheetDock, useSheetProject } from './SheetDock.tsx';
 import { SideDock } from './SideDock.tsx';
 import { StreamPanel } from './StreamPanel.tsx';
@@ -74,10 +76,12 @@ export function MapSidePanel() {
   // The search and the plan of the page are those of this project only: another project opened empties them.
   const search = useStore(searchStore, (state) => state.open && state.projectId === projectId);
   const plan = useStore(planStore, (state) => planShownIn(state, projectId));
+  const rules = useStore(rulesStore, (state) => state.open && state.projectId === projectId);
   useEffect(() => {
     if (projectId === null) return;
     leaveOtherProject(projectId);
     leaveOtherPlan(projectId);
+    leaveOtherRules(projectId);
   }, [projectId]);
   const close = useCallback(() => {
     editor.floating.getState().close();
@@ -113,6 +117,8 @@ export function MapSidePanel() {
   if (search) return <SideDock key="search" panel="search" title={t('search.title')} icon={Search}><SearchPanel map={map} /></SideDock>;
   if (plan) return <SideDock key="plan" panel="plan" title={t('action_plan.title')} icon={ClipboardList}><ActionPlanPanel map={map} onEdit={report} /></SideDock>;
   if (assistant) return <SideDock key="assistant" panel="assistant" title={t('assistant.panel.name')} icon={Sparkles}><AssistantPanel /></SideDock>;
+  // The rule set, under the panels opened after it (it comes back as they close), over the layers.
+  if (rules) return <SideDock key="rules" panel="rules" title={t('rules.title')} icon={BookCheck}><RulesDock map={map} /></SideDock>;
   if (analysis) return <SideDock key="analysis" panel="analysis" title={t('ribbon.analysis')} icon={ANALYSIS_ICON}><AnalysisPanel map={map} /></SideDock>;
   if (!stream) return null;
   const warnings = map.value_stream.issues.filter((issue) => issue.severity === 'warning').length;

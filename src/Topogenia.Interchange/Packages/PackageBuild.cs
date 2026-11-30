@@ -64,6 +64,8 @@ internal sealed partial class PackageBuild
         Sheets();
         Documents();
         Translations();
+        Rules();
+        Milestones();
         StampSummaries();
         return records;
     }

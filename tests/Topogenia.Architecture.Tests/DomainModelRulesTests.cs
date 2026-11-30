@@ -25,6 +25,8 @@ public sealed partial class DomainModelRulesTests
         [typeof(AuditEvent)] = "append-only security journal",
         [typeof(DissolutionStep)] = "created and removed with its versioned dissolution, never modified",
         [typeof(DissolutionObject)] = "created and removed with its versioned dissolution, never modified",
+        [typeof(RuleSet)] = "replaced as a whole by a load, which is checked on the version of the project and moves it on",
+        [typeof(Rule)] = "written only by the load of its rule set, never edited one by one",
     };
 
     [Fact]

@@ -4,7 +4,9 @@
 using System.Reflection;
 using System.Text.Json;
 using Topogenia.Application.OperationLog;
+using Topogenia.Application.Rules;
 using Topogenia.Domain.Model;
+using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Tests.OperationLog;
@@ -96,6 +98,7 @@ public sealed class ChangeSetJsonTests
         null => "null",
         DateTime date => $"{date.Ticks}:{date.Kind}",
         decimal number => number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        RuleText text => RuleTextJson.WriteList(text),
         _ => value.ToString() ?? "",
     };
 
@@ -120,6 +123,10 @@ public sealed class ChangeSetJsonTests
             return 1.25m + seed % 5;
         if (underlying == typeof(bool))
             return seed % 2 == 0;
+        if (underlying == typeof(long))
+            return seed * 1000L + 1;
+        if (underlying == typeof(RuleText))
+            return new RuleText([new RuleTextEntry(seed % 2 == 0 ? "fr" : "en", $"R{seed}")]);
         if (underlying == typeof(DateTime))
             return new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc).AddTicks(seed * 1234567L);
         if (underlying.IsEnum)

@@ -1,7 +1,8 @@
 // DocumentParts.tsx
-// The parts of a document line: the icon of its medium (F-104), its name (a link that opens a new tab, or its path on hover), what is said under it (its medium first, Makigami M3), a pain point with its code, its status and its time lost, its action plan under it (annex B 4, plan 3.1).
+// The parts of a document line: the icon of its medium (F-104), its name (a link that opens a new tab and names its host on hover, or its path on hover), the link to an address a project writes (a document, a rule), what is said under it (its medium first, Makigami M3, then its path or the host of its link, audit CYB-02), a pain point with its code, its status and its time lost, its action plan under it (annex B 4, plan 3.1).
 
 import { AppWindow, File, FileSpreadsheet, FileText, Flame, Mail, Pencil, ScrollText, Shapes, X, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
 import { formatDay } from '../../../shared/i18n/formatDate.ts';
@@ -29,23 +30,57 @@ export function DocumentIcon({ document }: { document: Document }) {
   );
 }
 
-/** The name of a document; its identifier when a command beside it is named after the document too. */
+/**
+ * The host a click on a web address opens, as the browser reads it (audit CYB-02): never the text before an at sign, a
+ * numeric host in its four numbers, a name of another script in its form xn--; the address itself when the browser cannot
+ * read it.
+ */
+function hostOf(address: string): string {
+  try {
+    return new URL(address).host;
+  } catch {
+    return address;
+  }
+}
+
+/** The name of a document; its identifier when a command beside it is named after the document too. A link names on hover the host it opens. */
 export function DocumentName({ document, id }: { document: Document; id?: string }) {
   const { t } = useTranslation();
   const address = webAddressOf(document);
   return address === null
     ? <span id={id} className="document-name" title={document.location ?? undefined}>{document.name}</span>
-    : <a id={id} className="document-name" href={address} target="_blank" rel="noopener noreferrer" title={t('sheet.document.open')} data-testid={`document-link-${document.id}`}>{document.name}</a>;
+    : <AddressLink address={address} id={id} className="document-name" title={t('sheet.document.open_on', { host: hostOf(address) })} testId={`document-link-${document.id}`}>{document.name}</AddressLink>;
 }
 
-/** What is said under a document: the parts given first, its medium, then its path, its sharing and who declared it. */
+interface AddressLinkProps {
+  readonly address: string;
+  readonly children: ReactNode;
+  readonly id?: string | undefined;
+  readonly className?: string;
+  readonly title?: string;
+  readonly testId?: string;
+}
+
+/** A link to an address a project writes (a document, a rule), the only one of the screens: opened by the browser in a new tab on a click, which is given neither the window of the application nor where it comes from; the screen opens nothing itself. */
+export function AddressLink({ address, children, id, className, title, testId }: AddressLinkProps) {
+  return <a id={id} className={className} href={address} target="_blank" rel="noopener noreferrer" title={title} data-testid={testId}>{children}</a>;
+}
+
+/** The place of a document said under its name: its path, the host its link opens (audit CYB-02), nothing without either. */
+function placeOf(document: Document): string | null {
+  if (document.location !== null && document.location_type === 'path') return document.location;
+  const address = webAddressOf(document);
+  return address === null ? null : hostOf(address);
+}
+
+/** What is said under a document: the parts given first, its medium, then its path or the host of its link, its sharing and who declared it. */
 export function useDocumentDetails(): (document: Document, ...before: (string | null)[]) => string {
   const { t } = useTranslation();
   const { nameOf } = useSheet();
   return (document, ...before) => [
     ...before,
     document.medium == null ? null : t(`sheet.document.media.${document.medium}`),
-    document.location !== null && document.location_type === 'path' ? document.location : null,
+    placeOf(document),
     document.share_confirmed ? t('sheet.document.shared_short') : null,
     t('sheet.document.declared_by', { name: nameOf(document.created_by) }),
   ].filter((part) => part !== null && part !== '').join(' · ');

@@ -1,8 +1,9 @@
 // client.test.ts
-// The client typed by the contract: routes by method, values, body, version required where If-Match is read, replies (D09, S-D09-02).
+// The client typed by the contract: routes by method, values, body, version required where If-Match is read, headers sent and read (D3), replies (D09, S-D09-02).
 
-import { api, type CallOptions, type Reply, type RouteOf, type Schema } from './client.ts';
+import { api, apiForFile, type CallOptions, type FileRouteOf, type HeaderPart, type Reply, type RouteOf, type Schema } from './client.ts';
 import type { ErrorCode, ServerErrorCode } from './errors.ts';
+import type { FileReply, ReplyHeaders, SentHeaderName, SentHeaders } from './request.ts';
 
 /**
  * The checks on types run with `npm run typecheck` (tsc reads the tests): an `expectTypeOf` that does not hold is a
@@ -46,6 +47,29 @@ describe('the types of a call come from the contract', () => {
       .toEqualTypeOf<{ sub_map?: string; to?: string; stitch?: boolean } | undefined>();
   });
 
+  it('offers a header to send only where the operation declares it, from the closed list, never a free dictionary (D3)', () => {
+    expectTypeOf<HeaderPart<{ header?: { 'X-File-Name'?: string; 'If-Match'?: string } }>>()
+      .toEqualTypeOf<{ readonly headers?: { readonly fileName?: string | undefined } }>();
+    expectTypeOf<HeaderPart<{ header: { 'X-File-Name': string } }>>()
+      .toEqualTypeOf<{ readonly headers?: { readonly fileName?: string | undefined } }>();
+    expectTypeOf<HeaderPart<{ header?: { 'If-Match'?: string } }>>().toEqualTypeOf<unknown>();
+    expectTypeOf<HeaderPart<{ header?: never }>>().toEqualTypeOf<unknown>();
+    expectTypeOf<SentHeaderName<'fileName'>>().toEqualTypeOf<'X-File-Name'>();
+    expectTypeOf<keyof SentHeaders>().toEqualTypeOf<'fileName'>();
+    expectTypeOf<CallOptions<'/api/steps/{id}', 'patch'>>().not.toHaveProperty('headers');
+    expectTypeOf<CallOptions<'/api/projects/import', 'post'>>().not.toHaveProperty('headers');
+  });
+
+  it('reads the headers of a file reply on the routes that answer a file, and only those (D3)', () => {
+    expectTypeOf<'/api/projects/{id}/export'>().toExtend<FileRouteOf<'post'>>();
+    expectTypeOf<'/api/projects/import'>().not.toExtend<FileRouteOf<'post'>>();
+    expectTypeOf<'/api/projects/{id}/pmap'>().not.toExtend<FileRouteOf<'get'>>();
+    expectTypeOf<ReturnType<typeof apiForFile.post<'/api/projects/{id}/export'>>>()
+      .toEqualTypeOf<Promise<FileReply<Blob>>>();
+    expectTypeOf<FileReply<Blob>['headers']>().toEqualTypeOf<ReplyHeaders>();
+    expectTypeOf<ReplyHeaders>().toEqualTypeOf<{ readonly contentSha256?: string }>();
+  });
+
   it('types the codes of the errors: those of the host, and the three of the client', () => {
     expectTypeOf<'CONFLIT_VERSION'>().toExtend<ServerErrorCode>();
     expectTypeOf<'PMAP_JSON'>().toExtend<ServerErrorCode>();
@@ -75,5 +99,16 @@ describe('a call of the client', () => {
     vi.stubGlobal('fetch', fetch);
     expect(await api.get('/api/projects')).toEqual([]);
     expect(fetch.mock.calls[0]?.[0]).toBe('/api/projects');
+  });
+
+  it('gives the file of an export with the content hash of its reply', async () => {
+    const hash = 'f'.repeat(64);
+    const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
+      Promise.resolve(new Response(new Uint8Array([80, 75]), { status: 200, headers: { 'Content-Type': 'application/zip', 'X-Package-Content-Sha256': hash } })));
+    vi.stubGlobal('fetch', fetch);
+    const reply = await apiForFile.post('/api/projects/{id}/export', { path: { id: 'p1' }, body: { without_people: true } });
+    expect([fetch.mock.calls[0]?.[0], fetch.mock.calls[0]?.[1].body]).toEqual(['/api/projects/p1/export', '{"without_people":true}']);
+    expect(reply.content).toMatchObject({ size: 2, type: 'application/zip' });
+    expect(reply.headers).toEqual({ contentSha256: hash });
   });
 });

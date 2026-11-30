@@ -200,3 +200,25 @@ describe('the replies, the copy and paste and the other panels', () => {
     expect(editor.store.getState().openSheet).toBeNull();
   });
 });
+
+describe('the codes of the pain points in a reply (F-56)', () => {
+  it('a code of a pain point opens the sheet of the step that shows it; a code that names no pain point stays text (F-56)', async () => {
+    const painPoint = reply({
+      message: 'La ressaisie VIS-I001 coûte six heures ; VIS-I009 est inconnu.',
+      objects: [{ code: 'VIS-I001', kind: 'pain_point', map_id: MAP_ID, id: 's2', label: 'Saisie en double' }],
+    });
+    const { editor } = await open({
+      [EXCHANGE]: stream({ type: 'reply', reply: painPoint }), 'GET /api/steps/s2/sheet': { pending: true }, [`GET /api/projects/${sampleMap().project_id}/members`]: { pending: true },
+    });
+    await userEvent.type(screen.getByTestId('assistant-field'), 'Où sont les pertes ?{Enter}');
+    const card = await screen.findByTestId('assistant-reply');
+    const code = within(card).getByTestId('assistant-code');
+    expect(within(card).getAllByTestId('assistant-code')).toHaveLength(1);
+    expect(code).toHaveTextContent('VIS-I001');
+    expect(code).toHaveAttribute('title', 'Ouvrir la fiche où figure « Saisie en double »');
+    expect(card).toHaveTextContent('VIS-I009 est inconnu.');
+    await userEvent.click(code);
+    expect(editor.store.getState().openSheet).toBe('s2');
+    expect(editor.store.getState().selection.steps).toEqual(['s2']);
+  });
+});

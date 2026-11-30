@@ -53,12 +53,17 @@ export function StatusLine({ status }: { status: Status }) {
   return <p role={status.kind === 'error' ? 'alert' : 'status'} className={STATUS_CLASSES[status.kind]} data-testid="translations-status">{status.text}</p>;
 }
 
-/** « N translations saved », then the rows left aside by reason with their lines (B-5-22, B-5-23). */
-export function ImportReport({ written, groups }: { written: number; groups: readonly ReasonLines[] }) {
+/**
+ * « N translations saved », or « Nothing changed » when a workbook played again writes none (10.02); the translations
+ * retained that were already so, written plus unchanged being the translations retained, one per language of a row, not
+ * a number of rows (ND.03); then the rows left aside by reason with their lines (B-5-22, B-5-23).
+ */
+export function ImportReport({ written, unchanged, groups }: { written: number; unchanged: number; groups: readonly ReasonLines[] }) {
   const { t } = useTranslation();
   return (
     <div role="status" className="translation-report" data-testid="translations-report">
-      <p><strong>{t('translations.written', { count: written })}</strong></p>
+      <p><strong>{written === 0 && unchanged > 0 ? t('translations.nothing_changed') : t('translations.written', { count: written })}</strong></p>
+      {unchanged > 0 && <p data-testid="translations-unchanged">{t('translations.unchanged', { count: unchanged })}</p>}
       {groups.map((group) => (
         <p key={group.reason} className="muted" data-testid={`translations-ignored-${group.reason}`}>
           {t('translations.report_line', {

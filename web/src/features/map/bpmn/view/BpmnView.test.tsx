@@ -5,7 +5,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { PMAP_FORMAT, type PmapDocument } from '../../../../shared/pmap.ts';
 import { captureDownloads } from '../../../../test/downloads.ts';
-import { callsTo, fakeApi } from '../../../../test/fakeApi.ts';
+import { callsTo, fakeApi, type FakeRoutes } from '../../../../test/fakeApi.ts';
 import { memoryStorage, renderMapScreen, sourceOf } from '../../../../test/editor.tsx';
 import { MAP_ID, PROJECT_ID, sampleMap, stepOf } from '../../../../test/maps.ts';
 import { estimateMeasure } from '../../model/textSize.ts';
@@ -34,8 +34,9 @@ const map = () => {
   return { ...base, steps: base.steps.map((step) => (step.id === 's2' ? stepOf('s2', 'l1', 1, { label: 'Vérifier la demande', sub_map_id: 'm2', sub_map_empty: false }) : step)) };
 };
 
-function arrange(storage = memoryStorage(), given: PmapDocument = copy) {
+function arrange(storage = memoryStorage(), given: PmapDocument = copy, routes: FakeRoutes = {}) {
   const sent = fakeApi({
+    ...routes,
     [`GET /api/maps/${MAP_ID}/pmap`]: { text: JSON.stringify(given) },
     'GET /api/steps/s2/sheet': { refused: 404, code: 'INTROUVABLE' },
     [`GET /api/projects/${PROJECT_ID}`]: { json: { classification: 'internal', members: [], sharing_group_label: null } },
@@ -149,6 +150,47 @@ describe('the view of a map in BPMN 2.0', () => {
     } finally {
       downloads.restore();
     }
+  });
+});
+
+describe('the rules cited in the .bpmn (lot 4, C2)', () => {
+  const RULES = `/api/projects/${PROJECT_ID}/rules`;
+  const citing: PmapDocument = { ...copy, map: { ...copy.map, steps: (copy.map.steps ?? []).map((step) => (step.id === 'VIS-E003' ? { ...step, sheet: { ...step.sheet, rules: ['PRET-001', 'ASSUR-7'] } } : step)) } };
+  const ruleSet = {
+    project_version: 3, language: 'fr', rule_set: null, unknown: [], retired_still_cited: [],
+    rules: [{
+      id: 'PRET-001', status: 'approved', title: { language: 'fr', text: 'Prêt d’une œuvre' }, text: { language: 'fr', text: 'Un constat.' }, example: null,
+      source_version: null, approved_by: null, approved_on: null, updated_on: null, url: null, steps: [],
+    }],
+  };
+
+  /** Exports the .bpmn of the copy given, the map shown in French: the calls sent and the text of the file. */
+  async function exported(given: PmapDocument) {
+    const downloads = captureDownloads();
+    try {
+      const { sent, editor } = arrange(memoryStorage(), given, { [`GET ${RULES}`]: { json: ruleSet } });
+      await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+      act(() => { editor.store.getState().show({ language: 'fr', origin: 'fr', locked: false }); });
+      await userEvent.click(screen.getByTestId('bpmn-export-open'));
+      const dialog = await screen.findByTestId('export-bpmn');
+      await userEvent.click(within(dialog).getByTestId('export-bpmn-confirm'));
+      await waitFor(() => { expect(downloads.files).toHaveLength(1); });
+      return { sent, text: (await downloads.files[0]?.content.text()) ?? '' };
+    } finally {
+      downloads.restore();
+    }
+  }
+
+  it('the documentation of a step names each rule it cites by its title in the language shown, a number without a rule to define', async () => {
+    const { sent, text } = await exported(citing);
+    expect(callsTo(sent, 'GET', RULES).map((call) => call.query.get('language'))).toEqual(['fr']);
+    expect(text).toContain('Règles appliquées : PRET-001 Prêt d’une œuvre ; ASSUR-7 (règle à définir)');
+  });
+
+  it('no rule cited, the rule set is not read and no line of rules is written', async () => {
+    const plain = await exported(copy);
+    expect(callsTo(plain.sent, 'GET', RULES)).toEqual([]);
+    expect(plain.text).not.toContain('Règles appliquées');
   });
 });
 
@@ -315,5 +357,54 @@ describe('the names of the documents under the steps (R8)', () => {
     const note = Number(screen.getByTestId('bpmn-note').querySelector('.bpmn-note-back')?.getAttribute('x'));
     expect(box?.right).toBeLessThanOrEqual(note);
     expect(box?.title).toBe('Récapitulatifs des commandes');
+    // At 90 px wide (F-229), this title fits whole on two lines without being cut by an ellipsis.
+    expect(box?.lines).toEqual(['Récapitulatifs', 'des commandes']);
+  });
+
+  it('draws every document of a step with three or more documents on multiple rows, with 90 px names spaced at least 12 px apart and the note on the right (F-229)', async () => {
+    const steps = copy.map.steps ?? [];
+    const rich: PmapDocument = {
+      ...copy,
+      map: {
+        ...copy.map,
+        steps: steps.map((step) => (step.id !== 'VIS-E002' ? step : {
+          ...step,
+          sheet: {
+            outputs: [
+              { id: 'VIS-E002-S1', name: 'Bon de commande client' },
+              { id: 'VIS-E002-S2', name: 'Registre ERP achats', medium: 'software' as const },
+              { id: 'VIS-E002-S3', name: 'Attestation de conformité' },
+              { id: 'VIS-E002-S4', name: 'Bordereau de livraison final' },
+            ],
+          },
+        })),
+      },
+    };
+    arrange(memoryStorage(), rich);
+    await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+    const items = screen.getAllByTestId('bpmn-data');
+    expect(items).toHaveLength(4);
+    expect(screen.getAllByTestId('bpmn-note')).toHaveLength(1);
+    const boxes = items.map((group) => ({ ...nameBox(group), y: Number(group.querySelector('text')?.getAttribute('y')) }));
+    expect(boxes.map((box) => box.title)).toEqual([
+      'Bon de commande client', 'Registre ERP achats', 'Attestation de conformité', 'Bordereau de livraison final',
+    ]);
+    // At least two distinct vertical rows of documents are drawn.
+    expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBeGreaterThanOrEqual(2);
+    // Every pair of names on the same row stays at least 12 px apart.
+    boxes.forEach((first, index) => {
+      boxes.slice(index + 1).forEach((second) => {
+        if (Math.abs(first.y - second.y) < 30) {
+          const [left, right] = first.left < second.left ? [first, second] : [second, first];
+          expect(right.left - left.right).toBeGreaterThanOrEqual(12);
+        }
+      });
+    });
+    // The note stands on the right of the first-row document without overlapping its name.
+    const noteX = Number(screen.getByTestId('bpmn-note').querySelector('.bpmn-note-back')?.getAttribute('x'));
+    const topY = Math.min(...boxes.map((box) => box.y));
+    const topDocs = boxes.filter((box) => Math.abs(box.y - topY) < 1);
+    expect(topDocs).toHaveLength(1);
+    expect(topDocs[0]?.right ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(noteX - 12);
   });
 });

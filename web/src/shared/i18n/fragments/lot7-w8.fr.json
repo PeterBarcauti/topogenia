@@ -1,0 +1,23 @@
+{
+  "menu": {
+    "file_cascade": {
+      "sharing": "Fichier partagé"
+    }
+  },
+  "sharing": {
+    "command": {
+      "save": "Enregistrer dans le fichier partagé",
+      "save_short": "Enregistrer",
+      "save_as": "Enregistrer sous…",
+      "reload_short": "Recharger le fichier",
+      "open": "Ouvrir un projet partagé…",
+      "reload": "Recharger la version du fichier",
+      "relink": "Relier à un fichier…",
+      "unlink": "Délier du fichier"
+    },
+    "home_open_help": "Ouvrir un projet rangé dans un dossier partagé ou synchronisé"
+  },
+  "shortcuts": {
+    "saved_shared": "Enregistrer un projet relié dans son fichier ; sinon, rappeler que tout est enregistré"
+  }
+}

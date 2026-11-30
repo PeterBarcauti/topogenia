@@ -4,7 +4,8 @@
 import { createRequire } from 'node:module';
 import type ExcelType from 'exceljs';
 import type { Page } from '@playwright/test';
-import { expect, stepOf } from '../../e2e/support/journey.ts';
+import { fileEntry } from '../../e2e/support/file-menu.ts';
+import { chooseInterfaceLanguage, chooseProcessLanguage, expect, stepOf } from '../../e2e/support/journey.ts';
 import { english } from './english.ts';
 import { backToStart, code, CODE, keep, rest, shot, shotWithoutToasts, stepMenu } from './walk.ts';
 
@@ -59,12 +60,14 @@ export async function inEnglish(page: Page): Promise<void> {
   await expect(dialog.getByRole('textbox', { name: 'Traduction (EN)' })).toHaveValue('Report compliant?');
   await shot(page, '23-traduire-une-etape');
   await dialog.getByTestId('manual-translations-cancel').click();
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await chooseInterfaceLanguage(page, 'en');
+  await chooseProcessLanguage(page, 'en');
   await expect(stepOf(page, code(2))).toContainText('Enter the expense report');
   await backToStart(page);
   await rest(page);
   await shotWithoutToasts(page, '24-carte-en-anglais');
-  await page.getByRole('button', { name: 'FR', exact: true }).click();
+  await chooseInterfaceLanguage(page, 'fr', 'Interface language');
+  await chooseProcessLanguage(page, 'fr');
   await expect(stepOf(page, code(2))).toContainText('Saisir la note de frais');
 }
 
@@ -72,7 +75,7 @@ export async function inEnglish(page: Page): Promise<void> {
 async function exportFrom(page: Page, entry: string, done: string): Promise<string> {
   await page.getByTestId('header-file').click();
   const download = page.waitForEvent('download');
-  await page.getByTestId(`menu-file-file.${entry}`).click();
+  await (await fileEntry(page, `file.${entry}`)).click();
   const path = await keep(download);
   await expect(page.getByText(done).last()).toBeVisible();
   return path;
@@ -90,7 +93,7 @@ export async function exports(page: Page): Promise<void> {
 /** Step 14: the project exported as a package, without the people; gives the file. */
 export async function exportPackage(page: Page): Promise<string> {
   await page.getByTestId('header-file').click();
-  await page.getByTestId('menu-file-file.export').click();
+  await (await fileEntry(page, 'file.export')).click();
   await expect(page.getByTestId('export-package-without-people')).toBeChecked();
   await shotWithoutToasts(page, '26-export-du-paquet');
   const download = page.waitForEvent('download');

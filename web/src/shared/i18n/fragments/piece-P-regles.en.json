@@ -1,0 +1,12 @@
+{
+  "presenter": {
+    "rules": {
+      "region": "Rules applied to the step",
+      "heading": "Rules",
+      "pill_aria": "Rule {{id}}, {{status}}",
+      "status_unknown": "Rule to define",
+      "unknown_help": "This rule number is cited by the sheet, but missing from the project rule set.",
+      "close": "Fold rule"
+    }
+  }
+}

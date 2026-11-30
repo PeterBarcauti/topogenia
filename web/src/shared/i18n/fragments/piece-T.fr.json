@@ -1,0 +1,9 @@
+{
+  "files": {
+    "table": {
+      "unknown_duration": "Ligne {{row}} : durée de travail « {{duration}} » illisible (par exemple 15, 15 min, 0,5 h), elle est laissée de côté.",
+      "duration_bounds_order": "Ligne {{row}} : les bornes de durée ne sont pas dans l’ordre (la plus courte au plus égale à la durée et à la plus longue), la borne incohérente est laissée de côté.",
+      "no_duration_for_type": "Ligne {{row}} : un début, une fin ou un losange ET ou OU inclusif ne porte pas de durée de travail, elle est laissée de côté."
+    }
+  }
+}

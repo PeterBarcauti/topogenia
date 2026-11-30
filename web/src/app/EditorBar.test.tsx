@@ -4,13 +4,16 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../api/client.ts';
-import { PACKAGE_EXTENSION, i18next } from '../shared/i18n/i18n.ts';
+import { i18next } from '../shared/i18n/i18n.ts';
 import { openProject, type OpenProject } from '../shared/state/openProject.ts';
 import { toasts } from '../shared/ui/toasts.ts';
 import { fakeApi, type FakeRoutes } from '../test/fakeApi.ts';
 import { MAP_ID, PROJECT_ID, sampleMap } from '../test/maps.ts';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { App } from './App.tsx';
+
+// The screen of the map is read on demand (F-26): read before the tests, as a browser has it once a map was opened, so that vitest transforming it is not in the second a test waits for the map.
+beforeAll(() => import('../features/map/MapScreen.tsx'), 120_000);
 
 const ROOT = '0190a1b2-0000-7000-8000-00000000a000';
 const DEEP = '0190a1b2-0000-7000-8000-00000000a002';
@@ -139,7 +142,7 @@ describe('the bar of the editor in the header (B-2.1-01 to B-2.1-06)', () => {
 
 describe('the File menu of the map (B-2.4-52 to B-2.4-58, ADR 058)', () => {
   // The rows of the File menu in cascade (ADR 117): three entries at a click, four groups after a separator, the properties after another.
-  const AT_A_CLICK = ['Enregistrer la carte ouverte (.pmap)', 'Copier la carte en image'];
+  const AT_A_CLICK = ['Enregistrer en .pmap', 'Copier la carte en image'];
   const PROPERTIES = '| Propriétés du projet…';
   const entries = () => within(screen.getByRole('menu', { name: 'Menu Fichier' })).getAllByRole('menuitem')
     .map((item) => `${item.classList.contains('menu-item--group') ? '| ' : ''}${item.textContent}`);
@@ -148,7 +151,7 @@ describe('the File menu of the map (B-2.4-52 to B-2.4-58, ADR 058)', () => {
     await userEvent.click(within(screen.getByRole('menu', { name: 'Menu Fichier' })).getByRole('menuitem', { name }));
     return within(screen.getByRole('menu', { name })).getAllByRole('menuitem').map((item) => `${item.classList.contains('menu-item--group') ? '| ' : ''}${item.textContent}`);
   };
-  const EXPORTS = ['PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…', '| Imprimer en grand…'];
+  const EXPORTS = ['PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…', 'Vidéo non prise en charge', '| Imprimer en grand…'];
 
   it('an administrator who leads the project: the .pmap files, the exports of the map, then the package of exchange; the menu under its button', async () => {
     startOnMap(subMap(), { is_admin: true });
@@ -160,9 +163,9 @@ describe('the File menu of the map (B-2.4-52 to B-2.4-58, ADR 058)', () => {
     expect(entries()).toEqual(['Ouvrir un fichier…', ...AT_A_CLICK, '| Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA', PROPERTIES]);
     expect(await group('Exporter la carte')).toEqual(EXPORTS);
     // The target state is made by an administrator, as a duplicate (ADR 095 point 10).
-    expect(await group('Projet')).toEqual(['Tout le projet en PDF…', 'Télécharger une copie (.pmap)', 'Insérer un fichier comme étape détaillée…', 'Dupliquer le projet…', 'Créer l’état cible…']);
-    expect(await group('Paquet d’échange')).toEqual([`Exporter le projet (${PACKAGE_EXTENSION})…`, 'Importer un paquet…', 'Remplacer par un paquet…']);
-    expect(await group('Assistant IA')).toEqual(['Rapport raconté (Markdown)', 'Résumer les cartes', 'Commentaires de présentation…']);
+    expect(await group('Projet')).toEqual(['Tout le projet en PDF…', 'Télécharger (.pmap)', 'Insérer un fichier…', 'Dupliquer le projet…', 'Créer l’état cible…', 'Jalons…', 'Charger des règles…']);
+    expect(await group('Paquet d’échange')).toEqual(['Exporter un paquet…', 'Importer un paquet…', 'Remplacer par un paquet…']);
+    expect(await group('Assistant IA')).toEqual(['Rapport raconté (Markdown)', 'Résumer les cartes', 'Commentaires à présenter…']);
   });
 
   it('a header menu too long for the window stays under its button and scrolls', async () => {
@@ -188,9 +191,9 @@ describe('the File menu of the map (B-2.4-52 to B-2.4-58, ADR 058)', () => {
     startOnMap(subMap());
     await userEvent.click(await screen.findByTestId('header-file'));
     expect(entries()).toEqual([...AT_A_CLICK, '| Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA', PROPERTIES]);
-    expect(await group('Projet')).toEqual(['Tout le projet en PDF…', 'Télécharger une copie (.pmap)', 'Insérer un fichier comme étape détaillée…']);
-    expect(await group('Paquet d’échange')).toEqual([`Exporter le projet (${PACKAGE_EXTENSION})…`, 'Remplacer par un paquet…']);
-    expect(await group('Assistant IA')).toEqual(['Rapport raconté (Markdown)', 'Résumer les cartes', 'Commentaires de présentation…']);
+    expect(await group('Projet')).toEqual(['Tout le projet en PDF…', 'Télécharger (.pmap)', 'Insérer un fichier…', 'Jalons…', 'Charger des règles…']);
+    expect(await group('Paquet d’échange')).toEqual(['Exporter un paquet…', 'Remplacer par un paquet…']);
+    expect(await group('Assistant IA')).toEqual(['Rapport raconté (Markdown)', 'Résumer les cartes', 'Commentaires à présenter…']);
   });
 
   it('a reader who is not an administrator: the copy and the exports of the map, no group of the package of exchange, and no Members button', async () => {
@@ -198,7 +201,7 @@ describe('the File menu of the map (B-2.4-52 to B-2.4-58, ADR 058)', () => {
     await userEvent.click(await screen.findByTestId('header-file'));
     expect(screen.queryByTestId('header-members')).toBeNull();
     expect(entries()).toEqual([...AT_A_CLICK, '| Exporter la carte', 'Projet', 'Assistant IA', PROPERTIES]);
-    expect(await group('Projet')).toEqual(['Tout le projet en PDF…', 'Télécharger une copie (.pmap)']);
+    expect(await group('Projet')).toEqual(['Tout le projet en PDF…', 'Télécharger (.pmap)', 'Jalons…']);
     expect(await group('Assistant IA')).toEqual(['Rapport raconté (Markdown)']);
   });
 

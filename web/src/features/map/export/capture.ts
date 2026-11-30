@@ -110,9 +110,12 @@ export const captionPosition = (bounds: Bounds): { readonly x: number; readonly 
 /** The longest side of the image of an export, in pixels: under the limit of the canvases of the browsers (B-2.14-06). */
 const EXPORT_MAXIMUM = 12_000;
 
-/** Twice the resolution, bounded to stay under the limit of the canvases of the browsers (B-2.14-06), or under the maximum given. */
+/**
+ * Twice the resolution, never under half, bounded last to stay under the limit of the canvases of the browsers
+ * (B-2.14-06), or under the maximum given: a very long map goes under half rather than past the limit (EFF-01).
+ */
 export function pixelRatio(width: number, height: number, target = 2, maximum = EXPORT_MAXIMUM): number {
-  return Math.max(0.5, Math.min(target, maximum / width, maximum / height));
+  return Math.min(Math.max(0.5, target), maximum / width, maximum / height);
 }
 
 /** The elements left out of the image: the « + » and their hover zone, the handles, the gauges, the frame (B-2.14-07, B-2.10-26, B-2.9-20). */

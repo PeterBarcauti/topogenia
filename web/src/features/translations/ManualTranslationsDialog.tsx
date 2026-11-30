@@ -76,10 +76,11 @@ export function ManualTranslationsDialog({ named, languages, preferred, onSave, 
           <span className="field-label">{t('translations.manual.original', { language: ownName(named.sourceLanguage) })}</span>
           <p className="manual-original" lang={named.sourceLanguage} data-testid="manual-translations-original">{named.name}</p>
         </div>
+        {/* The field of a language just added takes the focus, the list it was chosen in gone with its last language (neutral audit ERGO-01). */}
         {given.map((language) => (
           <Field key={language} label={t('translations.manual.field', { language: ownName(language) })} testId={`manual-translations-${language}`}>
             {(control) => (
-              <input {...control} lang={language} value={fields[language] ?? ''} maxLength={named.max} disabled={saving}
+              <input {...control} lang={language} value={fields[language] ?? ''} maxLength={named.max} disabled={saving} autoFocus={language === added.at(-1)}
                 onChange={(event) => { setFields((before) => ({ ...before, [language]: event.target.value })); }} />
             )}
           </Field>

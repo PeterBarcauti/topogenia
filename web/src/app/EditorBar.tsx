@@ -2,9 +2,12 @@
 // The bar of the editor in the header, in the place of the signature: the File button next to the brand as in Office, the breadcrumb of the map shown, the classification of the project and the Members button (annex B 2.1, spec 4.1, 9.5, AR-155).
 
 import { Fragment, type MouseEvent } from 'react';
+import { useStore } from 'zustand';
 import { ChevronDown, ChevronRight, FolderOpen, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ProjectProperties } from '../features/project/properties/ProjectProperties.tsx';
+import { SharingStatus } from '../features/project/sharing/SharingStatus.tsx';
+import { sharing } from '../features/project/sharing/useSharing.ts';
 import { localizedName } from '../shared/i18n/localizedName.ts';
 import type { Crumb, OpenProject } from '../shared/state/openProject.ts';
 import { Button } from '../shared/ui/Button.tsx';
@@ -55,6 +58,13 @@ function Breadcrumb({ project }: { project: OpenProject }) {
   );
 }
 
+/** The status of the shared file of the project shown, when it is linked to one (ADR 129 point 14): in the bar, never on the map. */
+function SharedFileStatus({ projectId }: { projectId: string }) {
+  const { project, link, modified, changedElsewhere } = useStore(sharing.state);
+  if (link === null || project?.id !== projectId) return null;
+  return <SharingStatus fileName={link.fileName} savedAt={link.exchangedAt} modified={modified} changedElsewhere={changedElsewhere} />;
+}
+
 export function EditorBar({ project }: { project: OpenProject }) {
   const { t } = useTranslation();
   const openFile = (event: MouseEvent<HTMLButtonElement>) => {
@@ -69,6 +79,7 @@ export function EditorBar({ project }: { project: OpenProject }) {
       </Button>
       <span className="head-sep" aria-hidden="true" />
       <Breadcrumb project={project} />
+      <SharedFileStatus projectId={project.id} />
       <div className="head-actions">
         <ProjectProperties projectId={project.id} code={project.code} />
         {project.canEdit && (

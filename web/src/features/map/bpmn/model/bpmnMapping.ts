@@ -16,6 +16,8 @@ export interface BpmnOptions {
   readonly classification: string | null;
   readonly summary: string | null;
   readonly t: Translate;
+  /** The title of a rule in the language shown, as the host gives it (lot 4); absent, or null for a number, the rule is to define. */
+  readonly ruleTitle?: ((id: string) => string | null) | undefined;
 }
 
 /** A process with what its drawing needs: its map, and the identifier given to each lane, step and flow. */
@@ -138,7 +140,7 @@ export class BpmnMapper {
     const comment = step.comment === undefined ? null : this.text(step.comment.text ?? '', step.comment.translations).text;
     const documentation = stepDocumentation(step, {
       laneName: (laneKey) => this.laneName(laneKey), label: name.text, comment: comment === '' ? null : comment, documentName: (document) => data.nameOf(document),
-      producerCode: (document) => data.producerOf(document), painPoints: data.painPointsOn(step.id),
+      producerCode: (document) => data.producerOf(document), painPoints: data.painPointsOn(step.id), ruleTitle: this.options.ruleTitle ?? (() => null),
     }, t);
     const timed = kind === 'intermediateCatchEvent' || (kind === 'startEvent' && step.type === 'wait');
     return {

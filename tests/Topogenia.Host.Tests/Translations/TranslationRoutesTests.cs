@@ -200,9 +200,9 @@ public sealed class TranslationRoutesTests(ApiHosts hosts) : IClassFixture<ApiHo
             },
         };
         var french = (await facilitator.PutAsync(Url(project), body)).Refused(400, "TRADUCTIONS_INVALIDES");
-        Assert.Equal(["L2 : Le champ EN dépasse 200 caractères.", "L3 : Le champ EN ne peut pas contenir de balises HTML."], Messages(french));
+        Assert.Equal(["L2 : Le champ EN dépasse 200 caractères.", "L3 : Le champ EN ne peut pas contenir de balises HTML : un signe < suivi d'une lettre, de !, de / ou de ? est refusé. Écrire le mot entre parenthèses ou entre guillemets."], Messages(french));
         var english = (await facilitator.SendAsync(HttpMethod.Put, Url(project), body, null, ("Accept-Language", "en"))).Refused(400, "TRADUCTIONS_INVALIDES");
-        Assert.Equal(["L2: The field EN exceeds 200 characters.", "L3: The field EN cannot contain HTML tags."], Messages(english));
+        Assert.Equal(["L2: The field EN exceeds 200 characters.", "L3: The field EN cannot contain HTML tags: a < sign followed by a letter, !, / or ? is refused. Write the word in parentheses or quotation marks."], Messages(english));
         Assert.Equal((2, "en", "TEXTE_TROP_LONG", 200), Row(english.GetProperty("errors")[0]));
     }
 

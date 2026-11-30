@@ -7,6 +7,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Api } from './support/api.ts';
 import { expectAccessible } from './support/axe.ts';
 import { expect, openMap, test } from './support/journey.ts';
+import { stablePointOnPath } from './support/map-editing.ts';
 import { MODE } from './support/run.ts';
 
 /** The package of the sample of the leaves, in French (`samples/conges.*`): the interface does not write the name of its format. */
@@ -37,13 +38,7 @@ async function imported(page: Page, api: Api): Promise<string> {
  * flow as well): what the pointer reaches is what a presenter clicks, which an event sent to the element does not prove.
  */
 async function clickFlow(page: Page, flow: Locator): Promise<void> {
-  const point = await flow.locator('.react-flow__edge-path').first().evaluate((path: SVGPathElement) => {
-    const middle = path.getPointAtLength(path.getTotalLength() / 2);
-    const matrix = path.getScreenCTM();
-    if (matrix === null) throw new Error('The flow is not drawn.');
-    const at = new DOMPoint(middle.x, middle.y).matrixTransform(matrix);
-    return { x: at.x, y: at.y };
-  });
+  const point = await stablePointOnPath(flow.locator('.react-flow__edge-path').first(), 0.5);
   await page.mouse.click(point.x, point.y);
 }
 
@@ -115,10 +110,10 @@ test('a map presented: in full screen from « Présenter », told step by step w
   await page.waitForTimeout(1300);
   await capture(page, '05-bilan');
   await page.keyboard.press('Space');
-  await expect(line(page)).toContainText('De bout en bout : 3,6 jours de délai pour 30 minutes de travail.');
+  await expect(line(page)).toContainText('De bout en bout : 3,5 jours de délai pour 10 minutes de travail.');
   // The counters say the same figures as the sentence: the work by case, rounded as it is said.
-  await expect(page.getByTestId('presenter-counter-work')).toContainText('30');
-  await expect(page.getByTestId('presenter-counter-lead')).toContainText('3,6');
+  await expect(page.getByTestId('presenter-counter-work')).toContainText('10');
+  await expect(page.getByTestId('presenter-counter-lead')).toContainText('3,5');
   await capture(page, '06-bilan-chiffre');
 
   // Black screen and back, then Échap: the editor as it was.
@@ -177,6 +172,8 @@ test('a detailed step dived into by a double click: its map presented, back to t
 });
 
 test('a comment of presentation written on T during the presentation: said at once instead of the sentences of its step, kept for the next one, then translated in another language shown (ADR 099)', async ({ page, api }) => {
+  // Four presentations, two page loads, and 111 sequential keystrokes: twice the 60 s journey bound under load.
+  test.setTimeout(120_000);
   const mapId = await imported(page, api);
   await openMap(page, mapId);
   await page.getByTestId('ribbon-present').click();
@@ -315,7 +312,11 @@ test('the keys and the refusals of a presentation stay in its stage: U comes bac
   await expect(field).toHaveValue('Le salarié décrit sa demande.');
   // The field stays read-only until the comments are read again after the conflict: Entrée pressed before that is ignored (F-141).
   await expect(field).toBeEditable();
-  // Sent again, knowingly: kept this time, the field closes and the step says the comment.
+  // An Entrée within a second of the conflict said is a reflex and sends nothing (F-169, `REFUSAL_READ_MS` in comments.ts): the field stays.
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('presenter-comment-editor')).toHaveCount(1);
+  // Sent again, knowingly, once the conflict has been read (a delay, which nothing on the screen marks): kept this time, the field closes and the step says the comment.
+  await page.waitForTimeout(1_200);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('presenter-comment-editor')).toHaveCount(0);
   await expect(line(page)).toHaveText('Le salarié décrit sa demande.');

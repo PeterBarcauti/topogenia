@@ -31,8 +31,12 @@ public sealed record TranslationList(Guid ProjectId, string ProjectCode, string 
     public IReadOnlyList<FlowCommentText> FlowComments { get; init; } = [];
 }
 
-/// <summary>The outcome of an import (1.x `ResultatTraductions`: `enregistrees`, `ignorees[ligne, raison]`).</summary>
-public sealed record TranslationImportReply(int Written, IReadOnlyList<IgnoredRow> Ignored);
+/// <summary>
+/// The outcome of an import (1.x `ResultatTraductions`: `enregistrees`, `ignorees[ligne, raison]`): the translations retained
+/// that changed something (`written`), the rows ignored, and the translations retained already written so (`unchanged`, new
+/// in 3.5, F-143); written plus unchanged are the translations retained, one per language of a row, not a number of rows.
+/// </summary>
+public sealed record TranslationImportReply(int Written, IReadOnlyList<IgnoredRow> Ignored, int Unchanged);
 
 /// <summary>Reads the query string and the body of the translation routes into the requests of the domain and runs them.</summary>
 public sealed class ProjectTranslationApi
@@ -74,7 +78,7 @@ public sealed class ProjectTranslationApi
         ArgumentNullException.ThrowIfNull(body);
         var rows = ApiInput.Required(body.Rows, "rows").Select(Row).ToList();
         var outcome = await commands.RunAsync(new ImportTranslationsCommand(projectId, body.Scope, rows, languages), cancellationToken);
-        return new TranslationImportReply(outcome.Result.Written, outcome.Result.Ignored);
+        return new TranslationImportReply(outcome.Result.Written, outcome.Result.Ignored, outcome.Result.Unchanged);
     }
 
     private static TranslationRow Row(TranslationRowBody row) =>

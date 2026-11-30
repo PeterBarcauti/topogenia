@@ -26,6 +26,8 @@ export interface MenuProps {
   readonly groups?: readonly MenuGroup[];
   /** The runs of items opened from a row marked by a chevron, each in a menu of its own; none by default. */
   readonly submenus?: readonly MenuSubmenu[];
+  /** The i18n keys of the shorter texts shown by item at the first level (the File menu, F-30); the whole label stays the name of the item. */
+  readonly texts?: Readonly<Record<string, string>>;
   /** The point of the window where the menu opens (the pointer of the right click). */
   readonly at: { readonly x: number; readonly y: number };
   /** Opened under a button of the header (`at` under the button): it stays there and scrolls when it is higher than the room left; false for a context menu. */
@@ -46,7 +48,7 @@ function directionOf(event: KeyboardEvent<HTMLDivElement>): 1 | -1 | null {
 }
 
 /** Gives the focus back to the element that held it when the menu opened, still in the page. */
-const focusBack = (opener: RefObject<HTMLElement | null>) => {
+const focusBack = (opener: RefObject<HTMLElement | SVGElement | null>) => {
   if (opener.current?.isConnected === true) opener.current.focus();
 };
 
@@ -56,10 +58,12 @@ const focusBack = (opener: RefObject<HTMLElement | null>) => {
  * a field, a panel opened from the keyboard) and when Escape or Tab closes the menu; a click outside leaves it where the
  * click put it (NF08, WAI-ARIA).
  */
-function useFocus(menu: RefObject<HTMLDivElement | null>, onClose: () => void, focusChecked: boolean): RefObject<HTMLElement | null> {
-  const opener = useRef<HTMLElement | null>(null);
+function useFocus(menu: RefObject<HTMLDivElement | null>, onClose: () => void, focusChecked: boolean): RefObject<HTMLElement | SVGElement | null> {
+  const opener = useRef<HTMLElement | SVGElement | null>(null);
   useEffect(() => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // A flow of the canvas is an element of SVG: it gets the focus back too.
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement || active instanceof SVGElement ? active : null;
     const checked = focusChecked ? menu.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]:not([aria-disabled="true"])') : null;
     (checked ?? menu.current?.querySelector<HTMLElement>(ENTRIES))?.focus();
     const outside = (event: PointerEvent) => {
@@ -73,15 +77,20 @@ function useFocus(menu: RefObject<HTMLDivElement | null>, onClose: () => void, f
   return opener;
 }
 
-export function Menu({ label, labelValues, testId, items, groups = [], submenus = [], at, underButton = false, focusChecked = false, onRun, onClose }: MenuProps) {
+export function Menu({ label, labelValues, testId, items, groups = [], submenus = [], texts = {}, at, underButton = false, focusChecked = false, onRun, onClose }: MenuProps) {
   const { t } = useTranslation();
   const menu = useRef<HTMLDivElement>(null);
   const blocks = blocksOf(items, groups, submenus);
   const cascade = useCascade(menu);
+  const opener = useFocus(menu, onClose, focusChecked);
   // A floating element: the shortcuts of the canvas are silent; a key pressed in it tells that what an entry opens takes the focus.
-  useKeyLayer('modal', (event) => {
+  // The focus fallen out of it (a click on the title of a group), Escape still closes it (neutral audit ERGO-01).
+  useKeyLayer('modal', (event, chord) => {
     if (event.type === 'keydown') noteKeyboard();
-    return false;
+    if (event.type !== 'keydown' || chord !== 'Escape' || menu.current?.contains(document.activeElement) === true) return false;
+    focusBack(opener);
+    onClose();
+    return true;
   });
   // The rows of 34 px place a context menu before it is drawn; drawn, its groups and its long labels may make it higher: it goes up as much.
   // A menu of the header never goes up on its button: it scrolls.
@@ -89,7 +98,6 @@ export function Menu({ label, labelValues, testId, items, groups = [], submenus 
     const top = menu.current === null || underButton ? null : fitInWindow(menu.current.getBoundingClientRect(), window.innerHeight);
     if (menu.current !== null && top !== null) menu.current.style.top = `${String(top)}px`;
   }, [items, underButton]);
-  const opener = useFocus(menu, onClose, focusChecked);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const direction = directionOf(event);
     if (event.key === 'Escape' || event.key === 'Tab') {
@@ -119,7 +127,7 @@ export function Menu({ label, labelValues, testId, items, groups = [], submenus 
               onOpen={(focus) => { cascade.show(block.submenu.id, focus); }} onClose={cascade.close} />
           );
         }
-        return <MenuEntry key={block.item.id} item={block.item} testId={testId} onChoose={choose} />;
+        return <MenuEntry key={block.item.id} item={block.item} testId={testId} onChoose={choose} text={texts[block.item.id]} />;
       })}
     </div>
   );

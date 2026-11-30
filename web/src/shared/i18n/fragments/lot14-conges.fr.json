@@ -1,0 +1,11 @@
+{
+  "analysis": {
+    "story": {
+      "under_one": "moins de {{value}}",
+      "waits_most": "Il attend presque tout son délai, {{lead}}.",
+      "waits_most_handoff": "Il attend presque tout son délai, {{lead}}, dont {{handoff}}.",
+      "waits_whole": "Il attend tout son délai, {{lead}}.",
+      "waits_whole_handoff": "Il attend tout son délai, {{lead}}, dont {{handoff}}."
+    }
+  }
+}

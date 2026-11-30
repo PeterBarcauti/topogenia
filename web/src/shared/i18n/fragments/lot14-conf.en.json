@@ -1,0 +1,12 @@
+{
+  "package": {
+    "people_kept": "Only the accounts of the members and the authors are left out; the names written in the project stay: owner of an action, actor, drafts and versions of the sheets, paths of the documents (sometimes a Windows account name), milestones included.",
+    "without_people_untick": "Untick to keep the team and the authors."
+  },
+  "sharing": {
+    "people_note": "Without the accounts of the members or the authors. The names written in the project stay: owner of an action, sheets, paths of the documents, milestones."
+  },
+  "assistant": {
+    "people_sent": "The AI receives neither the accounts of the members nor the authors; the names written in the project go: owner of an action, actor, drafts and versions of the sheets, paths of the documents (sometimes a Windows account name)."
+  }
+}

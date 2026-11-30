@@ -1,5 +1,5 @@
 // FlowApi.cs
-// The routes of the flows turned into their commands: create, relabel, reverse, delete, command bar, manual translations (annex A 1 liens, A 2.6, AR-155).
+// The routes of the flows turned into their commands: create, relabel, share, route, reverse, move of an end, delete, command bar, manual translations (annex A 1 liens, A 2.6, AR-155, ADR 119).
 
 using Topogenia.Application.Commands;
 using Topogenia.Application.Flows;
@@ -29,6 +29,12 @@ public sealed record FlowRouteBody(FlowSide? SourceSide, FlowSide? TargetSide, F
 /// lane, along the band at its edge (top or bottom) or through its middle (no edge).
 /// </summary>
 public sealed record FlowPassageBody(int? Aisle, int? Column, Guid? LaneId, int? Row, FlowSide? Edge);
+
+/// <summary>
+/// `POST /api/flows/{id}/reconnect` (3.5, ADR 119): the end that moves, `source` or `target` (a code read by the domain,
+/// VALEUR_INVALIDE on `end` otherwise), and the step of the same map it goes to.
+/// </summary>
+public sealed record ReconnectFlowBody(string? End, Guid? StepId);
 
 /// <summary>`POST /api/maps/{id}/routes/auto` (3.1, plan L2 C): the flows of the map whose drawing is given back.</summary>
 public sealed record AutoRoutesBody(IReadOnlyList<Guid>? Flows);
@@ -68,7 +74,7 @@ public sealed class FlowApi
         return StructureReply.Of(outcome, outcome.Result.Flow.Id);
     }
 
-    /// <summary>`POST /api/flows/{id}/reverse`: `id` is the flow, the same in the other direction (AR-155).</summary>
+    /// <summary>`PUT /api/flows/{id}/share`: `id` is the flow, the share of its cases set or cleared (ADR 085).</summary>
     public async Task<StructureReply> ShareAsync(Guid flowId, ShareFlowBody body, string? ifMatch, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
@@ -94,9 +100,22 @@ public sealed class FlowApi
         return StructureReply.Of(outcome, ids: [.. outcome.Result.Select(flow => flow.Id)]);
     }
 
+    /// <summary>`POST /api/flows/{id}/reverse`: `id` is the flow, the same in the other direction (AR-155).</summary>
     public async Task<StructureReply> ReverseAsync(Guid flowId, string? ifMatch, CancellationToken cancellationToken)
     {
         var outcome = await runner.RunAsync(ReverseFlowCommand.WithVersion(flowId, ApiInput.Version(ifMatch)), cancellationToken);
+        return StructureReply.Of(outcome, outcome.Result.Id);
+    }
+
+    /// <summary>
+    /// `POST /api/flows/{id}/reconnect`: `id` is the flow, one of its ends moved (ADR 119). The request is read in this
+    /// order: the end, the step, then If-Match; the same step gives no operation.
+    /// </summary>
+    public async Task<StructureReply> ReconnectAsync(Guid flowId, ReconnectFlowBody body, string? ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        var request = new ReconnectFlowRequest(flowId, FlowRules.ParseEnd(body.End), ApiInput.Required(body.StepId, "step_id"));
+        var outcome = await runner.RunAsync(ReconnectFlowCommand.WithVersion(request, ApiInput.Version(ifMatch)), cancellationToken);
         return StructureReply.Of(outcome, outcome.Result.Id);
     }
 

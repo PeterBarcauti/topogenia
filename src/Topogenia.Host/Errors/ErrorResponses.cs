@@ -2,6 +2,7 @@
 // A refusal turned into its HTTP status and its body {code, message, details}, author and time written for a person (annex A 1, 2.16).
 
 using System.Globalization;
+using Topogenia.Application.Exchange;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Flows;
 using Topogenia.Domain.Translations;
@@ -32,6 +33,9 @@ public sealed class ErrorResponses
         ArgumentNullException.ThrowIfNull(refusal);
         if (refusal.Code == ErrorCodes.NotAuthenticated)
             return 401;
+        // No voice of the computer could read the sentence (3.5, lot 13): the service is unavailable, the request was valid.
+        if (refusal.Code == Api.Presentation.SpeechErrors.Unavailable)
+            return 503;
         return refusal.Kind switch
         {
             RefusalKind.NotFound => 404,
@@ -43,7 +47,10 @@ public sealed class ErrorResponses
         };
     }
 
-    /// <summary>The body of a refusal, for a user of a language, at a time, with the display names of the users.</summary>
+    /// <summary>
+    /// The body of a refusal, for a user of a language, at a time, with the display names of the users; its message in the
+    /// words of <see cref="RefusalWords"/> (the reason of a package, the label of a field), its values as they are.
+    /// </summary>
     public ErrorBody BodyOf(DomainException refusal, string language, DateTime now, Func<Guid, string?> displayNameOf)
     {
         ArgumentNullException.ThrowIfNull(refusal);
@@ -67,7 +74,7 @@ public sealed class ErrorResponses
         else if (errors is IEnumerable<FileError> faults)
             details["errors"] = faults.Select(fault => FileFault(fault, language)).ToList();
         var code = refusal.Code == ErrorCodes.RequestTooLarge && details.GetValueOrDefault("unit") is "KB" ? SizeWords.RequestTooLargeKilobytes : refusal.Code;
-        return new ErrorBody(refusal.Code, messages.Format(code, language, details), details);
+        return new ErrorBody(refusal.Code, RefusalWords.Told(messages, code, language, details), details);
     }
 
     /// <summary>
@@ -100,11 +107,37 @@ public sealed class ErrorResponses
     }
 
     /// <summary>
-    /// A fault of a `.pmap` file (FICHIER_INVALIDE, A-1.2-19): its place in the file, its code and its message in the
-    /// language of the user, from the message files (A-3-72: the 1.x wrote them in its format).
+    /// A fault of a file (FICHIER_INVALIDE, A-1.2-19): its place in the file, its code and its message in the language
+    /// of the user, from the message files (A-3-72: the 1.x wrote them in its format); its path is always one of the
+    /// values of its message. A fault of the content of a document of rules is told by its reason when the reason has
+    /// a message, and carries its reason, its number and its bound; a fault of the file of a document of rules carries
+    /// its line, its column and the type expected (ADR 125). A fault of a `.pmap` file is told as before.
     /// </summary>
-    private Dictionary<string, object?> FileFault(FileError fault, string language) =>
-        new() { ["path"] = fault.Path, ["code"] = fault.Code, ["message"] = messages.Format(fault.Code, language, fault.Values) };
+    private Dictionary<string, object?> FileFault(FileError fault, string language)
+    {
+        var values = new Dictionary<string, object?>(fault.Values, StringComparer.Ordinal);
+        values.TryAdd("path", fault.Path);
+        var key = fault.Code;
+        IReadOnlyList<string> carried = [];
+        if (fault.Values.GetValueOrDefault(RuleFaultMessages.ReasonKey) is string reason && reason.Length > 0
+            && messages.Of(language).ContainsKey(RuleFaultMessages.KeyOf(reason)))
+        {
+            key = RuleFaultMessages.KeyOf(reason);
+            carried = RuleFaultMessages.RuleValues;
+        }
+        else if (RuleFaultMessages.FileCodes.Contains(fault.Code))
+            carried = RuleFaultMessages.FileValues;
+        var element = new Dictionary<string, object?>
+        {
+            ["path"] = fault.Path, ["code"] = fault.Code, ["message"] = RefusalWords.Told(messages, key, language, values),
+        };
+        foreach (var name in carried.Where(fault.Values.ContainsKey))
+            element[name] = fault.Values[name];
+        // The document of a refused address and the code of its step (audit CYB-02, lot 14 K5).
+        if (fault.Values.TryGetValue(RefusedDocuments.Key, out var documents))
+            element[RefusedDocuments.Key] = documents;
+        return element;
+    }
 
     private static string LinePrefixed(int line, string language, string message) =>
         string.Create(CultureInfo.InvariantCulture, $"L{line}{(language == "fr" ? " : " : ": ")}{message}");

@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "regles-1.0.schema.json",
+  "title": "Format des règles de gestion 1.0, tel que Topogenia le lit",
+  "description": "Version 4 du 28/11/2026 du contrat de lecture (regles-1.0.md). Depuis la version 3 : le fichier fait 5 242 880 octets au plus (5 Mio) ; l'adresse s'écrit https:// en minuscules, sans barre oblique inverse ; les neuf caractères de sens d'écriture à état (U+202A à U+202E, U+2066 à U+2069) et les non-caractères U+FFFE et U+FFFF refusent le document, dans un texte comme dans une adresse ; la langue affichée se choisit en six étapes ; un retour chariot isolé refuse le document (seule la paire retour chariot, saut de ligne est lue, comme un saut de ligne) ; dans generatedAt, T et Z s'écrivent en majuscules, et la date est gardée telle qu'elle est écrite, avec son décalage ; formatVersion fait 16 caractères au plus, generatedAt 40, et un texte traduisible porte 200 langues au plus ; l'adresse s'écrit en ASCII imprimable seulement, comme un URI de la RFC 3986 (un caractère hors de l'ASCII en pourcentage, un nom d'hôte international sous sa forme xn--). Ce schéma est fait pour les producteurs : Topogenia relit tout lui-même. Ce que le schéma ne dit pas et que Topogenia vérifie aussi : une clé JSON en double refuse le document ; deux règles avec le même id refusent le document ; deux codes de langue d'un même objet qui ne diffèrent que par la casse refusent le document ; le fichier est en UTF-8, avec ou sans BOM ; un demi-substitut UTF-16 isolé (échappement \\uD800 sans sa paire) refuse le document ; les longueurs se comptent en points de code, sur le texte tel qu'il est écrit dans le document (un \\r\\n compte deux) ; les dates et l'heure doivent exister ; le port d'une adresse de règle va de 1 à 65 535, une adresse de version 6 entre crochets est bien formée, et un hôte numérique (sa dernière partie est un nombre pour un navigateur : des chiffres, ou 0x et des chiffres hexadécimaux) s'écrit sous sa forme de quatre nombres, avec ou sans point final, celle que le navigateur ouvrira ; null vaut absent pour un champ facultatif et pour une langue d'un texte traduisible ; un nombre entier peut s'écrire 3 ou 3.0, pas 3.5. Un motif écrit ^...$ se lit avec une fin de texte stricte : le $ ne désigne jamais la place qui précède un saut de ligne final. Un lecteur dont le moteur d'expressions régulières l'entend autrement (c'est le cas de .NET) doit le lire comme une fin absolue.",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "rules"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "string",
+      "maxLength": 16,
+      "pattern": "^1(\\.[0-9]+)*$"
+    },
+    "defaultLanguage": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/language"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "generatedAt": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "language": {
+      "type": "string",
+      "maxLength": 35,
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "description": "Code de langue : la langue en minuscules (deux ou trois lettres), puis des parties de 2 à 8 lettres ou chiffres séparées par un trait d'union ; 35 caractères au plus. Les codes se comparent et se trient sans tenir compte de la casse ; und désigne une langue indéterminée."
+    },
+    "line200": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000\\uFEFF]*[^\\u0000-\\u0020\\u007F-\\u00A0\\u1680\\u2000-\\u200A\\u2028-\\u202F\\u205F\\u2066-\\u2069\\u3000\\uFEFF\\uFFFE\\uFFFF][^\\u0000-\\u001F\\u007F-\\u009F\\u2028-\\u202E\\u2066-\\u2069\\uFFFE\\uFFFF]*$"
+    },
+    "text5000": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000,
+      "pattern": "^([\\u0009\\u000A\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000\\uFEFF]|\\u000D\\u000A)*[^\\u0000-\\u0020\\u007F-\\u00A0\\u1680\\u2000-\\u200A\\u2028-\\u202F\\u205F\\u2066-\\u2069\\u3000\\uFEFF\\uFFFE\\uFFFF]([^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F\\u2028-\\u202E\\u2066-\\u2069\\uFFFE\\uFFFF]|\\u000D\\u000A)*$"
+    },
+    "title": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/line200"
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 200,
+          "propertyNames": {
+            "$ref": "#/$defs/language"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/line200"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "not": {
+            "additionalProperties": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    },
+    "longText": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/text5000"
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 200,
+          "propertyNames": {
+            "$ref": "#/$defs/language"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/text5000"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "not": {
+            "additionalProperties": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    },
+    "day": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "url": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https://([\\u002D\\u0030-\\u0039\\u0041-\\u005A\\u005F\\u0061-\\u007A]+(\\.[\\u002D\\u0030-\\u0039\\u0041-\\u005A\\u005F\\u0061-\\u007A]+)*\\.?|\\[[\\u002E\\u0030-\\u003A\\u0041-\\u0046\\u0061-\\u0066]+\\])(:[0-9]{1,5})?([/?#]([\\u0021\\u0023-\\u0024\\u0026-\\u003B\\u003D\\u003F-\\u005B\\u005D\\u005F\\u0061-\\u007A\\u007E]|%[0-9A-Fa-f]{2})*)?$",
+      "description": "Adresse absolue, en ASCII imprimable seulement : https:// en minuscules ; un nom d'hôte (lettres A-Z a-z, chiffres, - et _, parties séparées par un seul point) ou une adresse IPv6 entre crochets ; un port facultatif (https://intranet:8443/regle) ; pas d'identifiants ; après l'hôte, aucun des signes \" < > \\ ^ ` { | }, et un % suivi de deux chiffres hexadécimaux. Un caractère hors de l'ASCII s'écrit en pourcentage (https://intranet/R%C3%A8gle)."
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "text",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,40}$"
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "text": {
+          "$ref": "#/$defs/longText"
+        },
+        "example": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/longText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "approved",
+            "retired"
+          ]
+        },
+        "version": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "approvedBy": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/line200"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "approvedOn": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/day"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedOn": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/day"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/url"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

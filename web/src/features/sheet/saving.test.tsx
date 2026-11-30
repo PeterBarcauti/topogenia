@@ -1,5 +1,5 @@
 // saving.test.tsx
-// The sheet saved as it is typed in its panel: once after the last keystroke, a bound of the duration out of order held until it is in order, cleaned, one send at a time, what the form sends, a failure and a conflict kept, the closing, the tab left, the command « Quit »; the gauges of the map and of the panel (annex B 4).
+// The sheet saved as it is typed in its panel: once after the last keystroke, a bound of the duration out of order holding nothing back, the durations accepted last sent until it is in order, cleaned, one send at a time, what the form sends, a failure and a conflict kept, the closing, the tab left, the command « Quit »; the gauges of the map and of the panel (annex B 4).
 
 import { act, fireEvent, screen } from '@testing-library/react';
 import { i18next } from '../../shared/i18n/i18n.ts';
@@ -35,7 +35,7 @@ describe('the saving as typed (B-4-39 to B-4-42, B-4-47, B-4-50)', () => {
     await wait(100);
     const calls = callsTo(sent, 'PUT', '/api/steps/s2/sheet');
     expect(calls.map((call) => [call.body, call.headers.get('If-Match')])).toEqual([[
-      { fields: { actor: { value: 'Assistante', number: null }, purpose: { value: 'Facturer', number: null } }, procedure: [], free_text: null }, '"0"',
+      { fields: { actor: { value: 'Assistante', number: null }, purpose: { value: 'Facturer', number: null } }, procedure: [], free_text: null, rules: [] }, '"0"',
     ]]);
     await vi.waitFor(() => {
       expect(screen.getByTestId('sheet-saving')).toHaveTextContent('Enregistré');
@@ -55,30 +55,33 @@ describe('the saving as typed (B-4-39 to B-4-42, B-4-47, B-4-50)', () => {
     expect(screen.getByTestId('sheet-purpose')).toHaveValue('Fa');
   });
 
-  it('a bound of the duration out of order waits, with no send, for the keystroke that puts it in order (ADR 095, M5 point 1; audit 3.1 V3, U2)', async () => {
-    const { sent, record } = await renderSheet(sheetViewOf({ content: contentOf({ duration_minutes: 20 }) }), { 'PUT /api/steps/s2/sheet': saved(1) });
+  it('a bound of the duration out of order holds nothing: the durations leave as the host accepted them last, said not saved, until the keystroke that puts them in order (ADR 095, M5 point 1; cross review 2, S6)', async () => {
+    const accepted = saved(1, { content: contentOf({ duration_minutes: 20 }) });
+    const { sent, record } = await renderSheet(sheetViewOf({ content: contentOf({ duration_minutes: 20 }) }), { 'PUT /api/steps/s2/sheet': [accepted, saved(2)] });
     type('sheet-duration-max', '2');
     await wait(1200);
-    expect([callsTo(sent, 'PUT', '/api/steps/s2/sheet'), screen.getByTestId('sheet-saving').textContent]).toEqual([[], 'Modifications en attente…']);
+    expect(screen.getByTestId('sheet-duration-max')).toHaveAccessibleDescription(expect.stringContaining('Durée et bornes non enregistrées tant qu’elles ne sont pas dans l’ordre.'));
     type('sheet-duration-max', '25');
     await wait(1200);
-    expect(callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => call.body)).toEqual([
-      { fields: { duration_minutes: { value: null, number: 20 }, duration_max_minutes: { value: null, number: 25 } }, procedure: [], free_text: null },
+    expect(callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => (call.body as { fields: object }).fields)).toEqual([
+      { duration_minutes: { value: null, number: 20 } },
+      { duration_minutes: { value: null, number: 20 }, duration_max_minutes: { value: null, number: 25 } },
     ]);
+    expect(screen.getByTestId('sheet-duration-max')).not.toHaveAccessibleDescription(expect.stringContaining('non enregistrées'));
     expect(record.notes).toEqual([]);
   });
 
-  it('a bound out of order still leaves when the panel closes: the typing is never dropped (audit 3.1 V3, U2)', async () => {
-    const { sent, unmount } = await renderSheet(sheetViewOf({ content: contentOf({ duration_minutes: 20 }) }), { 'PUT /api/steps/s2/sheet': saved(1) });
+  it('a bound out of order loses nothing typed with it when the panel closes: the rest leaves, the faulty durations stay out (audit 3.1 V3, U2; cross review 2, S6)', async () => {
+    const { sent, record, unmount } = await renderSheet(sheetViewOf({ content: contentOf({ duration_minutes: 20 }) }), { 'PUT /api/steps/s2/sheet': saved(1) });
     type('sheet-duration-max', '2');
-    await wait(1200);
-    expect(callsTo(sent, 'PUT', '/api/steps/s2/sheet')).toEqual([]);
+    type('sheet-purpose', 'Facturer le client');
+    await wait(600);
     unmount();
-    await vi.waitFor(() => {
-      expect(callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => (call.body as { fields: object }).fields)).toEqual([
-        { duration_minutes: { value: null, number: 20 }, duration_max_minutes: { value: null, number: 2 } },
-      ]);
-    });
+    await wait(10_000);
+    expect(callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => (call.body as { fields: object }).fields)).toEqual([
+      { duration_minutes: { value: null, number: 20 }, purpose: { value: 'Facturer le client', number: null } },
+    ]);
+    expect(record.notes).toEqual([]);
   });
 
   it('the gauge of the panel takes the completeness of the reply, under the help that no rubric is required (B-4-10, B-4-11)', async () => {
@@ -96,6 +99,18 @@ describe('the saving as typed (B-4-39 to B-4-42, B-4-47, B-4-50)', () => {
   });
 });
 
+describe('a bound out of order and the durations typed (second reading, B)', () => {
+  it('a valid duration typed just before a bound out of order is never replaced by an old one: the faulty bound alone stays out (second reading, B)', async () => {
+    const { sent, unmount } = await renderSheet(sheetViewOf({ content: contentOf({ duration_minutes: 20 }) }), { 'PUT /api/steps/s2/sheet': saved(1) });
+    type('sheet-duration', '30');
+    await wait(500);
+    type('sheet-duration-min', '45');
+    unmount();
+    await wait(3000);
+    expect(callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => (call.body as { fields: object }).fields)).toEqual([{ duration_minutes: { value: null, number: 30 } }]);
+  });
+});
+
 describe('what the panel sends of its form (B-4-20, B-4-24 to B-4-37, B-4-47)', () => {
   const sentBodies = (sent: Awaited<ReturnType<typeof renderSheet>>['sent']) => callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => call.body);
 
@@ -110,7 +125,7 @@ describe('what the panel sends of its form (B-4-20, B-4-24 to B-4-37, B-4-47)', 
     fireEvent.click(screen.getByRole('button', { name: 'Monter l’opération 2' }));
     await wait(1200);
     expect(sentBodies(sent)).toEqual([
-      { fields: {}, procedure: [{ text: 'B', tool: null, nature: 'check' }, { text: 'A', tool: 'ERP', nature: null }], free_text: null },
+      { fields: {}, procedure: [{ text: 'B', tool: null, nature: 'check' }, { text: 'A', tool: 'ERP', nature: null }], free_text: null, rules: [] },
     ]);
   });
 
@@ -125,7 +140,7 @@ describe('what the panel sends of its form (B-4-20, B-4-24 to B-4-37, B-4-47)', 
     await wait(1200);
     expect(sentBodies(sent)).toEqual([{
       fields: { tools: { value: 'Tableur, ERP', number: null }, frequency: { value: 'monthly', number: null }, duration_minutes: { value: null, number: 45 } },
-      procedure: [], free_text: null,
+      procedure: [], free_text: null, rules: [],
     }]);
   });
 
@@ -134,7 +149,7 @@ describe('what the panel sends of its form (B-4-20, B-4-24 to B-4-37, B-4-47)', 
     fireEvent.click(screen.getByRole('radio', { name: 'Écrire librement' }));
     type('sheet-free-text', 'Le fichier arrive le 2 du mois.');
     await wait(1200);
-    expect(sentBodies(sent)).toEqual([{ fields: { purpose: { value: 'Facturer', number: null } }, procedure: [], free_text: 'Le fichier arrive le 2 du mois.' }]);
+    expect(sentBodies(sent)).toEqual([{ fields: { purpose: { value: 'Facturer', number: null } }, procedure: [], free_text: 'Le fichier arrive le 2 du mois.', rules: [] }]);
   });
 });
 
@@ -207,5 +222,98 @@ describe('leaving the sheet (B-4-45, B-4-46)', () => {
     expect(callsTo(sent, 'PUT', '/api/steps/s2/sheet')).toHaveLength(1);
     expect(await sendPendingWrites()).toBe(true);
     unmount();
+  });
+});
+
+const typeRules = (text: string) => {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Règles appliquées' }), { target: { value: text } });
+};
+const sheetBodies = (sent: Awaited<ReturnType<typeof renderSheet>>['sent']) => callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => call.body);
+
+describe('the rules of the sheet (lot 4, B2)', () => {
+
+  it('a sheet that cites only a rule is sent, the whole list in the order typed', async () => {
+    const { sent } = await renderSheet(sheetViewOf(), { 'PUT /api/steps/s2/sheet': saved(1, { content: contentOf({ rule_ids: ['PRET-001', 'ASSUR-7'] }) }) });
+    typeRules('PRET-001,ASSUR-7,');
+    await wait(1200);
+    expect(sheetBodies(sent)).toEqual([{ fields: {}, procedure: [], free_text: null, rules: ['PRET-001', 'ASSUR-7'] }]);
+  });
+
+  it('a refusal on rules is shown under the field, until the rules change', async () => {
+    const refusal = { refused: 400, code: 'VALEUR_INVALIDE', message: 'La valeur du champ rules n’est pas valide.', details: { field: 'rules', max: 50 } };
+    await renderSheet(sheetViewOf(), { 'PUT /api/steps/s2/sheet': [refusal, saved(1)] });
+    typeRules('PRET-001,');
+    await wait(1200);
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sheet-rules-faults')).toHaveTextContent('La valeur du champ rules n’est pas valide.');
+    });
+    typeRules('ASSUR-7,');
+    expect(screen.queryByTestId('sheet-rules-faults')).toBeNull();
+  });
+
+  it('a refusal on another field is not said under the rules', async () => {
+    const refusal = { refused: 400, code: 'VALEUR_INVALIDE', message: 'La valeur du champ purpose n’est pas valide.', details: { field: 'purpose' } };
+    await renderSheet(sheetViewOf(), { 'PUT /api/steps/s2/sheet': refusal });
+    typeRules('PRET-001,');
+    await wait(1200);
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sheet-saving')).toHaveClass('sheet-saving--failed');
+    });
+    expect(screen.queryByTestId('sheet-rules-faults')).toBeNull();
+  });
+
+  it('citing a rule leaves the gauge as it was', async () => {
+    const view = sheetViewOf({ status: 'draft', completeness: 40, content: contentOf({ purpose: 'Prêter' }) });
+    await renderSheet(view, { 'PUT /api/steps/s2/sheet': saved(1, { completeness: 40, content: contentOf({ purpose: 'Prêter', rule_ids: ['PRET-001'] }) }) });
+    const gauge = () => screen.getByRole('progressbar', { name: 'Complétude de la fiche' });
+    expect(gauge()).toHaveAttribute('aria-valuenow', '40');
+    typeRules('PRET-001,');
+    expect(gauge()).toHaveAttribute('aria-valuenow', '40');
+    await wait(1200);
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sheet-saving')).not.toHaveTextContent('Modifications en attente…');
+    });
+    expect(gauge()).toHaveAttribute('aria-valuenow', '40');
+  });
+});
+
+describe('a fault of the rules never loses a typing (cross review 2, R2-1, R2-9)', () => {
+  it('a fault of the numbers holds nothing: the sheet leaves with its valid numbers, a number cited twice once, then with the list put right (cross review 2, R2-1, R2-9)', async () => {
+    const { sent } = await renderSheet(sheetViewOf(), { 'PUT /api/steps/s2/sheet': saved(1) });
+    typeRules('PRET-001,PRET-001,');
+    await wait(1200);
+    expect(sheetBodies(sent)).toEqual([{ fields: {}, procedure: [], free_text: null, rules: ['PRET-001'] }]);
+    fireEvent.click(screen.getByTestId('sheet-rule-remove-1'));
+    await wait(1200);
+    expect(sheetBodies(sent)).toEqual([{ fields: {}, procedure: [], free_text: null, rules: ['PRET-001'] }, { fields: {}, procedure: [], free_text: null, rules: ['PRET-001'] }]);
+  });
+
+  it('with a fault, the list shown leaves without its faulty numbers alone: a valid change made with it is saved, the numbers left out said (cross review 2, R2-9)', async () => {
+    const start = contentOf({ rule_ids: ['PRET-001'] });
+    const { sent, unmount } = await renderSheet(sheetViewOf({ content: start }), { 'PUT /api/steps/s2/sheet': saved(1, { content: contentOf({ rule_ids: [] }) }) });
+    fireEvent.click(screen.getByTestId('sheet-rule-remove-0'));
+    typeRules('ASSUR 7,');
+    await wait(1200);
+    expect(screen.getByTestId('sheet-rules-faults')).toHaveTextContent('Pas enregistré : ASSUR 7.');
+    unmount();
+    await wait(2000);
+    expect(sheetBodies(sent).map((body) => (body as { rules: string[] }).rules)).toEqual([[]]);
+  });
+
+  it('a fault left in the numbers never loses what is typed elsewhere in the sheet, before or at its closing (cross review 2, R2-1)', async () => {
+    const accepted = contentOf({ purpose: 'Facturer le client', actor: 'Assistante', rule_ids: ['PRET-001'] });
+    const { sent, unmount, record } = await renderSheet(sheetViewOf({ content: contentOf({ rule_ids: ['PRET-001'] }) }), { 'PUT /api/steps/s2/sheet': saved(1, { content: accepted }) });
+    // A word ended by a comma in the rules: the word is cited, its fault said (left without an end, it is dropped, R2-11).
+    typeRules('prêt,');
+    type('sheet-purpose', 'Facturer le client');
+    type('sheet-actor', 'Assistante');
+    await wait(1200);
+    const filled = { fields: { purpose: { value: 'Facturer le client', number: null }, actor: { value: 'Assistante', number: null } }, procedure: [], free_text: null, rules: ['PRET-001'] };
+    expect(sheetBodies(sent)).toEqual([filled]);
+    expect(screen.getByTestId('sheet-rules-faults')).toHaveTextContent('Caractère non permis : ê');
+    expect(screen.getByTestId('sheet-saving').textContent).not.toBe('Modifications en attente…');
+    unmount();
+    await wait(2000);
+    expect([sheetBodies(sent).filter((body) => JSON.stringify(body).includes('prêt')), record.notes]).toEqual([[], []]);
   });
 });

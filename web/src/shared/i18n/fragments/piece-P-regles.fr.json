@@ -1,0 +1,12 @@
+{
+  "presenter": {
+    "rules": {
+      "region": "Règles appliquées à l’étape",
+      "heading": "Règles",
+      "pill_aria": "Règle {{id}}, {{status}}",
+      "status_unknown": "Règle à définir",
+      "unknown_help": "Ce numéro est cité par la fiche, mais absent du référentiel du projet.",
+      "close": "Refermer la règle"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "loaded": "Référentiel chargé.",
+    "removed_done": "Référentiel retiré."
+  },
+  "menu": {
+    "file_short": {
+      "rules": "Charger des règles…"
+    }
+  }
+}

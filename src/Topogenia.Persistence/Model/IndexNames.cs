@@ -26,4 +26,7 @@ public static class IndexNames
 
     /// <summary>A pain point is raised by one use at most.</summary>
     public const string PainPointOfUse = "UX_document_use_pain_point_id";
+
+    /// <summary>One milestone of origin per project (3.5, ADR 120 and 127).</summary>
+    public const string OriginOfProject = "UX_milestone_project_id_origin";
 }

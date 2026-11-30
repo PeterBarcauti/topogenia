@@ -18,27 +18,37 @@ namespace Topogenia.Assistant;
 /// instruction followed by the documentation of the formats, the same for every project and every call; then the schema of
 /// the project, the same while the project does not change; then the former turns of the panel; then the message of the
 /// exchange (the practice, the map open, the selection, the request), which changes at each call. The documentation is
-/// the files of the repository embedded in this assembly: one source, it cannot drift from what the application reads.
+/// files of the repository embedded in this assembly, the copies of the versions the assistant writes and their schemas:
+/// one source, it cannot drift from what the application reads.
 /// </summary>
 public sealed class AssistantInstructions : IAssistantInstructions
 {
     /// <summary>The name of the package of exchange in its files, the root identifier of the solution (ADR 051).</summary>
     private static readonly string Package = nameof(Topogenia).ToLowerInvariant();
 
-    /// <summary>The version of the exchange package the schema of a project is written in (PackageFormat.Version).</summary>
+    /// <summary>
+    /// The version of the exchange package the schema of a project is written in: the version without rules
+    /// (PackageFormat.VersionWithoutRules). The assistant never receives a rule nor a number of a rule, and does not learn
+    /// to write them (ADR 128, point 5).
+    /// </summary>
     public const string PackageVersion = "2.4";
 
-    /// <summary>The version of the `.pmap` the map open and the schema of a map are written in (PmapFormat.Version).</summary>
+    /// <summary>The version of the `.pmap` the map open and the schema of a map are written in: the version without rules (PmapFormat.VersionWithoutRules, ADR 128).</summary>
     public const string PmapVersion = "1.5";
 
+    /// <summary>The folder of this project that holds the copies of the documents of the formats in the versions the assistant writes.</summary>
+    private const string Formats = $"src/{nameof(Topogenia)}.{nameof(Topogenia.Assistant)}/Formats/";
+
     /// <summary>
-    /// The files of the documentation of the formats, in the order they are given (spec 3.0 section 5); each schema is the
-    /// one of the version the prompt names, so that the model never reads the schema of another version.
+    /// The files of the documentation of the formats, in the order they are given (spec 3.0 section 5); each document and
+    /// each schema is the one of the version the prompt names, so that the model never reads another version. The public
+    /// documents of the repository describe the current versions; the assistant reads its own copies of the versions it
+    /// writes (ADR 128, point 5).
     /// </summary>
     public static readonly IReadOnlyList<string> FormatFiles =
     [
-        "docs/pmap/PMAP_GUIDE_IA.md", "docs/format-pmap.md", $"schemas/pmap-{PmapVersion}.schema.json", $"docs/format-{Package}.md",
-        $"schemas/{Package}-package-{PackageVersion}.schema.json",
+        $"{Formats}PMAP_GUIDE_IA-{PmapVersion}.md", $"{Formats}format-pmap-{PmapVersion}.md", $"schemas/pmap-{PmapVersion}.schema.json",
+        $"{Formats}format-{Package}-{PackageVersion}.md", $"schemas/{Package}-package-{PackageVersion}.schema.json",
     ];
 
     /// <summary>The common instruction followed by the documentation of the formats: the first block of the system, cached.</summary>

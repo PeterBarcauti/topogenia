@@ -1,0 +1,12 @@
+{
+  "search": {
+    "kinds": {
+      "flow": "Arrow",
+      "map": "Map",
+      "summary": "Map summary",
+      "purpose": "Purpose",
+      "procedure": "Procedure",
+      "free_text": "Free description"
+    }
+  }
+}

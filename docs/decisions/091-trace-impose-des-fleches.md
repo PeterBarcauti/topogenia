@@ -67,6 +67,9 @@ tronçon pour la faire passer ailleurs. Une commande remet le tracé automatique
      au dessin, sans refuser le fichier.
 5. **Ce que devient un choix quand la carte change** :
    - Un côté suit son étape partout.
+     **Amendé le 28/11/2026 par l'ADR 119 (3.5)** pour le déplacement de l'extrémité d'une flèche : le cœur efface
+     alors les deux côtés et le passage, celui du bout qui ne bouge pas compris, et la flèche revient au tracé
+     automatique.
    - Un passage est libéré quand une des deux étapes de la flèche change de case ou de carte, ou quand son couloir est
      supprimé :
      - la règle est appliquée par le cœur au moment de valider l'opération (`ProjectWorkspace.Commit`), pour toute
@@ -121,6 +124,10 @@ tronçon pour la faire passer ailleurs. Une commande remet le tracé automatique
 - Limites : un seul passage par flèche, pas de point libre au pixel près, pas de reconnexion d'un bout à une autre
   étape, passage libéré quand on déplace un bloc, une arrivée sur une décision libre de prendre un point de sortie.
   Les trois dernières sont inscrites au registre `a-peaufiner`.
+  **Révisé le 28/11/2026 par l'ADR 119 (3.5)** : la reconnexion d'un bout à une autre étape (F-81) est levée, par une
+  règle du cœur au lot 1 (`FlowRules.Reconnect`), puis par le geste au lot 5 ; une flèche dont un bout change d'étape
+  revient au tracé automatique, ses deux côtés et son passage effacés par le cœur. Le passage libéré quand on déplace
+  un bloc (F-82) reste une limite : il n'est pas fait en 3.5.
 - Une relecture indépendante du lot (code et interface, 04/11/2026) a trouvé les cas traités aux points 3, 4, 5 et 6 :
   le dessin en deux passes, l'entrée d'une décision, le départ contrôlé seulement quand il change, l'ancre, la remontée,
   l'annulation après la suppression d'un couloir, la proposition de l'assistant, le geste. Chacun a son test.

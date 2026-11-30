@@ -1,5 +1,5 @@
 // usePresenterVoice.ts
-// The voice of a presentation (ADR 097, F-119): the sentence shown read aloud by a voice of the browser for the language shown, the clock held until it is said; the voices of the computer by default, the online ones only when the classification of the project lets its texts leave the computer (F-137) and the person allows them; the voice that reads is the one picked in its settings during the session, else the one the project keeps for the language shown, else the one the browser kept (UX-MOY-01, lot J10).
+// The voice of a presentation (ADR 097, F-119, IV.J): the sentence shown read aloud by a voice of the browser for the language shown, the clock held until it is said; the voices of the computer by default, the online ones only when the classification of the project lets its texts leave the computer (F-137) and the person allows them; the voice that reads is the one picked in its settings during the session, else the one the project keeps for the language shown (using `rootProjectId` on both « Before » and « After » so an ephemeral milestone UUID is never sent to `/api/projects/{id}/presentation-voices`, contrat-api-D.md section 4.9), else the one the browser kept (UX-MOY-01, lot J10).
 
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
@@ -75,7 +75,13 @@ export interface PresenterVoice {
  * Reads the sentence shown while the voice is on and the presentation plays; silent otherwise. `allowed`: the
  * classification of the project lets the online voices be offered (F-137); never one of them otherwise.
  */
-export function usePresenterVoice(editor: MapEditor, presentation: Presentation, allowed: boolean): PresenterVoice {
+export function usePresenterVoice(
+  editor: MapEditor,
+  presentation: Presentation,
+  allowed: boolean,
+  rootProjectId?: string,
+  rootRole?: string,
+): PresenterVoice {
   const on = useStore(editor.preferences, (state) => state.presenterVoice);
   const online = useStore(editor.preferences, (state) => state.presenterOnlineVoices);
   const chosen = useStore(editor.preferences, (state) => state.presenterVoiceName);
@@ -90,7 +96,8 @@ export function usePresenterVoice(editor: MapEditor, presentation: Presentation,
   const reachable = voicesFor(all, presentation.language, allowed);
   const picked = useStore(editor.presenter, (state) => state.picked[presentation.language] ?? null);
   const kept = useStore(editor.presenter, (state) => state.projectVoices.find((one) => one.language === presentation.language) ?? null);
-  const { project_id: projectId, rights } = presentation.map;
+  const projectId = rootProjectId ?? presentation.map.project_id;
+  const role = rootRole ?? presentation.map.rights.role;
   useProjectVoices(editor, projectId);
   const voice = readerOf(voices, picked, kept, chosen);
   // The effect hangs on what is said and by whom, never on the objects of a render: the stage drawn again (a move of the mouse, the voices
@@ -133,7 +140,7 @@ export function usePresenterVoice(editor: MapEditor, presentation: Presentation,
     speech()?.cancel();
     editor.presenter.getState().speak(false);
   }, [editor]);
-  const keeps = rights.role === 'facilitator';
+  const keeps = role === 'facilitator';
   const { language } = presentation;
   const choose = useCallback((mark: VoiceMark) => {
     void chooseVoice(editor, { id: projectId, keeps }, language, mark);

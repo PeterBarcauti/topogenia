@@ -28,7 +28,8 @@ public static partial class PmapBuild
     /// Builds the root map of a document as the detail of a live step without one (3.3, F-208): the sub-map takes the label,
     /// the language and the translations of its step, as "Detail" makes it (`SubMapRules.Detail`), and its first lane from
     /// the file; then the rest of the file, as an opening builds it (its sheets as drafts when the document carries them).
-    /// The texts of the file keep its language, their language of origin. A refusal of a rule is FICHIER_INVALIDE with its
+    /// The texts of the file keep its language, their language of origin. The rule set of the file is not taken (the
+    /// project keeps its own, 2.8 of the lot 3) while the sheets keep the numbers they cite. A refusal of a rule is FICHIER_INVALIDE with its
     /// place in the file. The project must not break any rule of the structure it did not break before
     /// (`ImportedProjects.Violations`, compared, so that an older fault of the project never blocks an insertion).
     /// </summary>

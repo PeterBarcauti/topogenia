@@ -26,9 +26,10 @@ function detailDiagrams(mapper: BpmnMapper, parent: MappedProcess, withDetails: 
 }
 
 /**
- * A process with only the documents and the notes its drawings show, every level: a modeler lists what the file holds and
- * finds nowhere on the diagram what is not drawn (audit of the copy 64, P2-01); what a step uses or makes stays written in
- * its documentation. The associations to what is left out go with it, and the data objects no reference names.
+ * A process with only the documents and the notes its drawings show, every level: with the details on, every document
+ * and note is drawn (F-229); with the details off, a modeler would list what is absent from the diagram (audit of the
+ * copy 64, P2-01), so they are left out here with their associations and unreferenced data objects, while staying
+ * written in the documentation of each step.
  */
 function drawnOnly(process: BpmnProcess, drawn: ReadonlySet<string>): BpmnProcess {
   const references = process.references.filter((reference) => drawn.has(reference.id));

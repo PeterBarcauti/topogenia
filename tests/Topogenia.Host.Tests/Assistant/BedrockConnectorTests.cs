@@ -96,6 +96,7 @@ public sealed class BedrockConnectorTests
     }
 
     [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "UnrecognizedClientException", AssistantFailures.SessionExpired)]
     [InlineData(HttpStatusCode.Forbidden, "AccessDeniedException", AssistantFailures.Refused)]
     [InlineData(HttpStatusCode.Forbidden, "ExpiredTokenException", AssistantFailures.SessionExpired)]
     [InlineData(HttpStatusCode.Forbidden, "UnrecognizedClientException", AssistantFailures.SessionExpired)]
@@ -126,7 +127,7 @@ public sealed class BedrockConnectorTests
     }
 
     /// <summary>A handler that answers the first request with a redirection to another host, any other with a reply, and keeps where each went.</summary>
-    private sealed class Redirecting(HttpStatusCode status) : HttpMessageHandler
+    private sealed class Redirecting(HttpStatusCode status, string body = "", string mediaType = "application/json") : HttpMessageHandler
     {
         public List<Uri> Requests { get; } = [];
 
@@ -135,7 +136,7 @@ public sealed class BedrockConnectorTests
             Requests.Add(request.RequestUri!);
             if (Requests.Count > 1)
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Reply, Encoding.UTF8, "application/json") });
-            var response = new HttpResponseMessage(status) { Content = new StringContent("", Encoding.UTF8, "application/json") };
+            var response = new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, mediaType) };
             response.Headers.Location = new Uri("https://bedrock-runtime.eu-central-1.host.example/model/other/converse");
             return Task.FromResult(response);
         }
@@ -151,20 +152,34 @@ public sealed class BedrockConnectorTests
     }
 
     /// <summary>
-    /// The SDK of AWS has its own handler of redirections, above the HTTP client: a redirection that reaches it (the
-    /// HTTP client follows none) is not sent again where it points, by a test nor by an exchange.
+    /// The SDK of AWS has its own handler of redirections, above the HTTP client, and decodes a 3xx body when it is JSON:
+    /// a redirection that reaches it (the HTTP client follows none) is neither followed nor retried, and fails as unreachable
+    /// with its status whether its body is empty, plain text or JSON, on both a test and an exchange.
     /// </summary>
     [Theory]
-    [InlineData(HttpStatusCode.MovedPermanently)]
-    [InlineData(HttpStatusCode.TemporaryRedirect)]
-    [InlineData(HttpStatusCode.PermanentRedirect)]
-    public async Task A_redirection_that_reaches_the_sdk_of_aws_is_not_sent_again_where_it_points(HttpStatusCode status)
+    [InlineData(HttpStatusCode.MovedPermanently, "", "application/json")]
+    [InlineData(HttpStatusCode.Found, "<html>Moved</html>", "text/html")]
+    [InlineData(HttpStatusCode.MovedPermanently, """{"message":"Moved elsewhere."}""", "application/json")]
+    [InlineData(HttpStatusCode.Found, """{"message":"Moved elsewhere."}""", "application/json")]
+    [InlineData(HttpStatusCode.TemporaryRedirect, "", "application/json")]
+    [InlineData(HttpStatusCode.TemporaryRedirect, """{"message":"Moved elsewhere."}""", "application/json")]
+    [InlineData(HttpStatusCode.PermanentRedirect, Reply, "application/json")]
+    public async Task A_redirection_that_reaches_the_sdk_of_aws_is_not_sent_again_where_it_points(HttpStatusCode status, string body, string mediaType)
     {
-        var handler = new Redirecting(status);
-        var outcome = await TestAsync(handler);
-        Assert.Equal("bedrock-runtime.eu-central-1.amazonaws.com", Assert.Single(handler.Requests).Host);
-        Assert.Equal((false, AssistantFailures.Unreachable), (outcome.Succeeded, outcome.Failure));
-        Assert.Contains(((int)status).ToString(System.Globalization.CultureInfo.InvariantCulture), outcome.Detail, StringComparison.Ordinal);
+        var expectedDetail = $"HTTP {(int)status}: the provider answered with a redirection, which is never followed.";
+        var testHandler = new Redirecting(status, body, mediaType);
+        var testOutcome = await TestAsync(testHandler);
+        Assert.Equal("bedrock-runtime.eu-central-1.amazonaws.com", Assert.Single(testHandler.Requests).Host);
+        Assert.Equal((false, AssistantFailures.Unreachable, expectedDetail), (testOutcome.Succeeded, testOutcome.Failure, testOutcome.Detail));
+
+        var prompt = new AssistantPrompt(AssistantIntent.Ask, AssistantScope.Map, [AssistantForm.Answer], "=== project.json ===\n{}",
+            AssistantSchemaFormat.Package, [], "Facturation", """{"format":"topogenia"}""", [], "Combien d'etapes ?", 16000);
+        var exchangeHandler = new Redirecting(status, body, mediaType);
+        var exchangeOutcome = await new BedrockConnector(new Factory(exchangeHandler), _ => new BasicAWSCredentials(AccessKey, "test-secret-key"))
+            .ExchangeAsync(Connection(), prompt, new SilentProgress(), Token);
+        Assert.Equal("bedrock-runtime.eu-central-1.amazonaws.com", Assert.Single(exchangeHandler.Requests).Host);
+        Assert.Equal((false, AssistantFailures.Unreachable, (string?)null, expectedDetail),
+            (exchangeOutcome.Succeeded, exchangeOutcome.Failure, exchangeOutcome.Text, exchangeOutcome.Detail));
     }
 
     [Fact]
@@ -207,5 +222,153 @@ public sealed class BedrockConnectorTests
     {
         var outcome = await TestAsync(new Unreachable());
         Assert.Equal((false, AssistantFailures.Unreachable), (outcome.Succeeded, outcome.Failure));
+    }
+
+    /// <summary>
+    /// A body of <paramref name="head"/>, then <paramref name="padding"/> bytes of <paramref name="fill"/>, then <paramref name="tail"/>,
+    /// served as it is read: spaces before a JSON by default, or letters inside one of its strings.
+    /// </summary>
+    private sealed class PaddedReplyStream(long padding, byte[] tail, byte[]? head = null, byte fill = (byte)' ') : Stream
+    {
+        private readonly byte[] start = head ?? [];
+        private long position;
+
+        public long BytesServed => position;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => start.Length + padding + tail.Length;
+        public override long Position { get => position; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = (int)Math.Min(count, Length - position);
+            for (var i = 0; i < read; i++)
+            {
+                var at = position + i;
+                buffer[offset + i] = at < start.Length ? start[at] : at < start.Length + padding ? fill : tail[at - start.Length - padding];
+            }
+            position += read;
+            return read;
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private sealed class StreamingBedrock(Func<Stream> makeBody, HttpStatusCode status = HttpStatusCode.OK, string? errorType = null) : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            var content = new StreamContent(makeBody());
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            var response = new HttpResponseMessage(status) { Content = content };
+            if (errorType is not null)
+                response.Headers.Add("x-amzn-ErrorType", errorType);
+            return Task.FromResult(response);
+        }
+    }
+
+    private sealed class SilentProgress : IProgress<AssistantProgress>
+    {
+        public void Report(AssistantProgress value)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task A_reply_of_bedrock_is_bounded_in_bytes_before_decoding_and_stopped_after_one_request()
+    {
+        var tail = Encoding.UTF8.GetBytes(Reply);
+        var prompt = new AssistantPrompt(AssistantIntent.Ask, AssistantScope.Map, [AssistantForm.Answer], "=== project.json ===\n{}",
+            AssistantSchemaFormat.Package, [], "Facturation", """{"format":"topogenia"}""", [], "Combien d'etapes ?", 16000);
+        var credentials = new BasicAWSCredentials(AccessKey, "test-secret-key");
+
+        var within = new PaddedReplyStream(OpenAiCompatibleConnector.ReplyBytesMax - tail.Length, tail);
+        var ok = await new BedrockConnector(new Factory(new StreamingBedrock(() => within)), _ => credentials)
+            .ExchangeAsync(Connection(), prompt, new SilentProgress(), Token);
+        Assert.Equal((true, "OK", (long)OpenAiCompatibleConnector.ReplyBytesMax), (ok.Succeeded, ok.Text, within.BytesServed));
+
+        var beyond = new PaddedReplyStream(OpenAiCompatibleConnector.ReplyBytesMax + (1 << 20), tail);
+        var beyondHandler = new StreamingBedrock(() => beyond);
+        var failed = await new BedrockConnector(new Factory(beyondHandler), _ => credentials)
+            .ExchangeAsync(Connection(), prompt, new SilentProgress(), Token);
+        Assert.Equal((false, AssistantFailures.InvalidReply, (string?)null, 1), (failed.Succeeded, failed.Failure, failed.Text, beyondHandler.Requests));
+        Assert.Equal($"The reply is longer than {OpenAiCompatibleConnector.ReplyBytesMax} bytes: it was not read further.", failed.Detail);
+        Assert.Equal(OpenAiCompatibleConnector.ReplyBytesMax + 1, beyond.BytesServed);
+    }
+
+    [Fact]
+    public async Task A_refusal_of_bedrock_up_to_sixty_four_kilobytes_keeps_its_code_and_an_error_below_eight_megabytes_stops_after_one_request()
+    {
+        // The padding goes inside a string of the JSON: the reader of the SDK walks spaces before a JSON slowly (some
+        // seconds for 64 KiB), which made this test fall on the real bound of the connection test under load.
+        var errorHead = Encoding.UTF8.GetBytes("{\"pad\":\"");
+        var errorTail = Encoding.UTF8.GetBytes("\",\"message\":\"Refused by the test.\"}");
+        var errorFill = (byte)'x';
+        var spacedTail = Encoding.UTF8.GetBytes("""{"message":"Refused by the test."}""");
+        var prompt = new AssistantPrompt(AssistantIntent.Ask, AssistantScope.Map, [AssistantForm.Answer], "=== project.json ===\n{}",
+            AssistantSchemaFormat.Package, [], "Facturation", """{"format":"topogenia"}""", [], "Combien d'etapes ?", 16000);
+        var credentials = new BasicAWSCredentials(AccessKey, "test-secret-key");
+
+        // A refusal whose JSON comes after spaces, a few kilobytes: read as any other.
+        var spaced = new PaddedReplyStream(4096 - spacedTail.Length, spacedTail);
+        var spacedOutcome = await TestAsync(new StreamingBedrock(() => spaced, HttpStatusCode.Forbidden, "AccessDeniedException"), _ => credentials);
+        Assert.Equal((false, AssistantFailures.Refused, 4096L), (spacedOutcome.Succeeded, spacedOutcome.Failure, spaced.BytesServed));
+        Assert.Contains("Refused by the test.", spacedOutcome.Detail, StringComparison.Ordinal);
+
+        var exactRefusal = new PaddedReplyStream(OpenAiCompatibleConnector.ErrorBytesMax - errorHead.Length - errorTail.Length, errorTail, errorHead, errorFill);
+        var kept = await TestAsync(new StreamingBedrock(() => exactRefusal, HttpStatusCode.Forbidden, "AccessDeniedException"), _ => credentials);
+        Assert.Equal((false, AssistantFailures.Refused, (long)OpenAiCompatibleConnector.ErrorBytesMax),
+            (kept.Succeeded, kept.Failure, exactRefusal.BytesServed));
+        Assert.Contains("Refused by the test.", kept.Detail, StringComparison.Ordinal);
+
+        // An error of 70 000 bytes (below ReplyBytesMax = 8 192 000, above ErrorBytesMax = 65 536) stops at 65 537 bytes after one request only.
+        const int errorBytes = 70_000;
+        long totalServed = 0;
+        var exchangeHandler = new StreamingBedrock(() =>
+        {
+            var stream = new PaddedReplyStream(errorBytes - errorHead.Length - errorTail.Length, errorTail, errorHead, errorFill);
+            return new CountingWrapper(stream, read => totalServed += read);
+        }, HttpStatusCode.InternalServerError, "InternalServerException");
+        var failedExchange = await new BedrockConnector(new Factory(exchangeHandler), _ => credentials)
+            .ExchangeAsync(Connection(), prompt, new SilentProgress(), Token);
+        Assert.Equal((false, AssistantFailures.InvalidReply, 1, (long)(OpenAiCompatibleConnector.ErrorBytesMax + 1)),
+            (failedExchange.Succeeded, failedExchange.Failure, exchangeHandler.Requests, totalServed));
+        Assert.Equal($"The reply is longer than {OpenAiCompatibleConnector.ErrorBytesMax} bytes: it was not read further.", failedExchange.Detail);
+
+        var testError = new PaddedReplyStream(errorBytes - errorHead.Length - errorTail.Length, errorTail, errorHead, errorFill);
+        var testHandler = new StreamingBedrock(() => testError, HttpStatusCode.Forbidden, "AccessDeniedException");
+        var failedTest = await TestAsync(testHandler, _ => credentials);
+        Assert.Equal((false, AssistantFailures.InvalidReply, 1, (long)(OpenAiCompatibleConnector.ErrorBytesMax + 1)),
+            (failedTest.Succeeded, failedTest.Failure, testHandler.Requests, testError.BytesServed));
+        Assert.Equal($"The reply is longer than {OpenAiCompatibleConnector.ErrorBytesMax} bytes: it was not read further.", failedTest.Detail);
+    }
+
+    private sealed class CountingWrapper(Stream inner, Action<int> onRead) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var got = inner.Read(buffer, offset, count);
+            onRead(got);
+            return got;
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

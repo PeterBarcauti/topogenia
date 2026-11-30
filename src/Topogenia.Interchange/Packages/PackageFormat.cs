@@ -16,14 +16,18 @@ public static class PackageFormat
     public static string Name { get; } = Root + "-package";
 
     /// <summary>
-    /// The current <c>formatVersion</c> (spec 7.2): 2.4 since the comment of presentation of a step or of a flow (3.2, ADR
-    /// 099) and the voices a project keeps (3.2, ADR 103), after 2.3 and the summaries of the maps (plan 3.1, lot R) and
-    /// Makigami (value classes, media, bounds of the duration of a sheet, action plans of the pain points, photos of the
-    /// indicators and source of a target state, ADR 095), 2.2 and the route a user chooses for a flow (ADR 091), 2.1 and
-    /// the value stream (ADR 085). It is written when a step or a flow carries a comment or the project a voice, and it
-    /// is the last one read.
+    /// The current <c>formatVersion</c> (spec 7.2): 2.5 since the rule set of a project, the numbers of the rules a sheet
+    /// cites and the milestones (3.5, ADR 118, 120 and 128). It is written only when the content carries one of them, and
+    /// it is the last one read.
     /// </summary>
-    public const string Version = "2.4";
+    public const string Version = "2.5";
+
+    /// <summary>
+    /// The <c>formatVersion</c> written when the content carries neither a rule set, nor a number of a rule, nor a
+    /// milestone, but a step or a flow carries a comment of presentation or the project a voice: the content is then the
+    /// one of the format 2.4 (3.2, ADR 099 and 103), which the version 3.4 reads (ADR 128).
+    /// </summary>
+    public const string VersionWithoutRules = "2.4";
 
     /// <summary>
     /// The <c>formatVersion</c> written when no step nor flow carries a comment of presentation and the project no voice
@@ -64,7 +68,18 @@ public static class PackageFormat
     public const string Documents = "documents.json";
     public const string PainPoints = "painpoints.json";
     public const string Translations = "translations.json";
+    public const string Rules = "rules.json";
+    public const string Milestones = "milestones.json";
 
-    /// <summary>The content entries in the order of the archive, after the manifest; members.json is optional.</summary>
-    public static IReadOnlyList<string> Entries { get; } = [Project, Members, Maps, Sheets, Documents, PainPoints, Translations];
+    /// <summary>
+    /// The content entries of the format 2.5 in the order of the archive, after the manifest, the two of the 2.5 at the
+    /// end; members.json, rules.json and milestones.json are optional (format 2.4).
+    /// </summary>
+    public static IReadOnlyList<string> Entries { get; } = [Project, Members, Maps, Sheets, Documents, PainPoints, Translations, Rules, Milestones];
+
+    /// <summary>The content entries of the formats 2.0 to 2.4, in the order of the archive; members.json is the optional one.</summary>
+    public static IReadOnlyList<string> EntriesBefore25 { get; } = [Project, Members, Maps, Sheets, Documents, PainPoints, Translations];
+
+    /// <summary>The optional entries of the format 2.5: the people, the rule set and the milestones, each absent without its content.</summary>
+    public static IReadOnlyList<string> Optional { get; } = [Members, Rules, Milestones];
 }

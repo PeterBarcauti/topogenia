@@ -1,10 +1,12 @@
 // pendingWrites.test.ts
-// What waits for the host, followed queue by queue: a subscriber learns each switch of « something waits », a closed panel still writing is followed to its last reply, a refused saving is still seen waiting (ADR 115); a form changed and not validated, followed apart (R11).
+// What waits for the host, followed queue by queue: a subscriber learns each switch of « something waits », a closed panel still writing is followed to its last reply, a refused saving is still seen waiting (ADR 115); a form changed and not validated, followed apart (R11); a shared file behind, by the code of its project, followed apart again (ADR 129).
 
 import { ApiError, NETWORK_ERROR } from '../../api/errors.ts';
 import { createAutoSave } from '../../features/sheet/state/autoSave.ts';
 import { sheetViewOf } from '../../test/sheets.ts';
-import { formsUnsaved, sendPendingWrites, subscribeWrites, trackUnsavedForm, trackWrites, writesWaiting, type PendingWrites } from './pendingWrites.ts';
+import {
+  behindProjects, filesBehind, formsUnsaved, sendPendingWrites, subscribeWrites, trackFileBehind, trackUnsavedForm, trackWrites, writesWaiting, type PendingWrites,
+} from './pendingWrites.ts';
 
 /** A queue the test sets waiting or not, which tells its subscribers each time. */
 function queueOf(flush: () => Promise<void> = () => Promise.resolve()) {
@@ -147,6 +149,42 @@ describe('the forms changed and not validated (R11, ADR 115)', () => {
     expect(await sendPendingWrites()).toBe(true);
     second();
     expect([formsUnsaved(), notices.length, notices.at(-1)]).toEqual([false, 4, [false, false]]);
+    stop();
+  });
+});
+
+describe('the shared files behind (ADR 129 point 14)', () => {
+  it('a file behind is counted apart from the writes and the forms', async () => {
+    expect([filesBehind(), behindProjects()]).toEqual([false, []]);
+    const leave = trackFileBehind('CONGES');
+    const again = trackFileBehind('CONGES');
+    const trial = trackFileBehind('ESSAI');
+    ends.push(leave, again, trial);
+    // Each code once, in order, and nothing waiting nor unsaved for all that.
+    expect([filesBehind(), behindProjects(), writesWaiting(), formsUnsaved()]).toEqual([true, ['CONGES', 'ESSAI'], false, false]);
+    // Sending what waits sends nothing of a file behind: it stays behind until a save in the file.
+    expect(await sendPendingWrites()).toBe(true);
+    const before = behindProjects();
+    leave();
+    // The same array while the codes stay the same (read by a subscription of React).
+    expect(behindProjects()).toBe(before);
+    again();
+    expect(behindProjects()).toEqual(['ESSAI']);
+    trial();
+    expect([filesBehind(), behindProjects()]).toEqual([false, []]);
+  });
+
+  it('the end of a file behind is told to who subscribes', () => {
+    const notices: (readonly string[])[] = [];
+    const stop = subscribeWrites(() => notices.push(behindProjects()));
+    ends.push(stop);
+    const release = trackFileBehind('CONGES');
+    ends.push(release);
+    expect(notices).toEqual([['CONGES']]);
+    release();
+    release();
+    // Its end, given twice, tells once.
+    expect(notices).toEqual([['CONGES'], []]);
     stop();
   });
 });

@@ -44,6 +44,26 @@ public sealed class ProjectCodeQueriesTests
         Assert.Equal("CONGEA", await sample.Runner.RunAsync(new FreeProjectCodeQuery("CONGES"), Token));
     }
 
+    /// <summary>
+    /// ERGO-04, essai 3: the code of the sample project and every code the rule of the trash derives from it taken (CONGEA to
+    /// CONGEZ, CONGAA to CONGZZ, here in the trash), the free code is refused PROJET_CODES_CORBEILLE_EPUISES, a conflict that
+    /// names the code and the start of its derived codes, never PROJET_CODE_EXISTANT (the person chose no code); one derived
+    /// code freed, it is given as before.
+    /// </summary>
+    [Fact]
+    public async Task The_codes_of_the_trash_used_up_are_refused_with_their_own_code_and_one_freed_is_given()
+    {
+        const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        var derived = letters.Select(letter => $"CONGE{letter}").Concat(letters.SelectMany(first => letters.Select(second => $"CONG{first}{second}"))).ToList();
+        var fixture = Administrator(true, ["CONGES", .. derived.Where(code => code != "CONGES")]);
+        var refusal = await Assert.ThrowsAsync<DomainException>(() => fixture.Runner.RunAsync(new FreeProjectCodeQuery("CONGES"), Token));
+        Assert.Equal(("PROJET_CODES_CORBEILLE_EPUISES", RefusalKind.Conflict), (refusal.Code, refusal.Kind));
+        Assert.Equal([("code", (object?)"CONGES"), ("prefix", "CONG")], refusal.Details.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => (pair.Key, pair.Value)));
+
+        Assert.Equal(1, fixture.Database.RemoveWhere<Project>(project => project.Code == "CONGQR"));
+        Assert.Equal("CONGQR", await fixture.Runner.RunAsync(new FreeProjectCodeQuery("CONGES"), Token));
+    }
+
     /// <summary>A code no project holds is given back unchanged, even when codes of the same start are taken (only the code itself counts).</summary>
     [Fact]
     public async Task A_free_code_is_given_back_as_it_is()
@@ -134,6 +154,8 @@ public sealed class ProjectCodeQueriesTests
         public Task<IReadOnlyList<TrashRow>> TrashAsync(ProjectVisibility visibility, CancellationToken cancellationToken) => throw Unexpected();
 
         public Task<IReadOnlyList<ExistingProjectCode>> CodesAsync(string code, CancellationToken cancellationToken) => throw Unexpected();
+
+        public Task<Classification?> ClassificationOfCodeAsync(string code, CancellationToken cancellationToken) => throw Unexpected();
 
         public Task<string?> LiveCodeAsync(Guid projectId, ProjectVisibility visibility, CancellationToken cancellationToken) => throw Unexpected();
 

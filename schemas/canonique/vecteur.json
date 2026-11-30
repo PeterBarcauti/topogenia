@@ -1,0 +1,97 @@
+{
+  "titre": "Vecteur d'essai normatif de l'écriture canonique de Topogenia",
+  "version": 1,
+  "lecture": [
+    "L'arbre à écrire est la valeur de la propriété arbre. Les octets attendus sont dans vecteur.attendu.txt.",
+    "Dans l'arbre, un objet dont la seule propriété est $decimal est un nombre décimal, donné par son texte. Un objet dont la seule propriété est $reel est un nombre réel (binaire, 64 bits) : la valeur la plus proche du texte donné. Un nombre écrit directement est un entier.",
+    "Les caractères particuliers sont donnés par leur échappement JSON, pour que ce fichier se lise sans ambiguïté dans tout éditeur.",
+    "Les propriétés ecart_3_4 et ecart_3_4_reels ne font pas partie de l'arbre : elles tiennent les deux seuls écarts entre l'écriture de la 3.4 et la règle du format (LISEZMOI.md, sections 3.3 et 3.4)."
+  ],
+  "arbre": {
+    "textes": {
+      "espace_insecable": "Prix\u00A0: 5\u00A0000",
+      "espace_fine_insecable": "Vraiment\u202F?",
+      "hors_du_plan_de_base": "\uD842\uDFB7 et \uD83D\uDE00",
+      "balise_et_esperluette": "<b>&",
+      "guillemet": "dit \"oui\"",
+      "barre_inverse": "DEMO\\camille",
+      "barre_oblique": "a/b",
+      "controle": "a\u0001b",
+      "formes_courtes": "\b\t\n\f\r",
+      "suppression_et_c1": "\u007F\u0085\u009F",
+      "separateur_de_ligne": "a\u2028b",
+      "separateur_de_paragraphe": "a\u2029b",
+      "indicateur_d_ordre_des_octets": "\uFEFFa",
+      "usage_prive": "\uE000\uF8FF",
+      "autres_espaces": "\u1680\u2000\u200A\u205F\u3000",
+      "ecrits_tels_quels": "\u00E9\u00C0\u0153 \u2019 \u2026 \u2011 \u00AD \u200B \u200C \u200D \u200E \u200F \u2060 \uFFFD ' + ` < > &",
+      "vide": ""
+    },
+    "decimaux": [
+      { "$decimal": "0.00001" },
+      { "$decimal": "15.5" },
+      { "$decimal": "15.50" },
+      { "$decimal": "0" },
+      { "$decimal": "-0.0" },
+      { "$decimal": "-12.340" },
+      { "$decimal": "100.0" },
+      { "$decimal": "0.0000000000000000000000000001" },
+      { "$decimal": "79228162514264337593543950335" }
+    ],
+    "reels": [
+      { "$reel": "0.00001" },
+      { "$reel": "15.5" },
+      { "$reel": "0" },
+      { "$reel": "-0.0" },
+      { "$reel": "1e21" },
+      { "$reel": "0.0001" },
+      { "$reel": "0.00009999999999999999" },
+      { "$reel": "1e16" },
+      { "$reel": "99999999999999990" },
+      { "$reel": "1e17" },
+      { "$reel": "0.30000000000000004" },
+      { "$reel": "2" },
+      { "$reel": "100" },
+      { "$reel": "-1.5e-7" },
+      { "$reel": "1e100" },
+      { "$reel": "5e-324" },
+      { "$reel": "1.7976931348623157e308" }
+    ],
+    "entiers": [0, -1, 42, 2147483647],
+    "cles": {
+      "b": 1,
+      "B": 2,
+      "a": 3,
+      "A1": 4,
+      "_x": 5,
+      "\u00E9": 6,
+      "\uFF5E": 7,
+      "\uD83D\uDE00": 8,
+      "": 9,
+      "a b": 10,
+      "10": 11,
+      "9": 12
+    },
+    "formes": {
+      "objet_vide": {},
+      "liste_vide": [],
+      "nul": null,
+      "vrai": true,
+      "faux": false,
+      "imbrique": [[], [1, [2, {}]], { "z": { "y": [{ "x": null }] } }]
+    }
+  },
+  "ecart_3_4": {
+    "explication": "U+0378 n'est attribué à aucun caractère. La 3.4 l'échappe, parce que son moteur échappe tout point que sa table de caractères ne connaît pas. La règle de la 3.5 ne dépend d'aucune table : elle l'écrit tel quel. Les deux écritures ci-dessous sont celles du texte seul, écrit comme un document (une chaîne JSON et la fin de ligne finale), en chiffres hexadécimaux.",
+    "texte": "a\u0378b",
+    "octets_3_4": "22615c75303337386222 0a",
+    "octets_3_5": "2261cdb86222 0a"
+  },
+  "ecart_3_4_reels": {
+    "explication": "Deux nombres réels (et leurs opposés) que le moteur de la 3.4 écrit avec seize chiffres qui, relus, donnent la valeur voisine et non la valeur écrite. La règle exacte demande les chiffres les plus courts qui se relisent à la même valeur : dix-sept ici. L'application écrit ses nombres par son moteur (arbitrage du 28/11/2026) : pour ces valeurs, l'écriture du format est celle du moteur (ecriture_3_4), et ecriture_regle est ce que la règle exacte donnerait. Chaque valeur est donnée par les 64 bits de sa forme binaire, en chiffres hexadécimaux.",
+    "valeurs": [
+      { "valeur": "2 puissance -25", "bits": "3E60000000000000", "ecriture_3_4": "2.980232238769531E-08", "ecriture_regle": "2.9802322387695312E-08" },
+      { "valeur": "2 puissance -958", "bits": "0410000000000000", "ecriture_3_4": "4.104536801298376E-289", "ecriture_regle": "4.1045368012983762E-289" }
+    ]
+  }
+}

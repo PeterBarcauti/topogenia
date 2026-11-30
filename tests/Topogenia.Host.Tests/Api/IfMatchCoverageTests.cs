@@ -16,7 +16,7 @@ namespace Topogenia.Host.Tests.Api;
 /// stale version (409 CONFLIT_VERSION, nothing written), then with the current version (done); in desktop mode with the
 /// stale version (the version sent is still checked), then without `If-Match` (done, AR-07).
 /// </summary>
-public sealed class IfMatchCoverageTests(ApiHosts hosts) : IClassFixture<ApiHosts>
+public sealed partial class IfMatchCoverageTests(ApiHosts hosts) : IClassFixture<ApiHosts>
 {
     private async Task<ApiProject> ProjectAsync(EngineKind kind) => await ApiProject.CreateAsync(await hosts.OfAsync(kind));
 
@@ -137,6 +137,44 @@ public sealed class IfMatchCoverageTests(ApiHosts hosts) : IClassFixture<ApiHost
             async () => (await VoiceAsync()).GetProperty("version").GetInt32(), async () => (await VoiceAsync()).GetProperty("name").GetString() == "Voix du poste");
     }
 
+    /// <summary>The milestones of a project (3.5, ADR 120 point 2): the version of the milestone, never that of the project.</summary>
+    private static async Task<JsonElement[]> MilestonesAsync(ApiClient caller, ApiProject project) =>
+        [.. (await caller.GetAsync($"/api/projects/{project.Id}/milestones")).Ok().GetProperty("milestones").EnumerateArray()];
+
+    /// <summary>A milestone set then renamed by the facilitator: the version 1 read before the renaming is stale.</summary>
+    private static async Task<string> RenamedMilestoneAsync(ApiClient facilitator, ApiProject project)
+    {
+        var id = (await facilitator.PostAsync($"/api/projects/{project.Id}/milestones", new { name = "Atelier" })).Ok().GetProperty("milestones")[0]
+            .GetProperty("id").GetGuid();
+        var url = $"/api/projects/{project.Id}/milestones/{id}";
+        (await facilitator.PutAsync(url, new { name = "Atelier de mars" }, 1)).Ok();
+        return url;
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Renaming_a_milestone_needs_the_version_read_of_the_milestone(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        using var facilitator = project.Facilitator;
+        var url = await RenamedMilestoneAsync(facilitator, project);
+        await ProveAsync(kind, version => facilitator.PutAsync(url, new { name = "Atelier d’avril" }, version), 1,
+            async () => (await MilestonesAsync(facilitator, project)).Single().GetProperty("version").GetInt32(),
+            async () => (await MilestonesAsync(facilitator, project)).Single().GetProperty("name").GetString() == "Atelier d’avril");
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Deleting_a_milestone_needs_the_version_read_of_the_milestone(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        using var facilitator = project.Facilitator;
+        var url = await RenamedMilestoneAsync(facilitator, project);
+        await ProveAsync(kind, version => facilitator.DeleteAsync(url, version), 1,
+            async () => (await MilestonesAsync(facilitator, project)).Single().GetProperty("version").GetInt32(),
+            async () => (await MilestonesAsync(facilitator, project)).Length == 0);
+    }
+
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task Deleting_a_flow_needs_the_version_read_of_the_flow(EngineKind kind)
@@ -164,6 +202,22 @@ public sealed class IfMatchCoverageTests(ApiHosts hosts) : IClassFixture<ApiHost
         (await facilitator.PatchAsync($"/api/flows/{flow}", new { label = "non" }, stale)).Ok();
         await ProveAsync(kind, version => facilitator.PostAsync($"/api/flows/{flow}/reverse", null, version), stale, VersionAsync,
             async () => StructureCalls.FlowOf(await project.MapAsync(), flow).GetProperty("target_step_id").GetGuid() == source);
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Moving_an_end_of_a_flow_needs_the_version_read_of_the_flow(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        using var facilitator = project.Facilitator;
+        var source = (await project.AddStepAsync(0, "Commander")).Id;
+        var other = (await project.AddStepAsync(2, "Livrer")).Id;
+        var flow = await project.AddFlowAsync(source, (await project.AddStepAsync(1, "Payer")).Id, "oui");
+        async Task<int> VersionAsync() => StructureCalls.FlowOf(await project.MapAsync(), flow).GetProperty("version").GetInt32();
+        var stale = await VersionAsync();
+        (await facilitator.PatchAsync($"/api/flows/{flow}", new { label = "non" }, stale)).Ok();
+        await ProveAsync(kind, version => facilitator.PostAsync($"/api/flows/{flow}/reconnect", new { end = "target", step_id = other }, version), stale,
+            VersionAsync, async () => StructureCalls.FlowOf(await project.MapAsync(), flow).GetProperty("target_step_id").GetGuid() == other);
     }
 
     [Theory]

@@ -1,5 +1,5 @@
 // package.test.tsx
-// The package of exchange: export without the people by default (S-5.4-25), import always through its preview (S-7.3-03), new project or replacement (spec 7.3).
+// The package of exchange: export without the people by default (S-5.4-25), with the milestones by default (contract D 2.8), import always through its preview (S-7.3-03), new project or replacement (spec 7.3), the addresses that reach another machine said first (audit CYB-02).
 
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -7,15 +7,19 @@ import type { Schema } from '../../../api/client.ts';
 import { PACKAGE_EXTENSION, i18next } from '../../../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { captureDownloads } from '../../../test/downloads.ts';
-import { callsTo, fakeApi, type FakeRoutes } from '../../../test/fakeApi.ts';
+import { callsTo, fakeApi, type FakeReply, type FakeRoutes } from '../../../test/fakeApi.ts';
+import { milestonesOf } from '../../../test/milestones.ts';
 import { ExportPackageDialog } from './ExportPackageDialog.tsx';
 import { ImportPackageDialog, type ReplacedProject } from './ImportPackageDialog.tsx';
+import { PackagePreview } from './PackagePreview.tsx';
 
 const preview = (overrides: Partial<Schema<'ImportPreview'>> = {}): Schema<'ImportPreview'> => ({
   package_code: 'VIS', project_code: 'VIS', code_state: 'free', with_people: true,
   counts: { maps: 2, lanes: 3, steps: 9, flows: 8, sheets: 4, documents: 5, pain_points: 1, translations: 6 },
   unknown_logins: [], members: 3, settlement: { importer_added: false, released_lanes: 0, released_steps: 0 }, trash_code: null, ...overrides,
 });
+
+const NO_MILESTONE: FakeReply = { json: milestonesOf({ milestones: [], count: 0, content_bytes: 0 }) };
 
 const imported = { json: { id: 'p-new', code: 'VIS', root_map_id: 'm-new', trash_code: null, created_user_ids: [] }, status: 201 };
 const packageFile = () => new File([new Uint8Array([80, 75, 3, 4])], `visites${PACKAGE_EXTENSION}`);
@@ -37,38 +41,85 @@ afterEach(() => {
 
 describe('the export (S-5.4-24, S-5.4-25)', () => {
   it('« Sans les membres ni les auteurs » is ticked; the package is downloaded under the name of the project', async () => {
-    const sent = fakeApi({ 'POST /api/projects/p-vis/export': { blob: new Blob(['zip']) } });
+    const sent = fakeApi({ 'GET /api/projects/p-vis/milestones': NO_MILESTONE, 'POST /api/projects/p-vis/export': { blob: new Blob(['zip']) } });
     const capture = captureDownloads();
     try {
       render(<KeyboardProvider><ExportPackageDialog project={{ id: 'p-vis', code: 'VIS', name: 'Visites' }} onClose={vi.fn()} /></KeyboardProvider>);
       expect(screen.getByRole('checkbox', { name: 'Sans les membres ni les auteurs' })).toBeChecked();
-      // What stays is said too: the package keeps what is written, the person responsible for an action included (audit 3.2).
+      // What stays is said too, family by family (audit 3.2, then CONF-02: `peopleKept.test.tsx`).
       expect(screen.getByRole('checkbox', { name: 'Sans les membres ni les auteurs' })).toHaveAccessibleDescription(
-        'Ni les comptes des membres ni les auteurs ; ce qui est écrit dans le projet reste, y compris le responsable d’une action. Décocher pour garder l’équipe et les auteurs.');
+        new RegExp('^Seuls les comptes des membres et les auteurs sont retirés ; les noms écrits dans le projet restent : responsable d’une action, .* Décocher pour garder l’équipe et les auteurs\\.$'));
       await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
       await waitFor(() => {
         expect(capture.files).toHaveLength(1);
       });
       expect(capture.files[0]?.name).toMatch(new RegExp(`^VIS_Visites_\\d{4}-\\d{2}-\\d{2}\\${PACKAGE_EXTENSION}$`));
-      expect(callsTo(sent, 'POST', '/api/projects/p-vis/export')[0]?.body).toEqual({ without_people: true });
+      expect(callsTo(sent, 'POST', '/api/projects/p-vis/export')[0]?.body).toEqual({ without_people: true, with_milestones: true });
     } finally {
       capture.restore();
     }
   });
 
   it('the option can be unticked: the people go with the package', async () => {
-    const sent = fakeApi({ 'POST /api/projects/p-vis/export': { blob: new Blob(['zip']) } });
+    const sent = fakeApi({ 'GET /api/projects/p-vis/milestones': NO_MILESTONE, 'POST /api/projects/p-vis/export': { blob: new Blob(['zip']) } });
     const capture = captureDownloads();
     try {
       render(<KeyboardProvider><ExportPackageDialog project={{ id: 'p-vis', code: 'VIS', name: 'Visites' }} onClose={vi.fn()} /></KeyboardProvider>);
       await userEvent.click(screen.getByRole('checkbox', { name: 'Sans les membres ni les auteurs' }));
       await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
       await waitFor(() => {
-        expect(callsTo(sent, 'POST', '/api/projects/p-vis/export')[0]?.body).toEqual({ without_people: false });
+        expect(callsTo(sent, 'POST', '/api/projects/p-vis/export')[0]?.body).toEqual({ without_people: false, with_milestones: true });
       });
     } finally {
       capture.restore();
     }
+  });
+});
+
+describe('the export with its milestones (contract D 2.8)', () => {
+  const EXPORT = '/api/projects/p-vis/export';
+
+  async function exportWith(list: FakeReply, untick = false) {
+    const sent = fakeApi({ 'GET /api/projects/p-vis/milestones': list, [`POST ${EXPORT}`]: { blob: new Blob(['zip']) } });
+    const capture = captureDownloads();
+    try {
+      render(<KeyboardProvider><ExportPackageDialog project={{ id: 'p-vis', code: 'VIS', name: 'Visites' }} onClose={vi.fn()} /></KeyboardProvider>);
+      await waitFor(() => {
+        expect(callsTo(sent, 'GET', '/api/projects/p-vis/milestones')).toHaveLength(1);
+      });
+      if (untick) await userEvent.click(await screen.findByRole('checkbox', { name: 'Avec les jalons (2)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
+      await waitFor(() => {
+        expect(callsTo(sent, 'POST', EXPORT)).toHaveLength(1);
+      });
+      return callsTo(sent, 'POST', EXPORT)[0]?.body;
+    } finally {
+      capture.restore();
+    }
+  }
+
+  it('shows « Avec les jalons (2) » ticked when the project has milestones', async () => {
+    fakeApi({ 'GET /api/projects/p-vis/milestones': { json: milestonesOf() } });
+    render(<KeyboardProvider><ExportPackageDialog project={{ id: 'p-vis', code: 'VIS', name: 'Visites' }} onClose={vi.fn()} /></KeyboardProvider>);
+    const box = await screen.findByRole('checkbox', { name: 'Avec les jalons (2)' });
+    expect(box).toBeChecked();
+    expect(box).toHaveAccessibleDescription('Ils gardent des états passés du projet, y compris ce qui en a été retiré depuis.');
+  });
+
+  it('sends with_milestones false once unticked', async () => {
+    expect(await exportWith({ json: milestonesOf() }, true)).toEqual({ without_people: true, with_milestones: false });
+  });
+
+  it('shows no box and sends with_milestones true without milestones', async () => {
+    expect(await exportWith(NO_MILESTONE)).toEqual({ without_people: true, with_milestones: true });
+    expect(screen.queryByTestId('export-package-with-milestones')).toBeNull();
+  });
+
+  it('shows the box without a number when the list cannot be read', async () => {
+    fakeApi({ 'GET /api/projects/p-vis/milestones': { refused: 500, code: 'ERREUR_INTERNE', message: 'Erreur interne.' } });
+    render(<KeyboardProvider><ExportPackageDialog project={{ id: 'p-vis', code: 'VIS', name: 'Visites' }} onClose={vi.fn()} /></KeyboardProvider>);
+    expect(await screen.findByRole('checkbox', { name: 'Avec les jalons' })).toBeChecked();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -134,6 +185,54 @@ describe('the import into a new project (S-7.3-03)', () => {
   });
 });
 
+describe('the comments of presentation in the preview (F-146)', () => {
+  /** The counts of a preview with its comments of presentation, which the contract of the API gains with this change. */
+  const withComments = (comments: number, ignored: number): Schema<'ImportPreview'> =>
+    preview({ counts: { ...preview().counts, presentation_comments: comments, ignored_comments: ignored } });
+
+  it('a package of 3 comments, 1 in a language not configured here, says « 3, dont 1 écarté » and why', async () => {
+    openImport({ 'POST /api/projects/import/preview': { json: withComments(3, 1) } });
+    await userEvent.upload(screen.getByTestId('import-package-file'), packageFile());
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le paquet' }));
+    expect(await screen.findByTestId('package-preview-comments')).toHaveTextContent('Commentaires de présentation : 3, dont 1 écarté : sa langue n’est pas configurée ici.');
+  });
+
+  it('says their number alone when all are kept, the plural of those left out, and nothing without a comment', () => {
+    const { rerender } = render(<PackagePreview preview={withComments(2, 0)} replacing={false} />);
+    expect(screen.getByTestId('package-preview-comments')).toHaveTextContent(/^Commentaires de présentation : 2$/);
+    rerender(<PackagePreview preview={withComments(5, 2)} replacing={false} />);
+    expect(screen.getByTestId('package-preview-comments')).toHaveTextContent('Commentaires de présentation : 5, dont 2 écartés : leur langue n’est pas configurée ici.');
+    rerender(<PackagePreview preview={preview()} replacing={false} />);
+    expect(screen.queryByTestId('package-preview-comments')).toBeNull();
+  });
+});
+
+describe('the addresses of documents that reach another machine (audit CYB-02)', () => {
+  /** A preview that counts the remote addresses of the package, which the contract of the API gains with this change. */
+  const withRemote = (count: number): Schema<'ImportPreview'> => {
+    const reply = { ...preview(), remote_locations: count };
+    return reply;
+  };
+
+  it('the import of a package says how many before the import, as the opening of a .pmap does', async () => {
+    openImport({ 'POST /api/projects/import/preview': { json: withRemote(2) } });
+    await userEvent.upload(screen.getByTestId('import-package-file'), packageFile());
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le paquet' }));
+    const remote = await screen.findByTestId('package-preview-remote');
+    expect(remote).toHaveTextContent('Adresses réseau ou web dans les fiches : 2, à vérifier avant d’ouvrir un document.');
+    expect(remote).toHaveClass('message-warning');
+  });
+
+  it('a replacement says those the project does not carry yet; nothing without any, nor from a host that does not count them', () => {
+    const { rerender } = render(<PackagePreview preview={withRemote(1)} replacing />);
+    expect(screen.getByTestId('package-preview-remote')).toHaveTextContent('Nouvelles adresses réseau ou web dans les fiches : 1, à vérifier avant d’ouvrir un document.');
+    rerender(<PackagePreview preview={withRemote(0)} replacing />);
+    expect(screen.queryByTestId('package-preview-remote')).toBeNull();
+    rerender(<PackagePreview preview={preview()} replacing={false} />);
+    expect(screen.queryByTestId('package-preview-remote')).toBeNull();
+  });
+});
+
 describe('the replacement of a project (spec 7.3)', () => {
   it('says the code the current project takes in the trash, and replaces with the version of the project', async () => {
     const sent = openImport({ 'POST /api/projects/p-vis/import/preview': { json: preview({ trash_code: 'VISA' }) }, 'POST /api/projects/p-vis/import': imported },
@@ -147,5 +246,24 @@ describe('the replacement of a project (spec 7.3)', () => {
       expect(callsTo(sent, 'POST', '/api/projects/p-vis/import')[0]?.headers.get('If-Match')).toBe('"9"');
     });
     expect(window.location.pathname).toBe('/maps/m-new');
+  });
+
+  it('says the classification after the replacement, the stricter of the two, and none for a new project', async () => {
+    const classification = { replaced: 'internal', imported: 'confidential', kept: 'confidential', changed: true } as const;
+    openImport({ 'POST /api/projects/p-vis/import/preview': { json: preview({ trash_code: 'VISA', classification }) } },
+      { id: 'p-vis', code: 'VIS', version: 9, retentionDays: 30 });
+    await userEvent.upload(screen.getByTestId('import-package-file'), packageFile());
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le paquet' }));
+    expect(await screen.findByTestId('package-preview-classification'))
+      .toHaveTextContent('Classification après le remplacement : Confidentiel (la plus stricte des deux).');
+  });
+
+  it('a new project says no classification after a replacement', async () => {
+    const classification = { replaced: 'internal', imported: 'internal', kept: 'internal', changed: false } as const;
+    openImport({ 'POST /api/projects/import/preview': { json: preview({ classification }) } });
+    await userEvent.upload(screen.getByTestId('import-package-file'), packageFile());
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le paquet' }));
+    await screen.findByTestId('package-preview');
+    expect(screen.queryByTestId('package-preview-classification')).not.toBeInTheDocument();
   });
 });

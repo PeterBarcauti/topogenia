@@ -15,6 +15,8 @@ import './styles/sheet.css';
 import './styles/assistant.css';
 import './styles/presenter.css';
 import './styles/bpmn.css';
+import './styles/comparison.css';
+import './styles/rules.css';
 import { App } from './app/App.tsx';
 
 const root = document.getElementById('root');

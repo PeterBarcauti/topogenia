@@ -1,5 +1,5 @@
 // PmapInsertion.cs
-// A .pmap file inserted as a detailed step of the map open, or replacing the detail of one of its steps (3.3, F-208): its preview, then its copy in one operation undone by one Ctrl+Z, the facilitator's.
+// A .pmap file inserted as a detailed step of the map open, or replacing the detail of one of its steps (3.3, F-208): its preview, then its copy in one operation undone by one Ctrl+Z, the facilitator's; a file that names a project stricter than the project open refused (lot 14 K7).
 
 using System.Text.Json;
 using Topogenia.Application.Audit;
@@ -57,6 +57,19 @@ public sealed record InsertionPlace(Guid LaneId, int Column, int Row)
     public Guid? Flow { get; init; }
 }
 
+/// <summary>The code a file carries and the classification of the project of the base that has it, null when none has it.</summary>
+public sealed record NamedProjectLevel(string? Code, Classification? Classification);
+
+/// <summary>
+/// The refusal of an insertion whose file names a project of the base classified more strictly than the project open
+/// (lot 14 K7, neutral audit of the 3.5, CONF-01 path 3), with a message in each language of the host.
+/// </summary>
+public static class PmapInsertionErrors
+{
+    /// <summary>The file names a stricter project: open it as a new project, or raise the level of the project open first.</summary>
+    public const string StricterProject = "INSERTION_PROJET_PLUS_STRICT";
+}
+
 /// <summary>
 /// The rules an insertion shares with its preview (3.3, F-208): the copy of a file, never a live link, decision of the owner
 /// of the project of 15/11/2026; the levels of the project bounded at those a `.pmap` carries, so that the assembled
@@ -86,6 +99,36 @@ public static class PmapInsertionRules
             ["count"] = 1,
             [FileError.DetailsKey] = new[] { new FileError("map", FileErrorCodes.TooDeep, new Dictionary<string, object?> { ["max"] = room }) },
         });
+    }
+
+    /// <summary>
+    /// The code the file carries (<c>document.ProjectCode</c>, never a code chosen at the insertion) and the classification
+    /// of the project of the base, live or in the trash, that has it (as at the opening of a file, lot 14 K1); no level when
+    /// the code is missing or names no project. Read before the domain runs, for <see cref="CheckLevel"/>.
+    /// </summary>
+    public static async Task<NamedProjectLevel> NamedLevelAsync(IProjectReader projects, PmapInsertionFile file, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(projects);
+        ArgumentNullException.ThrowIfNull(file);
+        return ProjectCode.TryParse(file.Document.ProjectCode, out var named)
+            ? new NamedProjectLevel(named.Value, await projects.ClassificationOfCodeAsync(named.Value, cancellationToken))
+            : new NamedProjectLevel(null, null);
+    }
+
+    /// <summary>
+    /// A file that names a project of the base stricter than the project open is refused, the preview as the copy
+    /// (INSERTION_PROJET_PLUS_STRICT with the code of the file, lot 14 K7, CONF-01 path 3): its content would come down to
+    /// the level of the project open, which its assistant and its voices online reach, and nothing would say it. The level of
+    /// the project open is never changed: raising it stays the gesture of its facilitator, written to the log and never
+    /// undone, where an insertion is undone by one Ctrl+Z. The message names the project of the file, never its level.
+    /// </summary>
+    public static void CheckLevel(ProjectWorkspace workspace, NamedProjectLevel named)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(named);
+        if (named.Classification is { } level && ClassificationOrder.RankOf(level) > ClassificationOrder.RankOf(workspace.Project.Classification))
+            throw new DomainException(PmapInsertionErrors.StricterProject, RefusalKind.Forbidden,
+                new Dictionary<string, object?> { ["project_code"] = named.Code });
     }
 
     /// <summary>
@@ -124,12 +167,20 @@ public static class PmapInsertionRules
 /// <summary>
 /// `POST /api/maps/{id}/insert-pmap/preview` (facilitator, 3.3, F-208): what the file holds and whether the map leaves room
 /// for its levels, nothing written; with a step of the map, what replacing its detail would hold, its map the one of the
-/// step (INTROUVABLE for a step of another map).
+/// step (INTROUVABLE for a step of another map). A file that names a project stricter than this one is refused here
+/// already, as its copy would be (<see cref="PmapInsertionRules.CheckLevel"/>, lot 14 K7).
 /// </summary>
 [RequiresRole(MemberRole.Facilitator)]
-public sealed class PmapInsertionPreviewQuery(Guid mapId, PmapInsertionFile file, Guid? stepId = null) : ProjectQuery<PmapInsertionPreview>(AccessTarget.Map(mapId))
+public sealed class PmapInsertionPreviewQuery(Guid mapId, PmapInsertionFile file, IProjectReader projects, Guid? stepId = null)
+    : ProjectQuery<PmapInsertionPreview>(AccessTarget.Map(mapId))
 {
+    private NamedProjectLevel? named;
+
     public override WorkspaceContent Content => WorkspaceContent.Translations;
+
+    /// <summary>The level of the project the file names (lot 14 K7), read once the workspace is loaded, before the projection.</summary>
+    public override async Task ReadBesideAsync(ProjectWorkspace workspace, BesidePorts beside, CancellationToken cancellationToken) =>
+        named = await PmapInsertionRules.NamedLevelAsync(projects, file, cancellationToken);
 
     public override PmapInsertionPreview Read(ProjectWorkspace workspace, QueryContext context)
     {
@@ -137,6 +188,7 @@ public sealed class PmapInsertionPreviewQuery(Guid mapId, PmapInsertionFile file
         workspace.LiveMap(mapId);
         if (stepId is { } id && workspace.LiveStep(id).MapId != mapId)
             throw DomainException.NotFound();
+        PmapInsertionRules.CheckLevel(workspace, named ?? throw new InvalidOperationException("The level of the project the file names is read before the projection."));
         var document = file.Document;
         var counts = document.Counts;
         return new PmapInsertionPreview(document.ProjectCode, document.ProjectName, file.Language, counts.Maps, counts.Lanes, counts.Steps, counts.Flows,
@@ -147,16 +199,26 @@ public sealed class PmapInsertionPreviewQuery(Guid mapId, PmapInsertionFile file
 
 /// <summary>
 /// What the insertion and the replacement share: the detail built from the file under a step by the format, its comments of
-/// presentation written beside the core after it, in the same unit (`CommentLineRules.Imported`, as at the opening).
+/// presentation written beside the core after it, in the same unit (`CommentLineRules.Imported`, as at the opening); the
+/// level of the project the file names, read before the loading, which refuses a file of a stricter project (lot 14 K7).
 /// </summary>
-public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile file, bool withSheets, LanguageSettings languages, AccessTarget target)
-    : ProjectCommand<PmapInserted>(target)
+public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile file, bool withSheets, LanguageSettings languages, IProjectReader projects,
+    AccessTarget target) : ProjectCommand<PmapInserted>(target)
 {
     private IReadOnlyList<PresentationComment> comments = [];
     private IReadOnlyList<FlowPresentationComment> flowComments = [];
     private PmapInserted? inserted;
+    private NamedProjectLevel? named;
 
     protected PmapInsertionFile File => file;
+
+    /// <summary>The level of the project the file names (lot 14 K7), under the lock of the project and before the loading.</summary>
+    public override async Task PrepareAsync(IOperationLog log, Guid userId, CancellationToken cancellationToken) =>
+        named = await PmapInsertionRules.NamedLevelAsync(projects, file, cancellationToken);
+
+    /// <summary>A file that names a project stricter than this one refuses the whole operation, before anything is changed.</summary>
+    protected void CheckLevel(ProjectWorkspace workspace) =>
+        PmapInsertionRules.CheckLevel(workspace, named ?? throw new InvalidOperationException("The level of the project the file names is read before the domain runs."));
 
     /// <summary>`insert` or `replace`, as the event of the audit gives it.</summary>
     protected abstract string Mode { get; }
@@ -223,7 +285,7 @@ public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile fi
 /// </summary>
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsertionFile file, InsertionPlace place, string? label, bool withSheets,
-    LanguageSettings languages) : PmapDetailCommand(format, file, withSheets, languages, AccessTarget.Map(mapId))
+    LanguageSettings languages, IProjectReader projects) : PmapDetailCommand(format, file, withSheets, languages, projects, AccessTarget.Map(mapId))
 {
     protected override string Mode => "insert";
 
@@ -235,6 +297,7 @@ public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsert
         ArgumentNullException.ThrowIfNull(place);
         CheckVersion(workspace);
         workspace.LiveMap(mapId);
+        CheckLevel(workspace);
         PmapInsertionRules.CheckDepth(workspace, mapId, File);
         var proposed = PmapInsertionRules.Label(workspace, File);
         var chosen = string.IsNullOrWhiteSpace(label) ? proposed : label.Trim();
@@ -264,7 +327,7 @@ public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsert
         return Moved(workspace, context, StepInsertion.Insert(workspace, context, new InsertStepRequest(anchor, place.Position, label)));
     }
 
-    /// <summary>The new step moved into the lane chosen when it is not the one it was put in, its flows following it (LANE of another map: INTROUVABLE).</summary>
+    /// <summary>The new step moved into the lane chosen when it is not the one it was put in, its flows following it (a lane of another map: VALEUR_INVALIDE on `lane_id`; a deleted lane: COULOIR_SUPPRIME).</summary>
     private StepResult Moved(ProjectWorkspace workspace, OperationContext context, StepResult created)
     {
         var lane = StructureEdits.LaneOfMap(workspace, mapId, place.LaneId);
@@ -274,31 +337,15 @@ public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsert
     }
 
     /// <summary>
-    /// The new step on a flow of the map, as "Insert a step after" its origin puts it (A-2.7): the column after the origin
+    /// The new step on a flow of the map: the operation of the core (`StepInsertion.InsertOnFlow`, F-214), written once
+    /// for the map and for a file, as "Insert a step after" its origin puts it (A-2.7): the column after the origin
     /// (RG-C04 when the cell is taken), in the lane chosen, at the row of the origin in its lane, the first row in another
-    /// one (as a step moved into another lane); the flow cut into origin to step, its label, share, translations and sides
-    /// kept, and step to target. Made at once in the lane chosen: made in the lane of the origin then moved, it pushed the
-    /// steps there for nothing, and could be refused at the last column (audit of the copy 64, P2-06). A flow of another
-    /// map or deleted, a lane of another map: INTROUVABLE.
+    /// one; the flow cut into origin to step, its label, share, translations and departure side kept, and step to target.
+    /// A flow of another map or deleted: INTROUVABLE; a lane of another map: VALEUR_INVALIDE on `lane_id`; a deleted
+    /// lane: COULOIR_SUPPRIME.
     /// </summary>
-    private StepResult OnFlow(ProjectWorkspace workspace, OperationContext context, Guid flowId, string label)
-    {
-        var cut = workspace.LiveFlow(flowId);
-        if (cut.MapId != mapId)
-            throw DomainException.NotFound();
-        var origin = workspace.LiveStep(cut.SourceStepId);
-        var lane = StructureEdits.LaneOfMap(workspace, mapId, place.LaneId);
-        var text = TextRules.Required(label, "label", StructureEdits.StepLabelMax);
-        var cell = lane.Id == origin.LaneId ? new Cell(origin.LaneId, origin.Column + 1, origin.Row) : new Cell(lane.Id, origin.Column + 1, 0);
-        var created = StructureEdits.NewStep(workspace, context, cell, text, StepOperations.ParseType(null), workspace.TextLanguage);
-        workspace.SoftDelete(cut, context);
-        var first = StructureEdits.CarriedSides(workspace, cut.Id, cut.Id, cut.SourceStepId, created.Id);
-        TranslationRules.Carry(workspace, context, StructureEdits.NewFlow(workspace, context, mapId, cut.SourceStepId, created.Id,
-            cut.Label, StructureEdits.CarriedShare(workspace, cut.Id, cut.SourceStepId), first.Source, first.Target), cut.Id);
-        var second = StructureEdits.CarriedSides(workspace, cut.Id, cut.Id, created.Id, cut.TargetStepId);
-        StructureEdits.NewFlow(workspace, context, mapId, created.Id, cut.TargetStepId, null, null, second.Source, second.Target);
-        return new StepResult(created.Id, created.Code);
-    }
+    private StepResult OnFlow(ProjectWorkspace workspace, OperationContext context, Guid flowId, string label) =>
+        StepInsertion.InsertOnFlow(workspace, context, new InsertOnFlowRequest(mapId, flowId, place.LaneId, label));
 }
 
 /// <summary>
@@ -308,8 +355,8 @@ public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsert
 /// an end, a parallel or an inclusive step refuses (ETAPE_NON_DETAILLABLE). One operation, undone by one Ctrl+Z.
 /// </summary>
 [RequiresRole(MemberRole.Facilitator)]
-public sealed class ReplaceDetailCommand(IPmapFormat format, Guid stepId, PmapInsertionFile file, bool withSheets, LanguageSettings languages)
-    : PmapDetailCommand(format, file, withSheets, languages, AccessTarget.Step(stepId))
+public sealed class ReplaceDetailCommand(IPmapFormat format, Guid stepId, PmapInsertionFile file, bool withSheets, LanguageSettings languages,
+    IProjectReader projects) : PmapDetailCommand(format, file, withSheets, languages, projects, AccessTarget.Step(stepId))
 {
     protected override string Mode => "replace";
 
@@ -324,6 +371,7 @@ public sealed class ReplaceDetailCommand(IPmapFormat format, Guid stepId, PmapIn
         ArgumentNullException.ThrowIfNull(workspace);
         CheckVersion(workspace);
         var step = workspace.LiveStep(stepId);
+        CheckLevel(workspace);
         if (StepTypes.HasNoContent(step.StepType))
             throw DomainException.Invalid(ErrorCodes.StepNotDetailable);
         PmapInsertionRules.CheckDepth(workspace, step.MapId, File);

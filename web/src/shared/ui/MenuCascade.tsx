@@ -1,7 +1,7 @@
 // MenuCascade.tsx
 // The row of a submenu (a chevron, a popup) and the submenu itself, fixed beside its row, to the right or to the left in the window, with its arrows and Escape (ARIA 1.2, ADR 117).
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CommandItem } from '../commands/commands.ts';
@@ -28,6 +28,7 @@ export interface CascadeProps {
 function SubmenuPanel({ submenu, items, testId, open, root, onClose, onChoose }: CascadeProps & { open: CascadeState }) {
   const { t } = useTranslation();
   const panel = useRef<HTMLDivElement>(null);
+  const note = useId();
   useLayoutEffect(() => {
     const menu = root.current;
     if (panel.current === null || menu === null) return;
@@ -48,11 +49,14 @@ function SubmenuPanel({ submenu, items, testId, open, root, onClose, onChoose }:
     event.preventDefault();
     event.stopPropagation();
   };
+  // A note is no choice: shown under the entries, read with the menu (`aria-describedby`), never reached by the arrows.
+  const described = submenu.note === undefined ? {} : { 'aria-describedby': note };
   return (
-    <div ref={panel} className="menu menu-cascade" role="menu" aria-label={t(submenu.name)} data-testid={`${testId}-cascade-${submenu.id}-menu`} onKeyDown={onKeyDown}>
+    <div ref={panel} className="menu menu-cascade" role="menu" aria-label={t(submenu.name)} {...described} data-testid={`${testId}-cascade-${submenu.id}-menu`} onKeyDown={onKeyDown}>
       {items.map((item, index) => (
-        <MenuEntry key={item.id} item={index === 0 ? { ...item, separatorBefore: false } : item} testId={testId} onChoose={onChoose} text={submenu.texts?.[item.id]} />
+        <MenuEntry key={item.id} item={index === 0 ? { ...item, separatorBefore: false } : item} testId={testId} onChoose={onChoose} text={submenu.texts?.[item.id]} {...(submenu.look === undefined ? {} : { look: submenu.look })} />
       ))}
+      {submenu.note !== undefined && <p id={note} role="none" className="menu-help menu-note" data-testid={`${testId}-cascade-${submenu.id}-note`}>{t(submenu.note)}</p>}
     </div>
   );
 }
@@ -75,7 +79,7 @@ export function MenuCascade(props: CascadeProps) {
           event.stopPropagation();
           onOpen(true);
         }}>
-        <span className="menu-icon-space" />
+        {submenu.icon === undefined ? <span className="menu-icon-space" /> : <Icon icon={submenu.icon} size={15} />}
         <span className="menu-label">{t(submenu.name)}</span>
         <span className="menu-trail"><Icon icon={ChevronRight} size={15} /></span>
       </button>

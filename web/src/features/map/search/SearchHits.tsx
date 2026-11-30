@@ -2,23 +2,21 @@
 // The results of the panel « Rechercher » (ADR 110 point 5): by map, this map first, each map below under its name and its level; each result a button with the pictogram of its kind, the text round the words marked, its language when it is not the one shown, the step it belongs to; and what the panel says of the search.
 
 import { Fragment, useMemo } from 'react';
-import { FileText, Flame, ListChecks, Rows3, Wrench, type LucideIcon } from 'lucide-react';
+import { FileText, Flame, ListChecks, ListOrdered, Map as MapIcon, MoveRight, Rows3, ScrollText, StickyNote, Target, Wrench, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
-import type { Schema } from '../../../api/client.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { nameIn } from '../../../shared/i18n/languageNames.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { SHAPE_ICONS } from '../chrome/shapeIcons.ts';
-import { excerptOf, marksOf, namedIn } from './searchResults.ts';
+import { excerptOf, marksOf, namedIn, type Hit, type SearchKind } from './searchResults.ts';
 import { searchStore } from './searchStore.ts';
 import { charactersOf } from './useSearch.ts';
 
-type Hit = Schema<'SearchHitView'>;
-
 /** The pictogram of each kind of result, those of the marks of a step for a document and a pain point. */
-const KIND_ICONS: Readonly<Record<Schema<'SearchKind'>, LucideIcon>> = {
+const KIND_ICONS: Readonly<Record<SearchKind, LucideIcon>> = {
   step: SHAPE_ICONS.task, lane: Rows3, document: FileText, tool: Wrench, pain_point: Flame, action: ListChecks,
+  flow: MoveRight, map: MapIcon, summary: ScrollText, purpose: Target, procedure: ListOrdered, free_text: StickyNote,
 };
 
 interface HitRowProps {

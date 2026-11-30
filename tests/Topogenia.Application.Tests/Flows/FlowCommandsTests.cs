@@ -1,12 +1,14 @@
 // FlowCommandsTests.cs
-// Create, relabel, reverse and delete a flow and the command bar through the template, logged with the 1.x kinds and the kind of the reversal (A 2.6, B 2.6-32, AR-155).
+// Create, relabel, reverse, move an end of and delete a flow and the command bar through the template, logged with the 1.x kinds and the kinds of the reversal and of the move of an end (A 2.6, B 2.6-32, AR-155, ADR 119).
 
 using Topogenia.Application.Flows;
 using Topogenia.Application.OperationLog;
+using Topogenia.Application.Ports;
 using Topogenia.Application.Tests.Steps;
 using Topogenia.Application.Tests.Support;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Flows;
+using Topogenia.Domain.Values;
 
 namespace Topogenia.Application.Tests.Flows;
 
@@ -145,5 +147,87 @@ public sealed class FlowCommandsTests
         Assert.Equal((2, ErrorCodes.UnknownStep), (error.Line, error.Code));
         Assert.Empty(project.LiveFlows());
         Assert.Empty(project.Database.Entries);
+    }
+
+    /// <summary>The code of the move of an end in the operation log, data read by the interface (ADR 119).</summary>
+    private const string ReconnectKind = "changer_extremite_lien";
+
+    private static ReconnectFlowCommand Reconnect(Guid flow, FlowEnd end, Guid step, int? version = null) =>
+        ReconnectFlowCommand.WithVersion(new ReconnectFlowRequest(flow, end, step), version);
+
+    [Fact]
+    public void A_reversed_or_moved_flow_declares_the_translations_its_label_follows()
+    {
+        // The label of a flow follows the language of its new source (F-228): the command loads the translations itself,
+        // whatever the view of the map reads. A flag test, never an equality: other parts add their own flags.
+        var flow = Guid.NewGuid();
+        Assert.True(new ReverseFlowCommand(flow).Content.HasFlag(WorkspaceContent.Translations));
+        Assert.True(Reconnect(flow, FlowEnd.Source, Guid.NewGuid()).Content.HasFlag(WorkspaceContent.Translations));
+    }
+
+    [Fact]
+    public async Task A_moved_flow_checks_its_version_is_logged_with_its_own_kind_and_is_undone_and_redone()
+    {
+        var project = new TestProject();
+        var (a, b, c) = (project.Step(0), project.Step(1), project.Step(2));
+        var flow = project.Flow(a, b, "oui");
+        var refusal = await Assert.ThrowsAsync<DomainException>(() => project.Runner.RunAsync(Reconnect(flow, FlowEnd.Target, c, 2), Token));
+        Assert.Equal((ErrorCodes.VersionConflict, (object?)"flow"), (refusal.Code, refusal.Details["object"]));
+        Assert.Equal(b, project.FlowOf(flow).TargetStepId);
+        var outcome = await project.Runner.RunAsync(Reconnect(flow, FlowEnd.Target, c, 1), Token);
+        Assert.Equal(ReconnectKind, Assert.Single(project.Database.Entries).Kind);
+        Assert.NotNull(outcome.OperationId);
+        Assert.Equal(flow, outcome.Result.Id);
+        Assert.Equal((a, c, "oui"), outcome.View!.Flows.Where(item => item.Id == flow).Select(item => (item.SourceStepId, item.TargetStepId, item.Label)).Single());
+        await project.UndoAsync();
+        Assert.Equal((a, b), (project.FlowOf(flow).SourceStepId, project.FlowOf(flow).TargetStepId));
+        await project.RedoAsync();
+        Assert.Equal((a, c), (project.FlowOf(flow).SourceStepId, project.FlowOf(flow).TargetStepId));
+    }
+
+    [Fact]
+    public async Task A_flow_moved_to_the_step_it_already_has_writes_nothing_and_logs_nothing()
+    {
+        var project = new TestProject();
+        var (a, b) = (project.Step(0), project.Step(1));
+        var flow = project.Flow(a, b, "oui");
+        project.Database.Add(project.FlowOf(flow) with { TargetSide = FlowSide.Left });
+        var outcome = await project.Runner.RunAsync(Reconnect(flow, FlowEnd.Target, b, 1), Token);
+        Assert.Null(outcome.OperationId);
+        Assert.Empty(project.Database.Entries);
+        var kept = project.FlowOf(flow);
+        Assert.Equal((a, b, 1, (FlowSide?)FlowSide.Left), (kept.SourceStepId, kept.TargetStepId, kept.Version, kept.TargetSide));
+    }
+
+    [Fact]
+    public async Task A_flow_moved_onto_its_other_end_or_onto_a_drawn_pair_is_refused_and_nothing_is_logged()
+    {
+        var project = new TestProject();
+        var (a, b, c) = (project.Step(0), project.Step(1), project.Step(2));
+        var flow = project.Flow(a, b, "oui");
+        project.Flow(a, c);
+        var loop = await Assert.ThrowsAsync<DomainException>(() => project.Runner.RunAsync(Reconnect(flow, FlowEnd.Source, b), Token));
+        Assert.Equal(ErrorCodes.ReflexiveFlow, loop.Code);
+        var duplicate = await Assert.ThrowsAsync<DomainException>(() => project.Runner.RunAsync(Reconnect(flow, FlowEnd.Target, c), Token));
+        Assert.Equal((ErrorCodes.DuplicateFlow, RefusalKind.Conflict), (duplicate.Code, duplicate.Kind));
+        Assert.Equal((a, b), (project.FlowOf(flow).SourceStepId, project.FlowOf(flow).TargetStepId));
+        Assert.Empty(project.Database.Entries);
+    }
+
+    [Fact]
+    public async Task A_moved_flow_is_shown_with_its_route_left_to_the_drawing()
+    {
+        var project = new TestProject();
+        var (a, b, c) = (project.Step(0), project.Step(1), project.Step(2));
+        var flow = project.Flow(a, b, "oui");
+        project.Database.Add(project.FlowOf(flow) with { SourceSide = FlowSide.Right, TargetSide = FlowSide.Left, ViaAisle = 0 });
+        var outcome = await project.Runner.RunAsync(Reconnect(flow, FlowEnd.Source, c), Token);
+        var shown = outcome.View!.Flows.Single(item => item.Id == flow);
+        Assert.Equal((c, b, "oui"), (shown.SourceStepId, shown.TargetStepId, shown.Label));
+        Assert.Null(shown.Route);
+        Assert.True(shown.Version > 1);
+        await project.UndoAsync();
+        var back = project.FlowOf(flow);
+        Assert.Equal((a, (FlowSide?)FlowSide.Right, (FlowSide?)FlowSide.Left, (int?)0), (back.SourceStepId, back.SourceSide, back.TargetSide, back.ViaAisle));
     }
 }

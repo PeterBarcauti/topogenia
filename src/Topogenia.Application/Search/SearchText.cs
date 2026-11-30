@@ -157,7 +157,7 @@ public sealed class SearchTerms
 /// The fold of a text, the single rule of the search on the host (the interface writes the same in `fold.ts`; both are
 /// held equal by `web/src/test/oracle/search-fold.json`): rune by rune, decomposition NFKD; removal of the marks U+0300
 /// to U+036F only (Latin, Greek and Cyrillic accents; the Japanese dakuten U+3099 is kept); invariant lower case; then
-/// ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d, ı→i, ς→σ, ’ and ‘ → ', – and — → -, every space → one space, spaces never merged.
+/// ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d, ı→i, ς→σ, ’ and ‘ → ', U+2013 and U+2014 → -, every space → one space, spaces never merged.
 /// </summary>
 public static class SearchText
 {

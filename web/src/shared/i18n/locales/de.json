@@ -33,7 +33,9 @@
     "update_check_help": "Öffnet die Versionsseite der Website. Installiert: {{version}} vom {{date}}.",
     "update_check_store_help": "Öffnet die Seite im Microsoft Store, der die Updates installiert.",
     "quit_text_unsaved": "Ein geöffnetes Formular ist nicht gespeichert: seine Eingabe geht verloren.",
-    "quit_anyway": "Trotzdem beenden"
+    "quit_anyway": "Trotzdem beenden",
+    "rules": "Regeln",
+    "rules_help": "Geschäftsregeln des Projekts"
   },
   "keys": {
     "Shift": "Umschalt",
@@ -196,7 +198,10 @@
       "lane_cut": "Zeile {{row}}: Der Name der Bahn wurde auf 150 Zeichen gekürzt.",
       "two_approvers": "Zeile {{row}}: Mehr als ein Genehmiger (A); ein Schritt kann nur einen haben.",
       "raci_letter": "Zeile {{row}}: Die Rolle {{letter}} wird in dieser Installation nicht verwendet und wurde beiseitegelassen.",
-      "raci_unread": "Zeile {{row}}: „{{text}}“ ist keine lesbare RACI-Rolle (zum Beispiel „A: Leitung“ schreiben), sie wurde beiseitegelassen."
+      "raci_unread": "Zeile {{row}}: „{{text}}“ ist keine lesbare RACI-Rolle (zum Beispiel „A: Leitung“ schreiben), sie wurde beiseitegelassen.",
+      "unknown_duration": "Zeile {{row}}: Arbeitsdauer „{{duration}}“ nicht lesbar (zum Beispiel 15, 15 Min., 0,5 h), sie wird beiseitegelassen.",
+      "duration_bounds_order": "Zeile {{row}}: die Dauergrenzen sind nicht in der Reihenfolge (die kürzeste höchstens gleich der Dauer und der längsten), die unstimmige Grenze wird beiseitegelassen.",
+      "no_duration_for_type": "Zeile {{row}}: ein Start, ein Ende oder eine UND- oder inklusive ODER-Raute trägt keine Arbeitsdauer, sie wird beiseitegelassen."
     },
     "mermaid": {
       "not_flowchart": "Das Mermaid-Diagramm muss ein Flussdiagramm sein (flowchart oder graph).",
@@ -223,7 +228,6 @@
     "target_help": "Der Soll-Zustand ist ein neues Projekt, eine vollständige Kopie dieses Projekts (Karten, Steckbriefe, Dokumente, Schwachstellen, Mitglieder), mit ihm verknüpft: Seine heutigen Kennzahlen werden zur Referenz. Zeichnen Sie darin den angestrebten Prozess; der Bereich Analyse beziffert den Unterschied.",
     "target_name": "{{name}} (Soll-Zustand)",
     "target_label": "Bezeichnung der Referenz",
-    "target_label_default": "Ist-Zustand",
     "target_button": "Erstellen",
     "map_download": "Geöffnete Karte speichern (.pmap)",
     "map_downloaded": "Karte mit ihren Detailkarten, Blättern und Kommentaren gespeichert: Die .pmap-Datei liegt im Ordner Downloads.",
@@ -269,14 +273,17 @@
     "collection_none": "Kein Projekt angelegt",
     "collection_code_twice": "{{code}} ist auch einer anderen Zeile zugewiesen.",
     "collection_fix": "Text korrigieren",
-    "remote_locations": "Netzwerk- oder Webadressen in den Blättern: {{count}}, vor dem Öffnen eines Dokuments prüfen."
+    "remote_locations": "Netzwerk- oder Webadressen in den Blättern: {{count}}, vor dem Öffnen eines Dokuments prüfen.",
+    "target_origin_label": "Ursprungszustand",
+    "target_origin_help": "Dieser Zustand bleibt als Meilenstein des Ursprungs erhalten, für „Vorher und nachher“.",
+    "target_too_large": "Dieses Projekt ist zu groß, um seinen Ursprungszustand zu behalten: Der Zielzustand wird nicht erstellt.",
+    "milestones": "Meilensteine…"
   },
   "package": {
     "export": "Projekt exportieren ({{extension}})…",
     "export_title": "Projekt {{code}} exportieren",
     "export_help": "Das Paket enthält das gesamte Projekt: Karten, Steckbriefe, Dokumente, Schwachstellen und Übersetzungen. Damit wird das Projekt von einem PC auf den Server übertragen oder gesichert.",
     "without_people": "Ohne Mitglieder und Autoren",
-    "without_people_help": "Ohne die Konten der Mitglieder und ohne die Autoren; was im Projekt geschrieben steht, bleibt, auch der Verantwortliche einer Maßnahme. Häkchen entfernen, um das Team und die Autoren zu behalten.",
     "export_button": "Exportieren",
     "exported": "Paket heruntergeladen: {{file}}.",
     "import": "Paket ({{extension}}) importieren…",
@@ -302,7 +309,17 @@
     "trash_code": "Das aktuelle Projekt kommt unter dem Code {{code}} in den Papierkorb.",
     "import_button": "Importieren",
     "replace_button": "Projekt ersetzen",
-    "recognized": "„{{name}}“ ist ein Paket ({{extension}}), keine .pmap-Datei: Es wird hier nach der Prüfung importiert."
+    "recognized": "„{{name}}“ ist ein Paket ({{extension}}), keine .pmap-Datei: Es wird hier nach der Prüfung importiert.",
+    "comments": "Präsentationskommentare: {{total}}",
+    "comments_ignored_one": "Präsentationskommentare: {{total}}, davon {{count}} ausgelassen: Seine Sprache ist hier nicht eingerichtet.",
+    "comments_ignored_other": "Präsentationskommentare: {{total}}, davon {{count}} ausgelassen: Ihre Sprachen sind hier nicht eingerichtet.",
+    "with_milestones": "Mit den Meilensteinen ({{count}})",
+    "with_milestones_unknown": "Mit den Meilensteinen",
+    "with_milestones_help": "Sie behalten vergangene Zustände des Projekts, auch das, was seitdem daraus entfernt wurde.",
+    "classification_after": "Klassifizierung nach dem Ersetzen: {{classification}} (die strengere der beiden).",
+    "remote_locations_new": "Neue Netzwerk- oder Webadressen in den Blättern: {{count}}, vor dem Öffnen eines Dokuments prüfen.",
+    "people_kept": "Nur die Konten der Mitglieder und die Autoren werden entfernt; die im Projekt geschriebenen Namen bleiben erhalten: Verantwortlicher einer Maßnahme, Akteur, Entwürfe und Versionen der Steckbriefe, Dokumentpfade (manchmal ein Windows-Kontoname), beigefügte Meilensteine.",
+    "without_people_untick": "Häkchen entfernen, um das Team und die Autoren zu behalten."
   },
   "export": {
     "pdf": "Als PDF exportieren (A3 quer)",
@@ -582,7 +599,16 @@
     "file": "Datei",
     "file_help": "Datei öffnen, Kopie herunterladen, duplizieren, exportieren",
     "members": "Mitglieder",
-    "fit": "Alles zeigen"
+    "fit": "Alles zeigen",
+    "zoom_level": "Zoomstufe",
+    "reconnect": {
+      "done": "Pfeil neu verbunden. Sein Verlauf ist wieder automatisch.",
+      "done_share": "Pfeil neu verbunden. Automatischer Verlauf, Anteil der Vorgänge gelöscht.",
+      "refused_loop": "Das ist das andere Ende des Pfeils.",
+      "refused_duplicate": "Diese Schritte sind in dieser Richtung schon verbunden."
+    },
+    "flow_name": "Pfeil von {{from}} nach {{to}}",
+    "flow_name_labelled": "Pfeil „{{label}}“ von {{from}} nach {{to}}"
   },
   "ribbon": {
     "name": "Menüband der Karte",
@@ -662,7 +688,6 @@
     "lane_type_group": "Typ",
     "lane_colour_group": "Farbe",
     "tint_of": "Farbton {{index}} von {{count}}",
-    "step_type_group": "Typ des Schritts",
     "value_group": "Wert für den Kunden",
     "delete_lane": "Bahn löschen",
     "lane_row_top": "Zeile oben hinzufügen",
@@ -687,7 +712,8 @@
       "export": "Karte exportieren",
       "project": "Projekt",
       "package": "Austauschpaket",
-      "assistant": "KI-Assistent"
+      "assistant": "KI-Assistent",
+      "sharing": "Freigegebene Datei"
     },
     "file_short": {
       "pdf": "PDF (A3 quer)",
@@ -700,8 +726,18 @@
       "import": "Paket importieren…",
       "replace": "Durch ein Paket ersetzen…",
       "report": "Erzählter Bericht (Markdown)",
-      "comments": "Präsentationskommentare…"
-    }
+      "map_pmap": "Als .pmap speichern",
+      "download": "Herunterladen (.pmap)",
+      "insert": "Datei einfügen…",
+      "export": "Paket exportieren…",
+      "ai_comments": "Präsentationskommentare…",
+      "rules": "Regeln laden…"
+    },
+    "step_cascade": {
+      "type": "Typ ändern"
+    },
+    "reconnect_source": "Startschritt ändern…",
+    "reconnect_target": "Zielschritt ändern…"
   },
   "deletion": {
     "lane_title_one": "Die Bahn „{{name}}“ enthält {{count}} Schritt",
@@ -752,7 +788,8 @@
       "inserer_rangees": "Einfügen von Zeilen",
       "retirer_rangee": "Entfernen einer Zeile",
       "proposition_ia": "KI-Vorschlag",
-      "inserer_fichier": "Einfügen einer Datei"
+      "inserer_fichier": "Einfügen einer Datei",
+      "changer_extremite_lien": "Ändern eines Pfeilendes"
     }
   },
   "command": {
@@ -1000,7 +1037,8 @@
         "software": "Software",
         "other": "Sonstiges"
       },
-      "edit_pain": "In {{code}} bearbeiten"
+      "edit_pain": "In {{code}} bearbeiten",
+      "open_on": "Dokument auf {{host}} öffnen (neuer Tab)"
     },
     "pain_point": {
       "title": "Schwachstelle",
@@ -1033,7 +1071,7 @@
       "status": "Status",
       "status_of": "Status des Reibungspunkts {{code}}",
       "status_help": "Umgesetzt, etabliert oder verworfen: Der Reibungspunkt verschwindet von der Karte, seine Stunden zählen nicht mehr.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "Problem erkannt, Maßnahme einzuplanen",
         "scored": "Reibungspunkt bewertet, Maßnahme zu entscheiden",
@@ -1071,7 +1109,29 @@
     "step_pain_points_help": "Dem Schritt zugeordnete Schwachstellen ohne Dokument. Beschreibung und Plan sind nur lesbar.",
     "pain_points_one": "{{count}} Schwachstelle",
     "pain_points_other": "{{count}} Schwachstellen",
-    "step_pain_points_help_fill": "Dem Schritt zugeordnete Schwachstellen ohne Dokument. Ihr Status wird hier geändert; Beschreibung und Plan sind nur lesbar."
+    "step_pain_points_help_fill": "Dem Schritt zugeordnete Schwachstellen ohne Dokument. Ihr Status wird hier geändert; Beschreibung und Plan sind nur lesbar.",
+    "rules": "Angewandte Regeln",
+    "rules_help": "Nummern der Geschäftsregeln, die der Schritt anwendet",
+    "rules_add": "Nummer eingeben",
+    "rule_pill": "Regel {{id}}, {{state}}",
+    "rule_unknown": "Regel zu definieren",
+    "rule_state": {
+      "approved": "genehmigt",
+      "proposed": "vorgeschlagen",
+      "retired": "stillgelegt",
+      "unknown": "zu definieren"
+    },
+    "rule_character": "Unzulässiges Zeichen: {{character}}",
+    "rule_length": "{{id}}: höchstens {{max}} Zeichen.",
+    "rule_twice": "{{id}} ist bereits angeführt.",
+    "rules_max": "Höchstens {{max}} Regeln.",
+    "rule_remove": "{{id}} entfernen",
+    "rule_proposals": "Regeln des Regelwerks",
+    "rules_count_one": "{{count}} Regel",
+    "rules_count_other": "{{count}} Regeln",
+    "rules_unsaved_one": "Nicht gespeichert: {{list}}.",
+    "rules_unsaved_other": "Nicht gespeichert: {{list}}.",
+    "duration_unsaved": "Dauer und Grenzen werden erst gespeichert, wenn sie in der richtigen Reihenfolge sind."
   },
   "translations": {
     "title": "Projekt übersetzen",
@@ -1162,7 +1222,10 @@
     "origin_confirm_text": "Neue Originalsprache: {{language}}. Ihre Texte werden zu den Originalen; die der bisherigen ({{origin}}) werden zu deren Übersetzungen. Die Karte wird danach nur noch in dieser Sprache bearbeitet. Der Rückgängig-Verlauf des Projekts wird geleert, auf allen seinen Karten und für alle seine Mitglieder. Strg+Z macht diese Änderung nicht rückgängig: Um zurückzukehren, führen Sie sie erneut zur bisherigen Sprache aus.",
     "origin_confirm": "Ändern",
     "origin_done": "Originalsprache: {{language}}.",
-    "origin_title": "Originalsprache: {{language}}"
+    "origin_title": "Originalsprache: {{language}}",
+    "nothing_changed": "Nichts hat sich geändert: 0 Übersetzungen geschrieben.",
+    "unchanged_one": "1 übernommene Übersetzung war bereits so gespeichert: unverändert.",
+    "unchanged_other": "{{count}} übernommene Übersetzungen waren bereits so gespeichert: unverändert."
   },
   "assistant": {
     "title": "KI-Einstellungen",
@@ -1503,8 +1566,11 @@
         "empty": "Die Antwort enthält keine Übersetzung auf {{language}}: Es gibt nichts zu übernehmen.",
         "comments": "Präsentationskommentare: {{count}}",
         "comment_mark": "Kommentar",
-        "flow_comment_mark": "Übergabekommentar"
-      }
+        "flow_comment_mark": "Übergabekommentar",
+        "unrecognized_one": "{{count}} nicht erkannter Kommentar, beiseitegelassen.",
+        "unrecognized_other": "{{count}} nicht erkannte Kommentare, beiseitegelassen."
+      },
+      "open_pain_point": "Steckbrief öffnen, auf dem „{{label}}“ steht"
     },
     "report": {
       "request": "Verfasse den Bericht dieser Karte.",
@@ -1550,7 +1616,9 @@
       "save": "Behaltene Kommentare speichern ({{n}})",
       "saved": "Kommentare gespeichert: {{n}}",
       "done": "Präsentationskommentare gespeichert: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Geben Sie die Kennung des Modells ein, nicht seinen angezeigten Namen.",
+    "people_sent": "Die KI erhält weder die Konten der Mitglieder noch die Autoren; die im Projekt geschriebenen Namen werden gesendet: Verantwortlicher einer Maßnahme, Akteur, Entwürfe und Versionen der Steckbriefe, Dokumentpfade (manchmal ein Windows-Kontoname)."
   },
   "interface_language": {
     "help": "Die Sprache der Menüs und Meldungen, nur für Sie. Die Sprache, in der die Karten angezeigt werden, wählen Sie oben im Fenster, wenn ein Projekt geöffnet ist."
@@ -1829,7 +1897,12 @@
       "waits_handoff": "Er wartet {{wait}} von {{lead}}, davon {{handoff}}.",
       "after_handoff": "{{value}} direkt nach einer Übergabe",
       "no_wait": "Er wartet nicht: Seine Durchlaufzeit ist reine Bearbeitung.",
-      "entered": "Erfasste Durchlaufzeiten: {{entered}} von {{total}}. Bei den übrigen Schritten zählt nur ihre Dauer."
+      "entered": "Erfasste Durchlaufzeiten: {{entered}} von {{total}}. Bei den übrigen Schritten zählt nur ihre Dauer.",
+      "under_one": "unter {{value}}",
+      "waits_most": "Er wartet fast seine gesamte Durchlaufzeit, {{lead}}.",
+      "waits_most_handoff": "Er wartet fast seine gesamte Durchlaufzeit, {{lead}}, davon {{handoff}}.",
+      "waits_whole": "Er wartet seine gesamte Durchlaufzeit, {{lead}}.",
+      "waits_whole_handoff": "Er wartet seine gesamte Durchlaufzeit, {{lead}}, davon {{handoff}}."
     },
     "places": {
       "title": "Wo ansetzen",
@@ -1888,7 +1961,10 @@
     "refresh": "Referenz aktualisieren",
     "refresh_help": "Liest die Kennzahlen des Ausgangsprojekts so, wie Sie sie sehen, erneut ein; die bisherige Referenz wird ersetzt.",
     "refresh_role": "Die Referenz aktualisiert ein Moderator des Soll-Zustands.",
-    "refresh_button": "Aktualisieren"
+    "refresh_button": "Aktualisieren",
+    "before_after": "Vorher und nachher",
+    "before_after_help": "Vergleicht den Ursprungszustand mit dem aktuellen Zustand.",
+    "without_origin": "„Vorher und nachher“ ist nicht verfügbar: Dieser Zielzustand wurde vor Version 3.5 erstellt. Erstellen Sie ihn erneut aus seinem Quellprojekt."
   },
   "presenter": {
     "present": "Präsentieren",
@@ -1927,7 +2003,12 @@
       "placeholder": "Leer: Die Präsentation spricht ihre eigenen Sätze.",
       "count": "{{n}} / {{max}} Zeichen",
       "original": "Original ({{language}})",
-      "language": "Sprache: {{language}}"
+      "language": "Sprache: {{language}}",
+      "saving": "Wird gespeichert…",
+      "revert": "Zurücksetzen",
+      "flows": "Übergabe {{current}} von {{total}}",
+      "previous_flow": "Vorherige Übergabe (Alt+←)",
+      "next_flow": "Nächste Übergabe (Alt+→)"
     },
     "counters": {
       "work": "Bearbeitungszeit",
@@ -2004,6 +2085,32 @@
       "closing_pains_other": "{{count}} offene Schwachstellen.",
       "closing_lost": "Zeitverlust: {{lost}} pro Monat.",
       "arrow": "nach"
+    },
+    "dive_passed": "Der Ablauf ist über diesen Schritt hinausgegangen, während seine Detailkarte geladen wurde.",
+    "before_after": {
+      "button": "Vorher und nachher",
+      "label": "Präsentierter Zustand",
+      "before_prefix": "Vorher: {{name}}",
+      "after_title": "Nachher: aktueller Zustand",
+      "gap_short": "Abweichung",
+      "close_indicators": "„Abweichung der Kennzahlen“ schließen",
+      "close": "Vorher und nachher beenden",
+      "say_step_added": "Schritt seit dem Ursprungszustand hinzugefügt.",
+      "say_step_removed": "Schritt im aktuellen Zustand entfernt.",
+      "say_step_changed_before": "Schritt später geändert.",
+      "say_step_changed_after": "Schritt seit dem Ursprungszustand geändert.",
+      "say_no_difference": "Kein Unterschied zum Ursprungszustand.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, also {{share}}.",
+      "say_unchanged": "{{name}}: unverändert."
+    },
+    "rules": {
+      "region": "Auf den Schritt angewandte Regeln",
+      "heading": "Regeln",
+      "pill_aria": "Regel {{id}}, {{status}}",
+      "status_unknown": "Regel zu definieren",
+      "unknown_help": "Diese Nummer wird im Steckbrief angeführt, fehlt aber im Regelwerk des Projekts.",
+      "close": "Regel zuklappen"
     }
   },
   "bpmn": {
@@ -2059,7 +2166,9 @@
       "headcount": "Personalstärke: {{number}}"
     },
     "fit": "Alles zeigen",
-    "fit_help": "Das ganze Diagramm im Fenster zeigen"
+    "fit_help": "Das ganze Diagramm im Fenster zeigen",
+    "rules_cited": "Angewandte Regeln: {{list}}",
+    "rule_unknown": "{{id}} (Regel zu definieren)"
   },
   "shortcuts": {
     "title": "Tastenkürzel",
@@ -2084,7 +2193,8 @@
     "saved": "Erinnern, dass alles gespeichert ist",
     "alone_note": "Ohne einzeln gewählten Schritt (sonst beginnt die Taste seinen Namen)",
     "type_key": "ein Buchstabe",
-    "search_keys": "In der Suche: weiter; mit Umschalt zurück; Esc schließt"
+    "search_keys": "In der Suche: weiter; mit Umschalt zurück; Esc schließt",
+    "saved_shared": "Ein verbundenes Projekt in seiner Datei speichern; sonst daran erinnern, dass alles gespeichert ist"
   },
   "search": {
     "command_help": "Im Projekt suchen",
@@ -2107,7 +2217,13 @@
       "document": "Dokument",
       "tool": "Hilfsmittel",
       "pain_point": "Schwachstelle",
-      "action": "Maßnahme"
+      "action": "Maßnahme",
+      "flow": "Pfeil",
+      "map": "Karte",
+      "summary": "Kartenzusammenfassung",
+      "purpose": "Zweck",
+      "procedure": "Vorgehen",
+      "free_text": "Freie Beschreibung"
     },
     "results_one": "{{count}} Ergebnis",
     "results_other": "{{count}} Ergebnisse"
@@ -2173,6 +2289,350 @@
     "button": "PDF erstellen",
     "progress": "Fortschritt",
     "too_many_maps_below": "Mehr als {{max}} Karten: eine tiefer liegende Detailkarte öffnen, dann „{{scope}}“ wählen.",
-    "too_many_pages_top": "Mehr als {{max}} Seiten: die Steckbriefe abwählen."
+    "too_many_pages_top": "Mehr als {{max}} Seiten: die Steckbriefe abwählen.",
+    "rules_annex": "Anhang: angeführte Regeln"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Vorgeschlagen",
+      "approved": "Genehmigt",
+      "retired": "Stillgelegt"
+    },
+    "version": "Version {{version}}",
+    "approved": "Genehmigt von {{by}} am {{date}}",
+    "approved_on": "Genehmigt am {{date}}",
+    "approved_by": "Genehmigt von {{by}}",
+    "updated": "Geändert am {{date}}",
+    "example": "Beispiel",
+    "address": "Adresse",
+    "unchanged": "Nichts ändert sich, außer dem Datum des Ladens.",
+    "language_changed": "Die Standardsprache ändert sich ({{before}} → {{after}}): Regeln ohne Sprache erscheinen geändert.",
+    "language_none": "keine",
+    "removes_all": "Diese Datei entfernt alle Regeln.",
+    "title": "Geschäftsregeln",
+    "none": "Kein Regelwerk.",
+    "search": "Eine Regel suchen",
+    "unknown_title": "Angeführte Nummern ohne Regel",
+    "retired_cited_title": "Stillgelegt und noch angeführt",
+    "file": "Datei: {{name}}",
+    "file_unnamed": "ohne Namen",
+    "loaded_at": "Geladen am {{date}}",
+    "generated_at": "Erzeugt am {{value}}",
+    "count_one": "{{count}} Regel",
+    "count_other": "{{count}} Regeln",
+    "used_by_one": "Von {{count}} Schritt verwendet",
+    "used_by_other": "Von {{count}} Schritten verwendet",
+    "load": "Regeldatei laden…",
+    "remove": "Regelwerk entfernen",
+    "load_title": "Regeldatei laden",
+    "choose": "Datei auswählen…",
+    "drop": "oder hier ablegen",
+    "preview_counts_one": "{{count}} Regel in der Datei, {{current}} im Projekt",
+    "preview_counts_other": "{{count}} Regeln in der Datei, {{current}} im Projekt",
+    "added": "Hinzugefügt: {{count}}",
+    "modified": "Geändert: {{count}}",
+    "removed": "Entfernt: {{count}}",
+    "removed_cited": "Aus dem Regelwerk entfernt, obwohl Steckbriefe sie anführen",
+    "retired_cited": "Wechseln in den stillgelegten Zustand, obwohl Steckbriefe sie anführen",
+    "no_undo": "Ein Ladevorgang lässt sich nicht mit Strg+Z rückgängig machen.",
+    "load_button": "Laden",
+    "faults_partial": "Die ersten {{shown}} Fehler von {{count}}.",
+    "fault_rule": "Regel",
+    "fault_field": "Feld",
+    "fault_text": "Fehler",
+    "copy_faults": "Liste kopieren",
+    "faults_copied": "Liste kopiert.",
+    "conflict": "Das Projekt hat sich seit der Vorschau geändert.",
+    "remove_title": "Regelwerk entfernen?",
+    "remove_text": "Seine {{count}} Regeln verschwinden; {{cited}} angeführte Nummern werden zu „Regel zu definieren“. Die Steckbriefe behalten ihre Nummern.",
+    "loaded": "Regelwerk geladen.",
+    "removed_done": "Regelwerk entfernt."
+  },
+  "reconnect": {
+    "title_source": "Startschritt",
+    "title_target": "Zielschritt",
+    "field": "Neu verbinden mit",
+    "confirm": "Neu verbinden"
+  },
+  "milestones": {
+    "title": "Meilensteine von {{code}}",
+    "help": "Ein Meilenstein friert den Zustand des Projekts ein, um ihn später zu vergleichen.",
+    "usage": "{{count}} von {{max}} Meilensteinen, {{size}} von {{max_size}}",
+    "none": "Kein Meilenstein.",
+    "origin": "Ursprung",
+    "by": "{{date}}, von {{name}}",
+    "someone": "jemand",
+    "name": "Name",
+    "note": "Notiz (optional)",
+    "set": "Meilenstein setzen",
+    "set_help": "Strg+Z macht das nicht rückgängig.",
+    "full": "Limit erreicht: löschen Sie einen Meilenstein.",
+    "compare": "Mit aktuellem Zustand vergleichen",
+    "before_after": "Vorher und nachher",
+    "rename": "Umbenennen",
+    "save": "Speichern",
+    "delete": "„{{name}}“ löschen",
+    "delete_confirm": "Meilenstein „{{name}}“ löschen? Die Datendatei wird nicht sofort kleiner.",
+    "delete_button": "Löschen",
+    "reload": "Neu laden",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Als neues Projekt öffnen…",
+    "open_button": "Öffnen",
+    "open_title": "„{{name}}“ als neues Projekt öffnen",
+    "open_help": "Der Meilenstein und dieses Projekt ändern sich nicht. Das neue Projekt hat weder Mitglieder noch Meilensteine; Sie sind dessen Moderator.",
+    "usage_count": "{{count}} von {{max}} Meilensteinen",
+    "compare_named": "Mit aktuellem Zustand vergleichen: {{name}}",
+    "before_after_named": "Vorher und nachher: {{name}}",
+    "rename_named": "Umbenennen: {{name}}",
+    "open_named": "Als neues Projekt öffnen: {{name}}"
+  },
+  "comparison": {
+    "current": "Aktueller Zustand",
+    "side_milestone": "{{name}} vom {{date}}",
+    "title": "Vergleichen",
+    "before_after_title": "Vorher und nachher",
+    "before": "Vorher",
+    "after": "Nachher",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Vergleich schließen",
+    "up": "Nach oben",
+    "read_only": "Nur lesen",
+    "waiting": "Vergleich läuft…",
+    "map_absent": "Diese Karte gibt es auf dieser Seite nicht.",
+    "panel": "Unterschiede",
+    "fold": "Bereich einklappen",
+    "unfold": "Bereich öffnen",
+    "none": "Kein Unterschied.",
+    "truncated": "Liste bei 2.000 Unterschieden abgeschnitten. Die Zählungen bleiben vollständig.",
+    "languages": "Unterschiedliche Originalsprachen: {{count}} übersetzte Texte nicht verglichen.",
+    "contributor": "Die gezeigte Abweichung folgt den bestätigten Steckbriefen: Es ist nicht die Ihres Bereichs Analyse.",
+    "nature": {
+      "added": "Hinzugefügt",
+      "changed": "Geändert",
+      "removed": "Entfernt"
+    },
+    "object": {
+      "project": "Projekt",
+      "map": "Karte",
+      "lane": "Bahn",
+      "step": "Schritt",
+      "flow": "Pfeil",
+      "sheet": "Steckbrief",
+      "document": "Dokument",
+      "use": "Verwendung eines Dokuments",
+      "pain_point": "Schwachstelle"
+    },
+    "field": {
+      "work_time": "Arbeitszeit",
+      "name": "Name",
+      "summary": "Zusammenfassung",
+      "type": "Typ",
+      "headcount": "Personalstärke",
+      "label": "Beschriftung",
+      "lane": "Akteur",
+      "map": "Karte",
+      "automation_status": "Automatisierung",
+      "value_class": "Wert für den Kunden",
+      "volume": "Volumen",
+      "raci": "RACI",
+      "share": "Anteil der Vorgänge",
+      "actor": "Akteur",
+      "purpose": "Zweck",
+      "tools": "Werkzeuge",
+      "frequency": "Häufigkeit",
+      "duration_minutes": "Dauer",
+      "duration_min_minutes": "Kürzeste Dauer",
+      "duration_max_minutes": "Längste Dauer",
+      "lead_time": "Durchlaufzeit",
+      "procedure": "Vorgehen",
+      "free_text": "Freitext",
+      "rules": "Angeführte Regeln",
+      "location": "Link zum Dokument",
+      "medium": "Medium",
+      "wait_hours": "Wartezeit",
+      "percent_complete_accurate": "Vollständig und genau",
+      "pain_point": "Schwachstelle",
+      "description": "Beschreibung",
+      "status": "Status",
+      "lost_hours_per_month": "Verlorene Stunden pro Monat",
+      "action": "Beschlossene Maßnahme",
+      "owner": "Verantwortlich",
+      "due_date": "Fälligkeit",
+      "step": "Schritt"
+    },
+    "indicators": "Abweichung der Kennzahlen",
+    "gap": {
+      "unchanged": "unverändert",
+      "not_comparable": "nicht vergleichbar",
+      "unknown": "unbekannt",
+      "share": "{{share}} gegenüber vorher"
+    },
+    "limits": "Grenzen des Vergleichs",
+    "limits_text": "Ein neu gezeichneter Schritt, ein umbenanntes Dokument oder ein umgekehrter Pfeil erscheinen als entfernt und dann hinzugefügt.",
+    "show": "{{code}} zeigen ({{nature}})",
+    "codes": "{{from}} nach {{to}}",
+    "milestone": "Meilenstein",
+    "marks_partial": "Die Markierungen auf den Karten sind daher unvollständig: Ein Element ohne Markierung kann sich geändert haben."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: Die Aktion wurde nicht abgeschlossen, der Bildschirm zeigt ein anderes Projekt. Öffnen Sie {{code}} erneut, um sie zu wiederholen.",
+    "screen_changed_none": "Die Aktion wurde nicht abgeschlossen: Der Bildschirm hat sich geändert. Wiederholen Sie sie.",
+    "saved": "Gespeichert in {{file}}.",
+    "nothing_to_save": "Nichts zu speichern: {{file}} ist aktuell.",
+    "form_not_in_file": "Ein Formular ist noch geöffnet: Die Eingabe darin steht nicht in der Datei.",
+    "reloaded_elsewhere": "Dieses Projekt wurde in einem anderen Tab neu geladen. Öffnen Sie es erneut, um es zu speichern. Es wurde nichts geschrieben.",
+    "writes_not_sent": "Eine Eingabe konnte nicht gesendet werden. In die Datei wurde nichts geschrieben; versuchen Sie es erneut.",
+    "link_not_kept": "Der Browser hat die Verknüpfung zu {{file}} nicht behalten: Verwenden Sie „Mit Datei verbinden…“.",
+    "linked": "Verbunden mit {{file}}.",
+    "linked_same": "Verbunden mit {{file}}: Datei und Projekt sind gleich.",
+    "unlinked": "Das Projekt ist nicht mehr mit {{file}} verbunden.",
+    "reloaded": "Projekt aus {{file}} neu geladen.",
+    "conflict_title": "Die Datei wurde geändert",
+    "conflict_text": "{{file}} wurde seit Ihrem letzten Austausch anderswo gespeichert, und Ihr Projekt hat sich ebenfalls geändert. Es wurde nichts geschrieben.",
+    "save_as": "Speichern unter…",
+    "reload": "Version der Datei neu laden",
+    "reload_title": "{{file}} neu laden",
+    "reload_button": "Neu laden",
+    "reload_effects": "Ihre aktuelle Version kommt für {{days}} Tage in den Papierkorb und lässt sich wiederherstellen. Sie kehren zur Hauptkarte zurück, Rückgängig beginnt von vorn, und die anderen Tabs dieses Projekts sind neu zu öffnen.",
+    "reload_people": "Die Datei enthält keine Personen: Sie werden zum Autor des Erstellten, und die Akteure der Bahnen sowie die Zugewiesenen der Schritte werden entfernt.",
+    "changed_elsewhere_title": "Die Datei wurde anderswo geändert",
+    "changed_elsewhere_text": "Ihr Projekt hat sich seit dem letzten Speichern nicht geändert. Version der Datei neu laden?",
+    "languages_title": "Hier nicht behaltene Sprachen",
+    "languages_refused": "Diese Datei enthält Texte in {{languages}}, die diese Installation nicht behält: sie hier zu übernehmen würde sie aus der Datei aller entfernen. Die behaltenen Sprachen werden in der Konfiguration der Installation gesetzt, durch deren Administrator. Es wurde nichts geschrieben.",
+    "open_title": "Freigegebenes Projekt öffnen",
+    "open_button": "Öffnen",
+    "link_replace_title": "Verbinden und ersetzen",
+    "link_replace_text": "Das Projekt {{code}} ist hier schon vorhanden und nicht mit dieser Datei verbunden. Das Verbinden ersetzt Ihre Version durch die der Datei.",
+    "link_replace_button": "Verbinden und durch die Datei ersetzen",
+    "other_file": "Das Projekt {{code}} ist mit einer anderen Datei verbunden: {{file}}.",
+    "in_trash": "Ein Projekt {{code}} liegt im Papierkorb. Stellen Sie es wieder her oder löschen Sie es, und öffnen Sie dann die Datei erneut.",
+    "other_project": "Diese Datei enthält das Projekt {{file_code}}, nicht {{code}}.",
+    "differs_title": "Datei und Projekt unterscheiden sich",
+    "differs_text": "{{file}} hat nicht denselben Inhalt wie Ihr Projekt. Es wurde nichts geschrieben und nichts verbunden.",
+    "busy_other_tab": "Dieses Projekt wird in einem anderen Tab bereits gespeichert.",
+    "notice_title": "Freigegebene Datei",
+    "unlink_button": "Von der Datei trennen",
+    "permission_title": "Berechtigung des Browsers",
+    "permission_text": "Der Browser muss Sie um die Berechtigung bitten, {{file}} zu verwenden. Es wurde nichts geschrieben.",
+    "permission_button": "Berechtigung anfordern",
+    "fault": {
+      "not_found": "Die Datei ist nicht zu finden, oder ihr Ordner ist nicht erreichbar. Es wurde nichts geschrieben.",
+      "busy": "Die Datei wird von einem anderen Programm verwendet. Versuchen Sie es gleich noch einmal. Es wurde nichts geschrieben.",
+      "unreadable": "Die Datei ist gerade nicht lesbar (Synchronisierung läuft?). Es wurde nichts geschrieben.",
+      "denied": "Die Berechtigung für diese Datei wurde verweigert. Es wurde nichts geschrieben.",
+      "blocked": "Der Dateizugriff ist auf diesem Computer gesperrt. Verwenden Sie „Projekt exportieren ({{extension}})…“, dann „Durch ein Paket ersetzen…“.",
+      "full": "Der Datenträger des Ordners ist voll. Es wurde nichts geschrieben."
+    },
+    "form_lost_on_reload": "Ein Formular ist noch geöffnet: Die Eingabe darin geht beim Neuladen verloren.",
+    "nothing_written": "Es wurde nichts geschrieben.",
+    "status_saved": "{{file}} · gespeichert um {{time}}",
+    "status_saved_on": "{{file}} · gespeichert am {{date}} um {{time}}",
+    "status_modified": "geändert",
+    "status_changed_elsewhere": "anderswo geändert",
+    "status_help": "Projekt mit einer freigegebenen Datei verbunden. Strg+S speichert es.",
+    "quit_behind_one": "Das Projekt {{code}} ist nicht in seiner freigegebenen Datei gespeichert. Ihre Arbeit bleibt hier; die Datei ist dann nicht mehr aktuell.",
+    "quit_behind_other": "Die Projekte {{code}} sind nicht in ihren freigegebenen Dateien gespeichert. Ihre Arbeit bleibt hier; diese Dateien sind dann nicht mehr aktuell.",
+    "command": {
+      "save": "In der freigegebenen Datei speichern",
+      "save_short": "Speichern",
+      "save_as": "Speichern unter…",
+      "reload_short": "Datei neu laden",
+      "open": "Freigegebenes Projekt öffnen…",
+      "reload": "Version der Datei neu laden",
+      "relink": "Mit Datei verbinden…",
+      "unlink": "Von der Datei trennen"
+    },
+    "home_open_help": "Ein Projekt in einem freigegebenen oder synchronisierten Ordner öffnen",
+    "save_held": "Strg+S wartet: Die Präsentation, ein Dialog oder die geführte Tour ist geöffnet. Schließen Sie sie und drücken Sie dann erneut Strg+S; hier geht nichts verloren.",
+    "link_moved": "{{code}}: Die Verbindung zur Datei hat sich seit dem Öffnen dieses Dialogs geändert. Es wurde nichts ausgeführt; wiederholen Sie die Aktion.",
+    "saved_not_shown": "{{code}}: gespeichert in {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: nichts zu speichern, {{file}} ist aktuell.",
+    "people_note": "Ohne die Konten der Mitglieder und ohne die Autoren. Die im Projekt geschriebenen Namen bleiben erhalten: Verantwortlicher einer Maßnahme, Steckbriefe, Dokumentpfade, Meilensteine."
+  },
+  "video": {
+    "title": "Präsentation als Video exportieren",
+    "help": "Erzeugt ein Video mit eingebrannten Untertiteln, dauerhafter Klassifizierung und einer begleitenden Untertiteldatei (.vtt); wenn $t(app.name) auf diesem PC installiert ist, kann es die Stimme der Präsentation enthalten.",
+    "menu_label": "Präsentationsvideo…",
+    "menu_unsupported": "Video nicht unterstützt",
+    "export_button": "Video exportieren",
+    "resolution": "Auflösung",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Wiedergabetempo",
+    "step_messages": "Nachrichten der Schritte anzeigen",
+    "flow_messages": "Nachrichten der Übergänge und Übergaben anzeigen",
+    "estimated_duration": "Geschätzte Dauer: {{duration}}",
+    "too_long": "Die geschätzte Dauer überschreitet die Grenze von {{max}} Minuten: Verkleinern Sie den Umfang oder erhöhen Sie das Tempo.",
+    "webm_fallback": "Die Kodierung MP4 (H.264) ist auf diesem Computer nicht verfügbar: Das Video wird als WebM (.webm) gespeichert.",
+    "unsupported": "Dieser Browser bietet keinen kompatiblen Video-Encoder.",
+    "failed": "Die Erzeugung des Videos wurde durch einen Fehler des Encoders unterbrochen.",
+    "progress": "Erzeugung läuft: {{percent}} % ({{current}} / {{total}} Bilder)",
+    "voice": {
+      "label": "Mit Stimme",
+      "hint": "Für die Präsentation gewählte Windows-Stimme: {{name}}.",
+      "preparing": "Stimme wird vorbereitet…",
+      "failed": "Die Stimme konnte nicht erzeugt werden: Das Video ist stumm, mit seinen Untertiteln.",
+      "too_long": "Mit Stimme würde das Video {{max}} Minuten überschreiten: Es ist stumm, mit seinen Untertiteln."
+    }
+  },
+  "tour": {
+    "menu": "Geführte Tour",
+    "close": "Geführte Tour schließen",
+    "skip": "Überspringen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "done": "Fertig",
+    "progress": "{{current}} von {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Willkommen bei $t(app.name)",
+        "body": "Entdecken Sie in wenigen Sekunden das Wichtigste. Sie können die Tour jederzeit verlassen."
+      },
+      "home_create": {
+        "title": "Projekt erstellen oder importieren",
+        "body": "Legen Sie einen leeren Prozess an, öffnen Sie eine vorhandene Datei oder beschreiben Sie einen Prozess mit dem KI-Assistenten."
+      },
+      "home_sample": {
+        "title": "Mit dem Beispielprojekt entdecken",
+        "body": "Erstellen Sie das Beispielprojekt mit einem Klick und erkunden Sie eine vollständige Karte mit Bahnen, Steckbriefen, Dokumenten und Schwachstellen."
+      },
+      "home_projects": {
+        "title": "Projekt öffnen",
+        "body": "Klicken Sie auf ein Projekt, um seine Karte zu öffnen. Die Tour starten Sie jederzeit im Hilfe-Menü neu."
+      },
+      "home_help": {
+        "title": "Hilfe und Tour jederzeit",
+        "body": "Öffnen Sie in diesem Menü die Online-Hilfe oder die Tastenkürzel, oder starten Sie diese Tour neu, auf der Startseite wie auf einer Karte."
+      },
+      "map_canvas": {
+        "title": "Die Prozesskarte",
+        "body": "Bahnen zeigen, wer handelt, Schritte die Aktionen und Pfeile die Folge. Der Navigationspfad zeigt Ihre Ebene. Blättern oder zoomen Sie."
+      },
+      "map_add_step": {
+        "title": "Schritt hinzufügen",
+        "body": "Wählen Sie hier den Typ des nächsten Schritts und doppelklicken Sie in eine Bahn."
+      },
+      "map_sheet": {
+        "title": "Der Steckbrief",
+        "body": "Wählen Sie einen Schritt und drücken Sie Eingabe. Der Steckbrief öffnet sich rechts: Akteure, Dokumente, Hilfsmittel, Dauer und Schwachstellen."
+      },
+      "map_assistant": {
+        "title": "KI-Assistent",
+        "body": "Standardmäßig aus. Der Administrator richtet ihn zuerst in den KI-Einstellungen ein, oder Sie nutzen Kopieren und Einfügen, um eine Frage zu stellen, die Karte zu analysieren oder einen Vorschlag anzufordern."
+      },
+      "map_present": {
+        "title": "Prozess präsentieren",
+        "body": "Sobald die Karte Schritte hat, starten Sie die Präsentation ({{start}}) und gehen den Prozess Schritt für Schritt mit Ihrem Publikum durch."
+      },
+      "map_export": {
+        "title": "Exportieren und teilen",
+        "body": "Im Menü Datei exportieren Sie die Karte oder das ganze Projekt als PDF, PNG oder SVG, Excel-Arbeitsmappe, Markdown, BPMN oder Austauschpaket."
+      },
+      "map_home_help": {
+        "title": "Startseite und Hilfe",
+        "body": "Klicken Sie links auf das Logo, um zur Startseite zurückzukehren. Online-Hilfe, Tastenkürzel und diese Tour finden Sie im Hilfe-Menü."
+      }
+    }
   }
 }

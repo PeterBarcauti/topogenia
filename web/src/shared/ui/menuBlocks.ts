@@ -1,6 +1,7 @@
 // menuBlocks.ts
 // The blocks of a menu: its items alone, or gathered in the named groups of choices or the submenus it declares, and the rows they take for its placement (spec 9.5, ARIA 1.2, ADR 117).
 
+import type { LucideIcon } from 'lucide-react';
 import type { CommandItem } from '../commands/commands.ts';
 
 /**
@@ -35,6 +36,11 @@ export interface MenuSubmenu {
   readonly ids: readonly string[];
   /** The i18n keys of the shorter texts shown by item; the whole label stays the name of the item. */
   readonly texts?: Readonly<Record<string, string>>;
+  /** The icon before its name on its row, and the look of its choices (the type of a step: a radio, then its shape); none and plain by default. */
+  readonly icon?: LucideIcon;
+  readonly look?: MenuGroup['look'];
+  /** The i18n key of a note shown under its items and describing its menu (what the shared file keeps, CONF-02); none by default. */
+  readonly note?: string;
 }
 
 /** A block of the menu: an item alone, a group with the items of it that the menu shows, or a submenu with its items. */

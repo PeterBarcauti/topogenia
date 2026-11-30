@@ -127,7 +127,8 @@ public sealed class ErrorResponsesTests
         var refusal = DomainException.Invalid(ErrorCodes.TextTooLong, "name", 150);
         var body = Responses.BodyOf(refusal, "en", Now, Names);
         Assert.Equal(["field", "max"], body.Details.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal("The field name exceeds 150 characters.", body.Message);
+        Assert.Equal("The field “Name” exceeds 150 characters.", body.Message);
+        Assert.Equal("name", body.Details["field"]);
     }
 
     /// <summary>
@@ -145,8 +146,10 @@ public sealed class ErrorResponsesTests
         Assert.Equal("Le fichier contient des traductions refusées : rien n'a été enregistré.", french.Message);
         var rows = Assert.IsType<List<Dictionary<string, object?>>>(french.Details["errors"]);
         Assert.Equal((3, "en", ErrorCodes.HtmlForbidden, 150), ((int)rows[0]["line"]!, (string)rows[0]["language"]!, (string)rows[0]["code"]!, (int)rows[0]["max"]!));
-        Assert.Equal(["L3 : Le champ EN ne peut pas contenir de balises HTML.", "L7 : Le champ EN dépasse 60 caractères."], rows.Select(row => row["message"]));
+        Assert.Equal(["L3 : Le champ EN ne peut pas contenir de balises HTML : un signe < suivi d'une lettre, de !, de / ou de ? est refusé. Écrire le mot entre parenthèses ou entre guillemets.",
+            "L7 : Le champ EN dépasse 60 caractères."], rows.Select(row => row["message"]));
         var english = Assert.IsType<List<Dictionary<string, object?>>>(Responses.BodyOf(refusal, "en", Now, Names).Details["errors"]);
-        Assert.Equal(["L3: The field EN cannot contain HTML tags.", "L7: The field EN exceeds 60 characters."], english.Select(row => row["message"]));
+        Assert.Equal(["L3: The field EN cannot contain HTML tags: a < sign followed by a letter, !, / or ? is refused. Write the word in parentheses or quotation marks.",
+            "L7: The field EN exceeds 60 characters."], english.Select(row => row["message"]));
     }
 }

@@ -60,7 +60,7 @@ public sealed class PackageSchemaTests
     {
         using var schema = JsonDocument.Parse(File.ReadAllBytes(SchemaPath));
         var definitions = schema.RootElement.GetProperty("$defs");
-        string[] named = ["manifest", "project", "members", "maps", "sheets", "documents", "painpoints", "translations"];
+        string[] named = ["manifest", "project", "members", "maps", "sheets", "documents", "painpoints", "translations", "rules", "milestones"];
 
         Assert.Equal(named.Select(name => Required(definitions.GetProperty(name))),
             PackageFormat.Entries.Prepend(PackageFormat.Manifest).Select(MissingFromAnEmptyObject));

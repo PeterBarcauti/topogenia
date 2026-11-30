@@ -48,6 +48,29 @@ function importsOf(file: string, tree: ts.SourceFile): string[] {
   });
 }
 
+/** The names a module takes from one it reads on demand: `import('./x.tsx').then((module) => module.Name)`, `module#*` when the module read is not taken that way. */
+function readOnDemandOf(file: string, tree: ts.SourceFile): string[] {
+  const taken: string[] = [];
+  const visit = (node: ts.Node): void => {
+    const [specifier] = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword ? node.arguments : [];
+    if (specifier !== undefined && ts.isStringLiteral(specifier) && specifier.text.startsWith('.')) {
+      const target = relative(src, join(src, dirname(file), specifier.text)).split(sep).join('/');
+      const then = ts.isPropertyAccessExpression(node.parent) && node.parent.name.text === 'then' && ts.isCallExpression(node.parent.parent) ? node.parent.parent.arguments[0] : undefined;
+      const parameter = then !== undefined && ts.isArrowFunction(then) ? then.parameters[0]?.name : undefined;
+      const names: string[] = [];
+      const read = (inner: ts.Node): void => {
+        if (ts.isPropertyAccessExpression(inner) && ts.isIdentifier(inner.expression) && parameter !== undefined && ts.isIdentifier(parameter) && inner.expression.text === parameter.text) names.push(`${target}#${inner.name.text}`);
+        ts.forEachChild(inner, read);
+      };
+      if (then !== undefined && ts.isArrowFunction(then)) read(then.body);
+      taken.push(...(names.length > 0 ? names : [`${target}#*`]));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return taken;
+}
+
 /**
  * The exports that no other module takes and that their own module does not use beyond their declaration; the tools of
  * the repository (`users`: the scripts, the journeys) count as takers, the unit tests do not.
@@ -55,7 +78,7 @@ function importsOf(file: string, tree: ts.SourceFile): string[] {
 function deadExports(sources: Sources, users: Sources = new Map()): string[] {
   const trees = new Map([...sources].filter(([file]) => /\.tsx?$/.test(file)).map(([file, text]) => [file, treeOf(file, text)]));
   const readers = [...users].map(([file, text]) => [file, treeOf(file, text)] as const);
-  const taken = new Set([...trees, ...readers].flatMap(([file, tree]) => importsOf(file, tree)));
+  const taken = new Set([...trees, ...readers].flatMap(([file, tree]) => [...importsOf(file, tree), ...readOnDemandOf(file, tree)]));
   return [...trees].flatMap(([file, tree]) => exportsOf(tree).filter((name) => {
     if (taken.has(`${file}#${name}`) || taken.has(`${file}#*`)) return false;
     const code = (sources.get(file) ?? '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -91,14 +114,16 @@ describe('no dead code (spec 11, B-8.1-41)', () => {
     expect(deadClasses(all)).toEqual([]);
   });
 
-  it('detects an export nobody takes, one only the tests take, and a class nobody names', () => {
+  it('detects an export nobody takes, one only the tests take, and a class nobody names; a module read on demand gives only the names its reader takes', () => {
     const probe = new Map([
       ['a.ts', 'export const used = 1;\nexport const kept = [2];\nexport function lonely() { return [...kept]; }\nexport type Unused = string;'],
       ['b.ts', "import { used } from './a.ts';\nexport const shown = used;"],
       ['c.tsx', "import { shown } from './b.ts';\nexport const C = () => <p className={`step step--${String(shown)}`}>x</p>;"],
       ['c.css', '.step { color: var(--text); } .step--task { border: 0; } .mono { font: inherit; }'],
+      ['d.tsx', 'export const Read = () => <p>x</p>;\nexport const Other = () => <p>y</p>;'],
+      ['e.ts', "export const load = () => import('./d.tsx').then((module) => module.Read);"],
     ]);
-    expect(deadExports(probe)).toEqual(['a.ts lonely', 'a.ts Unused', 'c.tsx C']);
+    expect(deadExports(probe)).toEqual(['a.ts lonely', 'a.ts Unused', 'c.tsx C', 'd.tsx Other', 'e.ts load']);
     expect(deadClasses(probe)).toEqual(['c.css .mono']);
   });
 });

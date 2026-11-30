@@ -20,15 +20,7 @@
     "bundled": []
   },
   {
-    "path": "node_modules/canvg",
-    "bundled": []
-  },
-  {
     "path": "node_modules/classcat",
-    "bundled": []
-  },
-  {
-    "path": "node_modules/core-js",
     "bundled": []
   },
   {
@@ -68,10 +60,6 @@
     "bundled": []
   },
   {
-    "path": "node_modules/dompurify",
-    "bundled": []
-  },
-  {
     "path": "node_modules/exceljs",
     "bundled": [
       "dist/exceljs.min.js"
@@ -91,10 +79,6 @@
   },
   {
     "path": "node_modules/html-to-image",
-    "bundled": []
-  },
-  {
-    "path": "node_modules/html2canvas",
     "bundled": []
   },
   {
@@ -120,14 +104,6 @@
     "bundled": []
   },
   {
-    "path": "node_modules/performance-now",
-    "bundled": []
-  },
-  {
-    "path": "node_modules/raf",
-    "bundled": []
-  },
-  {
     "path": "node_modules/react",
     "bundled": []
   },
@@ -140,19 +116,7 @@
     "bundled": []
   },
   {
-    "path": "node_modules/rgbcolor",
-    "bundled": []
-  },
-  {
     "path": "node_modules/scheduler",
-    "bundled": []
-  },
-  {
-    "path": "node_modules/stackblur-canvas",
-    "bundled": []
-  },
-  {
-    "path": "node_modules/svg-pathdata",
     "bundled": []
   },
   {

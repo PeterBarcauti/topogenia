@@ -123,6 +123,9 @@ public sealed record AssistantReplyView(
 
     /// <summary>The comments of presentation written for the steps and the flows of the map open and of its detailed maps (practice `comments`, F-130); null for any other reply.</summary>
     public IReadOnlyList<AssistantCommentDraftView>? CommentDrafts { get; init; }
+
+    /// <summary>The texts of the comments of a translation that name no comment asked, and the entries that could not be read, left aside (F-177); null for any other reply.</summary>
+    public int? UnrecognizedComments { get; init; }
 }
 
 /// <summary>

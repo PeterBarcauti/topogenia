@@ -2,6 +2,7 @@
 // Validation of a JSON document against the subset of JSON Schema 2020-12 that the published schemas of the formats use.
 
 using System.Globalization;
+using System.Numerics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -14,13 +15,21 @@ public sealed record SchemaError(string Path, string Keyword);
 public sealed class SchemaDefinitionException(string message) : Exception(message);
 
 /// <summary>
+/// A string of a document that a definition of the schema describes: the JSON pointer of the value, and whether the value
+/// cannot be left out (a property named by a <c>required</c> of its object, an item of an array, or the document itself).
+/// </summary>
+public sealed record SchemaPlace(string Path, bool Required);
+
+/// <summary>
 /// A validator of the subset of JSON Schema 2020-12 written by the schemas of this solution (ADR 051): <c>type</c>,
 /// <c>properties</c>, <c>required</c>, <c>additionalProperties</c>, <c>items</c>, <c>minItems</c>, <c>maxItems</c>,
 /// <c>enum</c>, <c>const</c>, <c>minLength</c>, <c>maxLength</c> (in Unicode code points, as the standard counts),
 /// <c>pattern</c> (searched, not anchored, as the standard says), <c>minimum</c>, <c>maximum</c>, <c>allOf</c>,
 /// <c>not</c>, and <c>$ref</c> to a definition of <c>$defs</c>; the annotations <c>$schema</c>, <c>$id</c>,
 /// <c>$comment</c>, <c>title</c> and <c>description</c> are read and ignored. Any other keyword is refused when the schema
-/// is loaded, so that a schema never claims a check that nobody makes.
+/// is loaded, so that a schema never claims a check that nobody makes. Two readings follow ECMA-262 and the standard where
+/// .NET would differ, for every version of every schema: a final <c>$</c> of a pattern is the end of the text, and a number
+/// is compared and called an integer from its exact written value, never from a rounded one.
 /// </summary>
 public sealed class SchemaValidator
 {
@@ -51,6 +60,24 @@ public sealed class SchemaValidator
         var schema = definition is null ? root : Resolve("#/$defs/" + definition);
         Validate(schema, document, "", errors);
         return errors;
+    }
+
+    /// <summary>
+    /// The places of the strings of a document that the schema describes by the definition <c>#/$defs/{target}</c>, the
+    /// document read against the definition <c>#/$defs/{definition}</c>, or against the root when null. The search follows
+    /// <c>$ref</c>, <c>allOf</c>, <c>items</c>, <c>properties</c> and <c>additionalProperties</c>, never <c>not</c> (what it
+    /// describes is what the value must not be), and stops at the target. Each place is given once, in the order found. The
+    /// document is not validated: a value of another kind than a string is not a place.
+    /// </summary>
+    public IReadOnlyList<SchemaPlace> Locate(JsonElement document, string? definition, string target)
+    {
+        var search = new PlaceSearch("#/$defs/" + target);
+        Resolve(search.Target);
+        if (definition == target)
+            search.Found(document, "", null, null);
+        else
+            Visit(definition is null ? root : Resolve("#/$defs/" + definition), document, "", null, null, search);
+        return search.Places();
     }
 
     private void Check(JsonElement schema, string place)
@@ -100,8 +127,24 @@ public sealed class SchemaValidator
     private Regex Pattern(string pattern)
     {
         if (!patterns.TryGetValue(pattern, out var regex))
-            patterns[pattern] = regex = new Regex(pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            patterns[pattern] = regex = new Regex(EndOfText(pattern), RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         return regex;
+    }
+
+    /// <summary>
+    /// The pattern with its final <c>$</c> written <c>\z</c>: in ECMA-262, the norm of the patterns of a schema, <c>$</c> is
+    /// the end of the text, where .NET also accepts the place before a final line break (format 2.5, section 4, rule 6). A
+    /// <c>$</c> escaped by an odd number of backslashes is a dollar sign and stays. The published schemas write no other
+    /// <c>$</c> than a final one.
+    /// </summary>
+    private static string EndOfText(string pattern)
+    {
+        if (!pattern.EndsWith('$'))
+            return pattern;
+        var backslashes = 0;
+        for (var i = pattern.Length - 2; i >= 0 && pattern[i] == '\\'; i--)
+            backslashes++;
+        return backslashes % 2 == 0 ? pattern[..^1] + @"\z" : pattern;
     }
 
     private void Validate(JsonElement schema, JsonElement value, string path, List<SchemaError> errors)
@@ -144,9 +187,9 @@ public sealed class SchemaValidator
             case "pattern":
                 return value.ValueKind != JsonValueKind.String || Pattern(rule.GetString()!).IsMatch(value.GetString()!);
             case "minimum":
-                return value.ValueKind != JsonValueKind.Number || Compare(value, rule.GetDecimal()) >= 0;
+                return value.ValueKind != JsonValueKind.Number || Compare(value, rule) >= 0;
             case "maximum":
-                return value.ValueKind != JsonValueKind.Number || Compare(value, rule.GetDecimal()) <= 0;
+                return value.ValueKind != JsonValueKind.Number || Compare(value, rule) <= 0;
             case "minItems":
                 return value.ValueKind != JsonValueKind.Array || value.GetArrayLength() >= rule.GetInt32();
             case "maxItems":
@@ -212,16 +255,22 @@ public sealed class SchemaValidator
         "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
         "null" => value.ValueKind == JsonValueKind.Null,
         "number" => value.ValueKind == JsonValueKind.Number,
-        "integer" => value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) && decimal.Truncate(number) == number,
+        "integer" => value.ValueKind == JsonValueKind.Number && (value.TryGetInt64(out _) || ExactNumber.Of(value).IsInteger),
         _ => throw new SchemaDefinitionException($"The type {type} is not a type of JSON Schema."),
     };
 
     /// <summary>
-    /// The order of a number and a bound: a number beyond the range of <see cref="decimal"/> (<c>1e30</c>) is above every
-    /// bound, or below every bound when it is negative, instead of failing to read.
+    /// The order of a number and a bound, both read exactly from their written digits: a number beyond the range or the
+    /// precision of <see cref="decimal"/> (<c>1e400</c>, <c>1e-30</c>, thirty-three digits) keeps its true order.
     /// </summary>
-    private static int Compare(JsonElement value, decimal bound) =>
-        value.TryGetDecimal(out var number) ? number.CompareTo(bound) : value.GetRawText().StartsWith('-') ? -1 : 1;
+    private static int Compare(JsonElement value, JsonElement bound)
+    {
+        if (bound.ValueKind != JsonValueKind.Number)
+            throw new SchemaDefinitionException($"The bound {bound.GetRawText()} is not a number.");
+        if (value.TryGetInt64(out var number) && bound.TryGetInt64(out var limit))
+            return number.CompareTo(limit);
+        return ExactNumber.Of(value).CompareTo(ExactNumber.Of(bound));
+    }
 
     private static int CodePoints(string text)
     {
@@ -233,6 +282,119 @@ public sealed class SchemaValidator
             count++;
         }
         return count;
+    }
+
+    /// <summary>One step of <see cref="Locate"/>: the schema applied to a value, with the parent object and name of a property.</summary>
+    private void Visit(JsonElement schema, JsonElement value, string path, string? parent, string? name, PlaceSearch search)
+    {
+        if (schema.ValueKind != JsonValueKind.Object)
+            return;
+        foreach (var keyword in schema.EnumerateObject())
+        {
+            switch (keyword.Name)
+            {
+                case "$ref" when keyword.Value.GetString() == search.Target:
+                    search.Found(value, path, parent, name);
+                    break;
+                case "$ref":
+                    Visit(Resolve(keyword.Value.GetString()!), value, path, parent, name, search);
+                    break;
+                case "allOf":
+                    foreach (var part in keyword.Value.EnumerateArray())
+                        Visit(part, value, path, parent, name, search);
+                    break;
+                case "items" when value.ValueKind == JsonValueKind.Array:
+                    var index = 0;
+                    foreach (var item in value.EnumerateArray())
+                        Visit(keyword.Value, item, path + "/" + index++.ToString(CultureInfo.InvariantCulture), null, null, search);
+                    break;
+                case "properties" or "additionalProperties" when value.ValueKind == JsonValueKind.Object:
+                    VisitProperties(schema, keyword, value, path, search);
+                    break;
+                case "required" when value.ValueKind == JsonValueKind.Object:
+                    search.Require(path, keyword.Value.EnumerateArray().Select(entry => entry.GetString()!));
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The properties of an object under <c>properties</c>, or those it does not declare under <c>additionalProperties</c>.</summary>
+    private void VisitProperties(JsonElement schema, JsonProperty keyword, JsonElement value, string path, PlaceSearch search)
+    {
+        var properties = schema.TryGetProperty("properties", out var declared) ? declared : default;
+        foreach (var property in value.EnumerateObject())
+        {
+            var child = default(JsonElement);
+            var isDeclared = properties.ValueKind == JsonValueKind.Object && properties.TryGetProperty(property.Name, out child);
+            if (keyword.Name == "properties" && isDeclared)
+                Visit(child, property.Value, Child(path, property.Name), path, property.Name, search);
+            else if (keyword.Name == "additionalProperties" && !isDeclared)
+                Visit(keyword.Value, property.Value, Child(path, property.Name), path, property.Name, search);
+        }
+    }
+
+    /// <summary>The places found by <see cref="Locate"/>, and the names that each object of the document requires.</summary>
+    private sealed class PlaceSearch(string target)
+    {
+        private readonly List<(string Path, string? Parent, string? Name)> found = [];
+        private readonly HashSet<string> seen = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, HashSet<string>> requiredNames = new(StringComparer.Ordinal);
+
+        public string Target { get; } = target;
+
+        public void Found(JsonElement value, string path, string? parent, string? name)
+        {
+            if (value.ValueKind == JsonValueKind.String && seen.Add(path))
+                found.Add((path, parent, name));
+        }
+
+        public void Require(string path, IEnumerable<string> names)
+        {
+            if (!requiredNames.TryGetValue(path, out var set))
+                requiredNames[path] = set = new HashSet<string>(StringComparer.Ordinal);
+            set.UnionWith(names);
+        }
+
+        /// <summary>The places, each required when it is not a property, or when a schema of its object requires its name.</summary>
+        public IReadOnlyList<SchemaPlace> Places() => [.. found.Select(place => new SchemaPlace(place.Path,
+            place.Parent is null || (requiredNames.TryGetValue(place.Parent, out var names) && names.Contains(place.Name!))))];
+    }
+
+    /// <summary>
+    /// A JSON number read exactly from its text: its sign, its significant digits without a leading or a trailing zero, and
+    /// the power of ten of a point written before the first of them (the value is 0.<c>Digits</c> times ten to the
+    /// <c>Exponent</c>). Zero has no digit. The exponent is unbounded, as the text of a number is.
+    /// </summary>
+    private readonly record struct ExactNumber(bool Negative, string Digits, BigInteger Exponent)
+    {
+        /// <summary>The exact value of a number of a document, whose text the JSON reader has checked.</summary>
+        public static ExactNumber Of(JsonElement number)
+        {
+            var text = number.GetRawText();
+            var mark = text.AsSpan().IndexOfAny('e', 'E');
+            var exponent = mark < 0 ? BigInteger.Zero : BigInteger.Parse(text.AsSpan(mark + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+            var mantissa = mark < 0 ? text : text[..mark];
+            var negative = mantissa.StartsWith('-');
+            var unsigned = negative ? mantissa[1..] : mantissa;
+            var point = unsigned.IndexOf('.', StringComparison.Ordinal);
+            var whole = point < 0 ? unsigned : unsigned[..point];
+            var digits = point < 0 ? whole : whole + unsigned[(point + 1)..];
+            var significant = digits.TrimStart('0');
+            return new ExactNumber(negative, significant.TrimEnd('0'), exponent + whole.Length - (digits.Length - significant.Length));
+        }
+
+        private int Sign => Digits.Length == 0 ? 0 : Negative ? -1 : 1;
+
+        /// <summary>Whether the fraction is zero: every significant digit stands before the point.</summary>
+        public bool IsInteger => Digits.Length == 0 || Exponent >= Digits.Length;
+
+        public int CompareTo(ExactNumber other)
+        {
+            if (Sign != other.Sign || Sign == 0)
+                return Sign.CompareTo(other.Sign);
+            var magnitude = Exponent != other.Exponent ? Exponent.CompareTo(other.Exponent) : string.CompareOrdinal(Digits, other.Digits);
+            return Sign * Math.Sign(magnitude);
+        }
     }
 
     /// <summary>A JSON pointer to a property (RFC 6901: <c>~</c> and <c>/</c> escaped).</summary>

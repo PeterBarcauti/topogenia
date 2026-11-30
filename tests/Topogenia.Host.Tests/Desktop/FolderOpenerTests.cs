@@ -100,12 +100,33 @@ public sealed class FolderOpenerTests
     [InlineData(@"\\serveur\pipe\canal")]
     [InlineData(@"C:\Dossiers\..\Windows\notepad.exe")]
     [InlineData(@"C:\Dossiers\rapport.")]
+    [InlineData("C:\\Dossiers\\rapport\"2026.pdf")]
+    [InlineData(@"C:\Dossiers\a<b\plan.pdf")]
+    [InlineData(@"C:\Dossiers\a>b.pdf")]
+    [InlineData(@"C:\Dossiers\a|b.pdf")]
+    [InlineData(@"C:\Dossiers\plan?.pdf")]
+    [InlineData(@"C:\Dossiers\plan*.pdf")]
+    [InlineData(@"\\serveur\partage\plan*.pdf")]
     public async Task A_path_refused_on_its_text_is_neither_looked_at_nor_shown(string path)
     {
         var disk = new FakeDisk((path, FolderLook.Folder));
         var shell = Shell();
 
         Assert.Equal(FolderOutcome.Unsupported, await ShowAsync(disk, shell, path));
+
+        Assert.Empty(disk.Looked);
+        Assert.Empty(shell.Shown);
+    }
+
+    [Fact]
+    public async Task A_share_of_259_characters_is_too_long_before_any_look()
+    {
+        var share = @"\\serveur\" + new string('a', FolderPaths.MaxLength - 10);
+        Assert.Equal(259, share.Length);
+        var disk = new FakeDisk((share, FolderLook.Folder));
+        var shell = Shell();
+
+        Assert.Equal(FolderOutcome.TooLong, await ShowAsync(disk, shell, share));
 
         Assert.Empty(disk.Looked);
         Assert.Empty(shell.Shown);

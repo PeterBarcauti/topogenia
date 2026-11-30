@@ -1,0 +1,6 @@
+{
+  "sheet": {
+    "rules_unsaved_one": "Not saved: {{list}}.",
+    "rules_unsaved_other": "Not saved: {{list}}."
+  }
+}

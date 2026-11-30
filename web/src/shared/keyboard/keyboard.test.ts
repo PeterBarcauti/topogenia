@@ -102,6 +102,18 @@ describe('the layers (S-3.5-02, B-2.5-01 to B-2.5-04)', () => {
     expect(below).not.toHaveBeenCalled();
   });
 
+  it('says whether a modal element holds the keys, a panel or the canvas not counting (audit I-02)', () => {
+    const keyboard = attached();
+    const removePanel = keyboard.add('panel', using(true));
+    keyboard.add('canvas', using(true));
+    expect(keyboard.modalOpen()).toBe(false);
+    const removeModal = keyboard.add('modal', using(true));
+    expect(keyboard.modalOpen()).toBe(true);
+    removeModal();
+    removePanel();
+    expect(keyboard.modalOpen()).toBe(false);
+  });
+
   it('a non-modal panel leaves the canvas its shortcuts, and is asked first (B-2.5-04)', () => {
     const keyboard = attached();
     const order: string[] = [];

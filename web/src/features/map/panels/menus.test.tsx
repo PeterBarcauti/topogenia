@@ -33,6 +33,7 @@ describe('a context menu (B-2.4-01 to B-2.4-09)', () => {
     const menu = screen.getByRole('menu', { name: 'Menu de l’étape' });
     expect([menu.style.left, menu.style.top]).toEqual(['300px', '20px']);
     expect(document.activeElement).toBe(within(menu).getByTestId('menu-step-step.sheet'));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Changer le type' }));
     const task = within(menu).getByTestId('menu-step-step.type.task');
     expect([task.getAttribute('role'), task.getAttribute('aria-checked'), task.querySelector('.menu-check.is-on') !== null]).toEqual(['menuitemradio', 'true', true]);
     expect(within(menu).getByTestId('menu-step-paste.before')).toHaveAttribute('aria-disabled', 'true');
@@ -103,6 +104,39 @@ describe('a context menu (B-2.4-01 to B-2.4-09)', () => {
       expect(notes).toEqual([['Code VIS-E002 copié', 'success']]);
     });
     expect(writeText).toHaveBeenCalledWith('VIS-E002');
+  });
+});
+
+describe('« Changer le type » in a submenu of the menu of a step (F-28, ADR 117)', () => {
+  it('one row opens the seven types, the type of the moment checked; the right arrow opens it, Escape closes it and gives the focus back to its row', async () => {
+    const { canvas } = await showEditor(sampleMap());
+    rightClick(node(canvas, 's2'), 300, 20);
+    const menu = screen.getByRole('menu', { name: 'Menu de l’étape' });
+    const row = within(menu).getByRole('menuitem', { name: 'Changer le type' });
+    expect([row.getAttribute('aria-haspopup'), screen.queryByTestId('menu-step-step.type.task')]).toEqual(['menu', null]);
+    act(() => {
+      row.focus();
+    });
+    await userEvent.keyboard('{ArrowRight}');
+    const radios = within(screen.getByRole('menu', { name: 'Changer le type' })).getAllByRole('menuitemradio');
+    expect(radios.map((radio) => radio.querySelector('.menu-label')?.textContent)).toEqual(['Étape', 'Attente', 'Début', 'Fin', 'Décision', 'Parallèle', 'Inclusif']);
+    expect(radios.filter((radio) => radio.getAttribute('aria-checked') === 'true').map((radio) => radio.getAttribute('aria-label'))).toEqual(['Changer le type : Étape']);
+    expect(document.activeElement).toBe(radios[0]);
+    await userEvent.keyboard('{Escape}');
+    expect([screen.queryByRole('menu', { name: 'Changer le type' }), document.activeElement]).toEqual([null, row]);
+    expect(screen.getByRole('menu', { name: 'Menu de l’étape' })).toBe(menu);
+  });
+
+  it('a type chosen in the submenu changes the step and closes the menus', async () => {
+    const sent = fakeApi({ 'PATCH /api/steps/s2': { json: replyOf(sampleMap()) } });
+    const { canvas } = await showEditor(sampleMap());
+    rightClick(node(canvas, 's2'));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Changer le type' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Changer le type : Décision' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+    await vi.waitFor(() => {
+      expect(callsTo(sent, 'PATCH', '/api/steps/s2')[0]?.body).toMatchObject({ type: 'decision' });
+    });
   });
 });
 

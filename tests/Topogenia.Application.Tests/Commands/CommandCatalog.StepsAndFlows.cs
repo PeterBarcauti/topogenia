@@ -23,6 +23,7 @@ internal static partial class CommandCatalog
         [typeof(SetFlowRouteCommand)] = "facilitator",
         [typeof(ResetFlowRoutesCommand)] = "facilitator",
         [typeof(ReverseFlowCommand)] = "facilitator",
+        [typeof(ReconnectFlowCommand)] = "facilitator",
         [typeof(DeleteFlowCommand)] = "facilitator",
         [typeof(ApplyCommandBarCommand)] = "facilitator",
     };

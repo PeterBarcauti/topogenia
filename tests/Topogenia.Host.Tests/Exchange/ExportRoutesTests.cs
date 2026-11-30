@@ -98,6 +98,6 @@ public sealed class ExportRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
 
         var events = (await admin.GetAsync($"/api/admin/audit?project_id={project.Id}&kind={AuditKinds.ProjectExported}")).Ok().EnumerateArray().ToList();
         var exported = Assert.Single(events);
-        Assert.Equal("""{"without_people":true}""", exported.GetProperty("details").GetString());
+        Assert.Equal("""{"without_people":true,"with_milestones":true}""", exported.GetProperty("details").GetString());
     }
 }

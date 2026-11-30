@@ -64,6 +64,44 @@ describe('the bar of the lead time (plan 3.1)', () => {
   });
 });
 
+/**
+ * The parts of the sample CONGES as the core gives them (lot 14, K6): ten minutes of work, 0,52 % of a lead time of 31,85
+ * working hours of 7,5 h, which the bar rounds to 0 % and whose wait, 4,2 days, is written as the lead time.
+ */
+const conges = streamOf({
+  work_time: { ...streamOf().work_time, workday_hours: 7.5 },
+  analysis: { lead: { work_hours: 0.157407, waste_work_hours: 0.009259, handoff_wait_hours: 12.290741, other_wait_hours: 19.394444 }, leads_entered: 9, places: [] },
+  totals: { ...streamOf().totals, expected_lead_hours: 31.851852, steps_with_content: 9 },
+});
+
+describe('the bar and the wait of a case that holds almost no work (lot 14, K6)', () => {
+  it('marks a part rounded to 0 % that is not null, and only it, so that the legend says under 1 %', () => {
+    const story = leadStoryOf(conges, { ...writing, workdayHours: 7.5 });
+    expect(story?.split?.percents).toEqual([0, 39, 61]);
+    expect(story?.split?.underOne).toEqual([true, false, false]);
+    const idle = leadStoryOf(streamOf({
+      analysis: { lead: { work_hours: 0, waste_work_hours: 0, handoff_wait_hours: 0, other_wait_hours: 4 }, leads_entered: 1, places: [] },
+      totals: { ...streamOf().totals, expected_lead_hours: 4 },
+    }), writing);
+    expect([idle?.split?.percents, idle?.split?.underOne]).toEqual([[0, 0, 100], [false, false, false]]);
+  });
+
+  it('tells a wait written as the lead time once: almost all of it with some work, all of it without; a part otherwise', () => {
+    const story = leadStoryOf(conges, { ...writing, workdayHours: 7.5 });
+    expect([story?.lead, story?.split?.wait, story?.split?.waits].map((value) => plain(value))).toEqual(['4,2 j', '4,2 j', 'most']);
+    const idle = leadStoryOf(streamOf({
+      analysis: { lead: { work_hours: 0, waste_work_hours: 0, handoff_wait_hours: 0, other_wait_hours: 4 }, leads_entered: 1, places: [] },
+      totals: { ...streamOf().totals, expected_lead_hours: 4 },
+    }), writing);
+    expect([plain(idle?.split?.wait), idle?.split?.waits]).toEqual(['4 h', 'whole']);
+    const shared = leadStoryOf(streamOf({
+      analysis: { lead: { work_hours: 3, waste_work_hours: 0.5, handoff_wait_hours: 15.4, other_wait_hours: 5.6 }, leads_entered: 3, places: [] },
+      totals: { ...streamOf().totals, expected_lead_hours: 24.5 },
+    }), writing);
+    expect(shared?.split?.waits).toBe('part');
+  });
+});
+
 describe('the places where the team can act (plan 3.1)', () => {
   it('writes each cause in plain words, the handoff named by the lanes it comes through a gateway from, in the order of the core; the time lost by case (F-106)', () => {
     const rows = actionRowsOf(workshop([

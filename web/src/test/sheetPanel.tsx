@@ -20,7 +20,7 @@ export interface SheetRecord {
 }
 
 /** Every section of the sheet folded, or every one unfolded. */
-export const allSections = (folded: boolean): Record<SheetSection, boolean> => ({ facts: folded, inputs: folded, procedure: folded, outputs: folded, pain_points: folded, tools: folded });
+export const allSections = (folded: boolean): Record<SheetSection, boolean> => ({ facts: folded, inputs: folded, procedure: folded, outputs: folded, pain_points: folded, tools: folded, rules: folded });
 
 /** The folded sections held by the test, as the panel of the map holds them for a sheet open. */
 function Harness({ props }: { props: SheetPanelProps }) {

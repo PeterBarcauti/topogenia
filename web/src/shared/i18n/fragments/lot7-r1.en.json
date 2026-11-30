@@ -1,0 +1,6 @@
+{
+  "sharing": {
+    "screen_changed": "{{code}}: the action did not go to its end, the screen shows another project. Open {{code}} again to do it again.",
+    "screen_changed_none": "The action did not go to its end: the screen changed. Do it again."
+  }
+}

@@ -562,6 +562,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "fingerprint_only",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -650,6 +657,13 @@
           },
           {
             "name": "with_members",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fingerprint_only",
             "in": "query",
             "schema": {
               "type": "string"
@@ -1144,6 +1158,503 @@
         }
       }
     },
+    "/api/projects/{id}/milestones": {
+      "get": {
+        "tags": [
+          "Milestones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestonesView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Milestones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMilestoneBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestonesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/milestones/{milestoneId}": {
+      "put": {
+        "tags": [
+          "Milestones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "milestoneId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameMilestoneBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestonesView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Milestones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "milestoneId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestonesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/milestones/{milestoneId}/open": {
+      "post": {
+        "tags": [
+          "Milestones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "milestoneId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenMilestoneBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedProject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/comparison": {
+      "get": {
+        "tags": [
+          "Milestones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "indicators",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateComparisonView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/comparison/map": {
+      "get": {
+        "tags": [
+          "Milestones"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parent_step",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateMapView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/rules": {
+      "get": {
+        "tags": [
+          "Rules"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Rules"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-File-Name",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesReply"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Rules"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/rules/preview": {
+      "post": {
+        "tags": [
+          "Rules"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-File-Name",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/{id}": {
       "get": {
         "tags": [
@@ -1366,6 +1877,46 @@
                   "items": {
                     "$ref": "#/components/schemas/FlowPresentationCommentView"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/{id}/speech": {
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
                 }
               }
             }
@@ -2902,6 +3453,53 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/flows/{id}/reconnect": {
+      "post": {
+        "tags": [
+          "Flows"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconnectFlowBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -5874,6 +6472,14 @@
               "$ref": "#/components/schemas/AssistantCommentDraftView"
             },
             "description": "The comments of presentation written for the steps and the flows of the map open and of its detailed maps (practice `comments`, F-130); null for any other reply."
+          },
+          "unrecognized_comments": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The texts of the comments of a translation that name no comment asked, and the entries that could not be read, left aside (F-177); null for any other reply.",
+            "format": "int32"
           }
         },
         "description": "A reply as the panel shows it, of one of the four forms: the message of the model (the answer, or the words that open\r\nits questions, findings or proposal), its questions, findings or proposal, the objects of the project it names; the\r\nJSON it wrote, that the page gives back with the next turns; its cost for the administrator; its time."
@@ -6399,6 +7005,33 @@
         "type": "string",
         "description": "Where the source of a target state stands for the person who reads it (P3e)."
       },
+      "BeforeAfterView": {
+        "required": [
+          "offered",
+          "origin_id",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "offered": {
+            "type": "boolean"
+          },
+          "origin_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Whether \"before and after\" is offered (contract D, 1.2): on the milestone of origin alone (ADR 120, point 5), never on\r\nthe link to a source; the reason when it is not: `not_a_target_state`, or `target_without_origin` for a target state\r\ncreated before 3.5."
+      },
       "BreadcrumbView": {
         "required": [
           "map_id",
@@ -6450,6 +7083,78 @@
         },
         "description": "A cell of a map grid. Columns run from 0 to 10 000, rows (parallel branches of an actor) from 0 to 50."
       },
+      "ChangeCount": {
+        "required": [
+          "object",
+          "nature",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/StateObject"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/ChangeNature"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "The number of objects of a kind added, changed or removed, counted whole even when the list is cut."
+      },
+      "ChangeKey": {
+        "required": [
+          "number",
+          "target",
+          "direction",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "target": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "direction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentDirection"
+              }
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The key of an object, common to both sides and without the prefix of the project: the number of its code (or of its\r\nstep, of the parent step of a map, of the source of a flow), the number of its target (a flow, a use), and for a\r\ndocument or a use the direction and the name of the document."
+      },
+      "ChangeNature": {
+        "enum": [
+          "added",
+          "changed",
+          "removed"
+        ],
+        "type": "string",
+        "description": "What happened to an object between the two states; codes `added`, `changed`, `removed`."
+      },
       "ChangeProfileBody": {
         "type": "object",
         "properties": {
@@ -6467,6 +7172,59 @@
           }
         },
         "description": "`PATCH /api/me` (1.x: `langue`, `nom_affiche`, `premiere_visite_faite`): only the fields present change. A language or\r\na display name sent as null is refused like an empty one (LANGUE_INVALIDE, CHAMP_OBLIGATOIRE), as the 1.x did."
+      },
+      "ChangeSide": {
+        "required": [
+          "code",
+          "target_code",
+          "step",
+          "map",
+          "rank",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "target_code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "step": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "map": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MapRef"
+              }
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "description": "One side of a change, as this side writes it: the code with its prefix (for the display), the code of the target, the\r\nnumber of the step that bears the object, the map that shows it, the rank of a document among its namesakes (from 1),\r\nand the text of origin of the object on this side, as it is."
       },
       "ClarificationBody": {
         "required": [
@@ -7052,9 +7810,15 @@
               "null",
               "boolean"
             ]
+          },
+          "behind": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
-        "description": "`POST /api/desktop/writes` (ADR 115): a tab of the desktop mode says whether it still has writes to send to the host\r\nand, `unsaved` (R11, absent read false), whether it holds a form changed and not validated, which never leaves by itself."
+        "description": "`POST /api/desktop/writes` (ADR 115): a tab of the desktop mode says whether it still has writes to send to the host\r\nand, `unsaved` (R11, absent read false), whether it holds a form changed and not validated, which never leaves by itself,\r\nand, `behind` (ADR 129 point 14, absent read false), whether a linked project is not saved in its shared file: nothing is\r\nlost, the file is only behind."
       },
       "Document": {
         "required": [
@@ -7217,7 +7981,10 @@
           "input",
           "output"
         ],
-        "type": "string"
+        "type": [
+          "null",
+          "string"
+        ]
       },
       "DocumentMarkerView": {
         "required": [
@@ -7439,11 +8206,13 @@
             "enum": [
               "ACCES_REFUSE",
               "ADRESSE_INVALIDE",
+              "ADRESSE_INVALIDE_REGLE",
               "CARTE_MODIFIEE",
               "CARTE_RACINE",
               "CHAMP_OBLIGATOIRE",
               "CHEMIN_NON_PRIS_EN_CHARGE",
               "CHEMIN_TROP_LONG",
+              "CLASSEUR_TROP_DE_LIGNES",
               "COLLECTION_TROP_DE_PROCESSUS",
               "COMMANDE_ERREURS",
               "COMMANDE_SYNTAXE",
@@ -7458,6 +8227,8 @@
               "COULOIR_SUPPRIME",
               "DETAIL_ABSENT",
               "DISPOSITION_CASE_OCCUPEE",
+              "DOCUMENTS_EN_CAUSE_AUTRES",
+              "DOCUMENT_EN_CAUSE",
               "DOCUMENT_SANS_CHEMIN",
               "DOCUMENT_UTILISE_PAR_CIBLE",
               "DOSSIER_ACCES_REFUSE",
@@ -7488,7 +8259,11 @@
               "IA_FICHIER_PROTEGE",
               "IA_FICHIER_TROP_GROS",
               "IA_INDISPONIBLE",
+              "INSERTION_PROJET_PLUS_STRICT",
               "INTROUVABLE",
+              "JALONS_LIMITE",
+              "JALONS_VOLUME",
+              "JALON_ILLISIBLE",
               "LANGUE_INVALIDE",
               "LIEN_DOUBLON",
               "LIEN_HORS_CARTE",
@@ -7497,10 +8272,63 @@
               "MEMBRE_DOUBLON",
               "MEMBRE_LOGIN_INVALIDE",
               "MEMBRE_ROLE_INVALIDE",
+              "NOM_CHAMP_ACTION",
+              "NOM_CHAMP_ACTOR",
+              "NOM_CHAMP_AWS_PROFILE",
+              "NOM_CHAMP_DESCRIPTION",
+              "NOM_CHAMP_DISPLAY_NAME",
+              "NOM_CHAMP_DUE_DATE",
+              "NOM_CHAMP_DURATION_MAX_MINUTES",
+              "NOM_CHAMP_DURATION_MINUTES",
+              "NOM_CHAMP_DURATION_MIN_MINUTES",
+              "NOM_CHAMP_FREE_TEXT",
+              "NOM_CHAMP_FREQUENCY",
+              "NOM_CHAMP_FTE_HOURS_PER_MONTH",
+              "NOM_CHAMP_HEADCOUNT",
+              "NOM_CHAMP_LABEL",
+              "NOM_CHAMP_LEAD_TIME",
+              "NOM_CHAMP_LOCATION",
+              "NOM_CHAMP_LOST_HOURS_PER_MONTH",
+              "NOM_CHAMP_MEDIUM",
+              "NOM_CHAMP_MODEL",
+              "NOM_CHAMP_NAME",
+              "NOM_CHAMP_NOTE",
+              "NOM_CHAMP_OWNER",
+              "NOM_CHAMP_PAIN_POINT",
+              "NOM_CHAMP_PERCENT_COMPLETE_ACCURATE",
+              "NOM_CHAMP_PROCEDURE",
+              "NOM_CHAMP_PURPOSE",
+              "NOM_CHAMP_REGION",
+              "NOM_CHAMP_RESOURCE",
+              "NOM_CHAMP_RULES",
+              "NOM_CHAMP_SHARE",
+              "NOM_CHAMP_SHARED_FOLDER",
+              "NOM_CHAMP_SHARING_GROUP_LABEL",
+              "NOM_CHAMP_TEXT",
+              "NOM_CHAMP_TOOLS",
+              "NOM_CHAMP_TRANSLATIONS",
+              "NOM_CHAMP_TRANSLATION_GLOSSARY",
+              "NOM_CHAMP_VOLUME",
+              "NOM_CHAMP_WAIT_HOURS",
+              "NOM_CHAMP_WORKDAY_HOURS",
               "NON_AUTHENTIFIE",
               "OPERATION_DEPASSEE",
               "ORDRE_COULOIRS_INVALIDE",
+              "PAQUET_FICHIER_EN_CAUSE",
               "PAQUET_INVALIDE",
+              "PAQUET_INVALIDE_ARCHIVE",
+              "PAQUET_INVALIDE_CONTENT",
+              "PAQUET_INVALIDE_ENTRIES",
+              "PAQUET_INVALIDE_FORMAT",
+              "PAQUET_INVALIDE_HASH",
+              "PAQUET_INVALIDE_JSON",
+              "PAQUET_INVALIDE_LOGIN",
+              "PAQUET_INVALIDE_PATH",
+              "PAQUET_INVALIDE_REFERENCE",
+              "PAQUET_INVALIDE_SCHEMA",
+              "PAQUET_INVALIDE_SIZE",
+              "PAQUET_INVALIDE_STRUCTURE",
+              "PAQUET_INVALIDE_VALUES",
               "PAQUET_TROP_RECENT",
               "PMAP_CARTE_SANS_COULOIR",
               "PMAP_CASE_DOUBLE",
@@ -7552,6 +8380,7 @@
               "PMAP_VERSION",
               "PMAP_VIDE",
               "POINT_PRIS",
+              "PROJET_CODES_CORBEILLE_EPUISES",
               "PROJET_CODE_CORBEILLE",
               "PROJET_CODE_EXISTANT",
               "PROJET_CODE_INVALIDE",
@@ -7560,6 +8389,27 @@
               "QUELQU_UN",
               "RANGEE_NON_VIDE",
               "RATTACHEMENT_INVALIDE",
+              "REGLES_CLE_DOUBLE",
+              "REGLES_ENCODAGE",
+              "REGLES_FORMAT",
+              "REGLES_JSON",
+              "REGLES_RACINE",
+              "REGLES_TEXTE",
+              "REGLES_TYPE",
+              "REGLE_ADDRESS",
+              "REGLE_BLANK",
+              "REGLE_CHARACTER",
+              "REGLE_DATE",
+              "REGLE_DUPLICATE",
+              "REGLE_LANGUAGE",
+              "REGLE_LANGUAGE_DUPLICATE",
+              "REGLE_MISSING",
+              "REGLE_NO_LANGUAGE",
+              "REGLE_RANGE",
+              "REGLE_SHAPE",
+              "REGLE_STATUS",
+              "REGLE_TOO_LONG",
+              "REGLE_TOO_MANY",
               "REMONTEE_EN_COURS",
               "REMONTEE_EN_COURS_DESSOUS",
               "REMONTEE_TERMINEE",
@@ -7589,7 +8439,9 @@
               "USAGE_EXISTANT",
               "VALEUR_INVALIDE",
               "VERSION_INVALIDE",
-              "VERSION_REQUISE"
+              "VERSION_REQUISE",
+              "VOIX_INDISPONIBLE",
+              "VOIX_INTROUVABLE"
             ],
             "type": "string"
           },
@@ -7626,9 +8478,15 @@
               "null",
               "boolean"
             ]
+          },
+          "with_milestones": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
-        "description": "`POST /api/projects/{id}/export`: `without_people` is required (spec 5.4: an absent field is an error, never a\r\nsilent default); the interface checks it by default (AR-34)."
+        "description": "`POST /api/projects/{id}/export`: `without_people` is required (spec 5.4: an absent field is an error, never a\r\nsilent default); the interface checks it by default (AR-34). `with_milestones` is optional and true when absent\r\n(3.5, ADR 127: the default decided for the milestones, which the interface always sends)."
       },
       "FigureOrigin": {
         "enum": [
@@ -8506,9 +9364,39 @@
               "null",
               "string"
             ]
+          },
+          "classification": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For a replacement, the classification that results (P1-C6, ADR 123 point 9); null for a new project.",
+                "$ref": "#/components/schemas/ReplacementClassification"
+              }
+            ]
+          },
+          "content_sha256": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The content fingerprint of the package (lot 7, ADR 129 point 4): the one its manifest gives, the same for two\r\nexports of an unchanged project; null when the reader does not compute it."
+          },
+          "ignored_languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The languages of the package that this installation does not configure, whose texts the import leaves out (lot 7,\r\nADR 129 point 12): each once, in ordinal order, empty when none."
+          },
+          "remote_locations": {
+            "type": "integer",
+            "description": "The distinct addresses of the documents of the package and of its milestones that reach another machine when a person\r\nopens them (a web address, a network path `\\\\server\\share`), as the opening of a `.pmap` counts them (audit\r\nCYB-02, lot 12 C7 point 7.7); for a replacement, only those the replaced project does not carry yet, a milestone it\r\nholds already bringing none, so that a reload of the same file says nothing.",
+            "format": "int32"
           }
         },
-        "description": "The preview of an import (spec 7.3): the code of the package and the code the project would take, whether it is free,\r\nwhether the package holds the people, what it holds, the logins it names that nobody has here, the members the project\r\nwould have, what the import would settle and, for a replacement, the code the replaced project would take in the trash."
+        "description": "The preview of an import (spec 7.3): the code of the package and the code the project would take, whether it is free,\r\nwhether the package holds the people, what it holds, the logins it names that nobody has here, the members the project\r\nwould have, what the import would settle and, for a replacement, the code the replaced project would take in the trash\r\nand the classification it would carry."
       },
       "ImportSettlement": {
         "required": [
@@ -8999,7 +9887,7 @@
             "format": "double"
           }
         },
-        "description": "The expected lead time of a case split into its parts, in working hours: the work, the work of the steps classified as\r\nwaste, the wait after a handoff, the other wait. A step waits its lead time less its work, after a handoff for the share\r\nof its passages that come from other hands; a detailed step brings the parts of its detail. They are followed down the\r\nbranches of the expected lead time (spec 14.3, 13), so they add up to it."
+        "description": "The expected lead time of a case split into its parts, in working hours: the work, the work of the steps classified as\r\nwaste, the wait after a handoff, the other wait. A step waits its lead time less its work, after a handoff for the share\r\nof its passages that come from other hands; a detailed step brings the parts of its detail. They are followed down the\r\nbranches of the expected lead time (spec 14.3, 13), so they add up to it; parts that do not are unknown (F-79)."
       },
       "LeadTime": {
         "required": [
@@ -9155,6 +10043,22 @@
           }
         },
         "description": "The handoffs of a map and its detailed maps (Makigami M2, ADR 095): the flows of the map where the case changes hands\r\nbetween lanes of people, in reading order; the count each detailed step of the map carries (the one of its detail);\r\nthe count of the map (its flows plus what its detailed steps carry); the mean count a case goes through, null when\r\nunknown."
+      },
+      "MapRef": {
+        "required": [
+          "parent_step"
+        ],
+        "type": "object",
+        "properties": {
+          "parent_step": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "A map of one side, named by the number of the step it details; a null number names the root map. It never carries an\r\nidentifier: the identifiers of a content rebuilt from a file are new at each rebuilding (ADR 121, point 8)."
       },
       "MapReply": {
         "required": [
@@ -9706,6 +10610,123 @@
         },
         "description": "A member as the replies show him (1.x `MembreVue`)."
       },
+      "MilestoneKind": {
+        "enum": [
+          "milestone",
+          "origin"
+        ],
+        "type": "string",
+        "description": "What a milestone of a project is (3.5, ADR 120): set by a facilitator, or the state of origin of a target state, one at most."
+      },
+      "MilestonesView": {
+        "required": [
+          "milestones",
+          "count",
+          "max",
+          "content_bytes",
+          "content_bytes_max",
+          "before_after"
+        ],
+        "type": "object",
+        "properties": {
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MilestoneView"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "content_bytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "content_bytes_max": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "before_after": {
+            "$ref": "#/components/schemas/BeforeAfterView"
+          }
+        },
+        "description": "The milestones of a project in the order they were set, their bounds, and \"before and after\" (contract D, 1.2). The\r\ncount and the bounds are given to every member; the place the contents take, each and in all, only to a role that\r\nreads the drafts they freeze (bool MilestoneView.WeighedFor(MemberRole role)), null to any other."
+      },
+      "MilestoneView": {
+        "required": [
+          "id",
+          "name",
+          "note",
+          "kind",
+          "created_at",
+          "created_by",
+          "updated_at",
+          "updated_by",
+          "version",
+          "content_bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MilestoneKind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "updated_by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "content_bytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        },
+        "description": "A milestone as the API gives it (contract D, 1.1): its header without its mark, the size of its content kept; the\r\nauthors by identifier, which the screen names from the members. No text but its name and its note. The content\r\nfreezes the drafts of the sheets: its size is given only to a role that reads the drafts (SheetViewer SheetRights.ByRole(MemberRole? role)),\r\nnull to any other, so that two milestones that differ by a draft alone tell a reader nothing (contract D, section 8)."
+      },
       "MoveStepsBody": {
         "required": [
           "steps"
@@ -9747,6 +10768,28 @@
           }
         },
         "description": "A name as the interface shows it in its language: the text entered, the language it was entered in, its translations."
+      },
+      "OpenMilestoneBody": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "`POST /api/projects/{id}/milestones/{milestoneId}/open`: the free code of the new project, and its name (none: the one the milestone keeps)."
       },
       "OpenPmapBody": {
         "required": [
@@ -9909,6 +10952,26 @@
           },
           "translations": {
             "type": "integer",
+            "format": "int32"
+          },
+          "rules": {
+            "type": "integer",
+            "description": "The rules of the rule set of its project (format 2.5): none by default, and none in a package of an earlier format.",
+            "format": "int32"
+          },
+          "milestones": {
+            "type": "integer",
+            "description": "The milestones of its project, the origin counted (format 2.5): none by default, and none in a package of an earlier format.",
+            "format": "int32"
+          },
+          "presentation_comments": {
+            "type": "integer",
+            "description": "The comments of presentation of its steps and of its flows, one a language (format 2.4), as the preview counts them\r\n(F-146): none by default; the reader of a package leaves it to the application.",
+            "format": "int32"
+          },
+          "ignored_comments": {
+            "type": "integer",
+            "description": "Among int PackageCounts.PresentationComments, those the import leaves out, in a language this installation does not configure (AR-119).",
             "format": "int32"
           }
         },
@@ -10834,6 +11897,11 @@
             "type": "number",
             "description": "The hours of a full-time equivalent in a month (spec 14.2, S6).",
             "format": "double"
+          },
+          "structure_version": {
+            "type": "integer",
+            "description": "The structure version of the project, the one its maps give (spec 4.7): it moves on with every command of the project\r\nand every request that takes its lock, so a reader learns from it that the project changed (lot 7).",
+            "format": "int32"
           }
         },
         "description": "The detail of a project (1.x `ProjetDetail`), with its members in display order and its version."
@@ -11322,6 +12390,29 @@
         },
         "description": "`POST /api/maps/{id}/reattach` (1.x `RattachementDemande`): the step that receives the sub-map."
       },
+      "ReconnectFlowBody": {
+        "required": [
+          "end",
+          "step_id"
+        ],
+        "type": "object",
+        "properties": {
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "step_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "description": "`POST /api/flows/{id}/reconnect` (3.5, ADR 119): the end that moves, `source` or `target` (a code read by the domain,\r\nVALEUR_INVALIDE on `end` otherwise), and the step of the same map it goes to."
+      },
       "RecordKey": {
         "required": [
           "type",
@@ -11499,6 +12590,28 @@
         },
         "description": "`POST /api/dissolutions/{id}/remove` (1.x: the same `AffectationDemande`, of which only `genre` and `objet_id` are read)."
       },
+      "RenameMilestoneBody": {
+        "required": [
+          "name",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "`PUT /api/projects/{id}/milestones/{milestoneId}`: the name and the note that replace those of the milestone (no note: none)."
+      },
       "ReplaceDetailBody": {
         "required": [
           "content",
@@ -11521,6 +12634,30 @@
         },
         "description": "`POST /api/steps/{id}/replace-pmap`: the text of the file and the sheets taken or not."
       },
+      "ReplacementClassification": {
+        "required": [
+          "replaced",
+          "imported",
+          "kept",
+          "changed"
+        ],
+        "type": "object",
+        "properties": {
+          "replaced": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "imported": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "kept": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "description": "The classifications at a replacement, as the preview gives them (ADR 123 point 9): that of the replaced project, that of\r\nthe package, the one kept (the stricter of the two, `ImportedProjects.ClassificationAfter`), and whether the project is\r\nraised, which the screen says before the replacement."
+      },
       "ResponsibleOrigin": {
         "enum": [
           "step",
@@ -11528,6 +12665,338 @@
         ],
         "type": "string",
         "description": "Where the person responsible for a sheet comes from: the assignee of the step, or the actor of the lane."
+      },
+      "RuleSetChange": {
+        "required": [
+          "added",
+          "modified",
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modified": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "What a load wrote: the numbers of rules added, modified and gone, the numbers its audit keeps."
+      },
+      "RuleSetView": {
+        "required": [
+          "loaded_at",
+          "source_name",
+          "generated_at",
+          "default_language",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "loaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "generated_at": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "default_language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "The header of the rule set: when it was loaded, the name of its file, what its source says of itself, and its number of rules."
+      },
+      "RulesPreview": {
+        "required": [
+          "count",
+          "current_count",
+          "added",
+          "modified",
+          "removed",
+          "removed_still_cited",
+          "retired_still_cited",
+          "default_language_before",
+          "default_language_after",
+          "generated_at"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "current_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modified": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed_still_cited": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "retired_still_cited": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_language_before": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "default_language_after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "generated_at": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "`POST /api/projects/{id}/rules/preview`: what a load of the file would write, written nowhere. The rules of the file\r\nand of the rule set today; each list in ordinal order (RuleSetPreview), the numbers cited read with the\r\nsight of the facilitator, drafts included; the default language of the rule set today and after the load (null when\r\nthe load takes the rule set away), so that the screen says why every text given without a language is modified; the\r\ndate the file gives of itself."
+      },
+      "RulesReply": {
+        "required": [
+          "change",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/RuleSetChange"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/RulesView"
+          }
+        },
+        "description": "The reply of a load and of a removal: what was written, and the rule set read again after the command (D14)."
+      },
+      "RuleStatus": {
+        "enum": [
+          "proposed",
+          "approved",
+          "retired"
+        ],
+        "type": "string",
+        "description": "The state its source gives a business rule (plan 3.5, ADR 118): proposed, approved, or retired and kept for the sheets that still cite it."
+      },
+      "RuleStepView": {
+        "required": [
+          "step_id",
+          "map_id",
+          "code",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "map_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "description": "A live step that cites a rule, as the person may read its sheet: its map, its readable code and its label."
+      },
+      "RulesView": {
+        "required": [
+          "project_version",
+          "language",
+          "rule_set",
+          "rules",
+          "unknown",
+          "retired_still_cited"
+        ],
+        "type": "object",
+        "properties": {
+          "project_version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "language": {
+            "type": "string"
+          },
+          "rule_set": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RuleSetView"
+              }
+            ]
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleView"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnknownRuleView"
+            }
+          },
+          "retired_still_cited": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "`GET /api/projects/{id}/rules`: the version of the project to send back in If-Match, the language asked, the header\r\n(null without a rule set), every rule in ordinal order of the numbers, the numbers cited and unknown, and the retired\r\nrules still cited, every citation read as the person may read the sheets."
+      },
+      "RuleTextEntry": {
+        "required": [
+          "language",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "description": "A text of a rule in one language: the code of the language and the text, both as the source wrote them."
+      },
+      "RuleView": {
+        "required": [
+          "id",
+          "status",
+          "title",
+          "text",
+          "example",
+          "source_version",
+          "approved_by",
+          "approved_on",
+          "updated_on",
+          "url",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RuleStatus"
+          },
+          "title": {
+            "$ref": "#/components/schemas/RuleTextEntry"
+          },
+          "text": {
+            "$ref": "#/components/schemas/RuleTextEntry"
+          },
+          "example": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RuleTextEntry"
+              }
+            ]
+          },
+          "source_version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "approved_by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approved_on": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "updated_on": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleStepView"
+            }
+          }
+        },
+        "description": "A rule of the rule set: each text as it is shown in the language asked, chosen by the server alone\r\n(RuleTextEntry? RuleLanguages.Shown(RuleText text, string? requested, string? defaultLanguage)), with the code its source wrote; the example null when the rule has none; the other\r\nvalues as the source wrote them; the steps that cite it for this person, in the order of the maps then of reading."
       },
       "SaveSheetBody": {
         "required": [
@@ -11561,6 +13030,16 @@
               "null",
               "string"
             ]
+          },
+          "rules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The numbers of the business rules the sheet applies, in the order chosen (ADR 118), read back as `content.rule_ids`.\r\nThe sheet is saved whole: absent or null saves a sheet without rule."
           }
         },
         "description": "`PUT /api/steps/{id}/sheet` (1.x `FicheDemande`: `champs`, `deroule`, `texte_libre`): the complete draft."
@@ -11673,9 +13152,17 @@
                 "$ref": "#/components/schemas/PainPointStatus"
               }
             ]
+          },
+          "flow_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The flow a result of the kind SearchKind.Flow leads to, null for any other kind (ADR 132).",
+            "format": "uuid"
           }
         },
-        "description": "A result: its kind, its step or its lane, the text the words were found in, the language of that text (null for a code),\r\nthe marks of the words in it (UTF-16 units; retouch R9b: by place, never overlapping nor touching, one at least) and\r\nthe first of them as `start` and `length`, the place a result carried before. A document, a\r\ntool, a pain point and an action carry the code and the name of their step; a pain point and an action, the status of\r\nthe pain point."
+        "description": "A result: its kind, its step or its lane, the text the words were found in, the language of that text (null for a code),\r\nthe marks of the words in it (UTF-16 units; retouch R9b: by place, never overlapping nor touching, one at least) and\r\nthe first of them as `start` and `length`, the place a result carried before. A document, a\r\ntool, a text of a sheet, a pain point and an action carry the code and the name of their step; a pain point and an\r\naction, the status of the pain point; a flow, its identifier (ADR 132). A map and its summary carry nothing more: they\r\nlead to the map of their group."
       },
       "SearchKind": {
         "enum": [
@@ -11684,10 +13171,16 @@
           "document",
           "tool",
           "pain_point",
-          "action"
+          "action",
+          "flow",
+          "map",
+          "summary",
+          "purpose",
+          "procedure",
+          "free_text"
         ],
         "type": "string",
-        "description": "What a result is: a step (name or code), a lane, a document, a tool of a sheet, a pain point (code or description), an action."
+        "description": "What a result is: a step (name or code), a lane, a document, a tool of a sheet, a pain point (code or description), an\r\naction; since ADR 132 also the label of a flow, the name of a map, its summary, and the purpose, a line of the procedure\r\nand the free text of a sheet."
       },
       "SearchMapView": {
         "required": [
@@ -11717,6 +13210,28 @@
           }
         },
         "description": "The results of one map, with its level (1 for the root map) and its name."
+      },
+      "SetMilestoneBody": {
+        "required": [
+          "name",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "`POST /api/projects/{id}/milestones`: the name and the note of the milestone set (no note: none)."
       },
       "SetRaciBody": {
         "required": [
@@ -11868,6 +13383,13 @@
             "description": "The longest time the step takes, in minutes (Makigami M5): it does not count in the completeness.",
             "format": "double"
           },
+          "rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The numbers of the rules the sheet applies, in the order entered: it does not count in the completeness."
+          },
           "is_empty": {
             "type": "boolean"
           },
@@ -11877,7 +13399,7 @@
             "format": "int32"
           }
         },
-        "description": "The cleaned content of a sheet. Only the filled fields carry a value; the procedure keeps the order of the\r\nrequest. Equality compares every field, the procedure line by line and the free text."
+        "description": "The cleaned content of a sheet. Only the filled fields carry a value; the procedure keeps the order of the\r\nrequest. Equality compares every field, the procedure line by line, the free text and the numbers of the rules in order."
       },
       "SheetFieldBody": {
         "required": [
@@ -11941,6 +13463,14 @@
             "$ref": "#/components/schemas/ResponsibleOrigin"
           }
         }
+      },
+      "SheetsCompared": {
+        "enum": [
+          "drafts",
+          "validated"
+        ],
+        "type": "string",
+        "description": "The sheets a comparison reads on both sides: the drafts (a facilitator), or the latest validated versions (any other\r\nrole); codes `drafts`, `validated`."
       },
       "SheetStatus": {
         "enum": [
@@ -12023,6 +13553,22 @@
                 "$ref": "#/components/schemas/LeadTime"
               }
             ]
+          },
+          "duration_min_minutes": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The shortest duration seen by the viewer (F-111), or null; a reader never gets the one of a draft.",
+            "format": "double"
+          },
+          "duration_max_minutes": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The longest duration seen by the viewer (F-111), or null; a reader never gets the one of a draft.",
+            "format": "double"
           }
         },
         "description": "The summary of a sheet shown on its step in the map: state, completeness gauge, frequency and duration."
@@ -12305,6 +13851,254 @@
           }
         },
         "description": "A photo as the panel shows it: its label, origin, date, author, version and indicators, and the comparison of the\r\nindicators now with it (P3e: before and after a workshop), as the core makes it."
+      },
+      "SpeechBody": {
+        "required": [
+          "text",
+          "voice",
+          "rate"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "voice": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "`POST /api/maps/{id}/speech`: the text of one sentence (1 to 2,000 characters, the rules of every entered text), the\r\nname of the voice as the browser lists it, and the pace of the presentation (0.5 to 2)."
+      },
+      "StateChange": {
+        "required": [
+          "object",
+          "nature",
+          "key",
+          "before",
+          "after",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/StateObject"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/ChangeNature"
+          },
+          "key": {
+            "$ref": "#/components/schemas/ChangeKey"
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChangeSide"
+              }
+            ]
+          },
+          "after": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChangeSide"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "An object added, changed or removed: its kind, the key that paired it, its two sides (no before for an addition, no after\r\nfor a removal), and for a change the stable names of the fields that differ, in a fixed order."
+      },
+      "StateComparisonView": {
+        "required": [
+          "before",
+          "after",
+          "role",
+          "sheets",
+          "difference",
+          "indicators"
+        ],
+        "type": "object",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/StateSideView"
+          },
+          "after": {
+            "$ref": "#/components/schemas/StateSideView"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "sheets": {
+            "$ref": "#/components/schemas/SheetsCompared"
+          },
+          "difference": {
+            "$ref": "#/components/schemas/StateDifference"
+          },
+          "indicators": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/IndicatorChange"
+            }
+          }
+        },
+        "description": "The reply of a comparison (contract D, 1.8): both sides, the role applied, the sheets read, the differences, and the\r\ngap of the twelve indicators, or null when the request did not ask for them."
+      },
+      "StateDifference": {
+        "required": [
+          "changes",
+          "counts",
+          "truncated",
+          "texts_not_compared",
+          "before_language",
+          "after_language"
+        ],
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StateChange"
+            }
+          },
+          "counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeCount"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "texts_not_compared": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "before_language": {
+            "type": "string"
+          },
+          "after_language": {
+            "type": "string"
+          },
+          "is_empty": {
+            "type": "boolean",
+            "description": "True when nothing was added, changed or removed."
+          }
+        },
+        "description": "The differences between two states: the changes in a fixed order (kind, numbers of the key, direction, name, rank), at\r\nmost int StateDifferences.MaxChanges of them, the counts of every change, whether the list is cut, the number\r\nof translated texts left aside because the language of origin of their object differs, and the languages of origin of\r\nthe two projects."
+      },
+      "StateKind": {
+        "enum": [
+          "current",
+          "milestone"
+        ],
+        "type": "string",
+        "description": "What a side of a comparison is: the current state of the project, or a milestone; codes `current`, `milestone`."
+      },
+      "StateMapView": {
+        "required": [
+          "state",
+          "map",
+          "view",
+          "presentation_comments",
+          "flow_presentation_comments"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/StateSideView"
+          },
+          "map": {
+            "$ref": "#/components/schemas/MapRef"
+          },
+          "view": {
+            "$ref": "#/components/schemas/MapView"
+          },
+          "presentation_comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PresentationCommentView"
+            }
+          },
+          "flow_presentation_comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowPresentationCommentView"
+            }
+          }
+        },
+        "description": "The map of one side (contract D, 1.9): the side, the reference of the map, its view read-only and seen by the role\r\nalone, and the comments of presentation of its steps and its flows on that side."
+      },
+      "StateObject": {
+        "enum": [
+          "project",
+          "map",
+          "lane",
+          "step",
+          "flow",
+          "sheet",
+          "document",
+          "use",
+          "pain_point"
+        ],
+        "type": "string",
+        "description": "The kinds of objects the comparison names; their stable codes (string Codes.Of&lt;T&gt;(T value)) are those of the API."
+      },
+      "StateSideView": {
+        "required": [
+          "state",
+          "milestone",
+          "project_code",
+          "source_language"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/StateKind"
+          },
+          "milestone": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MilestoneView"
+              }
+            ]
+          },
+          "project_code": {
+            "type": "string"
+          },
+          "source_language": {
+            "type": "string"
+          }
+        },
+        "description": "A side of a comparison as the API gives it (contract D, 1.3): its kind, its milestone, the code and the language of origin it writes."
       },
       "Step": {
         "required": [
@@ -12937,7 +14731,7 @@
             }
           }
         },
-        "description": "What the layer « Analysis » reads of a map and its detailed maps: the parts of the lead time, null when one is unknown;\r\nthe steps with content whose lead time was entered (not the default rule of DELAI_PAR_DEFAUT); the places where the\r\nteam can act, the time lost by case first (by passage when the cases are unknown), then those with more causes, then\r\nthe reading order."
+        "description": "What the layer « Analysis » reads of a map and its detailed maps: the parts of the lead time, null when one is unknown\r\nor when they do not add up to the lead time;\r\nthe steps with content whose lead time was entered (not the default rule of DELAI_PAR_DEFAUT); the places where the\r\nteam can act, the time lost by case first (by passage when the cases are unknown), then those with more causes, then\r\nthe reading order."
       },
       "StreamIndicators": {
         "required": [
@@ -13410,7 +15204,8 @@
       "TranslationImportReply": {
         "required": [
           "written",
-          "ignored"
+          "ignored",
+          "unchanged"
         ],
         "type": "object",
         "properties": {
@@ -13423,9 +15218,13 @@
             "items": {
               "$ref": "#/components/schemas/IgnoredRow"
             }
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32"
           }
         },
-        "description": "The outcome of an import (1.x `ResultatTraductions`: `enregistrees`, `ignorees[ligne, raison]`)."
+        "description": "The outcome of an import (1.x `ResultatTraductions`: `enregistrees`, `ignorees[ligne, raison]`): the translations retained\r\nthat changed something (`written`), the rows ignored, and the translations retained already written so (`unchanged`, new\r\nin 3.5, F-143); written plus unchanged are the translations retained, one per language of a row, not a number of rows."
       },
       "TranslationList": {
         "required": [
@@ -13596,6 +15395,25 @@
           }
         },
         "description": "The trash as the home page shows it (1.x `CorbeilleVue`): the retention in days and the projects, last deleted first."
+      },
+      "UnknownRuleView": {
+        "required": [
+          "id",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleStepView"
+            }
+          }
+        },
+        "description": "A number cited by the sheets the person may read and absent from the rule set, with the steps that cite it."
       },
       "UpdateLaneBody": {
         "type": "object",
@@ -13828,6 +15646,12 @@
     },
     {
       "name": "Projects"
+    },
+    {
+      "name": "Milestones"
+    },
+    {
+      "name": "Rules"
     },
     {
       "name": "Maps"

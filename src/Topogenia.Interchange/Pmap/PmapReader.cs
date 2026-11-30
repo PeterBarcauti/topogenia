@@ -1,5 +1,5 @@
 // PmapReader.cs
-// Reading of a .pmap file (1.1 to 1.5) written by the application, a person or an AI: cleaning, every rule of annex A 2.17, faults by code.
+// Reading of a .pmap file (1.1 to 1.6) written by the application, a person or an AI: cleaning, every rule of annex A 2.17, faults by code.
 
 using System.Text.Json;
 using Topogenia.Domain.Errors;
@@ -64,6 +64,7 @@ public static class PmapReader
 internal sealed partial class PmapReading(PmapReadSettings settings)
 {
     private static readonly string[] DocumentProperties = ["$schema", "format", "version", "generated_by", "generated_at", "project", "map", "uncertainties"];
+    private static readonly string[] DocumentProperties16 = [.. DocumentProperties, RulesField];
     private static readonly string[] ProjectProperties = ["code", "name", "language", "description", "translations"];
     private static readonly string[] ProjectProperties12 = [.. ProjectProperties, "workday_hours", "fte_hours_per_month"];
     private static readonly string[] ProjectProperties15 = [.. ProjectProperties12, GlossaryField];
@@ -165,20 +166,27 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
         if (json is null)
             return new PmapRead(null, errors);
         var root = json.RootElement;
-        Properties(root, "", DocumentProperties);
+        // The properties of the root are checked first, as they always were: the version that knows `rules` is read ahead.
+        Properties(root, "", Declared(root) == PmapFormat.Version ? DocumentProperties16 : DocumentProperties);
         var format = Text(root, "format", "", required: true);
         if (format is not null && format != PmapFormat.Name)
             return Refused("format", FileErrorCodes.WrongFormat, ("expected", PmapFormat.Name));
         var version = Text(root, "version", "", required: true);
         if (version is not null && !PmapFormat.Versions.Contains(version, StringComparer.Ordinal))
             return Refused("version", FileErrorCodes.WrongVersion, ("version", version), ("supported", string.Join(", ", PmapFormat.Versions)));
-        valueStream = version is PmapFormat.VersionWithoutRoutes or PmapFormat.VersionWithoutSummaries or PmapFormat.VersionWithoutExtras or PmapFormat.Version;
-        routes = version is PmapFormat.VersionWithoutSummaries or PmapFormat.VersionWithoutExtras or PmapFormat.Version;
-        summaries = version is PmapFormat.VersionWithoutExtras or PmapFormat.Version;
-        extras = version == PmapFormat.Version;
+        // Each addition lists the versions that carry it: a file of an older version keeps what its version carries.
+        valueStream = version is PmapFormat.VersionWithoutRoutes or PmapFormat.VersionWithoutSummaries or PmapFormat.VersionWithoutExtras
+            or PmapFormat.VersionWithoutRules or PmapFormat.Version;
+        routes = version is PmapFormat.VersionWithoutSummaries or PmapFormat.VersionWithoutExtras or PmapFormat.VersionWithoutRules or PmapFormat.Version;
+        summaries = version is PmapFormat.VersionWithoutExtras or PmapFormat.VersionWithoutRules or PmapFormat.Version;
+        extras = version is PmapFormat.VersionWithoutRules or PmapFormat.Version;
+        rules = version is PmapFormat.Version;
+        if (rules)
+            Dropped(root, "");
         Text(root, "generated_by", "", required: false);
         Text(root, "generated_at", "", required: false);
         var project = Project(root);
+        var ruleSet = RuleSet(root);
         PmapMap? map = null;
         if (Object(root, "map", "", required: true) is { } element)
             map = Map(element, "map", 1);
@@ -187,7 +195,7 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
             Fault("map", FileErrorCodes.TooManySteps, ("count", stepCount), ("max", PmapFormat.StepsMax));
         if (errors.Count > 0 || project is null || map is null)
             return new PmapRead(null, errors);
-        return new PmapRead(new PmapDocument(project, map, uncertainties) { DroppedLanguages = [.. dropped] }, errors);
+        return new PmapRead(new PmapDocument(project, map, uncertainties) { DroppedLanguages = [.. dropped], Rules = ruleSet }, errors);
     }
 
     private PmapRead Refused(string path, string code, params (string Key, object? Value)[] values)
@@ -198,6 +206,7 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
 
     private void Fault(string path, string code, params (string Key, object? Value)[] values)
     {
+        found++;
         if (errors.Count < PmapFormat.ErrorsMax)
             errors.Add(new FileError(path, code, values.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)));
     }

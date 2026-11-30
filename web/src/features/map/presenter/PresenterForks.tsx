@@ -1,10 +1,11 @@
 // PresenterForks.tsx
-// The exits of a decision shown (ADR 097, lot J10): a numbered button on each, near the decision, the one the story takes from this stop filled; a click or its number on the keyboard goes at once to the stop of the decision that takes that exit (« and if it is no? »): the tour tells every exit, the buttons choose which one now.
+// The exits of a decision shown (ADR 097, lot J10, F-162): a numbered button on each, near the decision, the one the story takes from this stop filled; a click (keeping any comment being written first, F-162) or its number on the keyboard goes at once to the stop of the decision that takes that exit (« and if it is no? »): the tour tells every exit, the buttons choose which one now.
 
 import { ViewportPortal } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import type { MapEditor } from '../state/editor.ts';
+import { afterWritten } from './comments.ts';
 import { pointOn } from './model/route.ts';
 import { exitsOf } from './model/script.ts';
 import type { Presentation } from './usePresentation.ts';
@@ -46,7 +47,11 @@ export function PresenterForks({ editor, presentation }: { editor: MapEditor; pr
             style={{ transform: `translate(${String(at.x)}px, ${String(at.y)}px)` }} data-testid={`presenter-fork-${String(number)}`}
             onClick={() => {
               const taken = fork.stops.get(flowId);
-              if (taken !== undefined) editor.presenter.getState().choose(taken, presentation.scenes);
+              if (taken === undefined) return;
+              afterWritten(editor, presentation, true, () => {
+                if (editor.presenter.getState().writing !== null) editor.presenter.getState().write(null);
+                editor.presenter.getState().choose(taken, presentation.scenes);
+              });
             }}>
             {number}
           </button>

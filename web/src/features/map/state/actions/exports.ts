@@ -110,9 +110,10 @@ export function wallSize(editor: MapEditor, map: MapView): Size {
  * The text of the image SVG of the map (plan 3.1, L7) and its size, from the map and a setup, with no editor: its layout made again as the canvas makes it, the
  * fonts of the page loaded first so that the texts are measured in Inter, the preferences of the person on the codes,
  * the pictograms, the RACI and the value stream, the marks of the layer « Analysis » when asked; the copy of the map and
- * of the maps below it read from the host when asked, put in its metadata.
+ * of the maps below it read from the host when asked, put in its metadata; its texts wrapped with the margin of Arial only
+ * when `officeMargin` asks it, for the file .svg downloaded (F-92).
  */
-export async function svgText(map: MapView, shown: string, facts: { title: string; caption: string; editable: boolean; analysis: boolean }, setup: SvgSetup): Promise<{ text: string; size: Size }> {
+export async function svgText(map: MapView, shown: string, facts: { title: string; caption: string; editable: boolean; analysis: boolean; officeMargin?: boolean }, setup: SvgSetup): Promise<{ text: string; size: Size }> {
   // A page without its set of fonts (a test) measures with the estimate.
   if ('fonts' in document) await document.fonts.ready;
   const measure = canvasMeasure();
@@ -124,7 +125,7 @@ export async function svgText(map: MapView, shown: string, facts: { title: strin
   const text = mapSvg(layout, {
     look: svgLook(), t, measure, icons, codes: preferences.showCodes, pictos: preferences.alwaysShowPictos, raci: preferences.showRaci, stream: layout.valueStream,
     analysis: facts.analysis ? { marks: analysisMarksOf(map.value_stream, map.steps), look: analysisLook() } : null,
-    title: facts.title, caption: facts.caption, fonts: fonts === '' ? null : fonts, copy: copy === null ? null : copyMetadata(copy),
+    title: facts.title, caption: facts.caption, fonts: fonts === '' ? null : fonts, copy: copy === null ? null : copyMetadata(copy), officeMargin: facts.officeMargin === true,
   });
   return { text, size: svgSize(layout) };
 }
@@ -297,7 +298,8 @@ async function exportFile(editor: MapEditor, map: MapView, format: ExportFormat,
   if (format === 'svg') {
     // Never the copy for a project « Strictement confidentiel », whatever the dialog asked (plan 3.1, L7).
     const editable = options.editable === true && project.classification !== 'strictly_confidential';
-    const facts = { title: pdfHeader(map, name, classification, shown).title, caption: classification, editable, analysis: editor.preferences.getState().showAnalysis };
+    // The file a suite of Office opens, the only image wrapped with the margin of Arial (F-92).
+    const facts = { title: pdfHeader(map, name, classification, shown).title, caption: classification, editable, analysis: editor.preferences.getState().showAnalysis, officeMargin: true };
     return { content: new Blob([(await svgText(map, shown, facts, setupOf(editor))).text], { type: SVG_TYPE }), name: fileName };
   }
   if (format === 'wall') {

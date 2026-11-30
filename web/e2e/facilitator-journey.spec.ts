@@ -216,6 +216,8 @@ async function backHome(page: Page): Promise<void> {
 }
 
 test('journey of the facilitator: from the empty project to a detailed map, then the interface in English (B-8.3-37, B-8.3-38)', async ({ page, api }) => {
+  // Eleven end-to-end steps and two page loads across two languages: twice the 60 s journey bound under load.
+  test.setTimeout(120_000);
   await test.step('home page, the user known by Windows', () => homeBeforeAnything(page));
   await test.step('the administrator creates the project VIS', () => createProject(page));
   await test.step('a lane added and renamed', () => drawLanes(page));

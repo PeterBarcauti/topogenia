@@ -75,12 +75,11 @@ async function zoomOut(page: Page, steps: number): Promise<void> {
   for (let step = 0; step < steps; step++) await page.locator('.react-flow__controls-zoomout').click();
 }
 
-/** The sample offered on the empty home page, created, then its root map opened, the view zoomed out to show it whole. */
+/** The sample offered on the empty home page, created (which opens its root map at once, ADR 111), the view zoomed out to show it whole. */
 async function openSample(page: Page, language: Language): Promise<void> {
   const code = codeIn(language);
   await page.goto('/');
   await page.getByTestId('home-sample').getByRole('button').first().click();
-  await page.getByTestId(`project-${CODES[language]}-open`).click();
   await expect(stepOf(page, code(1))).toBeVisible();
   await zoomOut(page, 2);
 }

@@ -1,5 +1,5 @@
 // pendingWrites.ts
-// What is typed but not yet on the host, wherever it waits (the saving of a sheet, the writes of its documents): sent before the command « Quit » stops the host (spec 5.2, B-4-46), waited for before the action plan is read again (ADR 112 point 5), told to who subscribes so that the icon near the clock waits for it too (ADR 115); and, apart, the forms changed and not validated, which never leave by themselves (R11).
+// What is typed but not yet on the host, wherever it waits (the saving of a sheet, the writes of its documents): sent before the command « Quit » stops the host (spec 5.2, B-4-46), waited for before the action plan is read again (ADR 112 point 5), told to who subscribes so that the icon near the clock waits for it too (ADR 115); apart, the forms changed and not validated, which never leave by themselves (R11); and, apart again, the projects whose shared file is behind, by their code, where nothing is lost (ADR 129 point 14).
 
 /** A queue of writes: whether something typed waits for the host, and the sending of what waits. */
 export interface PendingWrites {
@@ -11,6 +11,8 @@ export interface PendingWrites {
 
 const queues = new Set<PendingWrites>();
 const forms = new Set<symbol>();
+const behind = new Map<symbol, string>();
+let behindCodes: readonly string[] = [];
 const listeners = new Set<() => void>();
 
 /** Tells each subscriber that what waits may have changed. */
@@ -64,7 +66,40 @@ export function formsUnsaved(): boolean {
   return forms.size > 0;
 }
 
-/** Calls the listener each time {@link writesWaiting} or {@link formsUnsaved} may have changed (a queue followed, changed or left); gives the end of it. */
+/** The codes of the projects behind computed again: the same array while they stay the same (a snapshot of a subscription). */
+function refreshBehind(): void {
+  const codes = [...new Set(behind.values())].sort();
+  if (codes.length !== behindCodes.length || codes.some((code, index) => code !== behindCodes[index])) behindCodes = codes;
+}
+
+/**
+ * Follows a project linked to its shared file and changed since its last exchange with it, by its code, until the
+ * function returned is called (the project saved in its file, reloaded, unlinked; never a mere return to the home page,
+ * nor the tab closed, audit FIAB-02). Nothing is lost: the file is behind, which « Quit » says by the code of the project (ADR 129 point 14).
+ */
+export function trackFileBehind(code: string): () => void {
+  const project = Symbol(code);
+  behind.set(project, code);
+  refreshBehind();
+  changed();
+  return () => {
+    if (!behind.delete(project)) return;
+    refreshBehind();
+    changed();
+  };
+}
+
+/** The codes of the projects whose shared file is behind, each once, in order; the same array while they stay the same. */
+export function behindProjects(): readonly string[] {
+  return behindCodes;
+}
+
+/** A shared file is behind. */
+export function filesBehind(): boolean {
+  return behindCodes.length > 0;
+}
+
+/** Calls the listener each time {@link writesWaiting}, {@link formsUnsaved} or {@link behindProjects} may have changed (a queue followed, changed or left); gives the end of it. */
 export function subscribeWrites(listener: () => void): () => void {
   const own = () => {
     listener();

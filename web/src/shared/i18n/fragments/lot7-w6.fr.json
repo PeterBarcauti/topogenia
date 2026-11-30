@@ -1,0 +1,11 @@
+{
+  "sharing": {
+    "status_saved": "{{file}} · enregistré à {{time}}",
+    "status_saved_on": "{{file}} · enregistré le {{date}} à {{time}}",
+    "status_modified": "modifié",
+    "status_changed_elsewhere": "changé ailleurs",
+    "status_help": "Projet relié à un fichier partagé. Ctrl+S l’enregistre.",
+    "quit_behind_one": "Le projet {{code}} n’est pas enregistré dans son fichier partagé. Votre travail reste ici ; le fichier sera en retard.",
+    "quit_behind_other": "Les projets {{code}} ne sont pas enregistrés dans leurs fichiers partagés. Votre travail reste ici ; ces fichiers seront en retard."
+  }
+}

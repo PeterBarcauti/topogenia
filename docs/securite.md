@@ -105,7 +105,7 @@ exigence sans objet dit pourquoi.
 |---|---|
 | V1 Architecture, conception, modèle de menace | Couches et dépendances imposées par les tests d'Architecture (S-3.1, S-3.2, D01 à D14) ; règles métier dans le domaine seul (S-D04-01) ; décisions écrites (ADR 001 à 104, arbitrages) ; composants tiers inventoriés et vérifiés (`THIRD-PARTY-NOTICES.md`, SBOM, ADR 073). |
 | V2 Authentification | Sans mot de passe propre à l'application : en mode Serveur, l'authentification Windows (Negotiate) de l'entreprise (S-5.3) ; en mode Poste, le jeton de lancement de 256 bits, à usage unique, donné au seul navigateur, échangé contre un cookie de session (S-5.2, ADR 010) ; second lancement : jeton neuf, l'ancien n'ouvre plus rien (AR-144). Pas de compte local, pas de récupération de mot de passe : sans objet. |
-| V3 Gestion de session | Cookie de session `HttpOnly`, `SameSite=Strict`, secret aléatoire par lancement (mode Poste, S-5.2) ; en mode Serveur, la session est celle de Windows ; aucune donnée de session dans le stockage du navigateur ; « Quitter » arrête l'hôte et sa session (S-5.2-16). |
+| V3 Gestion de session | Cookie de session `HttpOnly`, `SameSite=Strict`, secret aléatoire par lancement (mode Poste, S-5.2) ; en mode Serveur, la session est celle de Windows ; aucune donnée de session dans le stockage du navigateur ; « Quitter » arrête l'hôte et sa session (S-5.2-16). La base IndexedDB du fichier partagé (3.5, décision 129) n'est pas une donnée de session : une ligne par projet relié (la poignée du fichier, son nom, l'empreinte, la version de structure, l'heure et le tampon du dernier échange), aucun login, aucun contenu du projet, aucun jeton. |
 | V4 Contrôle d'accès | Rôle par projet vérifié à chaque appel par une politique déclarative ; non-membre 404, rôle insuffisant 403 ; matrice des droits par route et par rôle (`RightsMatrixTests`, S-5.3) ; administrateurs relus à chaque changement de la configuration ; anti-CSRF par en-tête et contrôle `Origin` / `Sec-Fetch-Site` sur toute écriture (S-5.2, S-5.3) ; `If-Match` obligatoire en mode Serveur (S-5.6). |
 | V5 Validation, assainissement, encodage | Validation stricte de chaque champ (longueurs, listes fermées, bornes, refus du HTML et des caractères de contrôle, annexe A 2.18) ; champ obligatoire absent : erreur, jamais une valeur par défaut (S-5.4) ; paquets et `.pmap` importés contrôlés avant toute écriture (S-5.4, S-7.3) ; React encode tout texte affiché ; liens de documents affichés `rel="noopener noreferrer"`, jamais suivis par le serveur (une exception nommée, section 4 bis) ; copie de la matrice RACI neutralisée contre l'injection de formules (AR-130). |
 | V6 Cryptographie stockée | Aucun secret applicatif stocké : pas de mot de passe ; les clés de protection d'ASP.NET Core restent dans le dossier du produit, protégées par DPAPI pour le compte de l'utilisateur (mode Poste) ; chiffrement au repos par le disque du poste (BitLocker, spec 5.2) et par SQL Server en mode Serveur : décision d'exploitation. |
@@ -443,6 +443,29 @@ Un `.pmap` ou une collection `.pmaps` peut venir d'Internet (la galerie du site)
   échoue sinon. `elliptic` 6.5.4 y figure : il est livré dans ce fichier (par `crypto-browserify`), sa version est
   antérieure à des correctifs publics de 2024 sur la vérification des signatures, et exceljs n'appelle ni signature ni
   échange de clés ; la seule mise à jour possible passe par une version d'exceljs (section 5).
+
+## 4 quinquies. La 3.5 : le projet en fichier partagé
+
+**La phrase des chemins, mot pour mot** (décision 129) : par l'interface, l'hôte ne lit ni n'écrit aucun fichier choisi
+par la personne : les fichiers entrent et sortent par des requêtes. Trois cas existants sortent de cette phrase : le
+paquet nommé sur la ligne de commande (`--export`, `--import`), l'emplacement du fichier de données donné par
+`settings.json`, et « Ouvrir le dossier », qui regarde les attributs d'un chemin saisi dans une carte et le montre par
+le shell (section 4 bis). La 3.5 n'en ajoute aucun : le projet en fichier partagé passe par le navigateur.
+
+- **Le navigateur lit et écrit** le fichier, par l'API d'accès aux fichiers (sélecteurs du système, poignée, écriture
+  dans un fichier temporaire remplacé à la fermeture) ; l'hôte reçoit des octets en corps de requête et rend un export
+  en octets, par les routes du paquet qui existaient (aperçu, import, remplacement, export) ; aucune route n'est
+  ajoutée, la liste fermée des fichiers qui touchent un chemin (`SourceRulesTests.Paths.cs`) ne change pas.
+- **Aucun appel sortant** : ni service en ligne, ni bibliothèque distante ; `connect-src 'self'` inchangé. Le
+  transport du fichier est celui du serveur de fichiers ou de l'outil de synchronisation déjà autorisé sur le poste.
+- **Le fichier est le format publié**, écrit sans les personnes (aucun login), vérifié en entier par l'aperçu avant
+  toute écriture locale ; un fichier tronqué ou à moitié synchronisé est refusé avant d'être pris. Avant d'écrire, le
+  navigateur relit le tampon du fichier (date, taille) : changé depuis la lecture, rien n'est écrit. Un enregistrement
+  ne réécrit jamais un fichier changé ailleurs sans l'accord de la personne (« Enregistrer sous… » ou « Recharger »).
+- **Le mode Poste seulement** : rien de ce lot n'est montré ni employé en mode Serveur.
+- **Ce qui reste ouvert** (aussi dans `docs/a-peaufiner.md` (non publié)) : aucun signalement « ouvert par » (un fichier de verrou
+  porterait un nom de personne) ; deux postes qui écrivent dans la même seconde, à la même taille, ne se voient pas
+  (le tampon ne lit pas les octets) ; un fichier temporaire du navigateur peut paraître un instant dans le dossier.
 
 ## 5. Ce qui reste
 

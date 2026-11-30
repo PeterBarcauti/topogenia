@@ -36,7 +36,7 @@ export function ProjectList({ projects, onDelete }: { projects: readonly Project
             <span aria-hidden="true">·</span>
             <span>{t(`roles.${project.role}`)}</span>
             <span aria-hidden="true">·</span>
-            <span data-testid={`project-${project.code}-classification`}><Icon icon={ShieldCheck} size={13} />{t(`classification.${project.classification}`)}</span>
+            <span className={`classification--${project.classification}`} data-testid={`project-${project.code}-classification`}><Icon icon={ShieldCheck} size={13} />{t(`classification.${project.classification}`)}</span>
           </div>
           {project.role === 'facilitator' && (
             <div className="project-actions">

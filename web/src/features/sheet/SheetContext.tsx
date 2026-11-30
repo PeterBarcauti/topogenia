@@ -28,10 +28,10 @@ export interface SheetProject {
  * The sections that fold, in the order of the sheet (AR-91, essai J10): the key facts, the inputs, the procedure, the
  * outputs, the pain points of the step without a document (R10, drawn only when there is one), the tools.
  */
-export type SheetSection = 'facts' | 'inputs' | 'procedure' | 'outputs' | 'pain_points' | 'tools';
+export type SheetSection = 'facts' | 'inputs' | 'procedure' | 'outputs' | 'pain_points' | 'tools' | 'rules';
 
-/** The sections in the order they are drawn. */
-export const SHEET_SECTIONS: readonly SheetSection[] = ['facts', 'inputs', 'procedure', 'outputs', 'pain_points', 'tools'];
+/** The sections in the order they are drawn; the rules applied last (lot 4). */
+export const SHEET_SECTIONS: readonly SheetSection[] = ['facts', 'inputs', 'procedure', 'outputs', 'pain_points', 'tools', 'rules'];
 
 export interface SheetPanelProps {
   readonly step: SheetStep;
@@ -67,6 +67,15 @@ export interface SheetPanelProps {
   readonly painFocus?: string | null | undefined;
   /** The sheet is drawn, the caret given or no field there to take it: the request is forgotten (R4-10). */
   readonly onPainFocused?: (() => void) | undefined;
+  /** The rule set the pills are read against (lot 4): its project, and the load offered to the facilitator; none where the sheet stands alone. */
+  readonly rules?: SheetRulesLink | undefined;
+}
+
+/** What the map gives the sheet of its rule set: the project, whether the person may load a rules file, and how. */
+export interface SheetRulesLink {
+  readonly projectId: string;
+  readonly canLoad: boolean;
+  readonly onLoad: () => void;
 }
 
 export interface SheetValue {
@@ -92,6 +101,8 @@ export interface SheetValue {
   readonly received: () => SheetView;
   /** The name of a person, « un ancien membre » for one who left the project. */
   readonly nameOf: (userId: string) => string;
+  /** The message of the host that refused the rules of the sheet, said under their field until they change (lot 4). */
+  readonly rulesRefusal: string | null;
 }
 
 export const SheetContext = createContext<SheetValue | null>(null);

@@ -117,6 +117,8 @@ public sealed class AssistantFlowCommentTranslationTests(ApiHosts hosts) : IClas
                 new { step = commented.Codes[0], text = "O colaborador introduz o pedido." },
                 new { step = commented.FlowCode(1), text = "Não pedido: já escrito à mão." },
                 new { step = $"{commented.Codes[1]} > {commented.Codes[0]}", text = "No outro sentido: seta desconhecida." },
+                // Three entries that cannot be read, counted too (review of lot 10, defect 4): no step, a step that is a number, an empty text.
+                new { text = "Sem etapa." }, new { step = (object)12, text = "Um número." }, new { step = (object)commented.Codes[0], text = "  " },
             },
         });
         var read = (await facilitator.PostAsync($"/api/maps/{root}/assistant/replies",
@@ -128,6 +130,8 @@ public sealed class AssistantFlowCommentTranslationTests(ApiHosts hosts) : IClas
         Assert.Equal((commented.Flows[0], commented.Codes[0], commented.Codes[1], FirstOriginal, "O pedido segue para o responsável.\nEle recebe-o no dia seguinte."),
             (flow.GetProperty("flow_id").GetGuid(), flow.GetProperty("source_code").GetString(), flow.GetProperty("target_code").GetString(),
                 flow.GetProperty("original").GetString(), flow.GetProperty("text").GetString()));
+        // The flow not asked (its Portuguese typed by hand), the one named the other way round and the three entries that cannot be read are left aside, and counted (F-177).
+        Assert.Equal(5, read.GetProperty("unrecognized_comments").GetInt32());
     }
 
     [Theory]

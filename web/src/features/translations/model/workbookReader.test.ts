@@ -1,10 +1,11 @@
 // workbookReader.test.ts
-// The workbook brought back: sorted and completed as by Copilot, every form of cell, the refusals, the keys it did not write, the report by reason (B-5-16 to B-5-21, B-5-23).
+// The workbook brought back: sorted and completed as by Copilot, every form of cell, the refusals, the keys it did not write, the report by reason (B-5-16 to B-5-21, B-5-23); a workbook refused before it is read whole in the page (CYB-01).
 
 import ExcelJS from 'exceljs';
 import { buildWorkbook, CONTROL_SHEET } from './workbook.ts';
 import { cellText, parseKey, readWorkbook, WorkbookError } from './workbookReader.ts';
 import { linesByReason } from './report.ts';
+import { forgedWorkbook, guardRangeWalks, guardRowWalks, row, spyLoads, zerosDeflated } from '../../../test/forgedWorkbook.ts';
 import { bytesOf, FLOW, french, opened, PROJECT, STEP, textsOf } from '../../../test/translations.ts';
 
 async function downloaded(languages?: readonly string[], scope?: string): Promise<ExcelJS.Workbook> {
@@ -115,5 +116,49 @@ describe('the report by reason (B-5-23)', () => {
       { reason: 'OBJET_INTROUVABLE', lines: [5, 7] }, { reason: 'TEXTE_MODIFIE', lines: [4] }, { reason: 'SANS_TRADUCTION', lines: [2, 9] },
     ]);
     expect(linesByReason([], [])).toEqual([]);
+  });
+});
+
+describe('a workbook refused before it is read whole in the page (CYB-01)', () => {
+  const MEGABYTE = 1024 * 1024;
+  const unreadable = new WorkbookError('FICHIER_ILLISIBLE');
+  let unguard: () => void = () => undefined;
+  let loads: ReturnType<typeof spyLoads> | null = null;
+  beforeEach(() => {
+    unguard = guardRowWalks();
+    loads = spyLoads();
+  });
+  afterEach(() => {
+    unguard();
+    loads?.mockRestore();
+  });
+
+  it('a sheet of control whose row is numbered in the billions: unreadable in less than a second, the sheet never walked', async () => {
+    const control = (rows: string) => forgedWorkbook([{ name: 'Traductions', rows: row(1, ['A1', 'id']) }, { name: CONTROL_SHEET, rows: row(1, ['A1', 'projet'], ['B1', PROJECT]) + rows }]);
+    await expect(readWorkbook(control(''), PROJECT)).rejects.toThrow(new WorkbookError('FICHIER_SANS_FEUILLE_PROJET'));
+    const started = performance.now();
+    await expect(readWorkbook(control(row(3_000_000_000, ['A3000000000', 'x'])), PROJECT)).rejects.toThrow(unreadable);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('a file over 10 MB, or an archive whose entry inflates past 64 MB while its directory declares 1 KB: unreadable, never given to exceljs', async () => {
+    const bomb = await zerosDeflated(64 * MEGABYTE + 1);
+    const hidden = forgedWorkbook([{ name: CONTROL_SHEET, rows: '' }], [{ name: 'xl/media/image1.bin', method: 8, packed: bomb, size: 1024, crc: 0 }]);
+    for (const data of [new ArrayBuffer(10 * MEGABYTE + 1), hidden]) await expect(readWorkbook(data, PROJECT)).rejects.toThrow(unreadable);
+    expect(loads).not.toHaveBeenCalled();
+  });
+
+  it('a sheet of control with columns, a merge and a validation over the whole grid, a name on it: read in less than a second, refused for its content only', async () => {
+    const restore = guardRangeWalks();
+    try {
+      const after = '<mergeCells count="1"><mergeCell ref="A1:XFD1048576"/></mergeCells><dataValidations count="1"><dataValidation type="list" sqref="A1:XFD1048576"><formula1>"a"</formula1></dataValidation></dataValidations>';
+      const book = forgedWorkbook([{ name: CONTROL_SHEET, rows: row(1, ['A1', 'projet'], ['B1', PROJECT]), before: '<cols><col min="1" max="2000000000" width="9"/></cols>', after }],
+        [], undefined, `<definedNames><definedName name="Tout">'${CONTROL_SHEET}'!$A$1:$XFD$1048576</definedName></definedNames>`);
+      const started = performance.now();
+      await expect(readWorkbook(book, PROJECT)).rejects.toThrow(new WorkbookError('FICHIER_SANS_FEUILLE_PROJET'));
+      expect(performance.now() - started).toBeLessThan(1000);
+    } finally {
+      restore();
+    }
   });
 });

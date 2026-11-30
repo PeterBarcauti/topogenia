@@ -16,8 +16,8 @@ const STATUS = '/api/steps/s2/pain-points/p1/status';
 const LIST = 'État de l’irritant VIS-I001';
 const HELP = 'Réalisé, adopté ou abandonné : l’irritant quitte la carte et ses heures ne comptent plus.';
 const FIVE = [
-  'Signalé — problème repéré, action à prévoir', 'En cours — action en cours de mise en œuvre', 'Réalisé — action faite, résultat à vérifier',
-  'Adopté — vérifié, c’est la nouvelle façon de faire', '|', 'Abandonné — on décide de ne pas le traiter',
+  'Signalé - problème repéré, action à prévoir', 'En cours - action en cours de mise en œuvre', 'Réalisé - action faite, résultat à vérifier',
+  'Adopté - vérifié, c’est la nouvelle façon de faire', '|', 'Abandonné - on décide de ne pas le traiter',
 ];
 
 const ticked = (overrides: Partial<Schema<'DocumentUse'>> = {}) =>
@@ -59,7 +59,7 @@ describe('the status button of a pain point in the sheet of the receiving step (
     shown.unmount();
 
     // A status of the format the list does not offer (a package): shown where the seven place it, nothing lost by opening the list.
-    for (const [status, line, name] of [['scored', 'Pris en compte — irritant évalué, action à décider', 'Pris en compte'], ['under_review', 'À l’étude — action à l’étude, pas encore décidée', 'À l’étude']] as const) {
+    for (const [status, line, name] of [['scored', 'Pris en compte - irritant évalué, action à décider', 'Pris en compte'], ['under_review', 'À l’étude - action à l’étude, pas encore décidée', 'À l’étude']] as const) {
       const other = await renderSheet(withPain({ status }));
       expect(button().textContent).toBe(name);
       await userEvent.click(button());

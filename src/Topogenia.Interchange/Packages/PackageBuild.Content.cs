@@ -3,6 +3,7 @@
 
 using System.Text.Json.Nodes;
 using Topogenia.Domain.Model;
+using Topogenia.Domain.Projects;
 using Topogenia.Domain.Values;
 
 namespace Topogenia.Interchange.Packages;
@@ -52,6 +53,7 @@ internal sealed partial class PackageBuild
                 LeadTimeUnit = node["leadTime"] is { } unit ? json.Code<LeadTimeUnit>(unit, "unit") : null,
                 DurationMinMinutes = json.OptionalDecimal(node, "durationMinMinutes"),
                 DurationMaxMinutes = json.OptionalDecimal(node, "durationMaxMinutes"),
+                RuleIds = RuleIdsOf(json, node),
             });
             var positions = new HashSet<int>();
             foreach (var task in json.Items(node, "procedure"))
@@ -77,6 +79,19 @@ internal sealed partial class PackageBuild
         }
     }
 
+    /// <summary>
+    /// The numbers of the rules a sheet cites (2.5), in their order, kept as the record keeps them; none without the key. The
+    /// schema checks their shape and their count; a number cited twice, which it cannot say, refuses the package with the
+    /// field of the core (format 2.2), by the single check of a list.
+    /// </summary>
+    private static string? RuleIdsOf(ImportJson json, JsonNode node)
+    {
+        if (node[ContentEntries.RulesKey] is null)
+            return null;
+        var ids = json.Items(node, ContentEntries.RulesKey).Select(item => item is JsonValue value && value.TryGetValue<string>(out var id) ? id : throw json.Fault()).ToList();
+        return RuleIdList.IsValidList(ids) ? RuleIdList.Join(ids) : throw ImportedRecords.Refusal(["sheet.rules"]);
+    }
+
     private void Documents()
     {
         var json = new ImportJson(PackageFormat.Documents);
@@ -84,7 +99,7 @@ internal sealed partial class PackageBuild
         {
             var id = context.NewId();
             records.Add(new Document(id, StepOf(json, json.Text(node, "step")).Id, json.Code<DocumentDirection>(node, "direction"), json.Text(node, "name"),
-                json.OptionalText(node, "location"), json.OptionalCode<LocationType>(node, "locationType"), json.OptionalDecimal(node, "waitHours"),
+                DocumentLocation.Cleaned(json.OptionalText(node, "location")), json.OptionalCode<LocationType>(node, "locationType"), json.OptionalDecimal(node, "waitHours"),
                 json.Boolean(node, "shareConfirmed"), json.Text(node, "sourceLanguage"), json.Date(node, "createdAt"), Author(node, "createdBy"),
                 json.OptionalDate(node, "updatedAt"), Updater(node, "updatedBy"), 1) { Medium = json.OptionalCode<DocumentMedium>(node, "medium") });
             var used = new HashSet<Guid>();

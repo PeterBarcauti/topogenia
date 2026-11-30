@@ -19,7 +19,7 @@ namespace Topogenia.Assistant;
 /// model works. Whatever the provider answers is turned into an outcome, never thrown. The tests give their own
 /// handler, so that no test reaches a real service.
 /// </summary>
-public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessageHandler? handler = null) : IAssistantConnector
+public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessageHandler? handler = null, TimeProvider? time = null) : IAssistantConnector
 {
     /// <summary>The time before a new attempt after a refusal of an overloaded service, doubled at each attempt.</summary>
     private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(2);
@@ -48,6 +48,9 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
 
     private AssistantProvider Provider { get; } = AssistantProviders.Of(kind);
 
+    /// <summary>The clock of the bounds of time: the one of the system, or the one of a test.</summary>
+    private TimeProvider Time { get; } = time ?? TimeProvider.System;
+
     /// <summary>
     /// The handler of the calls to a provider: no redirection is ever followed (a provider, or the program that listens
     /// on the port of this machine, would send the project where it wants); the proxy of the system for a provider on
@@ -73,7 +76,9 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
             ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = ConnectionTest.QuestionText }),
         };
         var clock = Stopwatch.StartNew();
-        var reply = await CallAsync(connection, body, ConnectionTest.TimeLimit, 0, cancellationToken);
+        using var bound = new CancellationTokenSource(ConnectionTest.TimeLimit, Time);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
+        var reply = await CallAsync(connection, body, 0, limit.Token, cancellationToken);
         return reply.Failure is { } failure && failure != AssistantFailures.Truncated
             ? AssistantTestOutcome.Failed(failure, ConnectionTest.Elapsed(clock), reply.Detail)
             : new AssistantTestOutcome(true, reply.Model, ConnectionTest.Elapsed(clock), reply.Usage.InputTokens + reply.Usage.CacheReadTokens, reply.Usage.OutputTokens, null, null);
@@ -82,7 +87,9 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
     /// <summary>
     /// One exchange of the panel: the instructions with the documentation of the formats and the schema of the project, the
     /// former turns, then the message; the reply constrained to the schema of the reply (by the schema, or by a JSON object
-    /// and the schema told). A refusal and a reply cut by its ceiling are failures said in clear.
+    /// and the schema told). A refusal and a reply cut by its ceiling are failures said in clear. A provider that refuses
+    /// the format is asked once again without it, the schema told (F-164): its outcome is said as it is, with the tokens of
+    /// both attempts, the first refusal only when it refuses the format too. Both attempts share one bound of time.
     /// </summary>
     public async Task<AssistantExchangeOutcome> ExchangeAsync(AssistantConnection connection, AssistantPrompt prompt, IProgress<AssistantProgress> progress,
         CancellationToken cancellationToken)
@@ -92,22 +99,44 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
         ArgumentNullException.ThrowIfNull(progress);
         var clock = Stopwatch.StartNew();
         progress.Report(new AssistantProgress(AssistantPhase.Waiting, null, 0));
-        var reply = await CallAsync(connection, Body(connection.Settings.Model!, prompt), AnthropicConnector.ExchangeLimit, 2, cancellationToken);
+        var model = connection.Settings.Model!;
+        using var bound = new CancellationTokenSource(AnthropicConnector.ExchangeLimit, Time);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
+        var first = await CallAsync(connection, Body(model, prompt), 2, limit.Token, cancellationToken);
+        if (!first.FormatRefused)
+            return Outcome(first, clock, progress);
+        var told = await CallAsync(connection, Body(model, prompt, imposed: false), 2, limit.Token, cancellationToken);
+        return ProviderErrors.AfterSecondAttempt(Outcome(first, clock, progress), Outcome(told, clock, progress), told.FormatRefused);
+    }
+
+    /// <summary>The outcome of one call of an exchange: its failure said, or its text, the progress told that it is written.</summary>
+    private static AssistantExchangeOutcome Outcome(Reply reply, Stopwatch clock, IProgress<AssistantProgress> progress)
+    {
         if (reply.Failure is { } failure)
             return AssistantExchangeOutcome.Failed(failure, ConnectionTest.Elapsed(clock), reply.Usage, reply.Detail) with { Model = reply.Model };
         progress.Report(new AssistantProgress(AssistantPhase.Writing, null, reply.Text?.Length ?? 0));
         return new AssistantExchangeOutcome(true, reply.Model, reply.Text, reply.Usage, ConnectionTest.Elapsed(clock), null, null);
     }
 
-    /// <summary>The body of an exchange: one message of instructions, the former turns, the message with its files; the format of the reply.</summary>
-    public JsonObject Body(string model, AssistantPrompt prompt)
+    /// <summary>
+    /// The schema of the reply told in the instructions: for a provider whose format is a JSON object, and for the second
+    /// attempt of any provider that refused the format imposed (F-164).
+    /// </summary>
+    internal static string SchemaTold(AssistantPrompt prompt) =>
+        "# The schema of your reply\n\nReply with one JSON object that follows this JSON Schema, and nothing before or after it:\n\n" + ReplySchema.For(prompt);
+
+    /// <summary>
+    /// The body of an exchange: one message of instructions, the former turns, the message with its files; the format of
+    /// the reply, or, <paramref name="imposed"/> false, none, the schema told in the instructions (F-164).
+    /// </summary>
+    public JsonObject Body(string model, AssistantPrompt prompt, bool imposed = true)
     {
         ArgumentNullException.ThrowIfNull(prompt);
         var system = new StringBuilder(AssistantInstructions.System);
         if (AssistantInstructions.SchemaOf(prompt) is { } schema)
             system.Append("\n\n").Append(schema);
-        if (Provider.Format == ReplyFormat.JsonObject)
-            system.Append("\n\n# The schema of your reply\n\nReply with one JSON object that follows this JSON Schema, and nothing before or after it:\n\n").Append(ReplySchema.For(prompt));
+        if (Provider.Format == ReplyFormat.JsonObject || !imposed)
+            system.Append("\n\n").Append(SchemaTold(prompt));
         var messages = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system.ToString() });
         foreach (var turn in prompt.History)
         {
@@ -115,15 +144,14 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
             messages.Add(new JsonObject { ["role"] = "assistant", ["content"] = turn.Reply });
         }
         messages.Add(User(prompt.Attachments, AssistantInstructions.MessageOf(prompt)));
-        return new JsonObject
+        var body = new JsonObject { ["model"] = model, [Provider.CeilingParameter] = prompt.MaxOutputTokens, ["messages"] = messages };
+        if (imposed)
         {
-            ["model"] = model,
-            [Provider.CeilingParameter] = prompt.MaxOutputTokens,
-            ["messages"] = messages,
-            ["response_format"] = Provider.Format == ReplyFormat.JsonSchema
+            body["response_format"] = Provider.Format == ReplyFormat.JsonSchema
                 ? new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "reply", ["strict"] = true, ["schema"] = JsonNode.Parse(ReplySchema.For(prompt)) } }
-                : new JsonObject { ["type"] = "json_object" },
-        };
+                : new JsonObject { ["type"] = "json_object" };
+        }
+        return body;
     }
 
     /// <summary>A message of the person: its text alone, or its parts when files are joined (an image as an image, a PDF as a file, a document read by the host as its text).</summary>
@@ -160,13 +188,12 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
     private static JsonObject Text(string text) => new() { ["type"] = "text", ["text"] = text };
 
     /// <summary>
-    /// One call, timed, with its new attempts on an overloaded service (429, 5xx); every answer of the provider and every
-    /// failure of the network turned into an outcome; a cancellation of the caller thrown as it is.
+    /// One call within the bound <paramref name="limit"/> of its exchange (or of its test), with its new attempts on an
+    /// overloaded service (429, 5xx); every answer of the provider and every failure of the network turned into an outcome,
+    /// the bound passed an unreachable provider; a cancellation of the caller thrown as it is.
     /// </summary>
-    private async Task<Reply> CallAsync(AssistantConnection connection, JsonObject body, TimeSpan timeout, int retries, CancellationToken cancellationToken)
+    private async Task<Reply> CallAsync(AssistantConnection connection, JsonObject body, int retries, CancellationToken limit, CancellationToken cancellationToken)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(timeout);
         using var client = handler is null ? new HttpClient(HandlerOf(kind)) : new HttpClient(handler, disposeHandler: false);
         client.Timeout = Timeout.InfiniteTimeSpan;
         var address = AssistantProviders.ChatAddress(kind, connection.Settings);
@@ -177,20 +204,23 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
             {
                 using var request = Request(address, content, connection.Secret);
                 // The headers first: the body is read by this connector, up to its bound, never whole by the client.
-                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit);
                 var status = (int)response.StatusCode;
                 if (response.IsSuccessStatusCode)
-                    return await ReadAsync(response, connection.Secret, limit.Token);
+                    return await ReadAsync(response, connection.Secret, limit);
                 if (status is >= 300 and < 400)
                     return Reply.Failed(AssistantFailures.Unreachable, ProviderErrors.Redirection(status));
                 if (attempt < retries && (status == 429 || status >= 500))
                 {
-                    await Task.Delay(RetryAfter * (1 << attempt), limit.Token);
+                    await Task.Delay(RetryAfter * (1 << attempt), limit);
                     continue;
                 }
-                var text = (await TextAsync(response.Content, ErrorBytesMax, limit.Token)).Text;
+                var text = (await TextAsync(response.Content, ErrorBytesMax, limit)).Text;
                 var error = ErrorOf(text, AssistantConnectors.OnThisMachine(kind) ? NotJsonOnThisMachine : text);
-                return Reply.Failed(ProviderErrors.Of(status, error), ProviderMessages.Relayed(error, connection.Secret));
+                return Reply.Failed(ProviderErrors.Of(status, error), ProviderMessages.Relayed(error, connection.Secret)) with
+                {
+                    FormatRefused = ProviderErrors.RefusesFormat(status, error),
+                };
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -288,9 +318,11 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
         { } other => other.GetRawText(),
     };
 
-    /// <summary>What a call gave: the text of the reply and the model, the tokens, or the code of its failure.</summary>
+    /// <summary>What a call gave: the text of the reply and the model, the tokens, or the code of its failure, and whether it was a refusal of the format (F-164).</summary>
     private sealed record Reply(string? Model, string? Text, AssistantUsage Usage, string? Failure, string? Detail)
     {
+        public bool FormatRefused { get; init; }
+
         public static Reply Failed(string failure, string? detail) => new(null, null, AssistantUsage.None, failure, detail);
 
         /// <summary>

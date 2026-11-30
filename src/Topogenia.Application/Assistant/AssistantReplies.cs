@@ -25,6 +25,9 @@ public sealed record AssistantReply(
 {
     /// <summary>The translations of comments of presentation a proposal brings beside its `.pmap` (ADR 099 revised), or the comments the form `comments` writes (F-130); null without any.</summary>
     public IReadOnlyList<AssistantCommentText>? Comments { get; init; }
+
+    /// <summary>The entries of the field `comments` that could not be read (no step, no text, no object), counted among the comments left aside (F-177, review of lot 10).</summary>
+    public int RejectedComments { get; init; }
 }
 
 /// <summary>A sentence the model wrote for a map, named by its reference (plan 3.1, lot R), before it is matched to a map asked.</summary>
@@ -89,7 +92,8 @@ public static partial class AssistantReplyReader
             var pmap = root.TryGetProperty("pmap", out var value) ? PmapOf(value) : null;
             var report = form == AssistantForm.Report ? AssistantReportReader.Read(root) : null;
             var summaries = form == AssistantForm.Summaries ? AssistantSummariesReader.Read(root) : null;
-            var comments = form is AssistantForm.Proposal or AssistantForm.Comments ? AssistantCommentsReader.Read(root) : null;
+            var rejected = 0;
+            var comments = form is AssistantForm.Proposal or AssistantForm.Comments ? AssistantCommentsReader.Read(root, out rejected) : null;
             switch (form)
             {
                 case AssistantForm.Report when report is null:
@@ -114,6 +118,7 @@ public static partial class AssistantReplyReader
             return new AssistantReply(form, message, cited, questions, findings, form == AssistantForm.Proposal ? pmap : null, json, report, summaries)
             {
                 Comments = comments,
+                RejectedComments = rejected,
             };
         }
     }

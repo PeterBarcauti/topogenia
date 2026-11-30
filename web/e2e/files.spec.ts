@@ -8,6 +8,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import type { Api } from './support/api.ts';
 import { fileEntry } from './support/file-menu.ts';
 import { expect, stepOf, test } from './support/journey.ts';
+import { MODE } from './support/run.ts';
 
 const REPOSITORY = new URL('../../', import.meta.url);
 const SAMPLE = fileURLToPath(new URL('samples/cloture-mensuelle.pmap', REPOSITORY));
@@ -121,21 +122,36 @@ test('the answer of an AI pasted: the fault said at its place, corrected, the ma
 
 /** The copy downloaded from the File menu: its name and its text. */
 async function downloadCopy(page: Page): Promise<{ name: string; text: string }> {
+  const { hasSharing, hasVideo } = await page.evaluate(() => ({
+    hasSharing: typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function',
+    hasVideo: typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && typeof VideoEncoder.isConfigSupported === 'function',
+  }));
   const menu = await openFileMenu(page);
-  // The File menu in cascade (ADR 117): three entries at a click, four groups, the properties of the project last; each group holds the commands of the
-  // administrator and of the facilitator in the order of ADR 095 point 10 (the target state next to the duplicate), ADR 106 (BPMN after Markdown) and ADR 107.
+  // The File menu in cascade (ADR 117): three entries at a click, the groups (including the shared file in desktop mode with the pickers, ADR 129),
+  // the properties of the project last; each group holds the commands in the order of ADR 095 point 10, ADR 106, ADR 107, ADR 127 and ADR 131.
   expect(await menu.getByRole('menuitem').allTextContents()).toEqual([
-    'Ouvrir un fichier…', 'Enregistrer la carte ouverte (.pmap)', 'Copier la carte en image', 'Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA', 'Propriétés du projet…',
+    'Ouvrir un fichier…', 'Enregistrer en .pmap', 'Copier la carte en image', 'Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA',
+    ...(MODE === 'desktop' && hasSharing ? ['Fichier partagé'] : []),
+    'Propriétés du projet…',
   ]);
   const group = async (name: string) => {
     await menu.getByRole('menuitem', { name, exact: true }).click();
     return page.getByRole('menu', { name, exact: true }).getByRole('menuitem').allTextContents();
   };
-  expect(await group('Exporter la carte')).toEqual(['PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…', 'Imprimer en grand…']);
-  expect(await group('Projet')).toEqual(['Tout le projet en PDF…', 'Télécharger une copie (.pmap)', 'Insérer un fichier comme étape détaillée…', 'Dupliquer le projet…', 'Créer l’état cible…']);
+  expect(await group('Exporter la carte')).toEqual([
+    'PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…',
+    hasVideo ? 'Vidéo de la présentation…' : 'Vidéo non prise en charge',
+    'Imprimer en grand…',
+  ]);
+  expect(await group('Projet')).toEqual([
+    'Tout le projet en PDF…', 'Télécharger (.pmap)', 'Insérer un fichier…', 'Dupliquer le projet…', 'Créer l’état cible…', 'Jalons…', 'Charger des règles…',
+  ]);
   // The package of exchange of the facilitator (ADR 058 § 8, ADR 062 § 5).
-  expect(await group('Paquet d’échange')).toEqual([expect.stringMatching(new RegExp('^Exporter le projet \\(\\.\\w+\\)…$')), 'Importer un paquet…', 'Remplacer par un paquet…']);
-  expect(await group('Assistant IA')).toEqual(['Rapport raconté (Markdown)', 'Résumer les cartes', 'Commentaires de présentation…']);
+  expect(await group('Paquet d’échange')).toEqual(['Exporter un paquet…', 'Importer un paquet…', 'Remplacer par un paquet…']);
+  expect(await group('Assistant IA')).toEqual(['Rapport raconté (Markdown)', 'Résumer les cartes', 'Commentaires à présenter…']);
+  if (MODE === 'desktop' && hasSharing) {
+    expect(await group('Fichier partagé')).toEqual(['Enregistrer sous…', 'Ouvrir un projet partagé…', 'Relier à un fichier…']);
+  }
   const download = page.waitForEvent('download');
   await (await fileEntry(page, 'file.download')).click();
   const file = await download;

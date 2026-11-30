@@ -18,12 +18,15 @@ namespace Topogenia.Application.Commands;
 /// <item>the user must be authenticated (NON_AUTHENTIFIE) and the declared right is applied to the project of the target,
 /// read inside the transaction (INTROUVABLE for a non-member, ACCES_REFUSE for a weaker role);</item>
 /// <item>the unit of work runs the whole request and the project is locked (`structure_version + 1`, spec 4.7);</item>
-/// <item>the workspace of the project is loaded with what the command and the view need;</item>
+/// <item>the workspace of the project is loaded with what the command needs, and what the view needs for a command that
+/// may render one (<see cref="ProjectCommand{TResult}.ReadsMapView"/>, F-148);</item>
 /// <item>the right to fill a sheet and the versions read by the client (If-Match) are checked on it; a request that lacks
 /// the version its mode requires is refused there, VERSION_REQUISE (<see cref="IVersionRequirement"/>);</item>
 /// <item>the command reads what it needs of the records kept beside the closed core
 /// (<see cref="ProjectCommand{TResult}.ReadBesideAsync"/>, ADR 099 revised: the comments of presentation);</item>
-/// <item>the domain runs, the workspace is committed and its change set written with the audit event of the command
+/// <item>the domain runs, the workspace is committed, the command erases beside the core what the removed records still
+/// name (<see cref="ProjectCommand{TResult}.EraseBesideAsync"/>, ADR 127: the content of a deleted milestone, before its
+/// header), and the change set is written with the audit event of the command
 /// (spec 5.5), the command writes the records beside the core in the same unit
 /// (<see cref="ProjectCommand{TResult}.WriteBesideAsync"/>), then the operation log (spec 4.6: a new entry for an
 /// operation that can be undone; undo and redo their own entries; every entry of the project removed by a command that
@@ -104,7 +107,8 @@ public sealed class CommandRunner
     {
         var structureVersion = await unitOfWork.LockProjectAsync(projectId, cancellationToken);
         await command.PrepareAsync(log, user.Id, cancellationToken);
-        var workspace = await store.LoadAsync(projectId, command.Content | views.Content, cancellationToken)
+        var content = command.ReadsMapView ? command.Content | views.Content : command.Content;
+        var workspace = await store.LoadAsync(projectId, content, cancellationToken)
             ?? throw DomainException.NotFound();
         if (requirement is RequiresSheetFillAttribute)
             AccessPolicy.DemandSheetFill(workspace, command.SheetStepId!.Value, role, user.Id);
@@ -112,6 +116,8 @@ public sealed class CommandRunner
         foreach (var check in command.Versions)
             check.Ensure(workspace);
         var mapId = command.MapOf(workspace);
+        if (mapId is not null && !command.ReadsMapView)
+            throw new InvalidOperationException($"The command {command.GetType().Name} names a map yet says it reads no view of a map.");
         await command.ReadBesideAsync(workspace, beside, cancellationToken);
         var context = new OperationContext(user.Id, clock.UtcNow, user.Language, settings);
         TResult result;
@@ -124,6 +130,7 @@ public sealed class CommandRunner
             throw await command.TranslateRefusalAsync(refusal, new RefusalContext(access, user, projectId), cancellationToken);
         }
         var changes = workspace.Commit(context);
+        await command.EraseBesideAsync(changes, cancellationToken);
         if (!changes.IsEmpty)
             await store.SaveAsync(changes, cancellationToken);
         if (command.AuditKind is { } kind && AuditTrail.OfChange(context, kind, projectId, changes, command.AuditDetails(changes)) is { } audit)

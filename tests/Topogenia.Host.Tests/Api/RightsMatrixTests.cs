@@ -68,7 +68,9 @@ public sealed partial class RightsMatrixTests(ApiHosts hosts) : IClassFixture<Ap
     /// <summary>The routes of the table and those left out on purpose are exactly the routes of the host.</summary>
     public static IReadOnlyList<string> Routes =>
         [.. Table.Select(entry => entry.Name), "GET /api/health", "POST /api/desktop/quit", "POST /api/desktop/writes", "POST /api/desktop/sample-project",
-            "POST /api/steps/{id}/documents/{documentId}/folder"];
+            "POST /api/steps/{id}/documents/{documentId}/folder",
+            // The voice of a sentence (3.5, lot 13): unavailable in server mode, `SpeechRoutesTests` proves its right in desktop mode.
+            "POST /api/maps/{id}/speech"];
 
     [Fact]
     public void The_table_holds_every_route_of_the_host_once()
@@ -236,7 +238,10 @@ public sealed partial class RightsMatrixTests(ApiHosts hosts) : IClassFixture<Ap
             targetState = (await admin.PostAsync($"/api/projects/{project.Id}/target", new { code = ApiProject.NewCode(), name = "État cible", label = "État actuel" }))
                 .Ok(201).GetProperty("id").GetGuid();
         }
-        var targets = new Targets(project, row, flow, otherLane, subMapLane, codes, frame, trashed, snapshot, targetState);
+        Guid? milestone = entry.NeedsMilestone
+            ? (await facilitator.PostAsync($"/api/projects/{project.Id}/milestones", new { name = "Atelier" })).Ok().GetProperty("milestones")[0].GetProperty("id").GetGuid()
+            : null;
+        var targets = new Targets(project, row, flow, otherLane, subMapLane, codes, frame, trashed, snapshot, targetState, Milestone: milestone);
         if (entry.NeedsUse)
             (await facilitator.PutAsync(targets.UseUrl, new { wait_hours = 2 }, NoRecord)).Ok();
         if (entry.NeedsPainPoint)

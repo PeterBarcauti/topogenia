@@ -1,5 +1,5 @@
 // PmapInsertionApi.cs
-// The routes of a .pmap file inserted as a detailed step, or replacing the detail of a step (3.3, F-208), turned into their requests: the file read, previewed, then copied in one operation with If-Match.
+// The routes of a .pmap file inserted as a detailed step, or replacing the detail of a step (3.3, F-208), turned into their requests: the file read, previewed, then copied in one operation with If-Match; the reader of the projects given, for the level of the project the file names (lot 14 K7).
 
 using Topogenia.Application.Commands;
 using Topogenia.Application.Exchange;
@@ -37,14 +37,15 @@ public sealed record ReplaceDetailBody(string? Content, bool? WithSheets);
 /// Reads the file of an insertion as an opening reads it, its translations in a language that is not configured left out
 /// (FICHIER_INVALIDE with its faults otherwise, FICHIER_TROP_GRAND beyond the content of an opening), every letter of the
 /// RACI kept, as a copy opens again as it was; then previews it, or copies it under the structure version of the preview
-/// given by If-Match. The application replies with the map, the new step and its new detailed map.
+/// given by If-Match. The application replies with the map, the new step and its new detailed map; it refuses a file that
+/// names a project stricter than the project open, read by <paramref name="projects"/> (lot 14 K7).
 /// </summary>
-public sealed class PmapInsertionApi(QueryRunner queries, CommandRunner commands, IPmapFormat format, LanguageSettings languages)
+public sealed class PmapInsertionApi(QueryRunner queries, CommandRunner commands, IPmapFormat format, LanguageSettings languages, IProjectReader projects)
 {
     public async Task<PmapInsertionPreview> PreviewAsync(Guid mapId, HttpRequest request, CancellationToken cancellationToken)
     {
         var body = await BodyAsync<InsertPmapPreviewBody>(request, typeof(PmapInsertionPreviewQuery), AccessTarget.Map(mapId), cancellationToken);
-        return await queries.RunAsync(new PmapInsertionPreviewQuery(mapId, Read(body.Content), body.StepId), cancellationToken);
+        return await queries.RunAsync(new PmapInsertionPreviewQuery(mapId, Read(body.Content), projects, body.StepId), cancellationToken);
     }
 
     public async Task<StructureReply> InsertAsync(Guid mapId, HttpRequest request, string? ifMatch, CancellationToken cancellationToken)
@@ -60,7 +61,7 @@ public sealed class PmapInsertionApi(QueryRunner queries, CommandRunner commands
             },
             _ => new InsertionPlace(lane, ApiInput.Required(body.Column, "column"), body.Row ?? 0),
         };
-        var outcome = await commands.RunAsync(new InsertPmapCommand(format, mapId, Read(body.Content), place, body.Label, body.WithSheets ?? false, languages)
+        var outcome = await commands.RunAsync(new InsertPmapCommand(format, mapId, Read(body.Content), place, body.Label, body.WithSheets ?? false, languages, projects)
         {
             StructureVersion = ApiInput.Version(ifMatch),
         }, cancellationToken);
@@ -70,7 +71,7 @@ public sealed class PmapInsertionApi(QueryRunner queries, CommandRunner commands
     public async Task<StructureReply> ReplaceAsync(Guid stepId, HttpRequest request, string? ifMatch, CancellationToken cancellationToken)
     {
         var body = await BodyAsync<ReplaceDetailBody>(request, typeof(ReplaceDetailCommand), AccessTarget.Step(stepId), cancellationToken);
-        var outcome = await commands.RunAsync(new ReplaceDetailCommand(format, stepId, Read(body.Content), body.WithSheets ?? false, languages)
+        var outcome = await commands.RunAsync(new ReplaceDetailCommand(format, stepId, Read(body.Content), body.WithSheets ?? false, languages, projects)
         {
             StructureVersion = ApiInput.Version(ifMatch),
         }, cancellationToken);

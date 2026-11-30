@@ -23,12 +23,35 @@ export function wholePercents(parts: readonly number[]): number[] {
   return whole;
 }
 
-/** The lead time in its parts: its work, the three parts of the bar in whole percents (work, wait after a handoff, other wait), the wait and its part after a handoff (null without any). */
+/**
+ * How the wait is told against the lead time: a part of it; almost all of it, the wait written as the lead time is while
+ * the case holds some work; all of it, without any work. In the last two, the figure is said once (lot 14, K6).
+ */
+export type WaitShare = 'part' | 'most' | 'whole';
+
+/**
+ * The lead time in its parts: its work, the three parts of the bar in whole percents (work, wait after a handoff, other
+ * wait) and, for each, whether its whole percent is 0 although the part is not (the legend then says under 1 %), the wait
+ * and how it is told, its part after a handoff (null without any).
+ */
 export interface LeadSplit {
   readonly work: string;
   readonly percents: readonly number[];
+  readonly underOne: readonly boolean[];
   readonly wait: string | null;
+  readonly waits: WaitShare;
   readonly handoff: string | null;
+}
+
+/** The split of a lead time written `lead`, from its parts in hours (work, wait after a handoff, other wait). */
+function splitOf(parts: readonly [number, number, number], lead: string, text: (hours: number) => string): LeadSplit {
+  const [work, handoff, other] = parts;
+  const percents = wholePercents(parts);
+  const wait = handoff + other > 0 ? text(handoff + other) : null;
+  return {
+    work: text(work), percents, underOne: parts.map((part, index) => part > 0 && percents[index] === 0),
+    wait, waits: wait !== lead ? 'part' : work > 0 ? 'most' : 'whole', handoff: handoff > 0 ? text(handoff) : null,
+  };
 }
 
 /**
@@ -46,16 +69,12 @@ export function leadStoryOf(stream: Schema<'MapStream'>, writing: StreamWriting)
   if (expected === null || !(expected > 0)) return null;
   const text = (hours: number) => joined(leadQuantity(hours, writing));
   const parts = stream.analysis.lead;
-  const work = parts === null ? 0 : parts.work_hours + parts.waste_work_hours;
-  const wait = parts === null ? 0 : parts.handoff_wait_hours + parts.other_wait_hours;
+  const lead = text(expected);
   const { leads_entered: entered } = stream.analysis;
   const total = stream.totals.steps_with_content;
   return {
-    lead: text(expected),
-    split: parts === null ? null : {
-      work: text(work), percents: wholePercents([work, parts.handoff_wait_hours, parts.other_wait_hours]),
-      wait: wait > 0 ? text(wait) : null, handoff: parts.handoff_wait_hours > 0 ? text(parts.handoff_wait_hours) : null,
-    },
+    lead,
+    split: parts === null ? null : splitOf([parts.work_hours + parts.waste_work_hours, parts.handoff_wait_hours, parts.other_wait_hours], lead, text),
     entered: entered < total ? { count: entered, total } : null,
   };
 }

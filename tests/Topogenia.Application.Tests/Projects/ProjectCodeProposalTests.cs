@@ -31,7 +31,7 @@ public sealed class ProjectCodeProposalTests
     [InlineData("2026", null)]
     [InlineData("", null)]
     [InlineData("   ", null)]
-    [InlineData("— / …", null)]
+    [InlineData("\u2014 / …", null)]
     public void Every_case_of_the_table_gives_its_code_or_none(string name, string? code) =>
         Assert.Equal(code, ProjectCodeProposal.FromName(name));
 

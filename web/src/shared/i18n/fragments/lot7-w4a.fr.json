@@ -1,0 +1,10 @@
+{
+  "sharing": {
+    "saved": "Enregistré dans {{file}}.",
+    "nothing_to_save": "Rien à enregistrer : {{file}} est à jour.",
+    "form_not_in_file": "Un formulaire est encore ouvert : ce qui y est saisi n’est pas dans le fichier.",
+    "reloaded_elsewhere": "Ce projet a été rechargé dans un autre onglet. Rouvrez-le pour l’enregistrer. Rien n’a été écrit.",
+    "writes_not_sent": "Une saisie n’a pas pu être envoyée. Rien n’a été écrit dans le fichier ; réessayez.",
+    "link_not_kept": "Le navigateur n’a pas gardé le lien vers {{file}} : utilisez « Relier à un fichier… »."
+  }
+}

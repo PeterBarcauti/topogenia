@@ -141,6 +141,37 @@ public sealed class ProjectRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_classification_lowered_then_raised_by_the_route_is_audited_each_time_with_its_kind_and_both_levels_only(EngineKind kind)
+    {
+        // The route changes the classification both ways (ADR 123, point 9): each change writes one audit event of its kind,
+        // by the facilitator, with the level before and after and no other text of the project.
+        var project = await ProjectAsync(kind);
+        using var facilitator = project.Facilitator;
+        using var admin = project.Admin;
+        var url = $"/api/projects/{project.Id}/classification";
+        var version = await project.ProjectVersionAsync();
+        (await facilitator.PutAsync(url, new { classification = "strictly_confidential" }, version)).Ok();
+        (await facilitator.PutAsync(url, new { classification = "internal" }, version + 1)).Ok();
+        (await facilitator.PutAsync(url, new { classification = "confidential" }, version + 2)).Ok();
+        var detail = (await facilitator.GetAsync($"/api/projects/{project.Id}")).Ok();
+        var facilitatorId = (await facilitator.GetAsync("/api/me")).Ok().GetProperty("id").GetGuid();
+        string[] changes =
+        [
+            """{"from":"internal","to":"strictly_confidential"}""",
+            """{"from":"strictly_confidential","to":"internal"}""",
+            """{"from":"internal","to":"confidential"}""",
+        ];
+        var events = (await admin.GetAsync($"/api/admin/audit?project_id={project.Id}")).Ok().EnumerateArray()
+            .Where(audit => audit.GetProperty("details").GetString() is { } details && changes.Contains(details)).ToList();
+        Assert.Equal(changes.Order(StringComparer.Ordinal), events.Select(audit => audit.GetProperty("details").GetString()!).Order(StringComparer.Ordinal));
+        Assert.All(events, audit => Assert.Equal((AuditKinds.ClassificationChanged, facilitatorId, project.Id),
+            (audit.GetProperty("kind").GetString(), audit.GetProperty("user_id").GetGuid(), audit.GetProperty("project_id").GetGuid())));
+        var texts = new[] { detail.GetProperty("name").GetString()!, detail.GetProperty("code").GetString()! };
+        Assert.DoesNotContain(events, audit => texts.Any(text => audit.GetProperty("details").GetString()!.Contains(text, StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task A_project_created_with_a_classification_keeps_it_in_its_detail_and_in_the_list(EngineKind kind)
     {
         using var admin = (await hosts.OfAsync(kind)).As(Logins.Admin);

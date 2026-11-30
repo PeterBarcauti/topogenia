@@ -33,7 +33,9 @@
     "update_check_help": "Otevře stránku verzí na webu. Nainstalováno: {{version}} z {{date}}.",
     "update_check_store_help": "Otevře stránku v Microsoft Store, který aktualizace instaluje.",
     "quit_text_unsaved": "Otevřený formulář není uložen: to, co je v něm zadáno, bude ztraceno.",
-    "quit_anyway": "Přesto ukončit"
+    "quit_anyway": "Přesto ukončit",
+    "rules": "Pravidla",
+    "rules_help": "Pravidla řízení projektu"
   },
   "keys": {
     "Shift": "Shift",
@@ -200,7 +202,10 @@
       "lane_cut": "Řádek {{row}}: název dráhy byl zkrácen na 150 znaků.",
       "two_approvers": "Řádek {{row}}: více než jeden schvalovatel (A); krok jich přijme jen jednoho.",
       "raci_letter": "Řádek {{row}}: role {{letter}} se v této instalaci nepoužívá, byla ponechána stranou.",
-      "raci_unread": "Řádek {{row}}: „{{text}}“ nelze přečíst jako roli RACI (napište například „A: Vedení“), byla ponechána stranou."
+      "raci_unread": "Řádek {{row}}: „{{text}}“ nelze přečíst jako roli RACI (napište například „A: Vedení“), byla ponechána stranou.",
+      "unknown_duration": "Řádek {{row}}: doba práce „{{duration}}“ je nečitelná (například 15, 15 min, 0,5 h), ponechává se stranou.",
+      "duration_bounds_order": "Řádek {{row}}: meze doby nejsou v pořadí (nejkratší je nejvýše rovna době a nejdelší), nesourodá mez se ponechává stranou.",
+      "no_duration_for_type": "Řádek {{row}}: začátek, konec nebo kosočtverec A nebo inkluzivní NEBO nenese dobu práce, ponechává se stranou."
     },
     "mermaid": {
       "not_flowchart": "Diagram Mermaid musí být vývojový diagram (flowchart nebo graph).",
@@ -227,7 +232,6 @@
     "target_help": "Cílový stav je nový projekt, úplná kopie tohoto projektu (mapy, karty, dokumenty, problémová místa, členové), který je s ním propojený: jeho dnešní ukazatele se stanou výchozím stavem. Zakreslete do něj požadovaný proces, panel Analýza vyčíslí rozdíl.",
     "target_name": "{{name}} (cílový stav)",
     "target_label": "Popisek výchozího stavu",
-    "target_label_default": "Současný stav",
     "target_button": "Vytvořit",
     "map_download": "Uložit otevřenou mapu (.pmap)",
     "map_downloaded": "Mapa uložena se svými podrobnými mapami, listy a komentáři: soubor .pmap je ve složce Stažené soubory.",
@@ -273,14 +277,17 @@
     "collection_none": "Žádný projekt nevytvořen",
     "collection_code_twice": "{{code}} je přidělen i jinému řádku.",
     "collection_fix": "Opravit text",
-    "remote_locations": "Síťové nebo webové adresy v listech: {{count}}, před otevřením dokumentu je zkontrolujte."
+    "remote_locations": "Síťové nebo webové adresy v listech: {{count}}, před otevřením dokumentu je zkontrolujte.",
+    "target_origin_label": "Původní stav",
+    "target_origin_help": "Tento stav se uchovává jako milník původu, pro „Před a po“.",
+    "target_too_large": "Tento projekt je příliš velký na uchování původního stavu: cílový stav se nevytvoří.",
+    "milestones": "Milníky…"
   },
   "package": {
     "export": "Exportovat projekt ({{extension}})…",
     "export_title": "Exportovat projekt {{code}}",
     "export_help": "Balíček obsahuje celý projekt: mapy, karty, dokumenty, problémová místa a překlady. Slouží k přesunu projektu z počítače na server nebo k jeho zálohování.",
     "without_people": "Bez členů a autorů",
-    "without_people_help": "Bez účtů členů a bez autorů; to, co je v projektu napsáno, zůstává, včetně odpovědné osoby za akci. Zrušte zaškrtnutí, chcete-li zachovat tým a autory.",
     "export_button": "Exportovat",
     "exported": "Balíček stažen: {{file}}.",
     "import": "Importovat balíček {{extension}}…",
@@ -306,7 +313,18 @@
     "trash_code": "Aktuální projekt se přesune do koše pod kódem {{code}}.",
     "import_button": "Importovat",
     "replace_button": "Nahradit projekt",
-    "recognized": "„{{name}}“ je balíček {{extension}}, nikoli soubor .pmap: po kontrole se importuje zde."
+    "recognized": "„{{name}}“ je balíček {{extension}}, nikoli soubor .pmap: po kontrole se importuje zde.",
+    "comments": "Komentáře k prezentaci: {{total}}",
+    "comments_ignored_one": "Komentáře k prezentaci: {{total}}, z toho {{count}} vynechán: jeho jazyk zde není nastaven.",
+    "comments_ignored_other": "Komentáře k prezentaci: {{total}}, z toho vynecháno: {{count}} (jejich jazyky zde nejsou nastaveny).",
+    "with_milestones": "S milníky ({{count}})",
+    "with_milestones_unknown": "S milníky",
+    "with_milestones_help": "Uchovávají minulé stavy projektu, včetně toho, co z něj bylo od té doby odebráno.",
+    "classification_after": "Klasifikace po nahrazení: {{classification}} (přísnější z obou).",
+    "comments_ignored_few": "Komentáře k prezentaci: {{total}}, z toho vynecháno: {{count}} (jejich jazyky zde nejsou nastaveny).",
+    "remote_locations_new": "Nové síťové nebo webové adresy v listech: {{count}}, před otevřením dokumentu je zkontrolujte.",
+    "people_kept": "Odeberou se pouze účty členů a autoři; jména napsaná v projektu zůstávají: odpovědná osoba za akci, aktér, koncepty a verze karet, cesty k dokumentům (někdy název účtu Windows), připojené milníky.",
+    "without_people_untick": "Zrušte zaškrtnutí, chcete-li zachovat tým a autory."
   },
   "export": {
     "pdf": "Exportovat do PDF (A3 na šířku)",
@@ -598,7 +616,16 @@
     "file": "Soubor",
     "file_help": "Otevřít soubor, stáhnout kopii, duplikovat, exportovat",
     "members": "Členové",
-    "fit": "Zobrazit vše"
+    "fit": "Zobrazit vše",
+    "zoom_level": "Úroveň přiblížení",
+    "reconnect": {
+      "done": "Šipka přepojena. Její trasa je znovu automatická.",
+      "done_share": "Šipka přepojena. Automatická trasa, podíl případů vymazán.",
+      "refused_loop": "To je druhý konec šipky.",
+      "refused_duplicate": "Tyto kroky jsou už propojeny tímto směrem."
+    },
+    "flow_name": "Šipka z {{from}} do {{to}}",
+    "flow_name_labelled": "Šipka „{{label}}“ z {{from}} do {{to}}"
   },
   "ribbon": {
     "name": "Pás karet mapy",
@@ -680,7 +707,6 @@
     "lane_type_group": "Typ",
     "lane_colour_group": "Barva",
     "tint_of": "odstín {{index}} z {{count}}",
-    "step_type_group": "Typ kroku",
     "value_group": "Hodnota pro zákazníka",
     "delete_lane": "Odstranit dráhu",
     "lane_row_top": "Přidat řádek nahoru",
@@ -705,7 +731,8 @@
       "export": "Exportovat mapu",
       "project": "Projekt",
       "package": "Výměnný balíček",
-      "assistant": "Asistent AI"
+      "assistant": "Asistent AI",
+      "sharing": "Sdílený soubor"
     },
     "file_short": {
       "pdf": "PDF (A3 na šířku)",
@@ -718,8 +745,18 @@
       "import": "Importovat balíček…",
       "replace": "Nahradit balíčkem…",
       "report": "Vyprávěná zpráva (Markdown)",
-      "comments": "Komentáře k prezentaci…"
-    }
+      "map_pmap": "Uložit jako .pmap",
+      "download": "Stáhnout (.pmap)",
+      "insert": "Vložit soubor…",
+      "export": "Exportovat balíček…",
+      "ai_comments": "Komentáře k prezentaci…",
+      "rules": "Načíst pravidla…"
+    },
+    "step_cascade": {
+      "type": "Změnit typ"
+    },
+    "reconnect_source": "Změnit počáteční krok…",
+    "reconnect_target": "Změnit koncový krok…"
   },
   "deletion": {
     "lane_title_one": "Dráha „{{name}}“ obsahuje {{count}} krok",
@@ -772,7 +809,8 @@
       "inserer_rangees": "vložení řádků",
       "retirer_rangee": "odebrání řádku",
       "proposition_ia": "návrh AI",
-      "inserer_fichier": "vložení souboru"
+      "inserer_fichier": "vložení souboru",
+      "changer_extremite_lien": "změna konce šipky"
     }
   },
   "command": {
@@ -1028,7 +1066,8 @@
         "software": "Software",
         "other": "Jiné"
       },
-      "edit_pain": "Upravit v {{code}}"
+      "edit_pain": "Upravit v {{code}}",
+      "open_on": "Otevřít dokument na {{host}} (nový panel)"
     },
     "pain_point": {
       "title": "Problémové místo",
@@ -1061,7 +1100,7 @@
       "status": "Stav",
       "status_of": "Stav problému {{code}}",
       "status_help": "Realizováno, zavedeno nebo zrušeno: problém zmizí z mapy a jeho hodiny se už nepočítají.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "problém zjištěn, opatření k naplánování",
         "scored": "problém vyhodnocen, opatření k rozhodnutí",
@@ -1113,7 +1152,31 @@
     "pain_points_few": "{{count}} problémová místa",
     "pain_points_many": "{{count}} problémových míst",
     "pain_points_other": "{{count}} problémových míst",
-    "step_pain_points_help_fill": "Problémová místa přiřazená ke kroku, bez dokumentu. Jejich stav se mění zde; popis a plán jsou jen ke čtení."
+    "step_pain_points_help_fill": "Problémová místa přiřazená ke kroku, bez dokumentu. Jejich stav se mění zde; popis a plán jsou jen ke čtení.",
+    "rules": "Uplatňovaná pravidla",
+    "rules_help": "Čísla pravidel řízení, která krok uplatňuje",
+    "rules_add": "Zadejte číslo",
+    "rule_pill": "Pravidlo {{id}}, {{state}}",
+    "rule_unknown": "Pravidlo k definování",
+    "rule_state": {
+      "approved": "schválené",
+      "proposed": "navržené",
+      "retired": "vyřazené",
+      "unknown": "k definování"
+    },
+    "rule_character": "Nepovolený znak: {{character}}",
+    "rule_length": "{{id}}: nejvýše {{max}} znaků.",
+    "rule_twice": "{{id}} je už citováno.",
+    "rules_max": "Nejvýše {{max}} pravidel.",
+    "rule_remove": "Odebrat {{id}}",
+    "rule_proposals": "Pravidla ze sady pravidel",
+    "rules_count_one": "{{count}} pravidlo",
+    "rules_count_other": "{{count}} pravidel",
+    "rules_count_few": "{{count}} pravidla",
+    "rules_unsaved_one": "Neuloženo: {{list}}.",
+    "rules_unsaved_other": "Neuloženo: {{list}}.",
+    "rules_unsaved_few": "Neuloženo: {{list}}.",
+    "duration_unsaved": "Doba a její meze se neuloží, dokud nejsou ve správném pořadí."
   },
   "translations": {
     "title": "Přeložit projekt",
@@ -1218,7 +1281,11 @@
     "origin_confirm_text": "Nový původní jazyk: {{language}}. Jeho texty se stanou originály a texty dosavadního ({{origin}}) jejich překlady. Mapa se pak upravuje jen v tomto jazyce. Historie vracení změn projektu se vymaže ve všech jeho mapách a pro všechny jeho členy. Ctrl+Z tuto změnu nevrátí: pro návrat ji proveďte znovu směrem k dosavadnímu jazyku.",
     "origin_confirm": "Změnit",
     "origin_done": "Původní jazyk: {{language}}.",
-    "origin_title": "Původní jazyk: {{language}}"
+    "origin_title": "Původní jazyk: {{language}}",
+    "nothing_changed": "Nic se nezměnilo: zapsáno 0 překladů.",
+    "unchanged_one": "1 vybraný překlad už byl takto uložen: beze změny.",
+    "unchanged_other": "Vybrané překlady ({{count}}) už byly takto uloženy: beze změny.",
+    "unchanged_few": "Vybrané překlady ({{count}}) už byly takto uloženy: beze změny."
   },
   "assistant": {
     "title": "Nastavení AI",
@@ -1591,8 +1658,12 @@
         "empty": "Odpověď neobsahuje žádný překlad do jazyka {{language}}: není co použít.",
         "comments": "Komentáře k prezentaci: {{count}}",
         "comment_mark": "komentář",
-        "flow_comment_mark": "komentář k předání"
-      }
+        "flow_comment_mark": "komentář k předání",
+        "unrecognized_one": "{{count}} nerozpoznaný komentář, ponechán stranou.",
+        "unrecognized_other": "Nerozpoznané komentáře ({{count}}), ponechány stranou.",
+        "unrecognized_few": "Nerozpoznané komentáře ({{count}}), ponechány stranou."
+      },
+      "open_pain_point": "Otevřít kartu, na které je „{{label}}“"
     },
     "report": {
       "request": "Napiš zprávu o této mapě.",
@@ -1638,7 +1709,9 @@
       "save": "Uložit ponechané komentáře ({{n}})",
       "saved": "Uložené komentáře: {{n}}",
       "done": "Uložené komentáře k prezentaci: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} Zadejte identifikátor modelu, ne jeho zobrazovaný název.",
+    "people_sent": "AI nedostává účty členů ani autory; jména napsaná v projektu odcházejí: odpovědná osoba za akci, aktér, koncepty a verze karet, cesty k dokumentům (někdy název účtu Windows)."
   },
   "interface_language": {
     "help": "Jazyk nabídek a zpráv, jen pro vás. Jazyk, ve kterém se zobrazují mapy, se volí v horní části okna, když je otevřený projekt."
@@ -1922,7 +1995,12 @@
       "waits_handoff": "Čeká {{wait}} z {{lead}}, z toho {{handoff}}.",
       "after_handoff": "{{value}} hned po předání",
       "no_wait": "Nečeká: jeho průběžná doba je jen práce.",
-      "entered": "Zadané průběžné doby: {{entered}} z {{total}}. U ostatních kroků se počítá jen doba trvání."
+      "entered": "Zadané průběžné doby: {{entered}} z {{total}}. U ostatních kroků se počítá jen doba trvání.",
+      "under_one": "méně než {{value}}",
+      "waits_most": "Čeká téměř celou svou průběžnou dobu, {{lead}}.",
+      "waits_most_handoff": "Čeká téměř celou svou průběžnou dobu, {{lead}}, z toho {{handoff}}.",
+      "waits_whole": "Čeká celou svou průběžnou dobu, {{lead}}.",
+      "waits_whole_handoff": "Čeká celou svou průběžnou dobu, {{lead}}, z toho {{handoff}}."
     },
     "places": {
       "title": "Kde jednat",
@@ -1981,7 +2059,10 @@
     "refresh": "Aktualizovat výchozí stav",
     "refresh_help": "Znovu načte ukazatele zdrojového projektu tak, jak je vidíte vy; současný výchozí stav bude nahrazen.",
     "refresh_role": "Výchozí stav aktualizuje moderátor cílového stavu.",
-    "refresh_button": "Aktualizovat"
+    "refresh_button": "Aktualizovat",
+    "before_after": "Před a po",
+    "before_after_help": "Porovná původní stav s aktuálním stavem.",
+    "without_origin": "„Před a po“ není k dispozici: tento cílový stav byl vytvořen před verzí 3.5. Vytvořte ho znovu z jeho zdrojového projektu."
   },
   "presenter": {
     "present": "Prezentovat",
@@ -2020,7 +2101,12 @@
       "placeholder": "Prázdné: prezentace řekne vlastní věty.",
       "count": "{{n}} / {{max}} znaků",
       "original": "Originál ({{language}})",
-      "language": "Jazyk: {{language}}"
+      "language": "Jazyk: {{language}}",
+      "saving": "Ukládání…",
+      "revert": "Obnovit",
+      "flows": "Předání {{current}} z {{total}}",
+      "previous_flow": "Předchozí předání (Alt+←)",
+      "next_flow": "Další předání (Alt+→)"
     },
     "counters": {
       "work": "Pracnost",
@@ -2105,6 +2191,32 @@
       "closing_pains_other": "{{count}} otevřených problémových míst.",
       "closing_lost": "Ztracený čas: {{lost}} za měsíc.",
       "arrow": "do"
+    },
+    "dive_passed": "Cesta pokročila za tento krok, zatímco se načítala jeho podrobná mapa.",
+    "before_after": {
+      "button": "Před a po",
+      "label": "Prezentovaný stav",
+      "before_prefix": "Před: {{name}}",
+      "after_title": "Po: aktuální stav",
+      "gap_short": "Rozdíl",
+      "close_indicators": "Zavřít „Rozdíl ukazatelů“",
+      "close": "Ukončit Před a po",
+      "say_step_added": "Krok přidaný od původního stavu.",
+      "say_step_removed": "Krok odebraný v aktuálním stavu.",
+      "say_step_changed_before": "Krok později změněný.",
+      "say_step_changed_after": "Krok změněný od původního stavu.",
+      "say_no_difference": "Žádný rozdíl oproti původnímu stavu.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, tj. {{share}}.",
+      "say_unchanged": "{{name}}: beze změny."
+    },
+    "rules": {
+      "region": "Pravidla uplatňovaná v kroku",
+      "heading": "Pravidla",
+      "pill_aria": "Pravidlo {{id}}, {{status}}",
+      "status_unknown": "Pravidlo k definování",
+      "unknown_help": "Toto číslo karta cituje, ale v sadě pravidel projektu chybí.",
+      "close": "Sbalit pravidlo"
     }
   },
   "bpmn": {
@@ -2160,7 +2272,9 @@
       "headcount": "Počet osob: {{number}}"
     },
     "fit": "Zobrazit vše",
-    "fit_help": "Zobrazit celý diagram v okně"
+    "fit_help": "Zobrazit celý diagram v okně",
+    "rules_cited": "Uplatňovaná pravidla: {{list}}",
+    "rule_unknown": "{{id}} (pravidlo k definování)"
   },
   "shortcuts": {
     "title": "Klávesové zkratky",
@@ -2185,7 +2299,8 @@
     "saved": "Připomenout, že vše je uloženo",
     "alone_note": "Bez jednotlivě vybraného kroku (jinak klávesa začne jeho název)",
     "type_key": "písmeno",
-    "search_keys": "Ve vyhledávání: další; se Shiftem předchozí; Esc zavře"
+    "search_keys": "Ve vyhledávání: další; se Shiftem předchozí; Esc zavře",
+    "saved_shared": "Uložit propojený projekt do jeho souboru; jinak připomenout, že je vše uloženo"
   },
   "search": {
     "command_help": "Hledat v projektu",
@@ -2208,7 +2323,13 @@
       "document": "Dokument",
       "tool": "Nástroj",
       "pain_point": "Problémové místo",
-      "action": "Akce"
+      "action": "Akce",
+      "flow": "Šipka",
+      "map": "Mapa",
+      "summary": "Shrnutí mapy",
+      "purpose": "Účel",
+      "procedure": "Postup",
+      "free_text": "Volný popis"
     },
     "results_one": "{{count}} výsledek",
     "results_few": "{{count}} výsledky",
@@ -2276,6 +2397,354 @@
     "button": "Vytvořit PDF",
     "progress": "Průběh",
     "too_many_maps_below": "Více než {{max}} map: otevřete podrobnou mapu na nižší úrovni a zvolte „{{scope}}“.",
-    "too_many_pages_top": "Více než {{max}} stran: zrušte výběr karet."
+    "too_many_pages_top": "Více než {{max}} stran: zrušte výběr karet.",
+    "rules_annex": "Příloha: citovaná pravidla"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Navržené",
+      "approved": "Schválené",
+      "retired": "Vyřazené"
+    },
+    "version": "Verze {{version}}",
+    "approved": "Schváleno uživatelem {{by}} dne {{date}}",
+    "approved_on": "Schváleno dne {{date}}",
+    "approved_by": "Schváleno uživatelem {{by}}",
+    "updated": "Změněno dne {{date}}",
+    "example": "Příklad",
+    "address": "Adresa",
+    "unchanged": "Nemění se nic, jen datum načtení.",
+    "language_changed": "Výchozí jazyk se mění ({{before}} → {{after}}): pravidla napsaná bez jazyka se jeví jako změněná.",
+    "language_none": "žádný",
+    "removes_all": "Tento soubor odebírá všechna pravidla.",
+    "title": "Pravidla řízení",
+    "none": "Žádná sada pravidel.",
+    "search": "Hledat pravidlo",
+    "unknown_title": "Citovaná čísla bez pravidla",
+    "retired_cited_title": "Vyřazená a stále citovaná",
+    "file": "Soubor: {{name}}",
+    "file_unnamed": "bez názvu",
+    "loaded_at": "Načteno dne {{date}}",
+    "generated_at": "Vytvořeno dne {{value}}",
+    "count_one": "{{count}} pravidlo",
+    "count_other": "{{count}} pravidel",
+    "used_by_one": "Použito {{count}} krokem",
+    "used_by_other": "Použito {{count}} kroky",
+    "load": "Načíst soubor pravidel…",
+    "remove": "Odebrat sadu pravidel",
+    "load_title": "Načíst soubor pravidel",
+    "choose": "Vybrat soubor…",
+    "drop": "nebo ho sem přetáhněte",
+    "preview_counts_one": "{{count}} pravidlo v souboru, {{current}} v projektu",
+    "preview_counts_other": "{{count}} pravidel v souboru, {{current}} v projektu",
+    "added": "Přidáno: {{count}}",
+    "modified": "Změněno: {{count}}",
+    "removed": "Odebráno: {{count}}",
+    "removed_cited": "Odebraná ze sady, ačkoli je karty citují",
+    "retired_cited": "Přejdou do stavu vyřazené, ačkoli je karty citují",
+    "no_undo": "Načtení se nezruší pomocí Ctrl+Z.",
+    "load_button": "Načíst",
+    "faults_partial": "Prvních {{shown}} závad z {{count}}.",
+    "fault_rule": "Pravidlo",
+    "fault_field": "Pole",
+    "fault_text": "Závada",
+    "copy_faults": "Kopírovat seznam",
+    "faults_copied": "Seznam zkopírován.",
+    "conflict": "Projekt se od náhledu změnil.",
+    "remove_title": "Odebrat sadu pravidel?",
+    "remove_text": "Jejích {{count}} pravidel zmizí; {{cited}} citovaných čísel přejde na „Pravidlo k definování“. Karty si čísla ponechají.",
+    "loaded": "Sada pravidel načtena.",
+    "removed_done": "Sada pravidel odebrána.",
+    "count_few": "{{count}} pravidla",
+    "used_by_few": "Použito {{count}} kroky",
+    "preview_counts_few": "{{count}} pravidla v souboru, {{current}} v projektu"
+  },
+  "reconnect": {
+    "title_source": "Počáteční krok",
+    "title_target": "Koncový krok",
+    "field": "Přepojit na",
+    "confirm": "Přepojit"
+  },
+  "milestones": {
+    "title": "Milníky {{code}}",
+    "help": "Milník zachytí stav projektu, aby se dal později porovnat.",
+    "usage": "{{count}} z {{max}} milníků, {{size}} z {{max_size}}",
+    "none": "Žádný milník.",
+    "origin": "Původ",
+    "by": "{{date}}, {{name}}",
+    "someone": "někdo",
+    "name": "Název",
+    "note": "Poznámka (volitelná)",
+    "set": "Vytvořit milník",
+    "set_help": "Ctrl+Z to nevrátí zpět.",
+    "full": "Limit dosažen: odstraňte milník.",
+    "compare": "Porovnat s aktuálním stavem",
+    "before_after": "Před a po",
+    "rename": "Přejmenovat",
+    "save": "Uložit",
+    "delete": "Odstranit „{{name}}“",
+    "delete_confirm": "Odstranit milník „{{name}}“? Datový soubor se hned nezmenší.",
+    "delete_button": "Odstranit",
+    "reload": "Znovu načíst",
+    "kb": "{{size}} kB",
+    "mb": "{{size}} MB",
+    "open": "Otevřít jako nový projekt…",
+    "open_button": "Otevřít",
+    "open_title": "Otevřít „{{name}}“ jako nový projekt",
+    "open_help": "Milník ani tento projekt se nemění. Nový projekt nemá členy ani milníky; vy jste jeho moderátor.",
+    "usage_count": "{{count}} z {{max}} milníků",
+    "compare_named": "Porovnat s aktuálním stavem: {{name}}",
+    "before_after_named": "Před a po: {{name}}",
+    "rename_named": "Přejmenovat: {{name}}",
+    "open_named": "Otevřít jako nový projekt: {{name}}"
+  },
+  "comparison": {
+    "current": "Aktuální stav",
+    "side_milestone": "{{name}} ze dne {{date}}",
+    "title": "Porovnat",
+    "before_after_title": "Před a po",
+    "before": "Před",
+    "after": "Po",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Zavřít porovnání",
+    "up": "Nahoru",
+    "read_only": "Jen ke čtení",
+    "waiting": "Porovnání probíhá…",
+    "map_absent": "Tato mapa na této straně není.",
+    "panel": "Rozdíly",
+    "fold": "Sbalit panel",
+    "unfold": "Otevřít panel",
+    "none": "Žádný rozdíl.",
+    "truncated": "Seznam je zkrácen na 2 000 rozdílů. Počty zůstávají úplné.",
+    "languages": "Různé původní jazyky: {{count}} přeložených textů se neporovnává.",
+    "contributor": "Ukázaný rozdíl sleduje schválené karty: není to rozdíl vašeho panelu Analýza.",
+    "nature": {
+      "added": "Přidáno",
+      "changed": "Změněno",
+      "removed": "Odebráno"
+    },
+    "object": {
+      "project": "Projekt",
+      "map": "Mapa",
+      "lane": "Dráha",
+      "step": "Krok",
+      "flow": "Šipka",
+      "sheet": "Karta",
+      "document": "Dokument",
+      "use": "Použití dokumentu",
+      "pain_point": "Problémové místo"
+    },
+    "field": {
+      "work_time": "Čas práce",
+      "name": "Název",
+      "summary": "Shrnutí",
+      "type": "Typ",
+      "headcount": "Počet osob",
+      "label": "Popisek",
+      "lane": "Aktér",
+      "map": "Mapa",
+      "automation_status": "Automatizace",
+      "value_class": "Hodnota pro zákazníka",
+      "volume": "Objem",
+      "raci": "RACI",
+      "share": "Podíl případů",
+      "actor": "Aktér",
+      "purpose": "Účel",
+      "tools": "Nástroje",
+      "frequency": "Četnost",
+      "duration_minutes": "Doba trvání",
+      "duration_min_minutes": "Nejkratší doba",
+      "duration_max_minutes": "Nejdelší doba",
+      "lead_time": "Průběžná doba",
+      "procedure": "Postup",
+      "free_text": "Volný text",
+      "rules": "Citovaná pravidla",
+      "location": "Odkaz na dokument",
+      "medium": "Nosič",
+      "wait_hours": "Čekání",
+      "percent_complete_accurate": "Úplné a přesné",
+      "pain_point": "Problémové místo",
+      "description": "Popis",
+      "status": "Stav",
+      "lost_hours_per_month": "Ztracené hodiny za měsíc",
+      "action": "Rozhodnutá akce",
+      "owner": "Odpovědná osoba",
+      "due_date": "Termín",
+      "step": "Krok"
+    },
+    "indicators": "Rozdíl ukazatelů",
+    "gap": {
+      "unchanged": "beze změny",
+      "not_comparable": "nelze porovnat",
+      "unknown": "není známo",
+      "share": "{{share}} vůči stavu před"
+    },
+    "limits": "Meze porovnání",
+    "limits_text": "Krok nakreslený znovu, přejmenovaný dokument nebo obrácená šipka se jeví jako odebrání a pak přidání.",
+    "show": "Ukázat {{code}} ({{nature}})",
+    "codes": "{{from}} na {{to}}",
+    "milestone": "Milník",
+    "marks_partial": "Značky na mapách jsou proto neúplné: prvek bez značky se mohl změnit."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: akce nebyla dokončena, obrazovka ukazuje jiný projekt. Otevřete {{code}} znovu a proveďte ji ještě jednou.",
+    "screen_changed_none": "Akce nebyla dokončena: obrazovka se změnila. Proveďte ji znovu.",
+    "saved": "Uloženo do {{file}}.",
+    "nothing_to_save": "Není co uložit: {{file}} je aktuální.",
+    "form_not_in_file": "Formulář je pořád otevřený: to, co je v něm zadáno, není v souboru.",
+    "reloaded_elsewhere": "Tento projekt byl znovu načten na jiné kartě. Otevřete ho znovu, abyste ho uložili. Nic nebylo zapsáno.",
+    "writes_not_sent": "Zadání se nepodařilo odeslat. Nic nebylo zapsáno do souboru; zkuste to znovu.",
+    "link_not_kept": "Prohlížeč nepodržel odkaz na {{file}}: použijte „Propojit se souborem…“.",
+    "linked": "Propojeno s {{file}}.",
+    "linked_same": "Propojeno s {{file}}: soubor a projekt jsou stejné.",
+    "unlinked": "Projekt už není propojen s {{file}}.",
+    "reloaded": "Projekt znovu načten z {{file}}.",
+    "conflict_title": "Soubor se změnil",
+    "conflict_text": "{{file}} byl od vaší poslední výměny uložen jinde a váš projekt se také změnil. Nic nebylo zapsáno.",
+    "save_as": "Uložit jako…",
+    "reload": "Znovu načíst verzi souboru",
+    "reload_title": "Znovu načíst {{file}}",
+    "reload_button": "Znovu načíst",
+    "reload_effects": "Vaše aktuální verze jde do koše a lze ji obnovit {{days}} dní. Vrátíte se na hlavní mapu, vrácení změn začíná od nuly a ostatní karty tohoto projektu je třeba znovu otevřít.",
+    "reload_people": "Soubor neobsahuje osoby: stanete se autorem vytvořeného a odeberou se aktéři drah i přiřazení kroků.",
+    "changed_elsewhere_title": "Soubor byl změněn jinde",
+    "changed_elsewhere_text": "Váš projekt se od posledního uložení nezměnil. Znovu načíst verzi souboru?",
+    "languages_title": "Jazyky, které se zde neuchovávají",
+    "languages_refused": "Tento soubor obsahuje texty v {{languages}}, které tato instalace neuchovává: jejich převzetí by je odebralo ze souboru všech. Uchovávané jazyky se nastavují v konfiguraci instalace, jejím správcem. Nic nebylo zapsáno.",
+    "open_title": "Otevřít sdílený projekt",
+    "open_button": "Otevřít",
+    "link_replace_title": "Propojit a nahradit",
+    "link_replace_text": "Projekt {{code}} tu už je a není propojen s tímto souborem. Propojení nahradí vaši verzi verzí ze souboru.",
+    "link_replace_button": "Propojit a nahradit souborem",
+    "other_file": "Projekt {{code}} je propojen s jiným souborem: {{file}}.",
+    "in_trash": "Projekt {{code}} je v koši. Obnovte ho nebo ho odstraňte a soubor znovu otevřete.",
+    "other_project": "Tento soubor nese projekt {{file_code}}, ne {{code}}.",
+    "differs_title": "Soubor a projekt se liší",
+    "differs_text": "{{file}} nemá stejný obsah jako váš projekt. Nic nebylo zapsáno ani propojeno.",
+    "busy_other_tab": "Ukládání tohoto projektu už probíhá na jiné kartě.",
+    "notice_title": "Sdílený soubor",
+    "unlink_button": "Odpojit od souboru",
+    "permission_title": "Oprávnění prohlížeče",
+    "permission_text": "Prohlížeč vás musí požádat o oprávnění použít {{file}}. Nic nebylo zapsáno.",
+    "permission_button": "Požádat o oprávnění",
+    "fault": {
+      "not_found": "Soubor nelze najít, nebo jeho složka není dostupná. Nic nebylo zapsáno.",
+      "busy": "Soubor používá jiný program. Zkuste to za okamžik znovu. Nic nebylo zapsáno.",
+      "unreadable": "Soubor teď nelze přečíst (probíhá synchronizace?). Nic nebylo zapsáno.",
+      "denied": "Oprávnění použít tento soubor bylo odmítnuto. Nic nebylo zapsáno.",
+      "blocked": "Přístup k souborům je na tomto počítači zablokován. Použijte „Exportovat projekt ({{extension}})…“, pak „Nahradit balíčkem…“.",
+      "full": "Disk složky je plný. Nic nebylo zapsáno."
+    },
+    "form_lost_on_reload": "Formulář je pořád otevřený: to, co je v něm zadáno, se načtením ztratí.",
+    "nothing_written": "Nic nebylo zapsáno.",
+    "status_saved": "{{file}} · uloženo v {{time}}",
+    "status_saved_on": "{{file}} · uloženo {{date}} v {{time}}",
+    "status_modified": "změněno",
+    "status_changed_elsewhere": "změněno jinde",
+    "status_help": "Projekt propojený se sdíleným souborem. Ctrl+S ho uloží.",
+    "quit_behind_one": "Projekt {{code}} není uložen ve svém sdíleném souboru. Vaše práce zůstává zde; soubor bude pozadu.",
+    "quit_behind_other": "Projekty {{code}} nejsou uloženy ve svých sdílených souborech. Vaše práce zůstává zde; tyto soubory budou pozadu.",
+    "command": {
+      "save": "Uložit do sdíleného souboru",
+      "save_short": "Uložit",
+      "save_as": "Uložit jako…",
+      "reload_short": "Znovu načíst soubor",
+      "open": "Otevřít sdílený projekt…",
+      "reload": "Znovu načíst verzi souboru",
+      "relink": "Propojit se souborem…",
+      "unlink": "Odpojit od souboru"
+    },
+    "home_open_help": "Otevřít projekt uložený ve sdílené nebo synchronizované složce",
+    "quit_behind_few": "Projekty {{code}} nejsou uloženy ve svých sdílených souborech. Vaše práce zůstává zde; tyto soubory budou pozadu.",
+    "save_held": "Ctrl+S čeká: je otevřená prezentace, dialogové okno nebo prohlídka. Zavřete je a stiskněte Ctrl+S znovu; nic se tu neztratí.",
+    "link_moved": "{{code}}: propojení se souborem se od otevření tohoto dialogového okna změnilo. Nic se neprovedlo; proveďte akci znovu.",
+    "saved_not_shown": "{{code}}: uloženo do {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: není co uložit, {{file}} je aktuální.",
+    "people_note": "Bez účtů členů a bez autorů. Jména napsaná v projektu zůstávají: odpovědná osoba za akci, karty, cesty k dokumentům, milníky."
+  },
+  "video": {
+    "title": "Exportovat prezentaci jako video",
+    "help": "Vytvoří video s vloženými titulky, trvalou klasifikací a doprovodným souborem titulků (.vtt); pokud je na tomto počítači nainstalována aplikace $t(app.name), může nést hlas prezentace.",
+    "menu_label": "Video prezentace…",
+    "menu_unsupported": "Video není podporováno",
+    "export_button": "Exportovat video",
+    "resolution": "Rozlišení",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Rychlost přehrávání",
+    "step_messages": "Zobrazit zprávy kroků",
+    "flow_messages": "Zobrazit zprávy přechodů a předání",
+    "estimated_duration": "Odhadovaná doba trvání: {{duration}}",
+    "too_long": "Odhadovaná doba trvání překračuje limit {{max}} minut: zmenšete rozsah nebo zrychlete přehrávání.",
+    "webm_fallback": "Kódování MP4 (H.264) není na tomto počítači k dispozici: video se uloží jako WebM (.webm).",
+    "unsupported": "Tento prohlížeč nenabízí žádný kompatibilní kodér videa.",
+    "failed": "Vytváření videa přerušila chyba kodéru.",
+    "progress": "Generování probíhá: {{percent}} % ({{current}} / {{total}} snímků)",
+    "voice": {
+      "label": "S hlasem",
+      "hint": "Hlas systému Windows zvolený pro prezentaci: {{name}}.",
+      "preparing": "Příprava hlasu…",
+      "failed": "Hlas se nepodařilo získat: video je němé, s titulky.",
+      "too_long": "S hlasem by video překročilo {{max}} minut: je němé, s titulky."
+    }
+  },
+  "tour": {
+    "menu": "Prohlídka",
+    "close": "Zavřít prohlídku s průvodcem",
+    "skip": "Přeskočit",
+    "previous": "Předchozí",
+    "next": "Další",
+    "done": "Dokončit",
+    "progress": "{{current}} z {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Vítejte v aplikaci $t(app.name)",
+        "body": "Seznamte se během několika sekund s tím podstatným. Prohlídku můžete kdykoli ukončit."
+      },
+      "home_create": {
+        "title": "Vytvořit nebo importovat projekt",
+        "body": "Vytvořte prázdný proces, otevřete existující soubor nebo popište proces s asistentem AI."
+      },
+      "home_sample": {
+        "title": "Objevte ukázkový projekt",
+        "body": "Vytvořte ukázkový projekt jedním kliknutím a projděte úplnou mapu s dráhami, kartami, dokumenty a problémovými místy."
+      },
+      "home_projects": {
+        "title": "Otevřít projekt",
+        "body": "Klikněte na projekt a otevřete jeho mapu. Prohlídku s průvodcem můžete kdykoli znovu spustit z nabídky Nápověda."
+      },
+      "home_help": {
+        "title": "Nápověda a prohlídka kdykoli",
+        "body": "Otevřete online nápovědu, klávesové zkratky nebo znovu spusťte tuto prohlídku z této nabídky, na úvodní stránce i na mapě."
+      },
+      "map_canvas": {
+        "title": "Mapa procesu",
+        "body": "Dráhy ukazují, kdo jedná, kroky popisují akce a šipky návaznost. Navigační cesta ukazuje vaši úroveň. Posouvejte se nebo přibližujte."
+      },
+      "map_add_step": {
+        "title": "Přidat krok",
+        "body": "Zvolte zde typ dalšího kroku a dvakrát klikněte do dráhy."
+      },
+      "map_sheet": {
+        "title": "Karta kroku",
+        "body": "Zvolte krok a stiskněte Enter. Karta se otevře vpravo: aktéři, dokumenty, nástroje, doba a problémová místa."
+      },
+      "map_assistant": {
+        "title": "Asistent AI",
+        "body": "Ve výchozím stavu vypnutý. Správce ho nejdřív nastaví v Nastavení AI (nebo každý použije kopírování a vložení), aby položil otázku, analyzoval mapu nebo požádal o návrh."
+      },
+      "map_present": {
+        "title": "Prezentovat proces",
+        "body": "Jakmile má mapa kroky, spusťte prezentaci ({{start}}) a projděte proces krok za krokem před publikem."
+      },
+      "map_export": {
+        "title": "Exportovat a sdílet",
+        "body": "Z nabídky Soubor exportujte mapu nebo celý projekt do PDF, obrázku PNG nebo SVG, sešitu Excel, Markdown, BPMN nebo výměnného balíčku."
+      },
+      "map_home_help": {
+        "title": "Úvod a nápověda",
+        "body": "Klikněte na logo vlevo a vraťte se na úvodní stránku. Online nápověda, klávesové zkratky a tato prohlídka jsou v nabídce Nápověda."
+      }
+    }
   }
 }

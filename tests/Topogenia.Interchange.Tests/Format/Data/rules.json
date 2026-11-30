@@ -1,0 +1,61 @@
+{
+  "ruleSet": {
+    "defaultLanguage": "fr",
+    "generatedAt": "2026-11-24T08:00:00Z",
+    "loadedAt": "2026-11-25T09:12:00.0000000Z",
+    "rules": [
+      {
+        "approvedBy": "Direction des achats",
+        "approvedOn": "2026-11-25",
+        "example": [
+          {
+            "language": "fr",
+            "text": "Seuil de 5 000 EUR : un achat de 7 200 EUR demande trois devis."
+          }
+        ],
+        "id": "ACH-001",
+        "status": "approved",
+        "text": [
+          {
+            "language": "en",
+            "text": "Any purchase above the threshold set by management requires three compared quotes."
+          },
+          {
+            "language": "fr",
+            "text": "Tout achat au-delà du seuil fixé par la direction demande trois devis comparés."
+          }
+        ],
+        "title": [
+          {
+            "language": "en",
+            "text": "Three quotes above a threshold"
+          },
+          {
+            "language": "fr",
+            "text": "Trois devis au-delà d'un seuil"
+          }
+        ],
+        "updatedOn": "2026-11-25",
+        "url": "https://example.com/rules?rule=ACH-001",
+        "version": 2
+      },
+      {
+        "id": "ACH-007",
+        "status": "proposed",
+        "text": [
+          {
+            "language": "fr",
+            "text": "Aucune livraison n'est acceptée sans une commande signée.\nL'exception se demande par écrit."
+          }
+        ],
+        "title": [
+          {
+            "language": "fr",
+            "text": "Commande signée avant toute livraison"
+          }
+        ]
+      }
+    ],
+    "sourceName": "regles-achats.json"
+  }
+}

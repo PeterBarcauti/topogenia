@@ -137,14 +137,31 @@ const printHeader = (classification: string): string => `&R${classification.repl
 
 const fill = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb } });
 
-/** One sheet: frozen bold headers on their colour, filter, empty texts as empty cells, letters centred on their colour (B-2.14-25 to B-2.14-27). */
+/** The text format of Excel: a label that starts with `=`, `+`, `-` or `@` stays a text and never runs as a formula (AR-130). */
+const TEXT_FORMAT = '@';
+
+/** One sheet: frozen bold headers on their colour, filter, empty texts as empty cells, text cells in text format, letters centred on their colour (B-2.14-25 to B-2.14-27, AR-130). */
 function writeSheet(sheet: Worksheet, content: Sheet, look: WorkbookLook, classification: string): void {
-  sheet.columns = content.headers.map((header, index) => ({ header, width: content.widths[index] ?? 15 }));
+  const numeric = new Set<number>();
+  for (const row of content.rows) {
+    row.forEach((value, index) => {
+      if (typeof value === 'number') numeric.add(index);
+    });
+  }
+  sheet.columns = content.headers.map((header, index) => ({
+    header, width: content.widths[index] ?? 15, ...(numeric.has(index) ? {} : { style: { numFmt: TEXT_FORMAT } }),
+  }));
   // An empty text written in Excel is not an empty cell (filters, COUNTA): nothing is written.
-  for (const row of content.rows) sheet.addRow(row.map((value) => (value === '' ? null : value)));
+  for (const row of content.rows) {
+    const added = sheet.addRow(row.map((value) => (value === '' ? null : value)));
+    row.forEach((value, index) => {
+      if (typeof value === 'string' && value !== '' && numeric.has(index)) added.getCell(index + 1).numFmt = TEXT_FORMAT;
+    });
+  }
   const head = sheet.getRow(1);
   head.font = { bold: true };
   if (look.header !== null) head.fill = fill(look.header);
+  for (const index of numeric) head.getCell(index + 1).numFmt = TEXT_FORMAT;
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: content.headers.length } };
   sheet.headerFooter.oddHeader = printHeader(classification);
   for (const index of content.letters ?? []) {

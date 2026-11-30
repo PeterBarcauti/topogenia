@@ -4,6 +4,7 @@
 using Topogenia.Application.Commands;
 using Topogenia.Application.Queries;
 using Topogenia.Application.Sheets;
+using Topogenia.Domain.Errors;
 using Topogenia.Domain.Sheets;
 
 namespace Topogenia.Host.Api.Sheets;
@@ -15,7 +16,14 @@ public sealed record SheetFieldBody(string? Value, decimal? Number);
 public sealed record ProcedureLineBody(string? Text, string? Tool, string? Nature);
 
 /// <summary>`PUT /api/steps/{id}/sheet` (1.x `FicheDemande`: `champs`, `deroule`, `texte_libre`): the complete draft.</summary>
-public sealed record SaveSheetBody(Dictionary<string, SheetFieldBody?>? Fields, List<ProcedureLineBody>? Procedure, string? FreeText);
+public sealed record SaveSheetBody(Dictionary<string, SheetFieldBody?>? Fields, List<ProcedureLineBody>? Procedure, string? FreeText)
+{
+    /// <summary>
+    /// The numbers of the business rules the sheet applies, in the order chosen (ADR 118), read back as `content.rule_ids`.
+    /// The sheet is saved whole: absent or null saves a sheet without rule.
+    /// </summary>
+    public List<string>? Rules { get; init; }
+}
 
 /// <summary>`POST /api/steps/{id}/sheet/clarification` (1.x `PrecisionDemande`: `texte`).</summary>
 public sealed record ClarificationBody(string? Text);
@@ -45,10 +53,21 @@ public sealed class SheetApi
         var input = new SheetInput(
             body.Fields?.ToDictionary(pair => pair.Key, pair => pair.Value is { } field ? new SheetFieldValue(field.Value, field.Number) : null),
             body.Procedure?.Select(line => new ProcedureLine(line.Text, line.Tool, line.Nature)).ToList(),
-            body.FreeText);
+            body.FreeText)
+        {
+            Rules = RulesOf(body.Rules),
+        };
         await commands.RunAsync(SaveSheetCommand.WithVersion(stepId, input, ApiInput.Version(ifMatch)), cancellationToken);
         return await GetAsync(stepId, cancellationToken);
     }
+
+    /// <summary>
+    /// The numbers of the rules as sent. A null number is a body of the wrong shape (REQUETE_INVALIDE), as a null item of a
+    /// list of records of the API is (`NonNullItemsConverterFactory` reads those lists, not the lists of texts): never a
+    /// number handed to the domain, which would refuse it as a value.
+    /// </summary>
+    private static List<string>? RulesOf(List<string>? rules) =>
+        rules is not null && rules.Exists(rule => rule is null) ? throw new DomainException(ErrorCodes.InvalidRequest, RefusalKind.Invalid) : rules;
 
     public async Task<SheetView> ValidateAsync(Guid stepId, string? ifMatch, CancellationToken cancellationToken)
     {

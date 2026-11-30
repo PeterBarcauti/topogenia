@@ -177,9 +177,10 @@ describe('the conflict is said when the field is free again', () => {
     });
   });
 
-  it('keeps the conflict noted when the next Entrée is refused for another reason (witness: already in the code)', async () => {
+  it('keeps the conflict noted when the next Entrée after reading is refused for another reason (witness: already in the code)', async () => {
     const { editor, comments, before } = await inConflict();
     comments.state.failure = unavailable();
+    afterReading();
     act(() => {
       fireEvent.keyDown(field(), { key: 'Enter' });
     });

@@ -1,5 +1,5 @@
 // bpmnCompact.ts
-// The rows of a BPMN drawing as low as what they hold (trial of the 3.3): the band of the details the routing gives every row is cut where nothing is drawn across the whole width, so that a row without a document or a note keeps about the height of the map; what lies under a cut goes up, a vertical segment is shortened, nothing else moves.
+// The rows of a BPMN drawing as tall as what they hold (trial of the 3.3, F-229): a row with several rows of documents grows by what it needs, and the band of the details is cut where nothing is drawn across the whole width, so that a row without a document or a note keeps about the height of the map; what lies under a cut goes up, a vertical segment is shortened, nothing else moves.
 
 import type { Point, Rect } from '../../model/geometry/grid.ts';
 import type { BpmnDiagram, BpmnEdge, BpmnShape } from './bpmnModel.ts';
@@ -8,6 +8,21 @@ import type { BpmnDiagram, BpmnEdge, BpmnShape } from './bpmnModel.ts';
 export interface Span {
   readonly top: number;
   readonly bottom: number;
+}
+
+/** Extra vertical room inserted in a row that carries several rows of documents: where it opens and by how much (F-229). */
+export interface RowGrowth {
+  readonly at: number;
+  readonly by: number;
+}
+
+/** The height of a point once the rows that need it have grown: down by every growth at or above it. */
+export function dropOf(growths: readonly RowGrowth[]): (y: number) => number {
+  return (y) => {
+    let dropped = 0;
+    for (const growth of growths) if (y >= growth.at) dropped += growth.by;
+    return y + dropped;
+  };
 }
 
 /** A row of the drawing: the span under its steps where a cut may be made, and the most that may be cut there (its band). */

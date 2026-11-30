@@ -1,0 +1,29 @@
+{
+  "files": {
+    "milestones": "Jalons…"
+  },
+  "milestones": {
+    "title": "Jalons de {{code}}",
+    "help": "Un jalon fige l’état du projet, pour le comparer plus tard.",
+    "usage": "{{count}} sur {{max}} jalons, {{size}} sur {{max_size}}",
+    "none": "Aucun jalon.",
+    "origin": "Origine",
+    "by": "{{date}}, par {{name}}",
+    "someone": "quelqu’un",
+    "name": "Nom",
+    "note": "Note (facultative)",
+    "set": "Poser un jalon",
+    "set_help": "Ctrl+Z ne l’annule pas.",
+    "full": "Limite atteinte : supprimez un jalon.",
+    "compare": "Comparer à l’état actuel",
+    "before_after": "Avant et après",
+    "rename": "Renommer",
+    "save": "Enregistrer",
+    "delete": "Supprimer « {{name}} »",
+    "delete_confirm": "Supprimer le jalon « {{name}} » ? Le fichier de données ne diminue pas tout de suite.",
+    "delete_button": "Supprimer",
+    "reload": "Recharger",
+    "kb": "{{size}} Ko",
+    "mb": "{{size}} Mo"
+  }
+}

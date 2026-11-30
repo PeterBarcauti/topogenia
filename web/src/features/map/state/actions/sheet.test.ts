@@ -1,10 +1,19 @@
 // sheet.test.ts
-// What the sheet asks of the editor of the map: the gauge shown without reading the map, the person responsible by a write of the map, the map read again after the writes, one panel docked (annex B 4, B-2.6-11).
+// What the sheet asks of the editor of the map: the gauge shown without reading the map, the person responsible by a write of the map, the map read again after the writes, one panel docked; what is typed in the sheet sent before an undo, a redo or a deletion (annex B 4, B-2.6-11, audit 3.5 FIAB-05).
 
+import { act, fireEvent, screen } from '@testing-library/react';
+import type { Schema } from '../../../../api/client.ts';
+import { i18next } from '../../../../shared/i18n/i18n.ts';
+import { trackWrites } from '../../../../shared/state/pendingWrites.ts';
+import { openSheetOf, showEditor } from '../../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../../test/fakeApi.ts';
 import { editorOf } from '../../../../test/editorStore.ts';
-import { replyOf, sampleMap, sheetOf } from '../../../../test/maps.ts';
+import { MAP_ID, PROJECT_ID, replyOf, sampleMap, sheetOf } from '../../../../test/maps.ts';
+import { sheetViewOf } from '../../../../test/sheets.ts';
+import { SAVE_DELAY } from '../../../sheet/state/autoSave.ts';
+import { deleteLaneWith } from './lanes.ts';
 import { assignStep, showSheetSummary, watchSidePanel } from './sheet.ts';
+import { deleteMacro } from './steps.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -120,5 +129,132 @@ describe('one panel docked on the right (spec 9.5)', () => {
     editor.preferences.getState().set('showAnalysis', false);
     expect(editor.store.getState().openSheet).toBe('s3');
     stop();
+  });
+});
+
+const MAP_PATH = `/api/maps/${MAP_ID}`;
+const SHEET_OF_S2 = '/api/steps/s2/sheet';
+const answer = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+const historyOf = (undo: string[], redo: string[] = []) => ({
+  undo: undo.map((kind) => ({ operation_id: `op-${kind}`, kind, at: '2026-10-28T08:00:00Z' })),
+  redo: redo.map((kind) => ({ operation_id: `op-${kind}`, kind, at: '2026-10-28T08:00:00Z' })),
+});
+/** The sample map without the step s2 and its flows: the map an undo of its creation, or its deletion, gives back. */
+const withoutS2 = () => {
+  const map = sampleMap();
+  return { ...map, steps: map.steps.filter((step) => step.id !== 's2'), flows: map.flows.filter((flow) => flow.source_step_id !== 's2' && flow.target_step_id !== 's2') };
+};
+
+/** What the host reads: the sheet of s2, the project, its rule set (read again after a change of the steps). */
+const READS: Record<string, unknown> = {
+  [`GET ${SHEET_OF_S2}`]: sheetViewOf(),
+  [`GET /api/projects/${PROJECT_ID}`]: { members: [], sharing_group_label: null },
+  [`GET /api/projects/${PROJECT_ID}/rules`]: { project_version: 3, language: 'fr', rule_set: null, rules: [], unknown: [], retired_still_cited: [] },
+};
+
+/**
+ * A host where the step s2 lives until the write given is received, unless it stays: its sheet is saved while it lives,
+ * then refused as the host refuses a step gone (404 INTROUVABLE, `ProjectWorkspace.LiveStep`); the writes received, in
+ * their order.
+ */
+function hostOfS2(write: string, reply: Schema<'StructureReply'>, stays = false): string[] {
+  const writes: string[] = [];
+  let alive = true;
+  vi.stubGlobal('fetch', vi.fn((input: string, init?: RequestInit) => {
+    const call = `${(init?.method ?? 'GET').toUpperCase()} ${new URL(input, 'http://localhost').pathname}`;
+    if (call in READS) return answer(READS[call]);
+    writes.push(call);
+    if (call === write) {
+      alive = stays;
+      return answer(reply);
+    }
+    if (call === `PUT ${SHEET_OF_S2}`) return alive ? answer(sheetViewOf({ status: 'draft', version: 1 })) : answer({ code: 'INTROUVABLE', message: 'Élément introuvable.', details: {} }, 404);
+    return Promise.reject(new Error(`No fake reply for ${call}.`));
+  }));
+  return writes;
+}
+
+/** The map shown with the history given, the sheet of s2 open and unfolded, a word typed in it: its saving waits for its delay. */
+async function typedInSheetOfS2(history: ReturnType<typeof historyOf>) {
+  const shown = await showEditor(sampleMap());
+  shown.editor.store.setState({ sheetsUnfolded: true, history });
+  openSheetOf(shown.canvas, 's2');
+  fireEvent.change(await screen.findByTestId('sheet-purpose'), { target: { value: 'Vérifier' } });
+  return shown;
+}
+
+/** Lets the delay of the saving of the sheet go by, and a little more. */
+const pastTheDelay = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, SAVE_DELAY + 200); }));
+
+describe('an undo, a redo or a deletion within the delay of a typing in the sheet open (audit 3.5, FIAB-05, gesture a)', () => {
+  beforeEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  // The first render of React Flow in the file, under the load of the whole suite, then the delay of the saving: a delay of
+  // its own (P6-T06, F-34).
+  it('Ctrl+Z: the typing leaves first and is answered, then the undo takes the step away; nothing leaves later for the step gone, no error', { timeout: 30_000 }, async () => {
+    const writes = hostOfS2(`POST ${MAP_PATH}/undo`, replyOf(withoutS2(), { code: 'creer_etape', history: historyOf([], ['creer_etape']) }));
+    const { notes } = await typedInSheetOfS2(historyOf(['creer_etape']));
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    await vi.waitFor(() => {
+      expect(screen.queryByTestId('sheet-panel')).toBeNull();
+    });
+    await pastTheDelay();
+    expect([writes, notes]).toEqual([[`PUT ${SHEET_OF_S2}`, `POST ${MAP_PATH}/undo`], [['Annulé : ajout d’étape', undefined]]]);
+  });
+
+  it('Ctrl+Y: the same for a redo that takes the step away', async () => {
+    const writes = hostOfS2(`POST ${MAP_PATH}/redo`, replyOf(withoutS2(), { code: 'supprimer', history: historyOf(['supprimer']) }));
+    const { notes } = await typedInSheetOfS2(historyOf([], ['supprimer']));
+    fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
+    await vi.waitFor(() => {
+      expect(screen.queryByTestId('sheet-panel')).toBeNull();
+    });
+    await pastTheDelay();
+    expect([writes, notes]).toEqual([[`PUT ${SHEET_OF_S2}`, `POST ${MAP_PATH}/redo`], [['Rétabli : suppression', undefined]]]);
+  });
+
+  it('Delete on the step whose sheet is open: the typing leaves first and is answered, then the deletion; nothing leaves later, no error', async () => {
+    const writes = hostOfS2(`POST ${MAP_PATH}/deletion`, replyOf(withoutS2()));
+    const { notes } = await typedInSheetOfS2(historyOf([]));
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    await vi.waitFor(() => {
+      expect(screen.queryByTestId('sheet-panel')).toBeNull();
+    });
+    await pastTheDelay();
+    expect([writes, notes]).toEqual([[`PUT ${SHEET_OF_S2}`, `POST ${MAP_PATH}/deletion`], []]);
+  });
+
+  it('an undo that leaves the step: the typing is on the host before the undo, sent once, still in its field', async () => {
+    const writes = hostOfS2(`POST ${MAP_PATH}/undo`, replyOf(sampleMap(), { code: 'deplacer', history: historyOf([], ['deplacer']) }), true);
+    const { notes } = await typedInSheetOfS2(historyOf(['deplacer']));
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    await vi.waitFor(() => {
+      expect(notes).toEqual([['Annulé : déplacement', undefined]]);
+    });
+    await pastTheDelay();
+    expect(writes).toEqual([`PUT ${SHEET_OF_S2}`, `POST ${MAP_PATH}/undo`]);
+    expect(screen.getByTestId('sheet-purpose')).toHaveValue('Vérifier');
+  });
+
+  it('a detailed step or a lane deleted with its steps waits as well for what is typed to be sent and answered', async () => {
+    const sent = fakeApi({ 'DELETE /api/steps/s2': { json: replyOf(withoutS2()) }, 'DELETE /api/lanes/l2': { json: replyOf(sampleMap()) } });
+    const { editor } = await editorOf(sampleMap());
+    let waiting = true;
+    const flushedAfter: number[] = [];
+    const stop = trackWrites({
+      unsaved: () => waiting,
+      flush: () => {
+        flushedAfter.push(sent.length);
+        waiting = false;
+        return Promise.resolve();
+      },
+    });
+    await deleteMacro(editor, 's2', 'delete');
+    waiting = true;
+    await deleteLaneWith(editor, 'l2', 'delete');
+    stop();
+    expect([flushedAfter, sent.map((call) => `${call.method} ${call.path}`)]).toEqual([[0, 1], ['DELETE /api/steps/s2', 'DELETE /api/lanes/l2']]);
   });
 });

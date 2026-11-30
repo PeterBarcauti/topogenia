@@ -1,5 +1,5 @@
 // DesktopTray.cs
-// In desktop mode without a console: the icon of the application near the clock, with « Open » and « Quit » (after the writes the pages declare waiting, asking at once for a form not validated), and the clean stop at the end of the session of Windows (F-69, ADR 090, ADR 115, R11).
+// In desktop mode without a console: the icon of the application near the clock, with « Open » and « Quit » (after the writes the pages declare waiting, asking at once for a form not validated, and last for a shared file behind), and the clean stop at the end of the session of Windows (F-69, ADR 090, ADR 115, R11, ADR 129).
 
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Options;
@@ -30,7 +30,9 @@ public enum TrayCommand
 /// thread of the icon, whose messages are never held, <see cref="WritesBound"/> at most; a write still waiting then, a box
 /// of Windows asks whether to quit anyway, No by default. A form changed and not validated never leaves by itself (R11):
 /// the box asks at once, its own question; Yes still lets the writes waiting reach the host, within the same bound, then
-/// stops without a second question. One wait at a time: « Quit » chosen again meanwhile joins it.
+/// stops without a second question. A linked project not saved in its shared file (ADR 129, point 14) loses nothing: its
+/// own question is asked only once nothing else waits, No by default. One wait at a time: « Quit » chosen again meanwhile
+/// joins it.
 /// </summary>
 public sealed partial class DesktopTrayService(IHostApplicationLifetime lifetime, IOptions<ProductOptions> options, DesktopAddress address,
     DesktopSession session, IBrowserLauncher browser, StartupConsole console, DesktopWrites writes, ILogger<DesktopTrayService> logger)
@@ -41,6 +43,9 @@ public sealed partial class DesktopTrayService(IHostApplicationLifetime lifetime
 
     /// <summary>The question of the box when a page holds a form changed and not validated, asked at once (R11).</summary>
     public const string UnsavedQuestion = "ICONE_QUITTER_NON_VALIDE";
+
+    /// <summary>The question of the box when a linked project is not saved in its shared file, once nothing else waits (ADR 129, point 14).</summary>
+    public const string BehindQuestion = "ICONE_QUITTER_FICHIER";
 
     /// <summary>How long « Quit » waits at most for the writes that the pages declare waiting (ADR 115).</summary>
     public static readonly TimeSpan WritesBound = TimeSpan.FromSeconds(5);
@@ -109,10 +114,10 @@ public sealed partial class DesktopTrayService(IHostApplicationLifetime lifetime
         }
     }
 
-    /// <summary>Stops at once when no page waits nor holds a form; else starts the wait for the pages off the thread of the icon, once.</summary>
+    /// <summary>Stops at once when no page waits, holds a form nor has a file behind; else starts the wait for the pages off the thread of the icon, once.</summary>
     private void Quit()
     {
-        if (writes.Waiting == 0 && writes.Unsaved == 0)
+        if (writes.Waiting == 0 && writes.Unsaved == 0 && writes.Behind == 0)
         {
             lifetime.StopApplication();
             return;
@@ -145,7 +150,9 @@ public sealed partial class DesktopTrayService(IHostApplicationLifetime lifetime
 
     /// <summary>
     /// A form not validated: the question at once, then, Yes, the writes waiting let through within the bound. Else the
-    /// writes waited for, then the question when one still waits or a form was left not validated meanwhile.
+    /// writes waited for, then the question when a form was left not validated meanwhile or one still waits. The questions
+    /// follow one another, a No ends them: last, whatever was answered Yes before, the question of a shared file behind
+    /// (ADR 129, point 14), never skipped.
     /// </summary>
     private async Task<bool> QuitsAsync()
     {
@@ -154,12 +161,16 @@ public sealed partial class DesktopTrayService(IHostApplicationLifetime lifetime
             if (!QuitAnyway(UnsavedQuestion))
                 return false;
             await writes.WaitAsync(WritesBound, lifetime.ApplicationStopping);
-            return true;
+            return BehindQuits();
         }
-        if (await writes.WaitAsync(WritesBound, lifetime.ApplicationStopping) && writes.Unsaved == 0)
-            return true;
-        return QuitAnyway(writes.Unsaved > 0 ? UnsavedQuestion : WaitingQuestion);
+        var sent = await writes.WaitAsync(WritesBound, lifetime.ApplicationStopping);
+        if (writes.Unsaved > 0 ? !QuitAnyway(UnsavedQuestion) : !sent && !QuitAnyway(WaitingQuestion))
+            return false;
+        return BehindQuits();
     }
+
+    /// <summary>No shared file behind, or Yes to its question (ADR 129, point 14).</summary>
+    private bool BehindQuits() => writes.Behind == 0 || QuitAnyway(BehindQuestion);
 
     /// <summary>The box of Windows: Yes quits, No (the default) and a box that cannot be shown keep the application running.</summary>
     private bool QuitAnyway(string question) =>

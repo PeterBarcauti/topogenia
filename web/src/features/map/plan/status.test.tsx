@@ -24,8 +24,8 @@ const STATUS_PATH = '/api/steps/s3/pain-points/p-VIS-I001/status';
 const STATUS = `PUT ${STATUS_PATH}`;
 const LIST = 'État de l’irritant VIS-I001';
 const FIVE = [
-  'Signalé — problème repéré, action à prévoir', 'En cours — action en cours de mise en œuvre', 'Réalisé — action faite, résultat à vérifier',
-  'Adopté — vérifié, c’est la nouvelle façon de faire', '|', 'Abandonné — on décide de ne pas le traiter',
+  'Signalé - problème repéré, action à prévoir', 'En cours - action en cours de mise en œuvre', 'Réalisé - action faite, résultat à vérifier',
+  'Adopté - vérifié, c’est la nouvelle façon de faire', '|', 'Abandonné - on décide de ne pas le traiter',
 ];
 
 const named = (text: string): Schema<'NamedText'> => ({ text, source_language: 'fr', translations: {} });
@@ -131,7 +131,7 @@ describe('the status button on a line of the plan (ADR 116)', () => {
     await planning({ json: planOf([{ ...here, status: 'scored' }], 2) });
     expect(button().textContent).toBe('Pris en compte');
     await userEvent.click(button());
-    const scored = 'Pris en compte — irritant évalué, action à décider';
+    const scored = 'Pris en compte - irritant évalué, action à décider';
     expect([entries(), marked()]).toEqual([[FIVE[0], scored, ...FIVE.slice(1)], [scored]]);
   });
 

@@ -65,7 +65,7 @@ test('the target state made from the File menu compares its process with its ref
   await (await fileEntry(page, 'file.target')).click();
   const dialog = page.getByRole('dialog', { name: 'Créer l’état cible' });
   await expect(dialog.getByLabel('Nom du projet')).toHaveValue('Notes de frais (état cible)');
-  await expect(dialog.getByLabel('Libellé de la référence')).toHaveValue('État actuel');
+  await expect(dialog.getByLabel('Libellé de la référence')).toHaveValue('État d’origine');
   await dialog.getByLabel('Code court').fill('NDFC');
   await dialog.getByRole('button', { name: 'Créer' }).click();
   await expect(page).not.toHaveURL(new RegExp(mapId));
@@ -78,7 +78,7 @@ test('the target state made from the File menu compares its process with its ref
   await page.reload();
   await analysis(page).click();
   const state = page.getByTestId('target-state');
-  await expect(state.getByTestId('target-reference')).toContainText('Référence : « État actuel »');
+  await expect(state.getByTestId('target-reference')).toContainText('Référence : « État d’origine »');
   await expect(state.getByTestId('target-source')).toHaveText(`Projet source : ${code}`);
   const handoffs = state.locator('[data-testid="target-comparison-handoffs_per_case"] td');
   await expect(handoffs.nth(2)).toHaveClass('is-better');

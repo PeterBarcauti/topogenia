@@ -50,6 +50,9 @@ public sealed class UpdateStepCommand(UpdateStepRequest request) : ProjectComman
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class InsertStepCommand(InsertStepRequest request) : ProjectCommand<StepResult>(AccessTarget.Step(request.StepId))
 {
+    /// <summary>The label carried follows the language of its source, ADR 119.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Translations;
+
     public override string? LogKind => OperationKinds.InsertStep;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => workspace.LiveStep(Target.Id).MapId;

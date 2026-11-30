@@ -1,5 +1,5 @@
 // PmapFormat.cs
-// Fixed names and limits of the .pmap format 1.5, which reads the formats 1.1 to 1.4 too (annex A 2.17, ADR 054, ADR 085, ADR 091, ADR 094, ADR 105).
+// Fixed names and limits of the .pmap format 1.6, which reads the formats 1.1 to 1.5 too (annex A 2.17, ADR 054, ADR 085, ADR 091, ADR 094, ADR 105, ADR 128).
 
 using Topogenia.Domain.Projects;
 using Topogenia.Domain.Structure;
@@ -17,11 +17,17 @@ public static class PmapFormat
     public static string Name { get; } = nameof(Topogenia).ToLowerInvariant();
 
     /// <summary>
-    /// The current version (1.5, ADR 105: what a whole copy carries beside the structure, the comments of presentation of
-    /// the steps and the flows, the glossary of the project, the code and the status of a pain point), written when the
-    /// document carries one of them.
+    /// The current version (1.6, ADR 118 and 128: the rule set of the project and the numbers of the rules a sheet cites),
+    /// written only when the document carries a rule set or a sheet cites a number.
     /// </summary>
-    public const string Version = "1.5";
+    public const string Version = "1.6";
+
+    /// <summary>
+    /// The version written when the document carries no rule but an addition of a whole copy (1.5, ADR 105: the comments of
+    /// presentation of the steps and the flows, the glossary of the project, the code and the status of a pain point): its
+    /// content is then the one of the 1.5, which the version 3.4 of the application reads.
+    /// </summary>
+    public const string VersionWithoutRules = "1.5";
 
     /// <summary>
     /// The version written when the document carries none of the additions of the 1.5 but a map carries a summary or an
@@ -48,7 +54,7 @@ public static class PmapFormat
     public const string PreviousVersion = "1.1";
 
     /// <summary>The versions read.</summary>
-    public static IReadOnlyList<string> Versions { get; } = [PreviousVersion, VersionWithoutRoutes, VersionWithoutSummaries, VersionWithoutExtras, Version];
+    public static IReadOnlyList<string> Versions { get; } = [PreviousVersion, VersionWithoutRoutes, VersionWithoutSummaries, VersionWithoutExtras, VersionWithoutRules, Version];
 
     public const string Extension = ".pmap";
 

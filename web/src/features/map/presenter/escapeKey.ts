@@ -1,5 +1,5 @@
 // escapeKey.ts
-// Échap while something of the stage of a presentation is open (the comment written, the question or the settings of the voice): held from the browser in full screen where it can be, until the key is up; and the mark an Échap that closes something leaves, for the full screen the browser leaves on that same key to keep the presentation (essai J6 of 3.2).
+// Échap while something of the stage of a presentation is open (the comment written, the question or the settings of the voice): held from the browser in full screen where it can be (including when full screen is entered after the control opened, F-198), until the key is up; and the mark an Échap that closes something leaves, for the full screen the browser leaves on that same key to keep the presentation (essai J6 of 3.2).
 
 import { useEffect } from 'react';
 import { useKeyWatch } from '../../../shared/keyboard/KeyboardContext.tsx';
@@ -29,6 +29,15 @@ let down = false;
 /** When Échap last closed something of the stage, or was last seen of that same press; long ago without one. */
 let takenAt = Number.NEGATIVE_INFINITY;
 
+/** Acquires the Escape lock whenever at least one holder is mounted and the page is in full screen (F-198). */
+function holdIfFullscreen(): void {
+  if (holders <= 0 || document.fullscreenElement === null) return;
+  const keyboard = keyboardOf();
+  if (keyboard?.lock === undefined) return;
+  held = true;
+  Promise.resolve().then(() => keyboard.lock?.(['Escape'])).catch(() => undefined);
+}
+
 /**
  * Gives Échap back to the browser once nothing holds it and the key is up. Given back while the key is still down, the
  * browser takes its release for an Échap of its own and leaves the full screen: the presentation then ended on the
@@ -42,18 +51,21 @@ function release(): void {
 
 /**
  * While something of the stage is open that Échap must close (the comment written, the question or the settings of the
- * voice), Échap stays with the page in full screen when the browser can hold it (the keyboard lock of Chromium): it
- * closes what is open, not the full screen. Where it cannot, Échap leaves the full screen and the presentation stays
- * (`useFullscreen`).
+ * voice), Échap stays with the page in full screen when the browser can hold it (the keyboard lock of Chromium), even if
+ * full screen is entered while the field or panel is already open (F-198): it closes what is open, not the full screen.
+ * Where it cannot, Échap leaves the full screen and the presentation stays (`useFullscreen`).
  */
 export function useEscapeHeld(): void {
   useEffect(() => {
-    const keyboard = keyboardOf();
-    if (document.fullscreenElement === null || keyboard?.lock === undefined) return undefined;
+    if (keyboardOf()?.lock === undefined) return undefined;
     holders += 1;
-    held = true;
-    Promise.resolve().then(() => keyboard.lock?.(['Escape'])).catch(() => undefined);
+    holdIfFullscreen();
+    const onFullscreenChange = () => {
+      if (document.fullscreenElement !== null) holdIfFullscreen();
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
       holders -= 1;
       release();
     };

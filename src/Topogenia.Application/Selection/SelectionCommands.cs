@@ -31,6 +31,9 @@ public sealed class DeleteSelectionCommand(Guid mapId, GroupDeletionRequest requ
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class PasteCommand(Guid mapId, PasteRequest request) : ProjectCommand<SelectionResult>(AccessTarget.Map(mapId))
 {
+    /// <summary>The label carried follows the language of its source, ADR 119.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Translations;
+
     public override string? LogKind => OperationKinds.Paste;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;
@@ -47,6 +50,9 @@ public sealed class PasteCommand(Guid mapId, PasteRequest request) : ProjectComm
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class TransferBlockCommand(Guid targetMapId, TransferRequest request) : ProjectCommand<SelectionResult>(AccessTarget.Map(targetMapId))
 {
+    /// <summary>The label carried follows the language of its source, ADR 119.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Translations;
+
     public override string? LogKind => OperationKinds.MoveBlock;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;

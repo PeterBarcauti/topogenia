@@ -3,18 +3,22 @@
 
 import { menuItemsOf, type CommandItem, type MenuLine } from '../../../../shared/commands/commands.ts';
 import { i18next, PACKAGE_EXTENSION } from '../../../../shared/i18n/i18n.ts';
-import { blocksOf } from '../../../../shared/ui/menuBlocks.ts';
+import { blocksOf, rowsOf, type MenuBlock } from '../../../../shared/ui/menuBlocks.ts';
+import { MENU_WIDTH } from '../../../../shared/ui/menuPlacement.ts';
+import { estimateMeasure } from '../../model/textSize.ts';
 import { editorOf } from '../../../../test/editorStore.ts';
 import { memoryStorage } from '../../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../../test/fakeApi.ts';
-import { frameOf, laneOf, MAP_ID, mapOf, replyOf, sampleMap, stepOf } from '../../../../test/maps.ts';
+import { flowOf, frameOf, laneOf, MAP_ID, mapOf, replyOf, sampleMap, stepOf } from '../../../../test/maps.ts';
 import { setClipboard } from '../clipboard.ts';
 import { createMapEditor } from '../editor.ts';
 import type { MenuTarget } from '../floating.ts';
 import { contextOf, type MapContext } from './context.ts';
 import { FILE_COMMANDS } from './fileCommands.ts';
-import { FILE_SUBMENUS } from './fileMenu.ts';
-import { FILE_MENU, FLOW_MENU, LANE_MENU, MAP_COMMANDS, PANE_MENU, ribbonGroups, SELECTION_MENU, STEP_MENU } from './mapCommands.ts';
+import { SHARED_FILE_COMMANDS } from '../../../project/sharing/sharingCommands.ts';
+import { FILE_SUBMENUS, FILE_TEXTS } from './fileMenu.ts';
+import { FILE_MENU, FLOW_MENU, LANE_MENU, MAP_COMMANDS, PANE_MENU, ribbonGroups, SELECTION_MENU, STEP_MENU, STEP_MENU_GROUPS } from './mapCommands.ts';
+import { STEP_SUBMENUS, STEP_TYPES } from './menuCommands.ts';
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
@@ -137,6 +141,39 @@ describe('the menu of a step (B-2.4-10 to B-2.4-30)', () => {
   });
 });
 
+describe('the type of a step in a submenu (F-28, ADR 117)', () => {
+  async function firstLevel(raci: boolean) {
+    const { editor } = await editorOf(sampleMap());
+    editor.preferences.getState().set('showRaci', raci);
+    const context = contextOf(editor, { kind: 'step', stepId: 's2' });
+    if (context === null) throw new Error('No map.');
+    return blocksOf(menuItemsOf(MAP_COMMANDS, STEP_MENU, context), STEP_MENU_GROUPS, STEP_SUBMENUS);
+  }
+  const named = (blocks: readonly MenuBlock[]) => blocks.map((block) => ('item' in block ? block.item.id : 'submenu' in block ? `[${block.submenu.id}]` : `(${block.group.name})`));
+
+  it('« Changer le type » is one row where the seven types stood, after its separator, the type of the moment checked in it', async () => {
+    const blocks = await firstLevel(false);
+    const ids = named(blocks);
+    expect(ids.slice(ids.indexOf('paste.after'), ids.indexOf('paste.after') + 3)).toEqual(['paste.after', '[type]', 'step.copy-code']);
+    const types = blocks.find((block) => 'submenu' in block);
+    expect(types !== undefined && 'submenu' in types ? shape(types.items) : []).toEqual([
+      '| step.type.task *', 'step.type.wait', 'step.type.start', 'step.type.end', 'step.type.decision', 'step.type.parallel', 'step.type.inclusive',
+    ]);
+    expect([i18next.t(STEP_SUBMENUS[0]?.name ?? ''), STEP_SUBMENUS[0]?.look, STEP_SUBMENUS[0]?.icon !== undefined]).toEqual(['Changer le type', 'radio-icon', true]);
+  });
+
+  it('the menu of a step keeps fewer than 19 rows at its first level, its RACI roles shown or not', async () => {
+    expect([rowsOf(await firstLevel(false)) < 19, rowsOf(await firstLevel(true)) < 19]).toEqual([true, true]);
+  });
+
+  it('each type shows its name in the submenu; the whole label stays « Changer le type : X », in French and in English', async () => {
+    const texts = STEP_SUBMENUS[0]?.texts ?? {};
+    expect(STEP_TYPES.map((type) => i18next.t(texts[`step.type.${type}`] ?? ''))).toEqual(['Étape', 'Attente', 'Début', 'Fin', 'Décision', 'Parallèle', 'Inclusif']);
+    await i18next.changeLanguage('en');
+    expect([i18next.t(STEP_SUBMENUS[0]?.name ?? ''), i18next.t(texts['step.type.wait'] ?? '')]).toEqual(['Change the type', 'Wait']);
+  });
+});
+
 describe('the menus of a selection, of the background, of a flow and of a lane (B-2.4-31 to B-2.4-49)', () => {
   it('a selection: cut, copy, duplicate, then group into a sub-process, then the automatic route of its flows, then delete N steps', async () => {
     const items = await menu(sampleMap(), SELECTION_MENU, { kind: 'selection', stepIds: ['s2', 's3'] });
@@ -158,6 +195,23 @@ describe('the menus of a selection, of the background, of a flow and of a lane (
     });
   });
 
+  it('« Changer l’étape de départ… » and « Changer l’étape d’arrivée… » follow « Inverser le sens », open the dialog of their end, and are greyed when no step is allowed (ADR 119)', async () => {
+    const items = await menu(sampleMap(), FLOW_MENU, { kind: 'flow', flowId: 'f1', at: { x: 1, y: 2 } });
+    expect(['flow.reconnect.source', 'flow.reconnect.target'].map((id) => i18next.t(items.find((item) => item.id === id)?.label ?? '')))
+      .toEqual(['Changer l’étape de départ…', 'Changer l’étape d’arrivée…']);
+    const { editor } = await editorOf(sampleMap());
+    const context = contextOf(editor, { kind: 'flow', flowId: 'f1', at: { x: 1, y: 2 } });
+    if (context === null) throw new Error('No map.');
+    MAP_COMMANDS.find((command) => command.id === 'flow.reconnect.target')?.run(context);
+    expect(editor.floating.getState().floating).toEqual({ kind: 'reconnect', flowId: 'f1', end: 'target' });
+    // Every other step already reached from s1: no arrival is allowed; the departure may still move.
+    const crowded = sampleMap({ flows: [flowOf('f1', 's1', 's2'), flowOf('g3', 's1', 's3'), flowOf('g4', 's1', 's4')] });
+    expect(shape(await menu(crowded, FLOW_MENU, { kind: 'flow', flowId: 'f1', at: { x: 1, y: 2 } })).filter((id) => id.includes('reconnect')))
+      .toEqual(['flow.reconnect.source', 'flow.reconnect.target !']);
+    const reader = sampleMap({ rights: { structure: false, role: 'reader' } });
+    expect(shape(await menu(reader, FLOW_MENU, { kind: 'flow', flowId: 'f1', at: { x: 1, y: 2 } })).filter((id) => id.includes('reconnect'))).toEqual([]);
+  });
+
   it('the background: paste here, enabled only with something to paste on a cell; choose all', async () => {
     expect(shape(await menu(sampleMap(), PANE_MENU, { kind: 'pane', point: { x: 500, y: 60 } }))).toEqual(['paste.here !', 'pane.insert-pmap', 'selectAll', '| pane.copy-image !']);
     setClipboard({ mode: 'copy', projectId: 'p', mapId: 'm', steps: [{ key: 'c0', label: '', type: 'task', lane: 0, column: 0, row: 0 }], flows: [] });
@@ -168,9 +222,9 @@ describe('the menus of a selection, of the background, of a flow and of a lane (
   it('a flow: its label, the share of its cases out of a decision (spec 14.6), « Inverser le sens », its departure and arrival, its deletion in red (AR-155, ADR 091)', async () => {
     const items = await menu(sampleMap(), FLOW_MENU, { kind: 'flow', flowId: 'f3', at: { x: 1, y: 2 } });
     expect([shape(items), i18next.t(items[1]?.label ?? ''), i18next.t(items[2]?.label ?? ''), items.at(-1)?.danger])
-      .toEqual([['flow.label', 'flow.share', 'flow.reverse', 'flow.insert-pmap', '| flow.from.auto *', 'flow.from.top', 'flow.from.bottom', 'flow.from.left !', 'flow.from.right', '| flow.to.auto *', 'flow.to.top', 'flow.to.bottom', 'flow.to.left', 'flow.to.right', '| flow.route.auto !', '| flow.delete'], 'Part des dossiers…', 'Inverser le sens', true]);
-    expect(shape(await menu(sampleMap(), FLOW_MENU, { kind: 'flow', flowId: 'f1', at: { x: 1, y: 2 } }))).toEqual(['flow.label', 'flow.reverse', 'flow.insert-pmap', '| flow.from.auto *', 'flow.from.top', 'flow.from.bottom', 'flow.from.left', 'flow.from.right', '| flow.to.auto *', 'flow.to.top', 'flow.to.bottom', 'flow.to.left', 'flow.to.right', '| flow.route.auto !', '| flow.delete']);
-    expect(i18next.t(items[5]?.label ?? '', items[5]?.labelValues)).toBe('Départ : Haut');
+      .toEqual([['flow.label', 'flow.share', 'flow.reverse', 'flow.reconnect.source', 'flow.reconnect.target', 'flow.insert-pmap', '| flow.from.auto *', 'flow.from.top', 'flow.from.bottom', 'flow.from.left !', 'flow.from.right', '| flow.to.auto *', 'flow.to.top', 'flow.to.bottom', 'flow.to.left', 'flow.to.right', '| flow.route.auto !', '| flow.delete'], 'Part des dossiers…', 'Inverser le sens', true]);
+    expect(shape(await menu(sampleMap(), FLOW_MENU, { kind: 'flow', flowId: 'f1', at: { x: 1, y: 2 } }))).toEqual(['flow.label', 'flow.reverse', 'flow.reconnect.source', 'flow.reconnect.target', 'flow.insert-pmap', '| flow.from.auto *', 'flow.from.top', 'flow.from.bottom', 'flow.from.left', 'flow.from.right', '| flow.to.auto *', 'flow.to.top', 'flow.to.bottom', 'flow.to.left', 'flow.to.right', '| flow.route.auto !', '| flow.delete']);
+    expect(i18next.t(items[7]?.label ?? '', items[7]?.labelValues)).toBe('Départ : Haut');
   });
 
   it('« Départ : Haut » writes the route of the flow with its version, the arrival chosen kept; « Tracé automatique » gives it back to the drawing (ADR 091)', async () => {
@@ -313,12 +367,12 @@ describe('the action plan in the ribbon (ADR 112 point 5)', () => {
 
 describe('the File menu (B-2.4-52 to B-2.4-58)', () => {
   it('places every command of the File menu in its layout: none left out of the menu', () => {
-    expect([...FILE_MENU.map((menuLine) => menuLine.id)].sort()).toEqual(FILE_COMMANDS.map((command) => command.id).sort());
+    expect([...FILE_MENU.map((menuLine) => menuLine.id)].sort()).toEqual([...FILE_COMMANDS, ...SHARED_FILE_COMMANDS].map((command) => command.id).sort());
   });
 });
 
 describe('the File menu in cascade (R15, ADR 117)', () => {
-  const EXPORTS = 'export[file.pdf,file.png,file.svg,file.xlsx,file.md,file.bpmn,file.wall]';
+  const EXPORTS = 'export[file.pdf,file.png,file.svg,file.xlsx,file.md,file.bpmn,file.video,file.wall]';
   const ASSISTANT = 'assistant[file.report,file.summaries,file.comments]';
   const AT_A_CLICK = ['file.map_pmap', 'file.copy-image'];
 
@@ -333,43 +387,74 @@ describe('the File menu in cascade (R15, ADR 117)', () => {
   }
   const role = (name: 'facilitator' | 'contributor' | 'reader') => sampleMap({ rights: { structure: name === 'facilitator', role: name } });
 
-  it('an administrator: three entries at a click, the four groups, the properties; eight rows for twenty-two commands', async () => {
+  it('an administrator: three entries at a click, the four groups, the properties; eight rows for twenty-five commands', async () => {
     const { shown, items } = await blocks(role('facilitator'), true);
-    expect(shown).toEqual(['file.open', ...AT_A_CLICK, EXPORTS, 'project[file.project-pdf,file.download,file.insert,file.duplicate,file.target]', 'package[file.export,file.import,file.replace]', ASSISTANT, 'file.properties']);
-    expect(items).toHaveLength(22);
+    expect(shown).toEqual(['file.open', ...AT_A_CLICK, EXPORTS, 'project[file.project-pdf,file.download,file.insert,file.duplicate,file.target,file.milestones,file.rules]', 'package[file.export,file.import,file.replace]', ASSISTANT, 'file.properties']);
+    expect(items).toHaveLength(25);
     // Three separators only: before the groups, before the print for a wall in its submenu, before the properties.
     expect(shape(items).filter((entry) => entry.startsWith('| '))).toEqual(['| file.pdf', '| file.wall', '| file.properties']);
   });
 
   it('a facilitator who is not an administrator sees the commands of today: no opening of a file, no duplicate, no target state, no import', async () => {
     const { shown } = await blocks(role('facilitator'), false);
-    expect(shown).toEqual([...AT_A_CLICK, EXPORTS, 'project[file.project-pdf,file.download,file.insert]', 'package[file.export,file.replace]', ASSISTANT, 'file.properties']);
+    expect(shown).toEqual([...AT_A_CLICK, EXPORTS, 'project[file.project-pdf,file.download,file.insert,file.milestones,file.rules]', 'package[file.export,file.replace]', ASSISTANT, 'file.properties']);
   });
 
   it('a contributor and a reader see the copy and the exports: no group of the package of exchange, one entry in the assistant group', async () => {
     for (const name of ['contributor', 'reader'] as const) {
       const { shown } = await blocks(role(name), false);
-      expect(shown).toEqual([...AT_A_CLICK, EXPORTS, 'project[file.project-pdf,file.download]', 'assistant[file.report]', 'file.properties']);
+      expect(shown).toEqual([...AT_A_CLICK, EXPORTS, 'project[file.project-pdf,file.download,file.milestones]', 'assistant[file.report]', 'file.properties']);
     }
   });
 
   it('every command is at a click or in one group only', () => {
     const grouped = FILE_SUBMENUS.flatMap((submenu) => submenu.ids);
     expect(new Set(grouped).size).toBe(grouped.length);
-    expect([...grouped, 'file.open', ...AT_A_CLICK, 'file.properties'].sort()).toEqual(FILE_COMMANDS.map((command) => command.id).sort());
+    expect([...grouped, 'file.open', ...AT_A_CLICK, 'file.properties'].sort()).toEqual([...FILE_COMMANDS, ...SHARED_FILE_COMMANDS].map((command) => command.id).sort());
     expect(blocksOf([], [], FILE_SUBMENUS)).toEqual([]);
   });
 
   it('the label of a group is short, by a key of the menu; the whole label stays that of the command, in the command bar and elsewhere', () => {
-    const short = FILE_SUBMENUS.flatMap((submenu) => Object.entries(submenu.texts ?? {}));
-    expect(short).toHaveLength(11);
+    const short = [...FILE_SUBMENUS.flatMap((submenu) => Object.entries(submenu.texts ?? {})), ...Object.entries(FILE_TEXTS)];
+    expect(short).toHaveLength(18);
     for (const [id, key] of short) {
-      const full = i18next.t(FILE_COMMANDS.find((command) => command.id === id)?.label ?? '', { extension: PACKAGE_EXTENSION });
+      const full = i18next.t([...FILE_COMMANDS, ...SHARED_FILE_COMMANDS].find((command) => command.id === id)?.label ?? '', { extension: PACKAGE_EXTENSION });
       expect([i18next.exists(key), i18next.t(key) !== full, i18next.t(key).length < full.length]).toEqual([true, true, true]);
     }
     expect([i18next.t('export.pdf'), i18next.t('export.png'), i18next.t('export.report'), i18next.t('assistant.comments.menu')])
       .toEqual(['Exporter en PDF (A3 paysage)', 'Exporter en image PNG', 'Rapport raconté par l’IA (Markdown)', 'Écrire les commentaires de présentation (IA)…']);
-    expect(FILE_SUBMENUS.map((submenu) => i18next.t(submenu.name))).toEqual(['Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA']);
+    expect(FILE_SUBMENUS.map((submenu) => i18next.t(submenu.name))).toEqual(['Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA', 'Fichier partagé']);
+  });
+});
+
+describe('the File menu on one line an entry (F-30)', () => {
+  /**
+   * The room of a label on a row of the menu, 240 px wide (spec 9.5): less its border (2), its padding (8), the padding
+   * of the row (16), the icon and its gap (23); the row of a group gives its chevron and its gap too (23). Text of 13 px.
+   */
+  const LABEL_ROOM = MENU_WIDTH - 2 - 8 - 16 - 23;
+  const ROW_ROOM = LABEL_ROOM - 23;
+  const MENU_FONT = { size: 13, weight: 400 };
+  const SHOWN: Readonly<Record<string, string>> = Object.assign({}, FILE_TEXTS, ...FILE_SUBMENUS.map((submenu) => submenu.texts ?? {})) as Record<string, string>;
+
+  it('every entry of the File menu and every row of a group hold on one line of its 240 px, in French and in English (F-30)', async () => {
+    for (const language of ['fr', 'en']) {
+      await i18next.changeLanguage(language);
+      const wide = [...FILE_COMMANDS, ...SHARED_FILE_COMMANDS].map((command) => i18next.t(SHOWN[command.id] ?? command.label, { extension: PACKAGE_EXTENSION }))
+        .filter((text) => estimateMeasure(text, MENU_FONT) > LABEL_ROOM);
+      const rows = FILE_SUBMENUS.map((submenu) => i18next.t(submenu.name)).filter((text) => estimateMeasure(text, MENU_FONT) > ROW_ROOM);
+      expect([language, wide, rows]).toEqual([language, [], []]);
+    }
+  });
+
+  it('the short labels are those of the menu only: the commands and their dialogs keep their whole labels (F-30)', () => {
+    expect(['files.map_download', 'files.download', 'files.insert', 'package.export', 'assistant.comments.menu'].map((key) => i18next.t(key, { extension: PACKAGE_EXTENSION }))).toEqual([
+      'Enregistrer la carte ouverte (.pmap)', 'Télécharger une copie (.pmap)', 'Insérer un fichier comme étape détaillée…', `Exporter le projet (${PACKAGE_EXTENSION})…`,
+      'Écrire les commentaires de présentation (IA)…',
+    ]);
+    expect(['file.map_pmap', 'file.download', 'file.insert', 'file.export', 'file.comments'].map((id) => i18next.t(SHOWN[id] ?? ''))).toEqual([
+      'Enregistrer en .pmap', 'Télécharger (.pmap)', 'Insérer un fichier…', 'Exporter un paquet…', 'Commentaires à présenter…',
+    ]);
   });
 });
 

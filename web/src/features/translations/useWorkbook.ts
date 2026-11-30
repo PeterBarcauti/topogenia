@@ -8,6 +8,7 @@ import { isApiError } from '../../api/errors.ts';
 import { download, exportFileName } from '../../shared/download.ts';
 import { messageOf } from '../../shared/i18n/errorMessage.ts';
 import type { Translate } from '../../shared/i18n/i18n.ts';
+import { WORKBOOK_BOUNDS } from '../project/files/tableRead.ts';
 import { linesByReason, type ReasonLines } from './model/report.ts';
 import { buildWorkbook, commentsIn, instructionOf, instructionText } from './model/workbook.ts';
 import { readWorkbook, WorkbookError, type ScopeCode } from './model/workbookReader.ts';
@@ -15,6 +16,8 @@ import type { Glossary, Status } from './useGlossary.ts';
 
 export interface ImportReported {
   readonly written: number;
+  /** The translations retained already written so (F-143): with `written`, the translations retained (ND.03). */
+  readonly unchanged: number;
   readonly groups: readonly ReasonLines[];
 }
 
@@ -80,9 +83,14 @@ export function useWorkbook({ project, languages, glossary, onStatus, onImported
   const importWorkbook = (file: File) => run(async () => {
     setReport(null);
     setRowErrors([]);
+    // Beyond the bound of a file opened, a workbook is said too large before it is read whole in the page (CYB-01).
+    if (file.size > WORKBOOK_BOUNDS.bytes) {
+      onStatus({ kind: 'error', text: t('files.open_too_large', { max: WORKBOOK_BOUNDS.bytes / (1024 * 1024) }) });
+      return;
+    }
     const read = await readWorkbook(await file.arrayBuffer(), project.id);
     const reply = await api.put('/api/projects/{id}/translations', { path: { id: project.id }, body: { scope: read.scope, rows: [...read.rows] } });
-    setReport({ written: reply.written, groups: linesByReason(reply.ignored, read.unknownKeys) });
+    setReport({ written: reply.written, unchanged: reply.unchanged, groups: linesByReason(reply.ignored, read.unknownKeys) });
     onImported();
   });
   /** B-5-15: the instruction, with the glossary of the field, in the clipboard. */

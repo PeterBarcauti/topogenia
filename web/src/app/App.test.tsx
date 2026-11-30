@@ -6,9 +6,13 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '../api/errors.ts';
 import { setRequestLanguage } from '../api/request.ts';
+import { linkStore } from '../features/project/sharing/linkStore.ts';
+import { closeSharing } from '../features/project/sharing/sharingStore.ts';
+import { sharing } from '../features/project/sharing/useSharing.ts';
 import { i18next } from '../shared/i18n/i18n.ts';
-import { openProject } from '../shared/state/openProject.ts';
+import { openProject, type OpenProject } from '../shared/state/openProject.ts';
 import { toasts } from '../shared/ui/toasts.ts';
+import { fakeApi } from '../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { App, SCREENS } from './App.tsx';
 import type { Profile, ProfileSource } from './profile/profileStore.ts';
@@ -221,5 +225,47 @@ describe('Ctrl+S (B-2.5-05, B-1.2-20)', () => {
     const shown = within(screen.getByRole('region', { name: 'Notifications' })).getAllByRole('status');
     expect(shown.map((toast) => toast.textContent)).toEqual(Array(2).fill(i18next.t('app.autosaved')));
     expect(field).toHaveValue('');
+  });
+});
+
+describe('Ctrl+S of a project linked to its shared file (ADR 129 point 13, B-2.5-05)', () => {
+  afterEach(() => {
+    act(() => {
+      closeSharing();
+      sharing.state.setState({ project: null, link: null, modified: false, changedElsewhere: false });
+      toasts.setState({ toasts: [] });
+    });
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('Ctrl+S saves a linked project in desktop mode and still says that all is saved otherwise', async () => {
+    // A browser with both pickers, and the link of the project as its storage gives it back.
+    vi.stubGlobal('showOpenFilePicker', vi.fn());
+    vi.stubGlobal('showSaveFilePicker', vi.fn());
+    const queryPermission = vi.fn(() => Promise.resolve('denied'));
+    const handle = { kind: 'file', name: 'CONGES_Conges.bin', queryPermission, requestPermission: queryPermission } as unknown as FileSystemFileHandle;
+    vi.spyOn(linkStore, 'get').mockImplementation((code) => Promise.resolve(code !== 'CONGES' ? null : {
+      code: 'CONGES', projectId: GUID_A, handle, fileName: handle.name, contentSha256: 'a'.repeat(64), structureVersion: 3,
+      exchangedAt: '2026-11-28T09:00:00.000Z', stamp: { lastModified: 1, size: 1 },
+    }));
+    fakeApi({ [`GET /api/projects/${GUID_A}`]: { json: { id: GUID_A, code: 'CONGES', name: 'Conges', version: 1, structure_version: 3 } } });
+    start(fakeSource([profileOf({ desktop: true })]).source, { ...SCREENS, home: () => <p>home</p> });
+    await screen.findByText('home');
+    // Nothing shown is linked: all is saved, as before.
+    await userEvent.keyboard('{Control>}s{/Control}');
+    expect(toasts.getState().toasts.map((toast) => toast.text)).toEqual([i18next.t('app.autosaved')]);
+    act(() => {
+      openProject.setState({ project: {
+        id: GUID_A, code: 'CONGES', structureVersion: 3, breadcrumb: [], canEdit: true, openFileMenu: vi.fn(), languages: { origin: 'fr', total: 0, written: {} },
+      } satisfies OpenProject });
+    });
+    // The bar of the editor shows the status of the shared file.
+    expect(await screen.findByTestId('sharing-status')).toHaveTextContent('CONGES_Conges.bin');
+    // The project shown is linked: Ctrl+S saves it, and the save asks the permission of its file first (refused here: said, nothing written).
+    await userEvent.keyboard('{Control>}s{/Control}');
+    expect(await screen.findByTestId('sharing-fault-text')).toHaveTextContent(i18next.t('sharing.fault.denied'));
+    expect(queryPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
+    expect(toasts.getState().toasts.map((toast) => toast.text)).toEqual([i18next.t('app.autosaved')]);
   });
 });

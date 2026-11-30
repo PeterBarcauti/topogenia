@@ -75,10 +75,14 @@ internal static partial class CommandCatalog
         [typeof(BaselineSourceQuery)] = "reader",
         [typeof(PreviewReplacementQuery)] = "facilitator",
         [typeof(ReplaceProjectCommand)] = "facilitator",
+        // The preview reduced to its fingerprint (lot 7, ADR 129, `fingerprint_only=true`): the very route and right of the preview it reduces.
+        [typeof(PreviewFingerprintQuery)] = "admin",
+        [typeof(PreviewReplacementFingerprintQuery)] = "facilitator",
         [typeof(OpenPmapCommand)] = "admin",
         // The preview of a template collection (3.4, lot 6, ADR 114): read only, as the opening of a file it precedes.
         [typeof(PreviewCollectionQuery)] = "admin",
         [typeof(DuplicateProjectCommand)] = "admin",
+        [typeof(Topogenia.Application.Milestones.OpenMilestoneCommand)] = "admin",
         [typeof(ReadAssistantSettingsQuery)] = "admin",
         [typeof(ChangeAssistantSettingsCommand)] = "admin",
         [typeof(TestAssistantConnectionCommand)] = "admin",

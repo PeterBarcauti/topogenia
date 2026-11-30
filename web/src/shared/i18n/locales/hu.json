@@ -33,7 +33,9 @@
     "update_check_help": "Megnyitja a webhely verzióoldalát. Telepítve: {{version}}, {{date}}.",
     "update_check_store_help": "Megnyitja a Microsoft Store-oldalt, amely telepíti a frissítéseket.",
     "quit_text_unsaved": "Egy megnyitott űrlap nincs mentve: a beírt adatok elvesznek.",
-    "quit_anyway": "Kilépés mégis"
+    "quit_anyway": "Kilépés mégis",
+    "rules": "Szabályok",
+    "rules_help": "A projekt üzleti szabályai"
   },
   "keys": {
     "Shift": "Shift",
@@ -196,7 +198,10 @@
       "lane_cut": "{{row}}. sor: a sáv neve 150 karakterre rövidült.",
       "two_approvers": "{{row}}. sor: több jóváhagyó (A); egy lépésnek csak egy lehet.",
       "raci_letter": "{{row}}. sor: a(z) {{letter}} szerepkört ez a telepítés nem használja, kimaradt.",
-      "raci_unread": "{{row}}. sor: a(z) „{{text}}” nem olvasható RACI-szerepként (írja például így: „A: Vezetés”), kimaradt."
+      "raci_unread": "{{row}}. sor: a(z) „{{text}}” nem olvasható RACI-szerepként (írja például így: „A: Vezetés”), kimaradt.",
+      "unknown_duration": "{{row}}. sor: a „{{duration}}” munkaidő olvashatatlan (például 15, 15 perc, 0,5 ó), félre van téve.",
+      "duration_bounds_order": "{{row}}. sor: az időtartam határai nincsenek sorrendben (a legrövidebb legfeljebb az időtartam és a leghosszabb), az ellentmondó határ félre van téve.",
+      "no_duration_for_type": "{{row}}. sor: egy kezdés, egy befejezés vagy egy ÉS illetve befogadó VAGY rombusz nem hord munkaidőt, félre van téve."
     },
     "mermaid": {
       "not_flowchart": "A Mermaid-ábrának folyamatábrának kell lennie (flowchart vagy graph).",
@@ -223,7 +228,6 @@
     "target_help": "A célállapot új projekt, ennek teljes másolata (térképek, adatlapok, dokumentumok, problémák, tagok), és kapcsolódik hozzá: mai mutatói lesznek a viszonyítási alap. Rajzolja meg benne a kívánt folyamatot; az Elemzés panel számszerűsíti az eltérést.",
     "target_name": "{{name}} (célállapot)",
     "target_label": "A viszonyítási alap címkéje",
-    "target_label_default": "Jelenlegi állapot",
     "target_button": "Létrehozás",
     "map_download": "A megnyitott térkép mentése (.pmap)",
     "map_downloaded": "A térkép elmentve a részletes térképeivel, adatlapjaival és megjegyzéseivel: a .pmap fájl a Letöltések mappában van.",
@@ -269,14 +273,17 @@
     "collection_none": "Egy projekt sem jött létre",
     "collection_code_twice": "A(z) {{code}} egy másik sorhoz is meg van adva.",
     "collection_fix": "Szöveg javítása",
-    "remote_locations": "Hálózati vagy webes címek az adatlapokon: {{count}}, dokumentum megnyitása előtt ellenőrizendők."
+    "remote_locations": "Hálózati vagy webes címek az adatlapokon: {{count}}, dokumentum megnyitása előtt ellenőrizendők.",
+    "target_origin_label": "Eredeti állapot",
+    "target_origin_help": "Ez az állapot eredeti mérföldkőként marad meg, az „Előtte és utána” számára.",
+    "target_too_large": "Ez a projekt túl nagy ahhoz, hogy megmaradjon az eredeti állapota: a célállapot nem jön létre.",
+    "milestones": "Mérföldkövek…"
   },
   "package": {
     "export": "Projekt exportálása ({{extension}})…",
     "export_title": "Projekt exportálása: {{code}}",
     "export_help": "A csomag a teljes projektet tartalmazza: térképeket, adatlapokat, dokumentumokat, problémákat és fordításokat. Ezzel vihető át a projekt egy számítógépről a szerverre, vagy menthető el.",
     "without_people": "Tagok és szerzők nélkül",
-    "without_people_help": "A tagok fiókjai és a szerzők nélkül; ami a projektbe be van írva, megmarad, egy intézkedés felelőse is. Törölje a jelölést, ha a csapatot és a szerzőket is meg szeretné tartani.",
     "export_button": "Exportálás",
     "exported": "Csomag letöltve: {{file}}.",
     "import": "Csomag importálása ({{extension}})…",
@@ -302,7 +309,17 @@
     "trash_code": "A jelenlegi projekt ezzel a kóddal kerül a Lomtárba: {{code}}.",
     "import_button": "Importálás",
     "replace_button": "Projekt cseréje",
-    "recognized": "Ez a fájl („{{name}}”) {{extension}} csomag, nem .pmap fájl: itt importálható, ellenőrzés után."
+    "recognized": "Ez a fájl („{{name}}”) {{extension}} csomag, nem .pmap fájl: itt importálható, ellenőrzés után.",
+    "comments": "Bemutatási megjegyzések: {{total}}",
+    "comments_ignored_one": "Bemutatási megjegyzések: {{total}}, ebből {{count}} kihagyva: a nyelve itt nincs beállítva.",
+    "comments_ignored_other": "Bemutatási megjegyzések: {{total}}, ebből {{count}} kihagyva: a nyelvük itt nincs beállítva.",
+    "with_milestones": "A mérföldkövekkel ({{count}})",
+    "with_milestones_unknown": "A mérföldkövekkel",
+    "with_milestones_help": "A projekt régi állapotait őrzik, azt is, amit azóta eltávolítottak.",
+    "classification_after": "Besorolás a csere után: {{classification}} (a kettő közül a szigorúbb).",
+    "remote_locations_new": "Új hálózati vagy webes címek az adatlapokon: {{count}}, dokumentum megnyitása előtt ellenőrizendők.",
+    "people_kept": "Csak a tagok fiókjai és a szerzők maradnak ki; a projektbe beírt nevek megmaradnak: intézkedés felelőse, szereplő, az adatlapok piszkozatai és változatai, a dokumentumok elérési útjai (néha egy Windows-fióknév), csatolt mérföldkövek.",
+    "without_people_untick": "Törölje a jelölést, ha a csapatot és a szerzőket is meg szeretné tartani."
   },
   "export": {
     "pdf": "Exportálás PDF-be (A3, fekvő)",
@@ -582,7 +599,16 @@
     "file": "Fájl",
     "file_help": "Fájl megnyitása, másolat letöltése, duplikálás, exportálás",
     "members": "Tagok",
-    "fit": "Összes mutatása"
+    "fit": "Összes mutatása",
+    "zoom_level": "Nagyítási szint",
+    "reconnect": {
+      "done": "Nyíl újrakötve. Az útvonal újra automatikus.",
+      "done_share": "Nyíl újrakötve. Automatikus útvonal, az ügyek aránya törölve.",
+      "refused_loop": "Ez a nyíl másik vége.",
+      "refused_duplicate": "Ezek a lépések már össze vannak kapcsolva így."
+    },
+    "flow_name": "Nyíl innen: {{from}}, ide: {{to}}",
+    "flow_name_labelled": "„{{label}}” nyíl innen: {{from}}, ide: {{to}}"
   },
   "ribbon": {
     "name": "A térkép menüszalagja",
@@ -662,7 +688,6 @@
     "lane_type_group": "Típus",
     "lane_colour_group": "Szín",
     "tint_of": "árnyalat: {{index}}/{{count}}",
-    "step_type_group": "A lépés típusa",
     "value_group": "Érték az ügyfélnek",
     "delete_lane": "Sáv törlése",
     "lane_row_top": "Sor hozzáadása felül",
@@ -687,7 +712,8 @@
       "export": "Térkép exportálása",
       "project": "Projekt",
       "package": "Cserecsomag",
-      "assistant": "MI-asszisztens"
+      "assistant": "MI-asszisztens",
+      "sharing": "Megosztott fájl"
     },
     "file_short": {
       "pdf": "PDF (A3, fekvő)",
@@ -700,8 +726,18 @@
       "import": "Csomag importálása…",
       "replace": "Csere csomaggal…",
       "report": "Elmesélt jelentés (Markdown)",
-      "comments": "Bemutatási megjegyzések…"
-    }
+      "map_pmap": "Mentés .pmap fájlként",
+      "download": "Letöltés (.pmap)",
+      "insert": "Fájl beszúrása…",
+      "export": "Csomag exportálása…",
+      "ai_comments": "Bemutatási megjegyzések…",
+      "rules": "Szabályok betöltése…"
+    },
+    "step_cascade": {
+      "type": "Típus módosítása"
+    },
+    "reconnect_source": "Kezdő lépés módosítása…",
+    "reconnect_target": "Érkezési lépés módosítása…"
   },
   "deletion": {
     "lane_title_one": "A sáv („{{name}}”) {{count}} lépést tartalmaz",
@@ -752,7 +788,8 @@
       "inserer_rangees": "sorok beszúrása",
       "retirer_rangee": "sor eltávolítása",
       "proposition_ia": "MI-javaslat",
-      "inserer_fichier": "fájl beszúrása"
+      "inserer_fichier": "fájl beszúrása",
+      "changer_extremite_lien": "nyíl végének módosítása"
     }
   },
   "command": {
@@ -1000,7 +1037,8 @@
         "software": "Szoftver",
         "other": "Egyéb"
       },
-      "edit_pain": "Szerkesztés itt: {{code}}"
+      "edit_pain": "Szerkesztés itt: {{code}}",
+      "open_on": "Dokumentum megnyitása itt: {{host}} (új lapon)"
     },
     "pain_point": {
       "title": "Probléma",
@@ -1033,7 +1071,7 @@
       "status": "Állapot",
       "status_of": "A(z) {{code}} problémapont állapota",
       "status_help": "Megvalósítva, bevezetve vagy elvetve: a problémapont lekerül a térképről, és órái már nem számítanak.",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "a probléma azonosítva, intézkedést kell tervezni",
         "scored": "a problémapont értékelve, intézkedésről kell dönteni",
@@ -1071,7 +1109,29 @@
     "step_pain_points_help": "A lépéshez kötött, dokumentum nélküli problémák. Leírásuk és tervük csak olvasható.",
     "pain_points_one": "{{count}} probléma",
     "pain_points_other": "{{count}} probléma",
-    "step_pain_points_help_fill": "A lépéshez kötött, dokumentum nélküli problémák. Állapotuk itt módosítható; leírásuk és tervük csak olvasható."
+    "step_pain_points_help_fill": "A lépéshez kötött, dokumentum nélküli problémák. Állapotuk itt módosítható; leírásuk és tervük csak olvasható.",
+    "rules": "Alkalmazott szabályok",
+    "rules_help": "A lépés által alkalmazott üzleti szabályok számai",
+    "rules_add": "Írjon be egy számot",
+    "rule_pill": "{{id}} szabály, {{state}}",
+    "rule_unknown": "Meghatározandó szabály",
+    "rule_state": {
+      "approved": "jóváhagyott",
+      "proposed": "javasolt",
+      "retired": "kivezetett",
+      "unknown": "meghatározandó"
+    },
+    "rule_character": "Nem engedélyezett karakter: {{character}}",
+    "rule_length": "{{id}}: legfeljebb {{max}} karakter.",
+    "rule_twice": "{{id}} már szerepel hivatkozásként.",
+    "rules_max": "Legfeljebb {{max}} szabály.",
+    "rule_remove": "{{id}} eltávolítása",
+    "rule_proposals": "A szabálykészlet szabályai",
+    "rules_count_one": "{{count}} szabály",
+    "rules_count_other": "{{count}} szabály",
+    "rules_unsaved_one": "Nincs mentve: {{list}}.",
+    "rules_unsaved_other": "Nincs mentve: {{list}}.",
+    "duration_unsaved": "Az időtartam és a határai nincsenek mentve, amíg nincsenek sorrendben."
   },
   "translations": {
     "title": "A projekt fordítása",
@@ -1162,7 +1222,10 @@
     "origin_confirm_text": "Új eredeti nyelv: {{language}}. Ennek szövegei lesznek az eredetik; a korábbié ({{origin}}) a fordításaik lesznek. A térkép ezután csak ezen a nyelven módosítható. A projekt visszavonási előzményei törlődnek, minden térképén és minden tagja számára. A Ctrl+Z nem vonja vissza ezt a módosítást: a visszatéréshez végezze el újra a korábbi nyelv felé.",
     "origin_confirm": "Módosítás",
     "origin_done": "Eredeti nyelv: {{language}}.",
-    "origin_title": "Eredeti nyelv: {{language}}"
+    "origin_title": "Eredeti nyelv: {{language}}",
+    "nothing_changed": "Semmi sem változott: 0 fordítás lett kiírva.",
+    "unchanged_one": "1 kiválasztott fordítás már így volt mentve: változatlan.",
+    "unchanged_other": "{{count}} kiválasztott fordítás már így volt mentve: változatlan."
   },
   "assistant": {
     "title": "MI-beállítások",
@@ -1503,8 +1566,11 @@
         "empty": "A válasz nem tartalmaz fordítást ({{language}}): nincs mit alkalmazni.",
         "comments": "Bemutatási megjegyzések: {{count}}",
         "comment_mark": "megjegyzés",
-        "flow_comment_mark": "átadási megjegyzés"
-      }
+        "flow_comment_mark": "átadási megjegyzés",
+        "unrecognized_one": "{{count}} fel nem ismert megjegyzés, kihagyva.",
+        "unrecognized_other": "{{count}} fel nem ismert megjegyzés, kihagyva."
+      },
+      "open_pain_point": "Annak az adatlapnak a megnyitása, amelyen „{{label}}” szerepel"
     },
     "report": {
       "request": "Írd meg ennek a térképnek a jelentését.",
@@ -1550,7 +1616,9 @@
       "save": "Megtartott megjegyzések mentése ({{n}})",
       "saved": "Mentett megjegyzések: {{n}}",
       "done": "Mentett bemutatási megjegyzések: {{n}}"
-    }
+    },
+    "model_hint": "{{help}} A modell azonosítóját írja be, ne a megjelenített nevét.",
+    "people_sent": "Az MI nem kapja meg sem a tagok fiókjait, sem a szerzőket; a projektbe beírt nevek elmennek: intézkedés felelőse, szereplő, az adatlapok piszkozatai és változatai, a dokumentumok elérési útjai (néha egy Windows-fióknév)."
   },
   "interface_language": {
     "help": "A menük és az üzenetek nyelve, csak az Ön számára. Azt, hogy a térképek milyen nyelven jelenjenek meg, az ablak tetején választhatja ki, ha meg van nyitva egy projekt."
@@ -1829,7 +1897,12 @@
       "waits_handoff": "{{lead}} átfutásból {{wait}} várakozás, ebből {{handoff}}.",
       "after_handoff": "{{value}} közvetlenül átadás után",
       "no_wait": "Nem vár: az átfutási ideje csak munka.",
-      "entered": "Megadott átfutási idők: {{entered}} / {{total}}. A többi lépésnél csak az időtartam számít."
+      "entered": "Megadott átfutási idők: {{entered}} / {{total}}. A többi lépésnél csak az időtartam számít.",
+      "under_one": "kevesebb mint {{value}}",
+      "waits_most": "Majdnem a teljes átfutási idejét végigvárja ({{lead}}).",
+      "waits_most_handoff": "Majdnem a teljes átfutási idejét végigvárja ({{lead}}), ebből {{handoff}}.",
+      "waits_whole": "A teljes átfutási idejét végigvárja ({{lead}}).",
+      "waits_whole_handoff": "A teljes átfutási idejét végigvárja ({{lead}}), ebből {{handoff}}."
     },
     "places": {
       "title": "Hol avatkozzunk be",
@@ -1888,7 +1961,10 @@
     "refresh": "Viszonyítási alap frissítése",
     "refresh_help": "Újra beolvassa a forrásprojekt mutatóit úgy, ahogyan Ön látja őket; a jelenlegi viszonyítási alap lecserélődik.",
     "refresh_role": "A viszonyítási alapot a célállapot egy facilitátora frissíti.",
-    "refresh_button": "Frissítés"
+    "refresh_button": "Frissítés",
+    "before_after": "Előtte és utána",
+    "before_after_help": "Összehasonlítja az eredeti állapotot a jelenlegi állapottal.",
+    "without_origin": "Az „Előtte és utána” nem érhető el: ez a célállapot a 3.5-ös verzió előtt jött létre. Hozza létre újra a forrásprojektjéből."
   },
   "presenter": {
     "present": "Bemutatás",
@@ -1927,7 +2003,12 @@
       "placeholder": "Üres: a bemutatás a saját mondatait mondja.",
       "count": "{{n}} / {{max}} karakter",
       "original": "Eredeti ({{language}})",
-      "language": "Nyelv: {{language}}"
+      "language": "Nyelv: {{language}}",
+      "saving": "Mentés…",
+      "revert": "Visszaállítás",
+      "flows": "Átadás: {{current}} / {{total}}",
+      "previous_flow": "Előző átadás (Alt+←)",
+      "next_flow": "Következő átadás (Alt+→)"
     },
     "counters": {
       "work": "Feldolgozási idő",
@@ -2004,6 +2085,32 @@
       "closing_pains_other": "{{count}} nyitott probléma.",
       "closing_lost": "Elvesztegetett idő: havonta {{lost}}.",
       "arrow": "majd"
+    },
+    "dive_passed": "A folyamat túlhaladt ezen a lépésen, miközben a részletes térképe betöltődött.",
+    "before_after": {
+      "button": "Előtte és utána",
+      "label": "Bemutatott állapot",
+      "before_prefix": "Előtte: {{name}}",
+      "after_title": "Utána: jelenlegi állapot",
+      "gap_short": "Eltérés",
+      "close_indicators": "„A mutatók eltérése” bezárása",
+      "close": "Kilépés: Előtte és utána",
+      "say_step_added": "Az eredeti állapot óta hozzáadott lépés.",
+      "say_step_removed": "A jelenlegi állapotban eltávolított lépés.",
+      "say_step_changed_before": "Később módosított lépés.",
+      "say_step_changed_after": "Az eredeti állapot óta módosított lépés.",
+      "say_no_difference": "Nincs eltérés az eredeti állapothoz képest.",
+      "say_gain": "{{name}}: {{gain}}.",
+      "say_gain_share": "{{name}}: {{gain}}, azaz {{share}}.",
+      "say_unchanged": "{{name}}: változatlan."
+    },
+    "rules": {
+      "region": "A lépésre alkalmazott szabályok",
+      "heading": "Szabályok",
+      "pill_aria": "{{id}} szabály, {{status}}",
+      "status_unknown": "Meghatározandó szabály",
+      "unknown_help": "Erre a számra az adatlap hivatkozik, de hiányzik a projekt szabálykészletéből.",
+      "close": "Szabály összecsukása"
     }
   },
   "bpmn": {
@@ -2059,7 +2166,9 @@
       "headcount": "Létszám: {{number}}"
     },
     "fit": "Összes mutatása",
-    "fit_help": "A teljes diagram megjelenítése az ablakban"
+    "fit_help": "A teljes diagram megjelenítése az ablakban",
+    "rules_cited": "Alkalmazott szabályok: {{list}}",
+    "rule_unknown": "{{id}} (meghatározandó szabály)"
   },
   "shortcuts": {
     "title": "Billentyűparancsok",
@@ -2084,7 +2193,8 @@
     "saved": "Emlékeztető, hogy minden mentve van",
     "alone_note": "Egyetlen kiválasztott lépés nélkül (különben a billentyű megkezdi a nevét)",
     "type_key": "egy betű",
-    "search_keys": "A keresésben: következő; Shifttel előző; az Esc bezárja"
+    "search_keys": "A keresésben: következő; Shifttel előző; az Esc bezárja",
+    "saved_shared": "Összekötött projekt mentése a fájljába; különben emlékeztető, hogy minden mentve van"
   },
   "search": {
     "command_help": "Keresés a projektben",
@@ -2107,7 +2217,13 @@
       "document": "Dokumentum",
       "tool": "Eszköz",
       "pain_point": "Probléma",
-      "action": "Intézkedés"
+      "action": "Intézkedés",
+      "flow": "Nyíl",
+      "map": "Térkép",
+      "summary": "Térkép-összefoglaló",
+      "purpose": "Cél",
+      "procedure": "Műveletsor",
+      "free_text": "Szabad leírás"
     },
     "results_one": "{{count}} találat",
     "results_other": "{{count}} találat"
@@ -2173,6 +2289,350 @@
     "button": "PDF létrehozása",
     "progress": "Előrehaladás",
     "too_many_maps_below": "Több mint {{max}} térkép: nyisson meg egy lejjebb lévő részletes térképet, majd válassza a(z) „{{scope}}” lehetőséget.",
-    "too_many_pages_top": "Több mint {{max}} oldal: törölje az adatlapok jelölését."
+    "too_many_pages_top": "Több mint {{max}} oldal: törölje az adatlapok jelölését.",
+    "rules_annex": "Melléklet: hivatkozott szabályok"
+  },
+  "rules": {
+    "status": {
+      "proposed": "Javasolt",
+      "approved": "Jóváhagyott",
+      "retired": "Kivezetett"
+    },
+    "version": "Változat {{version}}",
+    "approved": "Jóváhagyta {{by}}, {{date}}",
+    "approved_on": "Jóváhagyva: {{date}}",
+    "approved_by": "Jóváhagyta {{by}}",
+    "updated": "Módosítva: {{date}}",
+    "example": "Példa",
+    "address": "Cím",
+    "unchanged": "Semmi sem változik, csak a betöltés dátuma.",
+    "language_changed": "Az alapértelmezett nyelv változik ({{before}} → {{after}}): a nyelv nélküli szabályok módosítottnak látszanak.",
+    "language_none": "nincs",
+    "removes_all": "Ez a fájl minden szabályt eltávolít.",
+    "title": "Üzleti szabályok",
+    "none": "Nincs szabálykészlet.",
+    "search": "Szabály keresése",
+    "unknown_title": "Hivatkozott számok szabály nélkül",
+    "retired_cited_title": "Kivezetett, még hivatkozott",
+    "file": "Fájl: {{name}}",
+    "file_unnamed": "név nélkül",
+    "loaded_at": "Betöltve: {{date}}",
+    "generated_at": "Készült: {{value}}",
+    "count_one": "{{count}} szabály",
+    "count_other": "{{count}} szabály",
+    "used_by_one": "{{count}} lépés használja",
+    "used_by_other": "{{count}} lépés használja",
+    "load": "Szabályfájl betöltése…",
+    "remove": "Szabálykészlet eltávolítása",
+    "load_title": "Szabályfájl betöltése",
+    "choose": "Fájl kiválasztása…",
+    "drop": "vagy ejtse ide",
+    "preview_counts_one": "{{count}} szabály a fájlban, {{current}} a projektben",
+    "preview_counts_other": "{{count}} szabály a fájlban, {{current}} a projektben",
+    "added": "Hozzáadva: {{count}}",
+    "modified": "Módosítva: {{count}}",
+    "removed": "Eltávolítva: {{count}}",
+    "removed_cited": "Eltávolítva a készletből, bár adatlapok hivatkoznak rájuk",
+    "retired_cited": "Kivezetett állapotba kerülnek, bár adatlapok hivatkoznak rájuk",
+    "no_undo": "A betöltést a Ctrl+Z nem vonja vissza.",
+    "load_button": "Betöltés",
+    "faults_partial": "Az első {{shown}} hiba, összesen {{count}}.",
+    "fault_rule": "Szabály",
+    "fault_field": "Mező",
+    "fault_text": "Hiba",
+    "copy_faults": "Lista másolása",
+    "faults_copied": "Lista másolva.",
+    "conflict": "A projekt változott az előnézet óta.",
+    "remove_title": "Eltávolítja a szabálykészletet?",
+    "remove_text": "A {{count}} szabálya eltűnik; {{cited}} hivatkozott szám a „Meghatározandó szabály” lesz. Az adatlapok megtartják a számokat.",
+    "loaded": "Szabálykészlet betöltve.",
+    "removed_done": "Szabálykészlet eltávolítva."
+  },
+  "reconnect": {
+    "title_source": "Kezdő lépés",
+    "title_target": "Érkezési lépés",
+    "field": "Újrakötés ide",
+    "confirm": "Újrakötés"
+  },
+  "milestones": {
+    "title": "A {{code}} mérföldkövei",
+    "help": "Egy mérföldkő rögzíti a projekt állapotát, későbbi összehasonlításhoz.",
+    "usage": "{{count}} / {{max}} mérföldkő, {{size}} / {{max_size}}",
+    "none": "Nincs mérföldkő.",
+    "origin": "Eredet",
+    "by": "{{date}}, {{name}}",
+    "someone": "valaki",
+    "name": "Név",
+    "note": "Megjegyzés (opcionális)",
+    "set": "Mérföldkő létrehozása",
+    "set_help": "A Ctrl+Z nem vonja vissza.",
+    "full": "Korlát elérve: töröljön egy mérföldkövet.",
+    "compare": "Összehasonlítás a jelenlegi állapottal",
+    "before_after": "Előtte és utána",
+    "rename": "Átnevezés",
+    "save": "Mentés",
+    "delete": "Törlés: „{{name}}”",
+    "delete_confirm": "Törli a mérföldkövet „{{name}}”? Az adatfájl nem lesz azonnal kisebb.",
+    "delete_button": "Törlés",
+    "reload": "Újratöltés",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "Megnyitás új projektként…",
+    "open_button": "Megnyitás",
+    "open_title": "„{{name}}” megnyitása új projektként",
+    "open_help": "A mérföldkő és ez a projekt nem változik. Az új projektnek nincs tagja és nincs mérföldköve; ön a facilitátora.",
+    "usage_count": "{{count}} / {{max}} mérföldkő",
+    "compare_named": "Összehasonlítás a jelenlegi állapottal: {{name}}",
+    "before_after_named": "Előtte és utána: {{name}}",
+    "rename_named": "Átnevezés: {{name}}",
+    "open_named": "Megnyitás új projektként: {{name}}"
+  },
+  "comparison": {
+    "current": "Jelenlegi állapot",
+    "side_milestone": "{{name}}, {{date}}",
+    "title": "Összehasonlítás",
+    "before_after_title": "Előtte és utána",
+    "before": "Előtte",
+    "after": "Utána",
+    "side_title": "{{side}}: {{name}}",
+    "close": "Összehasonlítás bezárása",
+    "up": "Fel",
+    "read_only": "Csak olvasható",
+    "waiting": "Összehasonlítás folyamatban…",
+    "map_absent": "Ez a térkép ezen az oldalon nem létezik.",
+    "panel": "Eltérések",
+    "fold": "Panel összecsukása",
+    "unfold": "Panel megnyitása",
+    "none": "Nincs eltérés.",
+    "truncated": "A lista 2 000 eltérésnél megszakad. A számlálók teljesek maradnak.",
+    "languages": "Eltérő eredeti nyelvek: {{count}} lefordított szöveg nincs összehasonlítva.",
+    "contributor": "A mutatott eltérés a jóváhagyott adatlapokat követi: nem az Elemzés panelé.",
+    "nature": {
+      "added": "Hozzáadás",
+      "changed": "Módosítás",
+      "removed": "Eltávolítás"
+    },
+    "object": {
+      "project": "Projekt",
+      "map": "Térkép",
+      "lane": "Sáv",
+      "step": "Lépés",
+      "flow": "Nyíl",
+      "sheet": "Adatlap",
+      "document": "Dokumentum",
+      "use": "Dokumentum használata",
+      "pain_point": "Probléma"
+    },
+    "field": {
+      "work_time": "Munkaidő",
+      "name": "Név",
+      "summary": "Összefoglaló",
+      "type": "Típus",
+      "headcount": "Létszám",
+      "label": "Felirat",
+      "lane": "Szereplő",
+      "map": "Térkép",
+      "automation_status": "Automatizálás",
+      "value_class": "Érték az ügyfélnek",
+      "volume": "Mennyiség",
+      "raci": "RACI",
+      "share": "Ügyek aránya",
+      "actor": "Szereplő",
+      "purpose": "Cél",
+      "tools": "Eszközök",
+      "frequency": "Gyakoriság",
+      "duration_minutes": "Időtartam",
+      "duration_min_minutes": "Legrövidebb időtartam",
+      "duration_max_minutes": "Leghosszabb időtartam",
+      "lead_time": "Átfutási idő",
+      "procedure": "Műveletsor",
+      "free_text": "Szabad szöveg",
+      "rules": "Hivatkozott szabályok",
+      "location": "Hivatkozás a dokumentumra",
+      "medium": "Hordozó",
+      "wait_hours": "Várakozás",
+      "percent_complete_accurate": "Teljes és pontos",
+      "pain_point": "Probléma",
+      "description": "Leírás",
+      "status": "Állapot",
+      "lost_hours_per_month": "Elvesztett óra havonta",
+      "action": "Elhatározott intézkedés",
+      "owner": "Felelős",
+      "due_date": "Határidő",
+      "step": "Lépés"
+    },
+    "indicators": "A mutatók eltérése",
+    "gap": {
+      "unchanged": "változatlan",
+      "not_comparable": "nem összehasonlítható",
+      "unknown": "ismeretlen",
+      "share": "{{share}} az előtte állapothoz képest"
+    },
+    "limits": "Az összehasonlítás korlátai",
+    "limits_text": "Egy újrarajzolt lépés, egy átnevezett dokumentum vagy egy megfordított nyíl eltávolításnak, majd hozzáadásnak látszik.",
+    "show": "{{code}} mutatása ({{nature}})",
+    "codes": "{{from}} ide: {{to}}",
+    "milestone": "Mérföldkő",
+    "marks_partial": "A térképek jelölései ezért részlegesek: egy jelölés nélküli elem is változhatott."
+  },
+  "sharing": {
+    "screen_changed": "{{code}}: a művelet nem fejeződött be, a képernyő egy másik projektet mutat. Nyissa meg újra a(z) {{code}} projektet, és ismételje meg.",
+    "screen_changed_none": "A művelet nem fejeződött be: a képernyő megváltozott. Ismételje meg.",
+    "saved": "Mentve ide: {{file}}.",
+    "nothing_to_save": "Nincs mit menteni: {{file}} naprakész.",
+    "form_not_in_file": "Egy űrlap még nyitva van: a beírt adatok nincsenek a fájlban.",
+    "reloaded_elsewhere": "Ez a projekt egy másik lapon újratöltődött. Nyissa meg újra a mentéshez. Semmi sem lett kiírva.",
+    "writes_not_sent": "Egy bejegyzést nem sikerült elküldeni. A fájlba semmi sem lett kiírva; próbálja újra.",
+    "link_not_kept": "A böngésző nem tartotta meg a kapcsolatot ehhez: {{file}}. Használja: „Összekötés egy fájllal…”.",
+    "linked": "Összekötve ezzel: {{file}}.",
+    "linked_same": "Összekötve ezzel: {{file}}. A fájl és a projekt azonos.",
+    "unlinked": "A projekt már nincs összekötve ezzel: {{file}}.",
+    "reloaded": "Projekt újratöltve innen: {{file}}.",
+    "conflict_title": "A fájl megváltozott",
+    "conflict_text": "A {{file}} a legutóbbi cseréje óta máshol lett mentve, és a projektje is változott. Semmi sem lett kiírva.",
+    "save_as": "Mentés másként…",
+    "reload": "A fájl változatának újratöltése",
+    "reload_title": "{{file}} újratöltése",
+    "reload_button": "Újratöltés",
+    "reload_effects": "A jelenlegi változat {{days}} napig visszaállíthatóan a Lomtárba kerül. Visszatér a fő térképre, a visszavonás elölről indul, és a projekt többi lapját újra meg kell nyitni.",
+    "reload_people": "A fájl nem tartalmaz személyeket: Ön lesz a létrehozottak szerzője, a sávok szereplői és a lépések hozzárendeltjei pedig kikerülnek.",
+    "changed_elsewhere_title": "A fájl máshol módosult",
+    "changed_elsewhere_text": "A projektje a legutóbbi mentés óta nem változott. Újratölti a fájl változatát?",
+    "languages_title": "Itt nem őrzött nyelvek",
+    "languages_refused": "Ez a fájl {{languages}} nyelvű szövegeket tartalmaz, amelyeket ez a telepítés nem őriz: ha itt átveszi őket, mindenki fájljából eltűnnek. Az őrzött nyelvek a telepítés konfigurációjában állnak, annak rendszergazdája által. Semmi sem lett kiírva.",
+    "open_title": "Megosztott projekt megnyitása",
+    "open_button": "Megnyitás",
+    "link_replace_title": "Összekötés és csere",
+    "link_replace_text": "A {{code}} projekt már létezik itt, és nincs ehhez a fájlhoz kötve. Az összekötés a fájl változatával helyettesíti az Önét.",
+    "link_replace_button": "Összekötés és csere a fájllal",
+    "other_file": "A {{code}} projekt egy másik fájlhoz van kötve: {{file}}.",
+    "in_trash": "Egy {{code}} projekt a Lomtárban van. Állítsa vissza vagy törölje, majd nyissa meg újra a fájlt.",
+    "other_project": "Ez a fájl a {{file_code}} projektet tartalmazza, nem a {{code}} projektet.",
+    "differs_title": "A fájl és a projekt eltér",
+    "differs_text": "A(z) {{file}} nem ugyanazt tartalmazza, mint a projektje. Semmi sem lett kiírva, és semmi sem lett összekötve.",
+    "busy_other_tab": "Ennek a projektnek a mentése már folyamatban van egy másik lapon.",
+    "notice_title": "Megosztott fájl",
+    "unlink_button": "Leválasztás a fájlról",
+    "permission_title": "A böngésző engedélye",
+    "permission_text": "A böngészőnek engedélyt kell kérnie a(z) {{file}} használatához. Semmi sem lett kiírva.",
+    "permission_button": "Engedély kérése",
+    "fault": {
+      "not_found": "A fájl nem található, vagy a mappája nem érhető el. Semmi sem lett kiírva.",
+      "busy": "A fájlt egy másik program használja. Próbálja meg egy pillanat múlva. Semmi sem lett kiírva.",
+      "unreadable": "A fájl jelenleg nem olvasható (szinkronizálás folyamatban?). Semmi sem lett kiírva.",
+      "denied": "A fájl használatának engedélye meg lett tagadva. Semmi sem lett kiírva.",
+      "blocked": "A fájlhozzáférés le van tiltva ezen a számítógépen. Használja a „Projekt exportálása ({{extension}})…” parancsot, majd a „Csere csomaggal…” parancsot.",
+      "full": "A mappa lemeze megtelt. Semmi sem lett kiírva."
+    },
+    "form_lost_on_reload": "Egy űrlap még nyitva van: a beírt adatok az újratöltéskor elvesznek.",
+    "nothing_written": "Semmi sem lett kiírva.",
+    "status_saved": "{{file}} · mentve: {{time}}",
+    "status_saved_on": "{{file}} · mentve: {{date}} {{time}}",
+    "status_modified": "módosult",
+    "status_changed_elsewhere": "máshol változott",
+    "status_help": "Projekt megosztott fájlhoz kötve. A Ctrl+S menti.",
+    "quit_behind_one": "A {{code}} projekt nincs mentve a megosztott fájljába. A munkája itt marad; a fájl lemarad.",
+    "quit_behind_other": "A(z) {{code}} projektek nincsenek mentve a megosztott fájljaikba. A munkája itt marad; ezek a fájlok lemaradnak.",
+    "command": {
+      "save": "Mentés a megosztott fájlba",
+      "save_short": "Mentés",
+      "save_as": "Mentés másként…",
+      "reload_short": "Fájl újratöltése",
+      "open": "Megosztott projekt megnyitása…",
+      "reload": "A fájl változatának újratöltése",
+      "relink": "Összekötés egy fájllal…",
+      "unlink": "Leválasztás a fájlról"
+    },
+    "home_open_help": "Megosztott vagy szinkronizált mappában tárolt projekt megnyitása",
+    "save_held": "A Ctrl+S vár: nyitva van a bemutató, egy párbeszédablak vagy a vezetett bemutató. Zárja be, majd nyomja meg újra a Ctrl+S billentyűt; itt semmi sem vész el.",
+    "link_moved": "{{code}}: a fájllal való összekötés megváltozott a párbeszédablak megnyitása óta. Semmi sem történt; ismételje meg a műveletet.",
+    "saved_not_shown": "{{code}}: mentve ide: {{file}}.",
+    "nothing_to_save_not_shown": "{{code}}: nincs mit menteni, {{file}} naprakész.",
+    "people_note": "A tagok fiókjai és a szerzők nélkül. A projektbe beírt nevek megmaradnak: intézkedés felelőse, adatlapok, dokumentumok elérési útjai, mérföldkövek."
+  },
+  "video": {
+    "title": "Bemutató exportálása videóként",
+    "help": "Videót készít beégetett feliratokkal, állandó besorolási jelzéssel és kísérő feliratfájllal (.vtt); ha a $t(app.name) telepítve van ezen a számítógépen, tartalmazhatja a bemutató hangját.",
+    "menu_label": "A bemutató videója…",
+    "menu_unsupported": "A videó nem támogatott",
+    "export_button": "Videó exportálása",
+    "resolution": "Felbontás",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Lejátszási sebesség",
+    "step_messages": "A lépések üzeneteinek megjelenítése",
+    "flow_messages": "Az átmenetek és átadások üzeneteinek megjelenítése",
+    "estimated_duration": "Becsült időtartam: {{duration}}",
+    "too_long": "A becsült időtartam meghaladja a {{max}} perces korlátot: szűkítse a hatókört, vagy gyorsítsa a sebességet.",
+    "webm_fallback": "Az MP4 (H.264) kódolás nem érhető el ezen a számítógépen: a videó WebM (.webm) formátumban lesz mentve.",
+    "unsupported": "Ez a böngésző nem kínál kompatibilis videókódolót.",
+    "failed": "A videó létrehozását a kódoló hibája megszakította.",
+    "progress": "Létrehozás folyamatban: {{percent}}% ({{current}} / {{total}} kép)",
+    "voice": {
+      "label": "Hanggal",
+      "hint": "A bemutatóhoz választott Windows-hang: {{name}}.",
+      "preparing": "A hang előkészítése…",
+      "failed": "A hangot nem sikerült előállítani: a videó néma, a felirataival.",
+      "too_long": "Hanggal a videó meghaladná a {{max}} percet: néma marad, a felirataival."
+    }
+  },
+  "tour": {
+    "menu": "Vezetett bemutató",
+    "close": "A vezetett bemutató bezárása",
+    "skip": "Kihagyás",
+    "previous": "Előző",
+    "next": "Következő",
+    "done": "Befejezés",
+    "progress": "{{current}} / {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "Üdvözli a $t(app.name)",
+        "body": "Ismerje meg a lényeget néhány másodperc alatt. A bemutatót bármikor bezárhatja."
+      },
+      "home_create": {
+        "title": "Projekt létrehozása vagy importálása",
+        "body": "Hozzon létre üres folyamatot, nyisson meg egy meglévő fájlt, vagy írja le a folyamatot az MI-asszisztenssel."
+      },
+      "home_sample": {
+        "title": "Felfedezés a mintaprojekttel",
+        "body": "Hozza létre a mintaprojektet egy kattintással, és nézzen meg egy teljes térképet sávokkal, adatlapokkal, dokumentumokkal és problémákkal."
+      },
+      "home_projects": {
+        "title": "Projekt megnyitása",
+        "body": "Kattintson egy projektre a térkép megnyitásához. A bemutatót bármikor újraindíthatja a Súgó menüből."
+      },
+      "home_help": {
+        "title": "Súgó és bemutató bármikor",
+        "body": "Nyissa meg az online súgót, a billentyűparancsokat, vagy indítsa újra ezt a bemutatót ebből a menüből, a kezdőlapon és a térképen is."
+      },
+      "map_canvas": {
+        "title": "A folyamat térképe",
+        "body": "A sávok mutatják, ki cselekszik, a lépések a műveleteket, a nyilak a sorrendet. A navigációs útvonal a szintet mutatja. Görgessen vagy nagyítson."
+      },
+      "map_add_step": {
+        "title": "Lépés hozzáadása",
+        "body": "Válassza ki itt a következő lépés típusát, majd kattintson duplán egy sávban."
+      },
+      "map_sheet": {
+        "title": "A lépés adatlapja",
+        "body": "Válasszon egy lépést, majd nyomja meg az Enter billentyűt. Az adatlap jobbra nyílik: szereplők, dokumentumok, eszközök, időtartam és problémák."
+      },
+      "map_assistant": {
+        "title": "Az MI-asszisztens",
+        "body": "Alapértelmezés szerint ki van kapcsolva. A rendszergazda először az „MI-beállítások” ablakban állítja be (vagy mindenki másol és beilleszt), hogy kérdést tegyen fel, elemezze a térképet vagy javaslatot kérjen."
+      },
+      "map_present": {
+        "title": "A folyamat bemutatása",
+        "body": "Ha a térképen vannak lépések, indítsa el a bemutatást ({{start}}), és járja be a folyamatot lépésről lépésre a közönség előtt."
+      },
+      "map_export": {
+        "title": "Exportálás és megosztás",
+        "body": "A Fájl menüből exportálja a térképet vagy a teljes projektet PDF-be, PNG- vagy SVG-képbe, Excel-munkafüzetbe, Markdownba, BPMN-be vagy cserecsomagba."
+      },
+      "map_home_help": {
+        "title": "Kezdőlap és súgó",
+        "body": "Kattintson a bal oldali logóra a kezdőlapra való visszatéréshez. Az online súgó, a billentyűparancsok és ez a bemutató a Súgó menüben van."
+      }
+    }
   }
 }

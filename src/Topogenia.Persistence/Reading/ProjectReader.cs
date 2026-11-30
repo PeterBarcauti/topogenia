@@ -87,6 +87,18 @@ public sealed class ProjectReader : IProjectReader
                 .ToListAsync(cancellationToken), cancellationToken);
     }
 
+    public Task<Classification?> ClassificationOfCodeAsync(string code, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return ConsistentRead.RunAsync(session, async context =>
+        {
+            var levels = await context.Set<Project>().AsNoTracking().Where(project => project.Code == code)
+                .Select(project => project.Classification)
+                .ToListAsync(cancellationToken);
+            return levels.Count == 0 ? (Classification?)null : levels[0];
+        }, cancellationToken);
+    }
+
     public Task<IReadOnlyList<string>> CodesStartingWithAsync(string prefix, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(prefix);

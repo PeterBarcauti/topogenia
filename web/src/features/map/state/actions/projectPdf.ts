@@ -1,5 +1,5 @@
 // projectPdf.ts
-// The task of the PDF of the project (ADR 113): the project read, the maps walked from the map the export starts at, then the copy for a pdf (the only source of the sheets, read once) and the action plan; each map drawn from its view when its page is written; the progress said, the abandon heard between two readings, two maps and two pages; the file saved, or nothing; refused while another export runs.
+// The task of the PDF of the project (ADR 113): the project read, the maps walked from the map the export starts at, then the copy for a pdf (the only source of the sheets, read once), the rule set when a sheet cites a rule, and the action plan; each map drawn from its view when its page is written; the progress said, the abandon heard between two readings, two maps and two pages; the file saved, or nothing; refused while another export runs.
 
 import type { TFunction } from 'i18next';
 import { api, type Schema } from '../../../../api/client.ts';
@@ -15,6 +15,7 @@ import {
   type CopySheet, type ProjectPdfChoice, type ProjectPdfFacts, type ProjectPdfMap, type ProjectPdfProgress,
 } from '../../export/project/projectPdf.ts';
 import { branchOffered, walkProject } from '../../export/project/projectWalk.ts';
+import { readRules } from '../../../rules/rulesApi.ts';
 import type { MapEditor } from '../editor.ts';
 import { classificationText, drawLine, pdfHeader, setupOf, svgLook, svgText, windowPainter, type SvgSetup } from './exports.ts';
 
@@ -127,11 +128,14 @@ async function projectFile(editor: MapEditor, map: MapView, ask: ProjectPdfAsk, 
   if (first === undefined) throw new Error('The walk read no map.');
   if (ask.choice.sheets) run.progress({ text: t('project_pdf.reading_sheets'), value: null, max: null });
   const sheets = ask.choice.sheets ? await readSheets(start, signal) : new Map<string, CopySheet>();
+  // The rule set in the language of the PDF, read only when a sheet of the copy cites a rule: the annex defines them (lot 4).
+  const cites = [...sheets.values()].some((found) => (found.sheet.rules ?? []).length > 0);
+  const rules = cites ? await readRules(map.project_id, i18next.language, signal) : null;
   signal.throwIfAborted();
   const plan = ask.choice.plan ? await api.get('/api/maps/{id}/action-plan', { path: { id: start }, signal }) : null;
   const scope = ask.scope === 'branch' ? localizedName({ name: first.name, source_language: first.source_language, name_translations: first.translations }, shown) : null;
   const facts = factsOf(project, first, scope, shown, classification);
-  const content = { facts, choice: ask.choice, maps: documentMaps(editor, walk.maps, shown, classification, ask.choice.stream), sheets, plan, depthCut: walk.depthCut };
+  const content = { facts, choice: ask.choice, maps: documentMaps(editor, walk.maps, shown, classification, ask.choice.stream), sheets, plan, depthCut: walk.depthCut, rules };
   const tools = { fonts: await pdfFonts(), t, language: i18next.language, shown, draw: drawLine, signal, progress: writingProgress(run, t) };
   const blob = await buildProjectPdf(content, tools);
   signal.throwIfAborted();

@@ -1,0 +1,23 @@
+{
+  "formatVersion": "1.0",
+  "defaultLanguage": "fr",
+  "generatedAt": "2026-11-26T08:00:00Z",
+  "rules": [
+    {
+      "id": "CONGE-001",
+      "title": "Demande deux semaines avant le départ",
+      "text": "Toute demande de congé est posée au moins deux semaines avant le premier jour d'absence.",
+      "status": "approved",
+      "version": 2,
+      "approvedBy": "Ressources humaines",
+      "approvedOn": "2026-11-20"
+    },
+    {
+      "id": "CONGE-003",
+      "title": "Ancien délai d'un mois",
+      "text": "Remplacée par CONGE-001.",
+      "status": "retired",
+      "version": 1
+    }
+  ]
+}

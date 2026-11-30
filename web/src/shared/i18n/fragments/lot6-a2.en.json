@@ -1,0 +1,7 @@
+{
+  "package": {
+    "with_milestones": "With the milestones ({{count}})",
+    "with_milestones_unknown": "With the milestones",
+    "with_milestones_help": "They hold past states of the project, including what has since been removed."
+  }
+}

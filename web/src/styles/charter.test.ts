@@ -83,6 +83,10 @@ describe('type (B-6-16 to B-6-21)', () => {
   it('the names of the zones of the ribbon in small muted type (B-6-21)', () => {
     expect(rules([['.toolbar-caption', 'font-size'], ['.toolbar-caption', 'color']])).toEqual(['var(--font-size-micro)', 'var(--text-muted)']);
   });
+
+  it('the names of the zones of the ribbon in capitals, as the mock-up draws them, the text itself unchanged for a screen reader (F-37)', () => {
+    expect(rules([['.toolbar-caption', 'text-transform'], ['.toolbar-caption', 'letter-spacing']])).toEqual(['uppercase', '.04em']);
+  });
 });
 
 describe('shapes of the components (B-6-13, B-6-14, B-6-39 to B-6-47)', () => {

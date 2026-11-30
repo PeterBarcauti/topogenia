@@ -58,6 +58,13 @@ public abstract class ProjectCommand<TResult>
     public abstract Guid? MapOf(ProjectWorkspace workspace);
 
     /// <summary>
+    /// True when the command may render the view of a map: the workspace then holds what the view reads besides
+    /// <see cref="Content"/>. A command that never names a map (project settings, trash) says false and loads its own
+    /// content only, as a query says it with its own flag (F-148); one that says false and names a map is refused.
+    /// </summary>
+    public virtual bool ReadsMapView => true;
+
+    /// <summary>
     /// Reads what the domain needs besides the workspace, under the lock of the project and before the loading (undo and
     /// redo read their entry of the operation log). Runs again with the whole unit on a retry.
     /// </summary>
@@ -73,6 +80,15 @@ public abstract class ProjectCommand<TResult>
 
     /// <summary>Calls the domain on the workspace; the template commits the workspace afterwards.</summary>
     public abstract TResult Execute(ProjectWorkspace workspace, OperationContext context);
+
+    /// <summary>
+    /// Erases the records kept beside the closed core that the records the domain removed still name (the frozen content
+    /// of a deleted milestone, ADR 127, point 4), in the same unit of work, once the workspace is committed and before its
+    /// change set is written: the foreign keys have no cascade, so the rows beside a record go before it. A failure here
+    /// rolls the whole command back. Not called when the domain refuses. Nothing by default; the command reaches its
+    /// stores by its own ports.
+    /// </summary>
+    public virtual Task EraseBesideAsync(ChangeSet changes, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>
     /// Writes the records kept beside the closed core that the command changes, in the same unit of work as its change

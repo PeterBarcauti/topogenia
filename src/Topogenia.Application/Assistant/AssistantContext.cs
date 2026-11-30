@@ -4,10 +4,12 @@
 using System.Text;
 using Topogenia.Application.Authorization;
 using Topogenia.Application.Commands;
+using Topogenia.Application.Documents;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
 using Topogenia.Application.Queries;
 using Topogenia.Application.Snapshots;
+using Topogenia.Domain.Documents;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Sheets;
 using Topogenia.Domain.Values;
@@ -119,6 +121,8 @@ public sealed class AssistantContextQuery(Guid mapId, IPmapFormat format, IPacka
         var map = workspace.LiveMap(mapId);
         var project = workspace.Project;
         var objects = Objects(workspace);
+        if (withTexts)
+            AddPainPoints(objects, workspace, context);
         string? schema = null;
         string? openMap = null;
         var schemaFormat = AssistantSchemaFormat.None;
@@ -191,6 +195,23 @@ public sealed class AssistantContextQuery(Guid mapId, IPmapFormat format, IPacka
         foreach (var step in workspace.All<Step>().Where(step => step.DeletedAt is null && maps.Contains(step.MapId)))
             objects[step.Code] = new AssistantObjectView(step.Code, "step", step.MapId, step.Id, step.Label);
         return objects;
+    }
+
+    /// <summary>
+    /// The pain points of the project by their code (F-56), kind `pain_point`, each with the step whose sheet shows it and its
+    /// map, as a line of the action plan opens it (ADR 112): the step that receives the document of the live use that carries
+    /// it, else the step it is raised on (R10). A pain point raised on no live step, or whose step holds no sheet (R4-11),
+    /// names nothing; a code already named by a step or a lane keeps that object.
+    /// </summary>
+    private static void AddPainPoints(Dictionary<string, AssistantObjectView> objects, ProjectWorkspace workspace, QueryContext context)
+    {
+        var lines = new ActionPlanLines(workspace, context.Role, context.UserId);
+        foreach (var entry in ActionPlan.Of(workspace, workspace.RootMap.Id))
+        {
+            var line = lines.LineOf(entry);
+            if (workspace.Step(line.StatusStepId) is { } place && !StepTypes.HasNoContent(place.StepType))
+                objects.TryAdd(line.Code, new AssistantObjectView(line.Code, "pain_point", place.MapId, place.Id, line.Description));
+        }
     }
 }
 

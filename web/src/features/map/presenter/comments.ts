@@ -1,5 +1,5 @@
 // comments.ts
-// The comments of presentation of the steps (ADR 099 revised): every line of them read with the map presented, the one of the language shown written by those who may change the map (the original in the language of origin of the step, a translation in another), kept by the presentation while it runs; the text typed in the field kept before the field is left, by Entrée, Échap, the pencil, the way out or a step shown by the pointer, which the field then follows (essai J6 of 3.2).
+// The comments of presentation of the steps and flows (ADR 099 revised, lot J10, F-166, F-168, F-169): every line of them read with the map presented (skipped on frozen before/after views whose payload already carries them), the one of the language shown written by those who may change the map (the original in the language of origin of the step, a translation in another), kept by the presentation while it runs; reconciled in the background if a slow write landed after the timeout and cancelled if closed (F-166), tied to its own refusal alert so an unrelated alert never drops text unseen (F-168), and guarded on Enter after a conflict (F-169); the text typed in the field kept before the field is left, by Entrée, Échap, the pencil, the way out or a step shown by the pointer, which the field then follows (essai J6 of 3.2).
 
 import { useEffect } from 'react';
 import { api, type Schema } from '../../../api/client.ts';
@@ -28,16 +28,23 @@ export interface ShownLine {
   readonly version: number;
 }
 
+export interface StageAlertMark {
+  readonly text: string;
+  readonly at: number;
+}
+
 /**
  * The text typed in the field of a comment, over the line that field showed; `refused`, the host has just refused that
- * very text: a gesture that leaves the field then gives it up. `conflict`, what the stage said when the line changed
- * under the field, until a text is kept: a gesture that leaves says it again, and never writes over the text of another.
+ * very text, with `refusalAlert` pointing to the exact stage alert that said so (F-168): a gesture that leaves the field
+ * then gives it up. `conflict`, what the stage said when the line changed under the field, until a text is kept: a
+ * gesture that leaves says it again, and never writes over the text of another (F-169).
  */
 export interface CommentTyped {
   readonly text: string;
   readonly over: ShownLine;
   readonly refused: boolean;
   readonly conflict: string | null;
+  readonly refusalAlert?: StageAlertMark | null;
 }
 
 /** The longest comment: one to three sentences, read aloud in a few seconds (`PresentationCommentRules.TextMax`). */
@@ -50,8 +57,9 @@ export const COMMENT_MAX = 500;
 export const COMMENT_SEND_MS = 10_000;
 
 /**
- * How long a refusal must have been shown before a gesture that leaves the field gives its text up: the time to see it.
- * Sooner, the gesture is the second click of a double click, or a key pressed twice by reflex: nothing moves.
+ * How long a refusal or conflict must have been shown before a gesture that leaves the field gives its text up or Enter
+ * overwrites (F-169): the time to see it. Sooner, the gesture is the second click of a double click, or a key pressed
+ * twice by reflex: nothing moves.
  */
 export const REFUSAL_READ_MS = 1000;
 
@@ -100,13 +108,15 @@ export function fieldOf(kept: readonly AnyComment[] | undefined, language: strin
 }
 
 /**
- * What the scene shown may take a comment for: the step of a stop; on a passage, a flow it lights (lot J10: a flow
- * takes a comment as a step does), or the step it leaves when it is a jump without a flow; null at the opening and the
- * closing, and for a person who may not change the map (a reader, a contributor: ADR 099). Among the flows a passage
- * lights together, the one last shown by a click (`pointed`), else the first: a flow clicked is the one written for,
- * whichever it is (second independent review of the lot J10).
+ * What the scene shown may take a comment for: null in read-only « Before and after » mode (never writing against an
+ * ephemeral snapshot UUID, contrat-api-D.md section 1.9); else the step of a stop; on a passage, a flow it lights (lot
+ * J10: a flow takes a comment as a step does), or the step it leaves when it is a jump without a flow; null at the
+ * opening and the closing, and for a person who may not change the map (a reader, a contributor: ADR 099). Among the
+ * flows a passage lights together, the one last shown by a click (`pointed`), else the first: a flow clicked is the one
+ * written for, whichever it is (second independent review of the lot J10).
  */
 export function commentableAt(presentation: Presentation, scene: number, pointed: string | null = null): string | null {
+  if (presentation.beforeAfter?.active === true) return null;
   const shown = presentation.scenes[scene];
   if (presentation.map.rights.role !== 'facilitator' || (shown?.kind !== 'step' && shown?.kind !== 'passage')) return null;
   const stop = presentation.tour.stops[shown.stop];
@@ -175,11 +185,13 @@ export function openComment(editor: MapEditor, presentation: Presentation): void
 }
 
 /**
- * The comments of a map read for the presentation, again when it changes map (a detail dived into); a failure is said in
- * the stage, where the full screen shows it, and the sentences of the steps stay.
+ * The comments of a map read for the presentation, again when it changes map (a detail dived into); skipped when `skip`
+ * is true (`StateMapView` already seeded them); a failure is said in the stage, where the full screen shows it, and the
+ * sentences of the steps stay.
  */
-export function usePresenterComments(editor: MapEditor, mapId: string): void {
+export function usePresenterComments(editor: MapEditor, mapId: string, skip = false): void {
   useEffect(() => {
+    if (skip) return undefined;
     const control = new AbortController();
     const failed = (failure: unknown) => {
       if (!control.signal.aborted) editor.presenter.getState().say(messageOf(failure));
@@ -204,7 +216,7 @@ export function usePresenterComments(editor: MapEditor, mapId: string): void {
     return () => {
       control.abort();
     };
-  }, [editor, mapId]);
+  }, [editor, mapId, skip]);
 }
 
 /**
@@ -277,17 +289,67 @@ async function answered(saving: (signal: AbortSignal) => Promise<CommentSaved>):
 }
 
 /**
+ * Re-reads the map's comments after a timeout (`silent`, F-166), cancelling the request if the field or presentation
+ * closes meanwhile: if the slow write actually reached the host and stored the exact trimmed text, refreshes `over` so
+ * the next Enter or Escape closes cleanly without a self-conflict.
+ */
+function reconcileSilentComment(
+  editor: MapEditor,
+  mapId: string,
+  stepId: string,
+  language: string,
+  sentTrimmed: string,
+  fields: number,
+  timeoutAlert: StageAlertMark | null,
+  flow: boolean,
+): void {
+  const control = new AbortController();
+  const unsubscribe = editor.presenter.subscribe((now) => {
+    if (!now.active || now.writing !== stepId || now.fields !== fields) {
+      control.abort();
+      unsubscribe();
+    }
+  });
+  const applyReconciled = (lines: readonly AnyComment[] | undefined) => {
+    const now = editor.presenter.getState();
+    if (control.signal.aborted || !now.active || now.writing !== stepId || now.fields !== fields) return;
+    const live = shownOf(lineIn(lines, language));
+    if (live.text.trim() !== sentTrimmed || (sentTrimmed === '' && live.version !== 0)) return;
+    if (now.alert === timeoutAlert) now.say(null);
+    if (now.typed !== null && now.typed.text.trim() === sentTrimmed) {
+      now.type({ text: now.typed.text, over: live, refused: false, conflict: null, refusalAlert: null });
+    }
+  };
+  const request = flow
+    ? editor.comments.readFlows(mapId, control.signal).then((comments) => {
+      const now = editor.presenter.getState();
+      if (control.signal.aborted || !now.active || now.writing !== stepId || now.fields !== fields) return;
+      now.keepFlowComments(mapId, comments);
+      applyReconciled(comments.filter((item) => item.flow_id === stepId));
+    }, () => undefined)
+    : editor.comments.read(mapId, control.signal).then((comments) => {
+      const now = editor.presenter.getState();
+      if (control.signal.aborted || !now.active || now.writing !== stepId || now.fields !== fields) return;
+      now.keepComments(mapId, comments);
+      applyReconciled(comments.filter((item) => item.step_id === stepId));
+    }, () => undefined);
+  void request.finally(() => {
+    unsubscribe();
+  });
+}
+
+/**
  * Sends the text of the field of a step, the field waiting meanwhile; says whether the host kept it. Refused, the text
  * stays in the field, marked as refused, over the line read again after a conflict, whose version the next try sends.
  * A host that has not answered within the time limit counts as a refusal, said as a lack of answer: its field holds
- * nobody (should the text have reached the host all the same, the next try is refused as a conflict, which reads the
- * line again). The answer is for the field that sent the text: one left meanwhile, or another opened since on the same
- * step, takes nothing of it.
+ * nobody (and `reconcileSilentComment` re-reads in case the write arrived right at the limit, F-166). The answer is for
+ * the field that sent the text: one left meanwhile, or another opened since on the same step, takes nothing of it.
  */
 async function sendWritten(editor: MapEditor, { map, language }: Written, stepId: string, text: string, over: ShownLine): Promise<boolean> {
   const { fields, typed } = editor.presenter.getState();
+  const flow = isFlow({ map }, stepId);
   editor.presenter.getState().send(true);
-  const saved = await answered((signal) => saveComment(editor, map.id, stepId, { text, language, version: over.version }, signal, isFlow({ map }, stepId)));
+  const saved = await answered((signal) => saveComment(editor, map.id, stepId, { text, language, version: over.version }, signal, flow));
   const now = editor.presenter.getState();
   if (now.writing !== stepId || now.fields !== fields) return false;
   now.send(false);
@@ -295,8 +357,16 @@ async function sendWritten(editor: MapEditor, { map, language }: Written, stepId
   // Said as the field takes its hand back: the lack of an answer; and a refusal again, for the one of a conflict may have
   // gone while the comments were read again.
   now.say(saved.outcome === 'silent' ? messageOf(new ApiError(0, NETWORK_ERROR, '')) : saved.said);
+  const refusalAlert = editor.presenter.getState().alert;
   const conflict = saved.outcome === 'conflict';
-  now.type({ text, over: conflict ? shownOf(lineIn(now.comments[map.id]?.[stepId], language)) : over, refused: true, conflict: conflict ? saved.said : typed?.conflict ?? null });
+  now.type({
+    text,
+    over: conflict ? shownOf(lineIn(now.comments[map.id]?.[stepId], language)) : over,
+    refused: true,
+    conflict: conflict ? saved.said : typed?.conflict ?? null,
+    refusalAlert,
+  });
+  if (saved.outcome === 'silent') reconcileSilentComment(editor, map.id, stepId, language, text.trim(), fields, refusalAlert, flow);
   return false;
 }
 
@@ -307,12 +377,10 @@ async function sendWritten(editor: MapEditor, { map, language }: Written, stepId
  * automatic translation stay as they are (R2-01). After the host has kept the text otherwise. Never while a text is on
  * its way, nor when the host refuses it: the refusal is said in the stage and the text stays in the field. A gesture
  * that leaves the field (`leaving`: all but Entrée, which sends again) on a text the host has just refused gives that
- * text up: the person reads the refusal, and no field holds anybody in it. Only while that refusal is still shown: once
- * it has gone, the gesture sends the text again first, so that a refusal long past gives no text up unseen. After a
- * conflict, a gesture that leaves sends nothing: the line read again is the text of another, which only Entrée, pressed
- * knowing it, writes over (ADR 099, point 5); the conflict is said again, and the same gesture then gives the text up.
- * Giving a text up takes a refusal shown long enough to be seen (`REFUSAL_READ_MS`): sooner, the gesture is the second
- * click of a double click or a key pressed twice, and nothing moves. A gesture done for nothing gives the cursor back to
+ * text up only while that exact refusal alert is still shown (`refusalAlert`, F-168): once it has gone or was replaced,
+ * the gesture sends the text again first, so that a refusal long past gives no text up unseen. After a conflict, a
+ * gesture that leaves sends nothing: the line read again is the text of another, which only Entrée, pressed knowing it
+ * after `REFUSAL_READ_MS` (`F-169`), writes over (ADR 099, point 5). A gesture done for nothing gives the cursor back to
  * the field, which a button clicked had taken.
  */
 export function afterWritten(editor: MapEditor, presentation: Written, leaving: boolean, then: () => void): void {
@@ -329,16 +397,29 @@ export function afterWritten(editor: MapEditor, presentation: Written, leaving: 
     then();
     return;
   }
-  if (leaving && typed?.refused === true && alert !== null) {
+  const ownRefusalShown = typed?.refused === true && alert !== null && alert === typed.refusalAlert;
+  if (leaving && ownRefusalShown) {
     if (performance.now() - alert.at >= REFUSAL_READ_MS) then();
     else presenter.recall();
     return;
   }
   if (leaving && typed !== null && typed.conflict !== null) {
     presenter.say(typed.conflict);
-    presenter.type({ ...typed, refused: true });
+    presenter.type({ ...typed, refused: true, refusalAlert: editor.presenter.getState().alert });
     presenter.recall();
     return;
+  }
+  if (!leaving && typed !== null && typed.conflict !== null) {
+    if (alert === null || alert !== typed.refusalAlert) {
+      presenter.say(typed.conflict);
+      presenter.type({ ...typed, refused: true, refusalAlert: editor.presenter.getState().alert });
+      presenter.recall();
+      return;
+    }
+    if (performance.now() - alert.at < REFUSAL_READ_MS) {
+      presenter.recall();
+      return;
+    }
   }
   void sendWritten(editor, presentation, stepId, text, over).then((kept) => {
     if (kept) then();

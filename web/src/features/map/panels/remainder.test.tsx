@@ -7,7 +7,8 @@ import type { Schema } from '../../../api/client.ts';
 import { i18next } from '../../../shared/i18n/i18n.ts';
 import { showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
-import { frameOf, replyOf, sampleMap, stepOf } from '../../../test/maps.ts';
+import { frameOf, PROJECT_ID, replyOf, sampleMap, stepOf } from '../../../test/maps.ts';
+import { EMPTY_RULES, rulesStore } from '../../rules/rulesStore.ts';
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
@@ -168,5 +169,34 @@ describe('the deletion and « Terminer » (B-2.9-32, B-2.9-36, B-2.9-37, AR-122)
     const dialog = await screen.findByTestId('arrangements');
     expect(within(dialog).getByTestId('arrangements-auto')).toHaveTextContent('Il ne reste qu’une étape (ou aucune) dans le cadre');
     expect(within(dialog).getByRole('listitem')).toHaveTextContent('IRR-001 Ressaisie → VIS-E002');
+  });
+});
+
+describe('the rules of the frozen sheet (lot 4, B2)', () => {
+  it('the frozen sheet of a dissolved step shows its pills', async () => {
+    const content: Schema<'SheetContent'> = {
+      actor: null, purpose: null, tools: null, frequency: null, duration_minutes: null, procedure: [], free_text: null, rule_ids: ['PRET-001', 'ASSUR-7'],
+    };
+    const { panel } = await openPanel({ dissolution_sheet: { status: 'draft', content, is_draft: true, validated: null, clarification_request: null } });
+    const rules = within(panel).getByTestId('remainder-rules');
+    expect(within(rules).getByRole('heading').textContent).toBe('Règles appliquées');
+    expect(within(rules).getAllByRole('button').map((pill) => pill.getAttribute('aria-label'))).toEqual(['Règle PRET-001, à définir', 'Règle ASSUR-7, à définir']);
+  });
+
+  it('its pills take the state of the rule set of the project, a number without a rule staying to define (lot 4, B3)', async () => {
+    rulesStore.setState({ ...EMPTY_RULES });
+    const rule = {
+      id: 'PRET-001', status: 'approved', title: { language: 'fr', text: 'Prêt d’une œuvre' }, text: { language: 'fr', text: 'Un constat d’état.' }, example: null,
+      source_version: 2, approved_by: null, approved_on: null, updated_on: null, url: null, steps: [],
+    };
+    const sent = fakeApi({ [`GET /api/projects/${PROJECT_ID}/rules`]: { json: { project_version: 3, language: 'fr', rule_set: null, rules: [rule], unknown: [], retired_still_cited: [] } } });
+    const content: Schema<'SheetContent'> = {
+      actor: null, purpose: null, tools: null, frequency: null, duration_minutes: null, procedure: [], free_text: null, rule_ids: ['PRET-001', 'ASSUR-7'],
+    };
+    const { panel } = await openPanel({ dissolution_sheet: { status: 'draft', content, is_draft: true, validated: null, clarification_request: null } });
+    const rules = within(panel).getByTestId('remainder-rules');
+    expect(await within(rules).findByRole('button', { name: 'Règle PRET-001, approuvée' })).toBeInTheDocument();
+    expect(within(rules).getByRole('button', { name: 'Règle ASSUR-7, à définir' })).toBeInTheDocument();
+    expect(callsTo(sent, 'GET', `/api/projects/${PROJECT_ID}/rules`).map((call) => call.query.get('language'))).toEqual(['fr']);
   });
 });

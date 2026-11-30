@@ -31,6 +31,12 @@ public static class TableNames
     /// <summary>The summaries of the maps, one per map at most (plan 3.1, lot R).</summary>
     public const string MapSummary = "map_summary";
     public const string StreamSnapshot = "stream_snapshot";
+
+    /// <summary>The header of the rule set of a project, one per project at most (3.5, ADR 118).</summary>
+    public const string ProjectRuleSet = "project_rule_set";
+
+    /// <summary>The business rules of a project, one line per number its source gives (3.5, ADR 118).</summary>
+    public const string ProjectRule = "project_rule";
     public const string OperationLog = "operation_log";
     public const string AuditEvent = "audit_event";
     public const string SchemaHistory = "schema_history";
@@ -46,6 +52,12 @@ public static class TableNames
 
     /// <summary>The voices the projects keep for their presentation, one line per project and language (3.2, ADR 103).</summary>
     public const string PresentationVoice = "presentation_voice";
+
+    /// <summary>The headers of the milestones of the projects, one per milestone (3.5, ADR 120 and 127).</summary>
+    public const string Milestone = "milestone";
+
+    /// <summary>The frozen contents of the milestones, one row per document, never updated (3.5, ADR 127).</summary>
+    public const string MilestoneContent = "milestone_content";
 
     /// <summary>The history table of EF Core itself (migration identifiers), next to <see cref="SchemaHistory"/>.</summary>
     public const string MigrationsHistory = "__EFMigrationsHistory";

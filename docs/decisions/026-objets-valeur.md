@@ -58,3 +58,10 @@ l'enregistrement. Les anciennes fonctions disparaissent (`ReadableCodes`,
 acceptées et refusées, conversion des six couleurs 1.x) ; les tests des opérations
 (`ProjectCodeRulesTests`, `UserRulesTests`, `DocumentRulesTests`, `CommandLineParserTests`,
 `SheetContentReaderTests`) passent par les objets valeur.
+
+## Révision (28/11/2026) : une exception nommée, `RuleText`
+
+Les enregistrements gardent des types simples, à une exception près, nommée par l'ADR 118 (point 4) : `Rule` porte
+ses textes par langue dans `RuleText`, une structure de valeur dont l'égalité est écrite dans le type (mêmes codes et
+mêmes textes, entrée par entrée), parce qu'une table de langues n'a pas de forme simple. La base la range par un
+convertisseur (lot 2 de la 3.5). Les numéros cités par une fiche restent un texte simple (`StepSheet.RuleIds`).

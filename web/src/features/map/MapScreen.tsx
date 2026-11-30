@@ -15,12 +15,14 @@ import { chooseProcessLanguage } from '../../shared/state/processLanguage.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Icon } from '../../shared/ui/Icon.tsx';
 import { bpmnView } from './bpmn/bpmnState.ts';
+import { ComparisonHost } from '../milestones/compare/ComparisonHost.tsx';
 import { BpmnView } from './bpmn/view/BpmnView.tsx';
 import { Canvas } from './canvas/Canvas.tsx';
 import { Ribbon } from './chrome/Ribbon.tsx';
 import { untranslatedOn } from './model/mapLayout.ts';
 import { MapFloating } from './panels/MapFloating.tsx';
 import { MapSidePanel } from './panels/MapSidePanel.tsx';
+import { showRules } from './panels/RulesDock.tsx';
 import { PresenterHost } from './presenter/PresenterStage.tsx';
 import { watchFrame } from './state/actions/dissolution.ts';
 import { watchSidePanel } from './state/actions/sheet.ts';
@@ -119,7 +121,7 @@ function useOpenProject(editor: MapEditor, map: Schema<'MapView'> | null): void 
     if (map === null) return;
     openProject.setState({
       project: {
-        id: map.project_id, code: map.project_code, canEdit: map.rights.structure || translating, languages: map.languages,
+        id: map.project_id, code: map.project_code, canEdit: map.rights.structure || translating, languages: map.languages, structureVersion: map.structure_version,
         breadcrumb: map.breadcrumb.map((crumb) => ({ mapId: crumb.map_id, name: crumb.name, sourceLanguage: crumb.source_language, translations: crumb.translations })),
         openFileMenu: (at) => {
           editor.floating.getState().open({ kind: 'menu', target: { kind: 'file' }, at });
@@ -128,6 +130,7 @@ function useOpenProject(editor: MapEditor, map: Schema<'MapView'> | null): void 
           mapId: map.id, summary: map.summary ?? null, canWrite: map.rights.structure, showOnOpen: showSummary,
           open: () => { editor.floating.getState().open({ kind: 'summary' }); },
         },
+        openRules: () => { showRules(editor, map.project_id); },
         ...(editor.languages.length > 1 && (map.rights.structure || translating)
           ? { openTranslations: () => { editor.floating.getState().open({ kind: 'translations' }); } }
           : {}),
@@ -178,6 +181,7 @@ export function MapScreen({ mapId, admin = false, languages = [], desktop = fals
     void editor.store.getState().load(mapId);
     return () => {
       editor.store.getState().cancel();
+      editor.assistant.getState().stop();
     };
   }, [editor, mapId]);
   useEffect(() => watchFrame(editor), [editor]);
@@ -197,6 +201,7 @@ export function MapScreen({ mapId, admin = false, languages = [], desktop = fals
         </div>
         <MapFloating />
         <PresenterHost map={map} />
+        <ComparisonHost map={map} />
       </div>
     </EditorProvider>
   );

@@ -24,13 +24,13 @@ const PAIN_NOTICE = 'Avis de passage perdus';
 
 /** The five choices of a list of a pain point reported, each with its help on the same line. */
 const CHOICES = [
-  'Signalé — problème repéré, action à prévoir',
-  'En cours — action en cours de mise en œuvre',
-  'Réalisé — action faite, résultat à vérifier',
-  'Adopté — vérifié, c’est la nouvelle façon de faire',
-  'Abandonné — on décide de ne pas le traiter',
+  'Signalé - problème repéré, action à prévoir',
+  'En cours - action en cours de mise en œuvre',
+  'Réalisé - action faite, résultat à vérifier',
+  'Adopté - vérifié, c’est la nouvelle façon de faire',
+  'Abandonné - on décide de ne pas le traiter',
 ];
-const SCORED_CHOICE = 'Pris en compte — irritant évalué, action à décider';
+const SCORED_CHOICE = 'Pris en compte - irritant évalué, action à décider';
 /** The entry of each status in a list, and what its button shows. */
 const CHOICE: Record<Status, string> = {
   reported: CHOICES[0] ?? '', scored: SCORED_CHOICE, in_progress: CHOICES[1] ?? '', implemented: CHOICES[2] ?? '', adopted: CHOICES[3] ?? '', dropped: CHOICES[4] ?? '',

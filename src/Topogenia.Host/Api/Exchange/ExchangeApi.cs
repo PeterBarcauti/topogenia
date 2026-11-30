@@ -8,9 +8,10 @@ namespace Topogenia.Host.Api.Exchange;
 
 /// <summary>
 /// `POST /api/projects/{id}/export`: <c>without_people</c> is required (spec 5.4: an absent field is an error, never a
-/// silent default); the interface checks it by default (AR-34).
+/// silent default); the interface checks it by default (AR-34). <c>with_milestones</c> is optional and true when absent
+/// (3.5, ADR 127: the default decided for the milestones, which the interface always sends).
 /// </summary>
-public sealed record ExportPackageBody(bool? WithoutPeople);
+public sealed record ExportPackageBody(bool? WithoutPeople, bool? WithMilestones = null);
 
 /// <summary>
 /// Reads the bodies of the exchange routes and runs their requests. An import carries the package itself as its body
@@ -22,7 +23,7 @@ public sealed record ExportPackageBody(bool? WithoutPeople);
 public sealed class ExchangeApi(PackageExport export, PackageImport import)
 {
     /// <summary>The limit of the body of an import of a package (spec 5.4).</summary>
-    public const long PackageLimit = 100L * 1024 * 1024;
+    public const long PackageLimit = Topogenia.Interchange.Packages.PackageLimits.DefaultArchive;
 
     /// <summary>The media type of a package sent to the import routes, as the contract describes it (ADR 052, D09).</summary>
     public const string PackageMediaType = "application/octet-stream";
@@ -30,14 +31,38 @@ public sealed class ExchangeApi(PackageExport export, PackageImport import)
     /// <summary>The media type of an exported package.</summary>
     public const string ExportMediaType = "application/zip";
 
+    /// <summary>
+    /// The header of the reply of an export that gives the content fingerprint of its package (lot 7, ADR 129 point 4):
+    /// the one the preview of the same bytes gives, so that the page compares without reading the archive.
+    /// </summary>
+    public const string ContentHashHeader = "X-Package-Content-Sha256";
+
     public Task<ExportedPackage> ExportAsync(Guid projectId, ExportPackageBody body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
-        return export.RunAsync(projectId, ApiInput.Required(body.WithoutPeople, "without_people"), cancellationToken);
+        return export.RunAsync(projectId, ApiInput.Required(body.WithoutPeople, "without_people"), body.WithMilestones ?? true, cancellationToken);
     }
 
     public Task<ImportPreview> PreviewAsync(HttpRequest request, string? code, string? withMembers, CancellationToken cancellationToken) =>
         import.PreviewAsync(Body(request), Code(code), Flag(withMembers, "with_members"), cancellationToken);
+
+    /// <summary>
+    /// `fingerprint_only` (lot 7, ADR 129): absent or `false`, the whole preview; `true`, its content fingerprint alone, the
+    /// package read up to its manifest; VALEUR_INVALIDE otherwise. The options of the preview are checked the same.
+    /// </summary>
+    public static bool FingerprintOnly(string? text) => text is not null && Flag(text, "fingerprint_only");
+
+    public Task<PackageFingerprint> FingerprintAsync(HttpRequest request, string? withMembers, CancellationToken cancellationToken)
+    {
+        _ = Flag(withMembers, "with_members");
+        return import.FingerprintAsync(Body(request), cancellationToken);
+    }
+
+    public Task<PackageFingerprint> ReplacementFingerprintAsync(Guid projectId, HttpRequest request, string? withMembers, CancellationToken cancellationToken)
+    {
+        _ = Flag(withMembers, "with_members");
+        return import.ReplacementFingerprintAsync(projectId, Body(request), cancellationToken);
+    }
 
     public Task<ImportedProject> ImportAsync(HttpRequest request, string? code, string? withMembers, CancellationToken cancellationToken) =>
         import.ImportAsync(Body(request), Code(code), Flag(withMembers, "with_members"), cancellationToken);
@@ -54,25 +79,7 @@ public sealed class ExchangeApi(PackageExport export, PackageImport import)
     private static Func<CancellationToken, Task<byte[]>> Body(HttpRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return token => BodyAsync(request, token);
-    }
-
-    /// <summary>
-    /// The package, read whole: the limit of the route has already refused a longer body (`BodySizeLimit`). A body of an
-    /// announced length is read into a buffer of that length, never copied; a body sent in chunks, without length, grows
-    /// in a buffer as it comes. A body shorter than its length is kept as it came, and refused as a package.
-    /// </summary>
-    private static async Task<byte[]> BodyAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        if (request.ContentLength is { } length and <= PackageLimit)
-        {
-            var content = new byte[length];
-            var read = await request.Body.ReadAtLeastAsync(content, content.Length, throwOnEndOfStream: false, cancellationToken);
-            return read == content.Length ? content : content[..read];
-        }
-        using var buffer = new MemoryStream();
-        await request.Body.CopyToAsync(buffer, cancellationToken);
-        return buffer.ToArray();
+        return token => BodyBytes.ReadAsync(request, PackageLimit, token);
     }
 
     /// <summary>A flag of the query string: `true` or `false`, CHAMP_OBLIGATOIRE when absent, VALEUR_INVALIDE otherwise.</summary>

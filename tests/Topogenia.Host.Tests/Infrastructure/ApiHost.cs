@@ -63,6 +63,7 @@ public sealed class ApiHost : IAsyncDisposable
         var section = ProductOptions.Section;
         var folders = new FolderRecorder();
         var routes = new RouteRecorder();
+        var speech = new List<ServiceDescriptor>();
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
@@ -93,6 +94,11 @@ public sealed class ApiHost : IAsyncDisposable
                 services.RemoveAll<IAssistantConnector>();
                 services.AddSingleton<IAssistantConnector>(new TestConnector(AssistantConnector.Anthropic));
                 services.AddSingleton<IAssistantConnector>(new TestConnector(AssistantConnector.Bedrock));
+                // No test of the host reaches the voices of the machine (3.5, lot 13, ADR 133): what the product registered
+                // is kept for the test of its registration, then removed; a test gives its own synthesis.
+                if (speech.Count == 0)
+                    speech.AddRange(services.Where(service => service.ServiceType == typeof(Topogenia.Host.Speech.ISpeechSynthesis)));
+                services.RemoveAll<Topogenia.Host.Speech.ISpeechSynthesis>();
                 // The route that each request reaches is kept as the routing of the host chose it, before any of its middlewares.
                 services.AddSingleton<IStartupFilter>(routes);
                 if (kind == EngineKind.Sqlite)
@@ -116,8 +122,14 @@ public sealed class ApiHost : IAsyncDisposable
             });
         });
         factory.ClientOptions.BaseAddress = kind == EngineKind.Sqlite ? new Uri($"http://127.0.0.1:{DesktopPort}") : new Uri($"https://{ServerHost}");
-        return new ApiHost(database, factory, folders, routes);
+        return new ApiHost(database, factory, folders, routes) { ProductSpeech = speech };
     }
+
+    /// <summary>
+    /// The registrations of the synthesis of the voices that the product made, read before the tests remove them, once the
+    /// host is built (3.5, lot 13, ADR 133): the synthesis of Windows in desktop mode, none in server mode.
+    /// </summary>
+    public IReadOnlyList<ServiceDescriptor> ProductSpeech { get; private init; } = [];
 
     /// <summary>The port of the desktop mode in the tests: the address of the clients, so that `Host` is `127.0.0.1:port`.</summary>
     public const int DesktopPort = 5170;
@@ -174,6 +186,23 @@ public sealed class ApiHost : IAsyncDisposable
             var client = variant.CreateClient();
             if (login is not null)
                 client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
+            return new ApiClient(client);
+        });
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> on a variant of the host whose services are changed, with the clients of
+    /// <see cref="Unbuffered"/> made on the variant (<paramref name="work"/> gets a maker of clients by login, which it
+    /// disposes): a body sent as it is given, so that a test counts what the variant read of it.
+    /// </summary>
+    public async Task WithUnbufferedVariantAsync(Action<IServiceCollection> services, Func<Func<string, ApiClient>, Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        await using var variant = VariantOf(services);
+        await work(login =>
+        {
+            var client = new HttpClient(variant.Server.CreateHandler()) { BaseAddress = factory.ClientOptions.BaseAddress };
+            client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
             return new ApiClient(client);
         });
     }

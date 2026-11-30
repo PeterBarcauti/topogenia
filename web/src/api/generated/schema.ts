@@ -569,6 +569,7 @@ export interface paths {
                 query?: {
                     code?: string;
                     with_members?: string;
+                    fingerprint_only?: string;
                 };
                 header?: never;
                 path?: never;
@@ -652,6 +653,7 @@ export interface paths {
             parameters: {
                 query?: {
                     with_members?: string;
+                    fingerprint_only?: string;
                 };
                 header?: never;
                 path: {
@@ -1148,6 +1150,396 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MilestonesView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetMilestoneBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MilestonesView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/milestones/{milestoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                    milestoneId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RenameMilestoneBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MilestonesView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                    milestoneId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MilestonesView"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/milestones/{milestoneId}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    milestoneId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OpenMilestoneBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportedProject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    before?: string;
+                    after?: string;
+                    indicators?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StateComparisonView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/comparison/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    state?: string;
+                    parent_step?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StateMapView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    language?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RulesView"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: {
+                    language?: string;
+                };
+                header?: {
+                    "X-File-Name"?: string;
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": components["schemas"]["Stream"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RulesReply"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    language?: string;
+                };
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RulesReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-File-Name"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": components["schemas"]["Stream"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RulesPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{id}": {
         parameters: {
             query?: never;
@@ -1375,6 +1767,47 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SpeechBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "audio/wav": components["schemas"]["Stream"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2834,6 +3267,49 @@ export interface paths {
                 cookie?: never;
             };
             requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flows/{id}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReconnectFlowBody"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -4872,6 +5348,11 @@ export interface components {
             flow_comments?: null | components["schemas"]["AssistantFlowCommentView"][];
             /** @description The comments of presentation written for the steps and the flows of the map open and of its detailed maps (practice `comments`, F-130); null for any other reply. */
             comment_drafts?: null | components["schemas"]["AssistantCommentDraftView"][];
+            /**
+             * Format: int32
+             * @description The texts of the comments of a translation that name no comment asked, and the entries that could not be read, left aside (F-177); null for any other reply.
+             */
+            unrecognized_comments?: null | number;
         };
         /**
          * @description The report of a map written with the model (plan 3.1, L4): what it says in a minute, how its actors share the work, its
@@ -5025,6 +5506,17 @@ export interface components {
          * @enum {string}
          */
         BaselineSourceState: "visible" | "hidden" | "missing";
+        /**
+         * @description Whether "before and after" is offered (contract D, 1.2): on the milestone of origin alone (ADR 120, point 5), never on
+         *     the link to a source; the reason when it is not: `not_a_target_state`, or `target_without_origin` for a target state
+         *     created before 3.5.
+         */
+        BeforeAfterView: {
+            offered: boolean;
+            /** Format: uuid */
+            origin_id: null | string;
+            reason: null | string;
+        };
         /** @description A map of the breadcrumb, from the root map down to the map read (1.x `ArianeVue`), with the language its name was entered in. */
         BreadcrumbView: {
             /** Format: uuid */
@@ -5044,6 +5536,31 @@ export interface components {
             /** Format: int32 */
             row: number;
         };
+        /** @description The number of objects of a kind added, changed or removed, counted whole even when the list is cut. */
+        ChangeCount: {
+            object: components["schemas"]["StateObject"];
+            nature: components["schemas"]["ChangeNature"];
+            /** Format: int32 */
+            count: number;
+        };
+        /**
+         * @description The key of an object, common to both sides and without the prefix of the project: the number of its code (or of its
+         *     step, of the parent step of a map, of the source of a flow), the number of its target (a flow, a use), and for a
+         *     document or a use the direction and the name of the document.
+         */
+        ChangeKey: {
+            /** Format: int32 */
+            number: null | number;
+            /** Format: int32 */
+            target: null | number;
+            direction: null | components["schemas"]["DocumentDirection"];
+            name: null | string;
+        };
+        /**
+         * @description What happened to an object between the two states; codes `added`, `changed`, `removed`.
+         * @enum {string}
+         */
+        ChangeNature: "added" | "changed" | "removed";
         /**
          * @description `PATCH /api/me` (1.x: `langue`, `nom_affiche`, `premiere_visite_faite`): only the fields present change. A language or
          *     a display name sent as null is refused like an empty one (LANGUE_INVALIDE, CHAMP_OBLIGATOIRE), as the 1.x did.
@@ -5052,6 +5569,21 @@ export interface components {
             language?: components["schemas"]["OptionalOfstring"];
             display_name?: components["schemas"]["OptionalOfstring"];
             first_visit_done?: null | boolean;
+        };
+        /**
+         * @description One side of a change, as this side writes it: the code with its prefix (for the display), the code of the target, the
+         *     number of the step that bears the object, the map that shows it, the rank of a document among its namesakes (from 1),
+         *     and the text of origin of the object on this side, as it is.
+         */
+        ChangeSide: {
+            code: null | string;
+            target_code: null | string;
+            /** Format: int32 */
+            step: null | number;
+            map: null | components["schemas"]["MapRef"];
+            /** Format: int32 */
+            rank: null | number;
+            text: string;
         };
         /** @description `POST /api/steps/{id}/sheet/clarification` (1.x `PrecisionDemande`: `texte`). */
         ClarificationBody: {
@@ -5218,12 +5750,15 @@ export interface components {
         };
         /**
          * @description `POST /api/desktop/writes` (ADR 115): a tab of the desktop mode says whether it still has writes to send to the host
-         *     and, `unsaved` (R11, absent read false), whether it holds a form changed and not validated, which never leaves by itself.
+         *     and, `unsaved` (R11, absent read false), whether it holds a form changed and not validated, which never leaves by itself,
+         *     and, `behind` (ADR 129 point 14, absent read false), whether a linked project is not saved in its shared file: nothing is
+         *     lost, the file is only behind.
          */
         DesktopWritesBody: {
             tab: null | string;
             waiting: null | boolean;
             unsaved?: null | boolean;
+            behind?: null | boolean;
         };
         /** @description A document produced by a step (output) or received from outside the map (input), annex A 2.11. */
         Document: {
@@ -5266,8 +5801,8 @@ export interface components {
             /** @description The medium the document is carried on (Makigami M3), a code of its list or null. */
             medium?: null | string;
         };
-        /** @enum {string} */
-        DocumentDirection: "input" | "output";
+        /** @enum {null|string} */
+        DocumentDirection: "input" | "output" | null;
         /**
          * @description A document marker of a step as the map gives it (3.2, ADR 101): the marker of the core, with the medium the document is
          *     carried on. A presentation says the type of a document from it.
@@ -5341,7 +5876,7 @@ export interface components {
         /** @description The body of every error of the API: the stable code, the message in the language of the user, the values. */
         ErrorBody: {
             /** @enum {string} */
-            code: "ACCES_REFUSE" | "ADRESSE_INVALIDE" | "CARTE_MODIFIEE" | "CARTE_RACINE" | "CHAMP_OBLIGATOIRE" | "CHEMIN_NON_PRIS_EN_CHARGE" | "CHEMIN_TROP_LONG" | "COLLECTION_TROP_DE_PROCESSUS" | "COMMANDE_ERREURS" | "COMMANDE_SYNTAXE" | "COMMANDE_VIDE" | "CONFIRMATION_INVALIDE" | "CONFLIT_INTEGRITE" | "CONFLIT_UNICITE" | "CONFLIT_VERSION" | "COULOIR_CIBLE_INVALIDE" | "COULOIR_DERNIER" | "COULOIR_NON_VIDE" | "COULOIR_SUPPRIME" | "DETAIL_ABSENT" | "DISPOSITION_CASE_OCCUPEE" | "DOCUMENT_SANS_CHEMIN" | "DOCUMENT_UTILISE_PAR_CIBLE" | "DOSSIER_ACCES_REFUSE" | "DOSSIER_INJOIGNABLE" | "DOSSIER_INTROUVABLE" | "DOSSIER_OUVERTURE_EN_COURS" | "EN_TETE_MANQUANT" | "ERREUR_INTERNE" | "ETAPE_DEJA_DETAILLEE" | "ETAPE_HORS_CARTE" | "ETAPE_INCONNUE" | "ETAPE_NON_DETAILLABLE" | "ETAPE_SANS_CONTENU" | "FICHE_ETAT_INVALIDE" | "FICHE_VIDE" | "FICHIER_INVALIDE" | "FICHIER_SANS_FEUILLE_PROJET" | "FICHIER_TROP_GROS" | "FREQUENCES_MELANGEES" | "HTTPS_EXIGE" | "IA_CLASSIFICATION_REFUSEE" | "IA_CONTENU_TROP_GRAND" | "IA_FICHIERS_TROP_LOURDS" | "IA_FICHIERS_TROP_NOMBREUX" | "IA_FICHIER_ANCIEN_FORMAT" | "IA_FICHIER_FORMAT" | "IA_FICHIER_ILLISIBLE" | "IA_FICHIER_PROTEGE" | "IA_FICHIER_TROP_GROS" | "IA_INDISPONIBLE" | "INTROUVABLE" | "LANGUE_INVALIDE" | "LIEN_DOUBLON" | "LIEN_HORS_CARTE" | "LIEN_REFLEXIF" | "MACRO_CHOIX_REQUIS" | "MEMBRE_DOUBLON" | "MEMBRE_LOGIN_INVALIDE" | "MEMBRE_ROLE_INVALIDE" | "NON_AUTHENTIFIE" | "OPERATION_DEPASSEE" | "ORDRE_COULOIRS_INVALIDE" | "PAQUET_INVALIDE" | "PAQUET_TROP_RECENT" | "PMAP_CARTE_SANS_COULOIR" | "PMAP_CASE_DOUBLE" | "PMAP_COLONNE" | "PMAP_COLONNES_PARTIELLES" | "PMAP_COULEUR" | "PMAP_COULOIR_FORME" | "PMAP_COULOIR_INCONNU" | "PMAP_ETAPE_AUTRE_CARTE" | "PMAP_ETAPE_FORME" | "PMAP_ETAPE_INCONNUE" | "PMAP_FICHE_FORME" | "PMAP_FICHE_TYPE" | "PMAP_FORMAT" | "PMAP_ID_DOUBLON" | "PMAP_ID_INVALIDE" | "PMAP_ID_VIDE" | "PMAP_INCERTITUDE_TEXTE" | "PMAP_JSON" | "PMAP_LANGUE" | "PMAP_LIEN_DOUBLON" | "PMAP_LIEN_FORME" | "PMAP_LIEN_REFLEXIF" | "PMAP_OBLIGATOIRE" | "PMAP_PASSAGE_SANS_COLONNES" | "PMAP_PAS_OBJET" | "PMAP_PROFONDEUR" | "PMAP_PROPRIETE_INCONNUE" | "PMAP_RACI_FORME" | "PMAP_RACI_PROPRE_COULOIR" | "PMAP_RACI_ROLE" | "PMAP_RACI_R_AILLEURS" | "PMAP_RACI_TYPE" | "PMAP_RACI_UN_SEUL_A" | "PMAP_RANGEE" | "PMAP_SORTIE_INCONNUE" | "PMAP_SOUS_CARTE_FORME" | "PMAP_SOUS_CARTE_SANS_CONTENU" | "PMAP_TEXTE_VIDE" | "PMAP_TRADUCTION_TEXTE" | "PMAP_TROP_COULOIRS" | "PMAP_TROP_ETAPES" | "PMAP_TYPE_LISTE" | "PMAP_TYPE_NOMBRE" | "PMAP_TYPE_OBJET" | "PMAP_TYPE_TEXTE" | "PMAP_USAGE_DOUBLON" | "PMAP_VALEUR" | "PMAP_VERSION" | "PMAP_VIDE" | "POINT_PRIS" | "PROJET_CODE_CORBEILLE" | "PROJET_CODE_EXISTANT" | "PROJET_CODE_INVALIDE" | "PROJET_SANS_ANIMATEUR" | "PROPOSITION_NOUVEAU_PROJET" | "QUELQU_UN" | "RANGEE_NON_VIDE" | "RATTACHEMENT_INVALIDE" | "REMONTEE_EN_COURS" | "REMONTEE_EN_COURS_DESSOUS" | "REMONTEE_TERMINEE" | "REQUETE_INVALIDE" | "REQUETE_TROP_GROSSE" | "REQUETE_TROP_GROSSE_KO" | "RESUMES_A_JOUR" | "TEMPS_HEURES_FEW" | "TEMPS_HEURES_MANY" | "TEMPS_HEURES_ONE" | "TEMPS_HEURES_OTHER" | "TEMPS_INSTANT" | "TEMPS_JOURS_FEW" | "TEMPS_JOURS_MANY" | "TEMPS_JOURS_ONE" | "TEMPS_JOURS_OTHER" | "TEMPS_MINUTES_FEW" | "TEMPS_MINUTES_MANY" | "TEMPS_MINUTES_ONE" | "TEMPS_MINUTES_OTHER" | "TEXTE_HTML_INTERDIT" | "TEXTE_TROP_LONG" | "TRADUCTIONS_INVALIDES" | "TRADUCTION_INCOMPLETE" | "TRANSFERT_CYCLE" | "TRANSFERT_HORS_PROJET" | "USAGE_EXISTANT" | "VALEUR_INVALIDE" | "VERSION_INVALIDE" | "VERSION_REQUISE";
+            code: "ACCES_REFUSE" | "ADRESSE_INVALIDE" | "ADRESSE_INVALIDE_REGLE" | "CARTE_MODIFIEE" | "CARTE_RACINE" | "CHAMP_OBLIGATOIRE" | "CHEMIN_NON_PRIS_EN_CHARGE" | "CHEMIN_TROP_LONG" | "CLASSEUR_TROP_DE_LIGNES" | "COLLECTION_TROP_DE_PROCESSUS" | "COMMANDE_ERREURS" | "COMMANDE_SYNTAXE" | "COMMANDE_VIDE" | "CONFIRMATION_INVALIDE" | "CONFLIT_INTEGRITE" | "CONFLIT_UNICITE" | "CONFLIT_VERSION" | "COULOIR_CIBLE_INVALIDE" | "COULOIR_DERNIER" | "COULOIR_NON_VIDE" | "COULOIR_SUPPRIME" | "DETAIL_ABSENT" | "DISPOSITION_CASE_OCCUPEE" | "DOCUMENTS_EN_CAUSE_AUTRES" | "DOCUMENT_EN_CAUSE" | "DOCUMENT_SANS_CHEMIN" | "DOCUMENT_UTILISE_PAR_CIBLE" | "DOSSIER_ACCES_REFUSE" | "DOSSIER_INJOIGNABLE" | "DOSSIER_INTROUVABLE" | "DOSSIER_OUVERTURE_EN_COURS" | "EN_TETE_MANQUANT" | "ERREUR_INTERNE" | "ETAPE_DEJA_DETAILLEE" | "ETAPE_HORS_CARTE" | "ETAPE_INCONNUE" | "ETAPE_NON_DETAILLABLE" | "ETAPE_SANS_CONTENU" | "FICHE_ETAT_INVALIDE" | "FICHE_VIDE" | "FICHIER_INVALIDE" | "FICHIER_SANS_FEUILLE_PROJET" | "FICHIER_TROP_GROS" | "FREQUENCES_MELANGEES" | "HTTPS_EXIGE" | "IA_CLASSIFICATION_REFUSEE" | "IA_CONTENU_TROP_GRAND" | "IA_FICHIERS_TROP_LOURDS" | "IA_FICHIERS_TROP_NOMBREUX" | "IA_FICHIER_ANCIEN_FORMAT" | "IA_FICHIER_FORMAT" | "IA_FICHIER_ILLISIBLE" | "IA_FICHIER_PROTEGE" | "IA_FICHIER_TROP_GROS" | "IA_INDISPONIBLE" | "INSERTION_PROJET_PLUS_STRICT" | "INTROUVABLE" | "JALONS_LIMITE" | "JALONS_VOLUME" | "JALON_ILLISIBLE" | "LANGUE_INVALIDE" | "LIEN_DOUBLON" | "LIEN_HORS_CARTE" | "LIEN_REFLEXIF" | "MACRO_CHOIX_REQUIS" | "MEMBRE_DOUBLON" | "MEMBRE_LOGIN_INVALIDE" | "MEMBRE_ROLE_INVALIDE" | "NOM_CHAMP_ACTION" | "NOM_CHAMP_ACTOR" | "NOM_CHAMP_AWS_PROFILE" | "NOM_CHAMP_DESCRIPTION" | "NOM_CHAMP_DISPLAY_NAME" | "NOM_CHAMP_DUE_DATE" | "NOM_CHAMP_DURATION_MAX_MINUTES" | "NOM_CHAMP_DURATION_MINUTES" | "NOM_CHAMP_DURATION_MIN_MINUTES" | "NOM_CHAMP_FREE_TEXT" | "NOM_CHAMP_FREQUENCY" | "NOM_CHAMP_FTE_HOURS_PER_MONTH" | "NOM_CHAMP_HEADCOUNT" | "NOM_CHAMP_LABEL" | "NOM_CHAMP_LEAD_TIME" | "NOM_CHAMP_LOCATION" | "NOM_CHAMP_LOST_HOURS_PER_MONTH" | "NOM_CHAMP_MEDIUM" | "NOM_CHAMP_MODEL" | "NOM_CHAMP_NAME" | "NOM_CHAMP_NOTE" | "NOM_CHAMP_OWNER" | "NOM_CHAMP_PAIN_POINT" | "NOM_CHAMP_PERCENT_COMPLETE_ACCURATE" | "NOM_CHAMP_PROCEDURE" | "NOM_CHAMP_PURPOSE" | "NOM_CHAMP_REGION" | "NOM_CHAMP_RESOURCE" | "NOM_CHAMP_RULES" | "NOM_CHAMP_SHARE" | "NOM_CHAMP_SHARED_FOLDER" | "NOM_CHAMP_SHARING_GROUP_LABEL" | "NOM_CHAMP_TEXT" | "NOM_CHAMP_TOOLS" | "NOM_CHAMP_TRANSLATIONS" | "NOM_CHAMP_TRANSLATION_GLOSSARY" | "NOM_CHAMP_VOLUME" | "NOM_CHAMP_WAIT_HOURS" | "NOM_CHAMP_WORKDAY_HOURS" | "NON_AUTHENTIFIE" | "OPERATION_DEPASSEE" | "ORDRE_COULOIRS_INVALIDE" | "PAQUET_FICHIER_EN_CAUSE" | "PAQUET_INVALIDE" | "PAQUET_INVALIDE_ARCHIVE" | "PAQUET_INVALIDE_CONTENT" | "PAQUET_INVALIDE_ENTRIES" | "PAQUET_INVALIDE_FORMAT" | "PAQUET_INVALIDE_HASH" | "PAQUET_INVALIDE_JSON" | "PAQUET_INVALIDE_LOGIN" | "PAQUET_INVALIDE_PATH" | "PAQUET_INVALIDE_REFERENCE" | "PAQUET_INVALIDE_SCHEMA" | "PAQUET_INVALIDE_SIZE" | "PAQUET_INVALIDE_STRUCTURE" | "PAQUET_INVALIDE_VALUES" | "PAQUET_TROP_RECENT" | "PMAP_CARTE_SANS_COULOIR" | "PMAP_CASE_DOUBLE" | "PMAP_COLONNE" | "PMAP_COLONNES_PARTIELLES" | "PMAP_COULEUR" | "PMAP_COULOIR_FORME" | "PMAP_COULOIR_INCONNU" | "PMAP_ETAPE_AUTRE_CARTE" | "PMAP_ETAPE_FORME" | "PMAP_ETAPE_INCONNUE" | "PMAP_FICHE_FORME" | "PMAP_FICHE_TYPE" | "PMAP_FORMAT" | "PMAP_ID_DOUBLON" | "PMAP_ID_INVALIDE" | "PMAP_ID_VIDE" | "PMAP_INCERTITUDE_TEXTE" | "PMAP_JSON" | "PMAP_LANGUE" | "PMAP_LIEN_DOUBLON" | "PMAP_LIEN_FORME" | "PMAP_LIEN_REFLEXIF" | "PMAP_OBLIGATOIRE" | "PMAP_PASSAGE_SANS_COLONNES" | "PMAP_PAS_OBJET" | "PMAP_PROFONDEUR" | "PMAP_PROPRIETE_INCONNUE" | "PMAP_RACI_FORME" | "PMAP_RACI_PROPRE_COULOIR" | "PMAP_RACI_ROLE" | "PMAP_RACI_R_AILLEURS" | "PMAP_RACI_TYPE" | "PMAP_RACI_UN_SEUL_A" | "PMAP_RANGEE" | "PMAP_SORTIE_INCONNUE" | "PMAP_SOUS_CARTE_FORME" | "PMAP_SOUS_CARTE_SANS_CONTENU" | "PMAP_TEXTE_VIDE" | "PMAP_TRADUCTION_TEXTE" | "PMAP_TROP_COULOIRS" | "PMAP_TROP_ETAPES" | "PMAP_TYPE_LISTE" | "PMAP_TYPE_NOMBRE" | "PMAP_TYPE_OBJET" | "PMAP_TYPE_TEXTE" | "PMAP_USAGE_DOUBLON" | "PMAP_VALEUR" | "PMAP_VERSION" | "PMAP_VIDE" | "POINT_PRIS" | "PROJET_CODES_CORBEILLE_EPUISES" | "PROJET_CODE_CORBEILLE" | "PROJET_CODE_EXISTANT" | "PROJET_CODE_INVALIDE" | "PROJET_SANS_ANIMATEUR" | "PROPOSITION_NOUVEAU_PROJET" | "QUELQU_UN" | "RANGEE_NON_VIDE" | "RATTACHEMENT_INVALIDE" | "REGLES_CLE_DOUBLE" | "REGLES_ENCODAGE" | "REGLES_FORMAT" | "REGLES_JSON" | "REGLES_RACINE" | "REGLES_TEXTE" | "REGLES_TYPE" | "REGLE_ADDRESS" | "REGLE_BLANK" | "REGLE_CHARACTER" | "REGLE_DATE" | "REGLE_DUPLICATE" | "REGLE_LANGUAGE" | "REGLE_LANGUAGE_DUPLICATE" | "REGLE_MISSING" | "REGLE_NO_LANGUAGE" | "REGLE_RANGE" | "REGLE_SHAPE" | "REGLE_STATUS" | "REGLE_TOO_LONG" | "REGLE_TOO_MANY" | "REMONTEE_EN_COURS" | "REMONTEE_EN_COURS_DESSOUS" | "REMONTEE_TERMINEE" | "REQUETE_INVALIDE" | "REQUETE_TROP_GROSSE" | "REQUETE_TROP_GROSSE_KO" | "RESUMES_A_JOUR" | "TEMPS_HEURES_FEW" | "TEMPS_HEURES_MANY" | "TEMPS_HEURES_ONE" | "TEMPS_HEURES_OTHER" | "TEMPS_INSTANT" | "TEMPS_JOURS_FEW" | "TEMPS_JOURS_MANY" | "TEMPS_JOURS_ONE" | "TEMPS_JOURS_OTHER" | "TEMPS_MINUTES_FEW" | "TEMPS_MINUTES_MANY" | "TEMPS_MINUTES_ONE" | "TEMPS_MINUTES_OTHER" | "TEXTE_HTML_INTERDIT" | "TEXTE_TROP_LONG" | "TRADUCTIONS_INVALIDES" | "TRADUCTION_INCOMPLETE" | "TRANSFERT_CYCLE" | "TRANSFERT_HORS_PROJET" | "USAGE_EXISTANT" | "VALEUR_INVALIDE" | "VERSION_INVALIDE" | "VERSION_REQUISE" | "VOIX_INDISPONIBLE" | "VOIX_INTROUVABLE";
             message: string;
             details: {
                 [key: string]: unknown;
@@ -5354,10 +5889,12 @@ export interface components {
         ExecutionBasis: "none" | "per_case" | "default_per_case" | "cadence" | "occasional" | "detailed";
         /**
          * @description `POST /api/projects/{id}/export`: `without_people` is required (spec 5.4: an absent field is an error, never a
-         *     silent default); the interface checks it by default (AR-34).
+         *     silent default); the interface checks it by default (AR-34). `with_milestones` is optional and true when absent
+         *     (3.5, ADR 127: the default decided for the milestones, which the interface always sends).
          */
         ExportPackageBody: {
             without_people: null | boolean;
+            with_milestones?: null | boolean;
         };
         /**
          * @description Where the work or the lead time of a step comes from.
@@ -5592,7 +6129,8 @@ export interface components {
         /**
          * @description The preview of an import (spec 7.3): the code of the package and the code the project would take, whether it is free,
          *     whether the package holds the people, what it holds, the logins it names that nobody has here, the members the project
-         *     would have, what the import would settle and, for a replacement, the code the replaced project would take in the trash.
+         *     would have, what the import would settle and, for a replacement, the code the replaced project would take in the trash
+         *     and the classification it would carry.
          */
         ImportPreview: {
             package_code: string;
@@ -5605,6 +6143,25 @@ export interface components {
             members: number;
             settlement: components["schemas"]["ImportSettlement"];
             trash_code: null | string;
+            classification?: null | components["schemas"]["ReplacementClassification"];
+            /**
+             * @description The content fingerprint of the package (lot 7, ADR 129 point 4): the one its manifest gives, the same for two
+             *     exports of an unchanged project; null when the reader does not compute it.
+             */
+            content_sha256?: null | string;
+            /**
+             * @description The languages of the package that this installation does not configure, whose texts the import leaves out (lot 7,
+             *     ADR 129 point 12): each once, in ordinal order, empty when none.
+             */
+            ignored_languages?: string[];
+            /**
+             * Format: int32
+             * @description The distinct addresses of the documents of the package and of its milestones that reach another machine when a person
+             *     opens them (a web address, a network path `\\server\share`), as the opening of a `.pmap` counts them (audit
+             *     CYB-02, lot 12 C7 point 7.7); for a replacement, only those the replaced project does not carry yet, a milestone it
+             *     holds already bringing none, so that a reload of the same file says nothing.
+             */
+            remote_locations?: number;
         };
         /** @description What the settling of an imported project changed: the importer added as a member, the holders released. */
         ImportSettlement: {
@@ -5739,7 +6296,7 @@ export interface components {
          * @description The expected lead time of a case split into its parts, in working hours: the work, the work of the steps classified as
          *     waste, the wait after a handoff, the other wait. A step waits its lead time less its work, after a handoff for the share
          *     of its passages that come from other hands; a detailed step brings the parts of its detail. They are followed down the
-         *     branches of the expected lead time (spec 14.3, 13), so they add up to it.
+         *     branches of the expected lead time (spec 14.3, 13), so they add up to it; parts that do not are unknown (F-79).
          */
         LeadParts: {
             /** Format: double */
@@ -5797,6 +6354,14 @@ export interface components {
             count: number;
             /** Format: double */
             per_case: null | number;
+        };
+        /**
+         * @description A map of one side, named by the number of the step it details; a null number names the root map. It never carries an
+         *     identifier: the identifiers of a content rebuilt from a file are new at each rebuilding (ADR 121, point 8).
+         */
+        MapRef: {
+            /** Format: int32 */
+            parent_step: null | number;
         };
         /** @description The read of a map: the map and what the reader can undo and redo on it (annex B 2.6: it survives a reload). */
         MapReply: {
@@ -5966,6 +6531,53 @@ export interface components {
             /** Format: int32 */
             display_order: number;
         };
+        /**
+         * @description What a milestone of a project is (3.5, ADR 120): set by a facilitator, or the state of origin of a target state, one at most.
+         * @enum {string}
+         */
+        MilestoneKind: "milestone" | "origin";
+        /**
+         * @description The milestones of a project in the order they were set, their bounds, and "before and after" (contract D, 1.2). The
+         *     count and the bounds are given to every member; the place the contents take, each and in all, only to a role that
+         *     reads the drafts they freeze (bool MilestoneView.WeighedFor(MemberRole role)), null to any other.
+         */
+        MilestonesView: {
+            milestones: components["schemas"]["MilestoneView"][];
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            max: number;
+            /** Format: int64 */
+            content_bytes: null | number;
+            /** Format: int64 */
+            content_bytes_max: number;
+            before_after: components["schemas"]["BeforeAfterView"];
+        };
+        /**
+         * @description A milestone as the API gives it (contract D, 1.1): its header without its mark, the size of its content kept; the
+         *     authors by identifier, which the screen names from the members. No text but its name and its note. The content
+         *     freezes the drafts of the sheets: its size is given only to a role that reads the drafts (SheetViewer SheetRights.ByRole(MemberRole? role)),
+         *     null to any other, so that two milestones that differ by a draft alone tell a reader nothing (contract D, section 8).
+         */
+        MilestoneView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            note: null | string;
+            kind: components["schemas"]["MilestoneKind"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            updated_at: null | string;
+            /** Format: uuid */
+            updated_by: null | string;
+            /** Format: int32 */
+            version: number;
+            /** Format: int64 */
+            content_bytes: null | number;
+        };
         /** @description `POST /api/maps/{id}/move` (no 1.x route, AR-44): the dragged steps and their cells, one operation. */
         MoveStepsBody: {
             steps: null | components["schemas"]["ListOfStepCellBody"];
@@ -5977,6 +6589,11 @@ export interface components {
             translations: {
                 [key: string]: string;
             };
+        };
+        /** @description `POST /api/projects/{id}/milestones/{milestoneId}/open`: the free code of the new project, and its name (none: the one the milestone keeps). */
+        OpenMilestoneBody: {
+            code: null | string;
+            name: null | string;
         };
         /**
          * @description `POST /api/projects/import-pmap`: the file as a text in the JSON body (A-4-54), the code and the name entered at the
@@ -6043,6 +6660,27 @@ export interface components {
             pain_points: number;
             /** Format: int32 */
             translations: number;
+            /**
+             * Format: int32
+             * @description The rules of the rule set of its project (format 2.5): none by default, and none in a package of an earlier format.
+             */
+            rules?: number;
+            /**
+             * Format: int32
+             * @description The milestones of its project, the origin counted (format 2.5): none by default, and none in a package of an earlier format.
+             */
+            milestones?: number;
+            /**
+             * Format: int32
+             * @description The comments of presentation of its steps and of its flows, one a language (format 2.4), as the preview counts them
+             *     (F-146): none by default; the reader of a package leaves it to the application.
+             */
+            presentation_comments?: number;
+            /**
+             * Format: int32
+             * @description Among int PackageCounts.PresentationComments, those the import leaves out, in a language this installation does not configure (AR-119).
+             */
+            ignored_comments?: number;
         };
         /** @description A pain point raised on the producing step, or on the map when StepId is null (annex A 2.12). */
         PainPoint: {
@@ -6342,6 +6980,12 @@ export interface components {
              * @description The hours of a full-time equivalent in a month (spec 14.2, S6).
              */
             fte_hours_per_month?: number;
+            /**
+             * Format: int32
+             * @description The structure version of the project, the one its maps give (spec 4.7): it moves on with every command of the project
+             *     and every request that takes its lock, so a reader learns from it that the project changed (lot 7).
+             */
+            structure_version?: number;
         };
         /**
          * @description The languages of the project (ADR 083): its language of origin, in which every text is created and which alone may
@@ -6505,6 +7149,15 @@ export interface components {
             /** Format: uuid */
             step_id: null | string;
         };
+        /**
+         * @description `POST /api/flows/{id}/reconnect` (3.5, ADR 119): the end that moves, `source` or `target` (a code read by the domain,
+         *     VALEUR_INVALIDE on `end` otherwise), and the step of the same map it goes to.
+         */
+        ReconnectFlowBody: {
+            end: null | string;
+            /** Format: uuid */
+            step_id: null | string;
+        };
         /** @description Identity of a record inside a project workspace: its type and its key values. */
         RecordKey: {
             type: string;
@@ -6559,16 +7212,131 @@ export interface components {
             /** Format: uuid */
             object_id: null | string;
         };
+        /** @description `PUT /api/projects/{id}/milestones/{milestoneId}`: the name and the note that replace those of the milestone (no note: none). */
+        RenameMilestoneBody: {
+            name: null | string;
+            note: null | string;
+        };
         /** @description `POST /api/steps/{id}/replace-pmap`: the text of the file and the sheets taken or not. */
         ReplaceDetailBody: {
             content: null | string;
             with_sheets: null | boolean;
         };
         /**
+         * @description The classifications at a replacement, as the preview gives them (ADR 123 point 9): that of the replaced project, that of
+         *     the package, the one kept (the stricter of the two, `ImportedProjects.ClassificationAfter`), and whether the project is
+         *     raised, which the screen says before the replacement.
+         */
+        ReplacementClassification: {
+            replaced: components["schemas"]["Classification"];
+            imported: components["schemas"]["Classification"];
+            kept: components["schemas"]["Classification"];
+            changed: boolean;
+        };
+        /**
          * @description Where the person responsible for a sheet comes from: the assignee of the step, or the actor of the lane.
          * @enum {string}
          */
         ResponsibleOrigin: "step" | "lane";
+        /** @description What a load wrote: the numbers of rules added, modified and gone, the numbers its audit keeps. */
+        RuleSetChange: {
+            /** Format: int32 */
+            added: number;
+            /** Format: int32 */
+            modified: number;
+            /** Format: int32 */
+            removed: number;
+        };
+        /** @description The header of the rule set: when it was loaded, the name of its file, what its source says of itself, and its number of rules. */
+        RuleSetView: {
+            /** Format: date-time */
+            loaded_at: string;
+            source_name: null | string;
+            generated_at: null | string;
+            default_language: null | string;
+            /** Format: int32 */
+            count: number;
+        };
+        /**
+         * @description `POST /api/projects/{id}/rules/preview`: what a load of the file would write, written nowhere. The rules of the file
+         *     and of the rule set today; each list in ordinal order (RuleSetPreview), the numbers cited read with the
+         *     sight of the facilitator, drafts included; the default language of the rule set today and after the load (null when
+         *     the load takes the rule set away), so that the screen says why every text given without a language is modified; the
+         *     date the file gives of itself.
+         */
+        RulesPreview: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            current_count: number;
+            added: string[];
+            modified: string[];
+            removed: string[];
+            removed_still_cited: string[];
+            retired_still_cited: string[];
+            default_language_before: null | string;
+            default_language_after: null | string;
+            generated_at: null | string;
+        };
+        /** @description The reply of a load and of a removal: what was written, and the rule set read again after the command (D14). */
+        RulesReply: {
+            change: components["schemas"]["RuleSetChange"];
+            rules: components["schemas"]["RulesView"];
+        };
+        /**
+         * @description The state its source gives a business rule (plan 3.5, ADR 118): proposed, approved, or retired and kept for the sheets that still cite it.
+         * @enum {string}
+         */
+        RuleStatus: "proposed" | "approved" | "retired";
+        /** @description A live step that cites a rule, as the person may read its sheet: its map, its readable code and its label. */
+        RuleStepView: {
+            /** Format: uuid */
+            step_id: string;
+            /** Format: uuid */
+            map_id: string;
+            code: string;
+            label: string;
+        };
+        /**
+         * @description `GET /api/projects/{id}/rules`: the version of the project to send back in If-Match, the language asked, the header
+         *     (null without a rule set), every rule in ordinal order of the numbers, the numbers cited and unknown, and the retired
+         *     rules still cited, every citation read as the person may read the sheets.
+         */
+        RulesView: {
+            /** Format: int32 */
+            project_version: number;
+            language: string;
+            rule_set: null | components["schemas"]["RuleSetView"];
+            rules: components["schemas"]["RuleView"][];
+            unknown: components["schemas"]["UnknownRuleView"][];
+            retired_still_cited: string[];
+        };
+        /** @description A text of a rule in one language: the code of the language and the text, both as the source wrote them. */
+        RuleTextEntry: {
+            language: string;
+            text: string;
+        };
+        /**
+         * @description A rule of the rule set: each text as it is shown in the language asked, chosen by the server alone
+         *     (RuleTextEntry? RuleLanguages.Shown(RuleText text, string? requested, string? defaultLanguage)), with the code its source wrote; the example null when the rule has none; the other
+         *     values as the source wrote them; the steps that cite it for this person, in the order of the maps then of reading.
+         */
+        RuleView: {
+            id: string;
+            status: components["schemas"]["RuleStatus"];
+            title: components["schemas"]["RuleTextEntry"];
+            text: components["schemas"]["RuleTextEntry"];
+            example: null | components["schemas"]["RuleTextEntry"];
+            /** Format: int32 */
+            source_version: null | number;
+            approved_by: null | string;
+            /** Format: date */
+            approved_on: null | string;
+            /** Format: date */
+            updated_on: null | string;
+            url: null | string;
+            steps: components["schemas"]["RuleStepView"][];
+        };
         /** @description `PUT /api/steps/{id}/sheet` (1.x `FicheDemande`: `champs`, `deroule`, `texte_libre`): the complete draft. */
         SaveSheetBody: {
             fields: null | {
@@ -6576,6 +7344,11 @@ export interface components {
             };
             procedure: null | components["schemas"]["ListOfProcedureLineBody"];
             free_text: null | string;
+            /**
+             * @description The numbers of the business rules the sheet applies, in the order chosen (ADR 118), read back as `content.rule_ids`.
+             *     The sheet is saved whole: absent or null saves a sheet without rule.
+             */
+            rules?: null | string[];
         };
         /**
          * @description `POST /api/projects/{id}/search` (3.4, lot 2, ADR 110): the word, in the body and never in the address; the language
@@ -6591,8 +7364,9 @@ export interface components {
          * @description A result: its kind, its step or its lane, the text the words were found in, the language of that text (null for a code),
          *     the marks of the words in it (UTF-16 units; retouch R9b: by place, never overlapping nor touching, one at least) and
          *     the first of them as `start` and `length`, the place a result carried before. A document, a
-         *     tool, a pain point and an action carry the code and the name of their step; a pain point and an action, the status of
-         *     the pain point.
+         *     tool, a text of a sheet, a pain point and an action carry the code and the name of their step; a pain point and an
+         *     action, the status of the pain point; a flow, its identifier (ADR 132). A map and its summary carry nothing more: they
+         *     lead to the map of their group.
          */
         SearchHitView: {
             kind: components["schemas"]["SearchKind"];
@@ -6610,12 +7384,19 @@ export interface components {
             step_code?: null | string;
             step?: null | components["schemas"]["NamedText"];
             status?: null | components["schemas"]["PainPointStatus"];
+            /**
+             * Format: uuid
+             * @description The flow a result of the kind SearchKind.Flow leads to, null for any other kind (ADR 132).
+             */
+            flow_id?: null | string;
         };
         /**
-         * @description What a result is: a step (name or code), a lane, a document, a tool of a sheet, a pain point (code or description), an action.
+         * @description What a result is: a step (name or code), a lane, a document, a tool of a sheet, a pain point (code or description), an
+         *     action; since ADR 132 also the label of a flow, the name of a map, its summary, and the purpose, a line of the procedure
+         *     and the free text of a sheet.
          * @enum {string}
          */
-        SearchKind: "step" | "lane" | "document" | "tool" | "pain_point" | "action";
+        SearchKind: "step" | "lane" | "document" | "tool" | "pain_point" | "action" | "flow" | "map" | "summary" | "purpose" | "procedure" | "free_text";
         /** @description The results of one map, with its level (1 for the root map) and its name. */
         SearchMapView: {
             /** Format: uuid */
@@ -6624,6 +7405,11 @@ export interface components {
             depth: number;
             name: components["schemas"]["NamedText"];
             hits: components["schemas"]["SearchHitView"][];
+        };
+        /** @description `POST /api/projects/{id}/milestones`: the name and the note of the milestone set (no note: none). */
+        SetMilestoneBody: {
+            name: null | string;
+            note: null | string;
         };
         /** @description `PUT /api/steps/{id}/raci` (1.x `RaciDemande`: `couloir_id`, `role`): a null role removes the role of the lane. */
         SetRaciBody: {
@@ -6647,7 +7433,7 @@ export interface components {
         };
         /**
          * @description The cleaned content of a sheet. Only the filled fields carry a value; the procedure keeps the order of the
-         *     request. Equality compares every field, the procedure line by line and the free text.
+         *     request. Equality compares every field, the procedure line by line, the free text and the numbers of the rules in order.
          */
         SheetContent: {
             actor: null | string;
@@ -6669,6 +7455,8 @@ export interface components {
              * @description The longest time the step takes, in minutes (Makigami M5): it does not count in the completeness.
              */
             duration_max_minutes?: null | number;
+            /** @description The numbers of the rules the sheet applies, in the order entered: it does not count in the completeness. */
+            rule_ids?: string[];
             is_empty?: boolean;
             /**
              * Format: int32
@@ -6695,6 +7483,12 @@ export interface components {
             user_id: string;
             origin: components["schemas"]["ResponsibleOrigin"];
         };
+        /**
+         * @description The sheets a comparison reads on both sides: the drafts (a facilitator), or the latest validated versions (any other
+         *     role); codes `drafts`, `validated`.
+         * @enum {string}
+         */
+        SheetsCompared: "drafts" | "validated";
         /** @enum {string} */
         SheetStatus: "empty" | "draft" | "validated" | "needs_review";
         SheetSuggestionList: {
@@ -6711,6 +7505,16 @@ export interface components {
             /** Format: double */
             duration_minutes: null | number;
             lead_time?: null | components["schemas"]["LeadTime"];
+            /**
+             * Format: double
+             * @description The shortest duration seen by the viewer (F-111), or null; a reader never gets the one of a draft.
+             */
+            duration_min_minutes?: null | number;
+            /**
+             * Format: double
+             * @description The longest duration seen by the viewer (F-111), or null; a reader never gets the one of a draft.
+             */
+            duration_max_minutes?: null | number;
         };
         /** @description The latest validated version of a sheet, shown to every member: its number, when and by whom. */
         SheetVersionView: {
@@ -6794,6 +7598,85 @@ export interface components {
             version: number;
             indicators: components["schemas"]["StreamIndicators"];
             changes: components["schemas"]["IndicatorChange"][];
+        };
+        /**
+         * @description `POST /api/maps/{id}/speech`: the text of one sentence (1 to 2,000 characters, the rules of every entered text), the
+         *     name of the voice as the browser lists it, and the pace of the presentation (0.5 to 2).
+         */
+        SpeechBody: {
+            text: null | string;
+            voice: null | string;
+            /** Format: double */
+            rate: null | number;
+        };
+        /**
+         * @description An object added, changed or removed: its kind, the key that paired it, its two sides (no before for an addition, no after
+         *     for a removal), and for a change the stable names of the fields that differ, in a fixed order.
+         */
+        StateChange: {
+            object: components["schemas"]["StateObject"];
+            nature: components["schemas"]["ChangeNature"];
+            key: components["schemas"]["ChangeKey"];
+            before: null | components["schemas"]["ChangeSide"];
+            after: null | components["schemas"]["ChangeSide"];
+            fields: string[];
+        };
+        /**
+         * @description The reply of a comparison (contract D, 1.8): both sides, the role applied, the sheets read, the differences, and the
+         *     gap of the twelve indicators, or null when the request did not ask for them.
+         */
+        StateComparisonView: {
+            before: components["schemas"]["StateSideView"];
+            after: components["schemas"]["StateSideView"];
+            role: components["schemas"]["MemberRole"];
+            sheets: components["schemas"]["SheetsCompared"];
+            difference: components["schemas"]["StateDifference"];
+            indicators: null | components["schemas"]["IndicatorChange"][];
+        };
+        /**
+         * @description The differences between two states: the changes in a fixed order (kind, numbers of the key, direction, name, rank), at
+         *     most int StateDifferences.MaxChanges of them, the counts of every change, whether the list is cut, the number
+         *     of translated texts left aside because the language of origin of their object differs, and the languages of origin of
+         *     the two projects.
+         */
+        StateDifference: {
+            changes: components["schemas"]["StateChange"][];
+            counts: components["schemas"]["ChangeCount"][];
+            truncated: boolean;
+            /** Format: int32 */
+            texts_not_compared: number;
+            before_language: string;
+            after_language: string;
+            /** @description True when nothing was added, changed or removed. */
+            is_empty?: boolean;
+        };
+        /**
+         * @description What a side of a comparison is: the current state of the project, or a milestone; codes `current`, `milestone`.
+         * @enum {string}
+         */
+        StateKind: "current" | "milestone";
+        /**
+         * @description The map of one side (contract D, 1.9): the side, the reference of the map, its view read-only and seen by the role
+         *     alone, and the comments of presentation of its steps and its flows on that side.
+         */
+        StateMapView: {
+            state: components["schemas"]["StateSideView"];
+            map: components["schemas"]["MapRef"];
+            view: components["schemas"]["MapView"];
+            presentation_comments: components["schemas"]["PresentationCommentView"][];
+            flow_presentation_comments: components["schemas"]["FlowPresentationCommentView"][];
+        };
+        /**
+         * @description The kinds of objects the comparison names; their stable codes (string Codes.Of&lt;T&gt;(T value)) are those of the API.
+         * @enum {string}
+         */
+        StateObject: "project" | "map" | "lane" | "step" | "flow" | "sheet" | "document" | "use" | "pain_point";
+        /** @description A side of a comparison as the API gives it (contract D, 1.3): its kind, its milestone, the code and the language of origin it writes. */
+        StateSideView: {
+            state: components["schemas"]["StateKind"];
+            milestone: null | components["schemas"]["MilestoneView"];
+            project_code: string;
+            source_language: string;
         };
         /** @description A step in a cell (lane, column, row) of its map (annex A 2.4); OriginOperationId replaces the 60 s heuristic (spec 4.6). */
         Step: {
@@ -6966,7 +7849,8 @@ export interface components {
         /** Format: binary */
         Stream: string;
         /**
-         * @description What the layer « Analysis » reads of a map and its detailed maps: the parts of the lead time, null when one is unknown;
+         * @description What the layer « Analysis » reads of a map and its detailed maps: the parts of the lead time, null when one is unknown
+         *     or when they do not add up to the lead time;
          *     the steps with content whose lead time was entered (not the default rule of DELAI_PAR_DEFAUT); the places where the
          *     team can act, the time lost by case first (by passage when the cases are unknown), then those with more causes, then
          *     the reading order.
@@ -7131,11 +8015,17 @@ export interface components {
         TranslationGlossaryBody: {
             glossary: null | string;
         };
-        /** @description The outcome of an import (1.x `ResultatTraductions`: `enregistrees`, `ignorees[ligne, raison]`). */
+        /**
+         * @description The outcome of an import (1.x `ResultatTraductions`: `enregistrees`, `ignorees[ligne, raison]`): the translations retained
+         *     that changed something (`written`), the rows ignored, and the translations retained already written so (`unchanged`, new
+         *     in 3.5, F-143); written plus unchanged are the translations retained, one per language of a row, not a number of rows.
+         */
         TranslationImportReply: {
             /** Format: int32 */
             written: number;
             ignored: components["schemas"]["IgnoredRow"][];
+            /** Format: int32 */
+            unchanged: number;
         };
         /**
          * @description The texts of the workbook (1.x `ListeTraductions`: `projet_id`, `projet_code`, `portee`, `langues`, `textes`): the
@@ -7191,6 +8081,11 @@ export interface components {
             /** Format: int32 */
             retention_days: number;
             projects: components["schemas"]["TrashItem"][];
+        };
+        /** @description A number cited by the sheets the person may read and absent from the rule set, with the steps that cite it. */
+        UnknownRuleView: {
+            id: string;
+            steps: components["schemas"]["RuleStepView"][];
         };
         /** @description `PATCH /api/lanes/{id}`: only the fields present change; a null actor removes him. */
         UpdateLaneBody: {

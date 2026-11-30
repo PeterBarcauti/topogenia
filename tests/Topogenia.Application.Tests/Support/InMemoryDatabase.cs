@@ -1,6 +1,7 @@
 // InMemoryDatabase.cs
 // In-memory fakes of the ports of the persistence for the handler tests: records, transaction, lock, log and access.
 
+using Topogenia.Application.Milestones;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Errors;
@@ -25,6 +26,8 @@ public sealed class InMemoryDatabase
     private Dictionary<(Guid FlowId, string Language), FlowPresentationComment>? savedFlowComments;
     private Dictionary<(Guid ProjectId, string Language), PresentationVoice> voices = [];
     private Dictionary<(Guid ProjectId, string Language), PresentationVoice>? savedVoices;
+    private Dictionary<(Guid MilestoneId, string Entry), MilestoneDocument> milestoneDocuments = [];
+    private Dictionary<(Guid MilestoneId, string Entry), MilestoneDocument>? savedMilestoneDocuments;
 
     public List<string> Calls { get; } = [];
 
@@ -105,6 +108,26 @@ public sealed class InMemoryDatabase
             voices[(projectId, language)] = voice;
     }
 
+    /// <summary>The rows of the frozen contents of the milestones (ADR 127), by milestone and entry, kept and rolled back with the records.</summary>
+    public IReadOnlyDictionary<(Guid MilestoneId, string Entry), MilestoneDocument> MilestoneDocuments => milestoneDocuments;
+
+    /// <summary>Puts a row of a frozen content outside any unit (the state a test starts from).</summary>
+    public void AddMilestoneDocument(MilestoneDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        milestoneDocuments[(document.MilestoneId, document.Entry)] = document;
+    }
+
+    /// <summary>Writes (null: removes) the row of a frozen content for a milestone and an entry, in the open unit.</summary>
+    internal void PutMilestoneDocument(Guid milestoneId, string entry, MilestoneDocument? document)
+    {
+        EnsureTransaction();
+        if (document is null)
+            milestoneDocuments.Remove((milestoneId, entry));
+        else
+            milestoneDocuments[(milestoneId, entry)] = document;
+    }
+
     public void Add(params IRecord[] added)
     {
         foreach (var record in added)
@@ -139,6 +162,7 @@ public sealed class InMemoryDatabase
         savedComments = new Dictionary<(Guid StepId, string Language), PresentationComment>(comments);
         savedFlowComments = new Dictionary<(Guid FlowId, string Language), FlowPresentationComment>(flowComments);
         savedVoices = new Dictionary<(Guid ProjectId, string Language), PresentationVoice>(voices);
+        savedMilestoneDocuments = new Dictionary<(Guid MilestoneId, string Entry), MilestoneDocument>(milestoneDocuments);
     }
 
     internal void Commit()
@@ -151,6 +175,7 @@ public sealed class InMemoryDatabase
         savedComments = null;
         savedFlowComments = null;
         savedVoices = null;
+        savedMilestoneDocuments = null;
         Commits++;
     }
 
@@ -163,11 +188,13 @@ public sealed class InMemoryDatabase
         comments = savedComments!;
         flowComments = savedFlowComments!;
         voices = savedVoices!;
+        milestoneDocuments = savedMilestoneDocuments!;
         savedRecords = null;
         savedEntries = null;
         savedComments = null;
         savedFlowComments = null;
         savedVoices = null;
+        savedMilestoneDocuments = null;
     }
 
     internal int Lock(Guid projectId)
@@ -202,6 +229,9 @@ public sealed class InMemoryDatabase
             if (change.Before is IVersionedRecord before && records.TryGetValue(change.Key, out var stored)
                 && stored is IVersionedRecord current && current.Version != before.Version)
                 throw DomainException.Conflict(ErrorCodes.VersionConflict);
+            // The foreign key of milestone_content has no cascade: a header goes after the rows of its content.
+            if (change.After is null && change.Before is Milestone gone && milestoneDocuments.Keys.Any(key => key.MilestoneId == gone.Id))
+                throw DomainException.Conflict(ErrorCodes.IntegrityConflict);
             if (change.After is null)
                 records.Remove(change.Key);
             else

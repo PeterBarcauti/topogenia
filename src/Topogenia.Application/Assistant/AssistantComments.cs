@@ -161,19 +161,27 @@ public static class AssistantCommentsReader
 
     private const int RawMax = 4000;
 
-    public static IReadOnlyList<AssistantCommentText>? Read(JsonElement root)
+    public static IReadOnlyList<AssistantCommentText>? Read(JsonElement root) => Read(root, out _);
+
+    /// <summary>
+    /// The texts of the field `comments`, and how many of its entries, within the bound read, could not be read: an entry
+    /// that is no object, or whose `step` or `text` is missing, empty or no text (review of lot 10, defect 4), so that the
+    /// preview counts them among the comments left aside instead of losing them in silence.
+    /// </summary>
+    public static IReadOnlyList<AssistantCommentText>? Read(JsonElement root, out int rejected)
     {
+        rejected = 0;
         if (!root.TryGetProperty("comments", out var list) || list.ValueKind != JsonValueKind.Array)
             return null;
         var read = new List<AssistantCommentText>();
         foreach (var item in list.EnumerateArray().Take(AssistantCommentTargets.CommentsMax * 2))
         {
-            if (item.ValueKind != JsonValueKind.Object)
-                continue;
-            var step = TextOf(item, "step", ReferenceMax);
-            var text = TextOf(item, "text", RawMax);
+            var step = item.ValueKind == JsonValueKind.Object ? TextOf(item, "step", ReferenceMax) : null;
+            var text = item.ValueKind == JsonValueKind.Object ? TextOf(item, "text", RawMax) : null;
             if (step is not null && text is not null)
                 read.Add(new AssistantCommentText(step, text));
+            else
+                rejected++;
         }
         return read;
     }
@@ -215,6 +223,22 @@ public static class AssistantCommentsReader
             .OrderBy(match => rank[match.Target.SubjectId])
             .Select(match => new AssistantCommentDraftView(match.Target.Flow ? null : match.Target.SubjectId, match.Target.Flow ? match.Target.SubjectId : null,
                 match.Target.Reference, match.Target.Context, match.Target.Map, match.Text, match.Target.Current, match.Target.CurrentSource, match.Target.Version))];
+    }
+
+    /// <summary>
+    /// The texts of a reply that name no comment asked (F-177): neither the code of a step whose comment is asked nor the
+    /// codes of a flow whose comment is asked, read as <see cref="FlowViews"/> reads them (codes the wrong way round, an
+    /// arrow that goes back, no arrow: no flow). The preview says how many were left aside, so that a gap shows; a comment
+    /// named twice is recognised, its second text left aside as a repetition, not counted.
+    /// </summary>
+    public static int Unrecognized(IReadOnlyList<AssistantCommentText> texts, IReadOnlyList<AssistantCommentTarget> steps, IReadOnlyList<AssistantFlowCommentTarget> flows)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(steps);
+        ArgumentNullException.ThrowIfNull(flows);
+        var stepReferences = steps.Select(target => target.Reference).ToHashSet(StringComparer.Ordinal);
+        var flowReferences = flows.Select(target => target.Reference).ToHashSet(StringComparer.Ordinal);
+        return texts.Count(text => !stepReferences.Contains(text.Step) && !flowReferences.Contains(FlowReference(text.Step)));
     }
 
     /// <summary>The texts of a reply matched to what was asked by its reference, each one once, its text bounded.</summary>

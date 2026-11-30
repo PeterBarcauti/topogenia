@@ -33,7 +33,9 @@
     "update_check_help": "Web サイトのバージョンページを開きます。インストール済み: {{date}} 版 {{version}}。",
     "update_check_store_help": "更新プログラムをインストールする Microsoft Store のページを開きます。",
     "quit_text_unsaved": "開いているフォームが保存されていません。入力した内容は失われます。",
-    "quit_anyway": "それでも終了"
+    "quit_anyway": "それでも終了",
+    "rules": "ルール",
+    "rules_help": "プロジェクトの業務ルール"
   },
   "keys": {
     "Shift": "Shift",
@@ -196,7 +198,10 @@
       "lane_cut": "{{row}} 行目：レーン名を150文字で切りました。",
       "two_approvers": "{{row}} 行目：承認者（A）が複数います。1ステップに1人だけです。",
       "raci_letter": "{{row}} 行目：役割 {{letter}} はこの環境では使われないため、使っていません。",
-      "raci_unread": "{{row}} 行目：「{{text}}」は RACI の役割として読めないため、使っていません（例：「A: 経営」）。"
+      "raci_unread": "{{row}} 行目：「{{text}}」は RACI の役割として読めないため、使っていません（例：「A: 経営」）。",
+      "unknown_duration": "{{row}} 行目：作業時間「{{duration}}」が読めません（例：15、15分、0.5時間）。脇に置きます。",
+      "duration_bounds_order": "{{row}} 行目：時間の範囲が順不同です（最短は所要時間以下、所要時間は最長以下）。矛盾する範囲は脇に置きます。",
+      "no_duration_for_type": "{{row}} 行目：開始、終了、または AND か包含 OR のひし形に作業時間がありません。脇に置きます。"
     },
     "mermaid": {
       "not_flowchart": "Mermaid の図はフローチャート（flowchart または graph）である必要があります。",
@@ -223,7 +228,6 @@
     "target_help": "目標状態は、このプロジェクトの完全なコピー（マップ、シート、文書、困りごと、メンバー）として作られ、元と結び付いた新しいプロジェクトです。現在の指標が基準になります。そこで目指すプロセスを描くと、分析パネルが差を数値化します。",
     "target_name": "{{name}}（目標状態）",
     "target_label": "基準のラベル",
-    "target_label_default": "現状",
     "target_button": "作成",
     "map_download": "開いているマップを保存 (.pmap)",
     "map_downloaded": "詳細マップ、シート、コメントとともにマップを保存しました。.pmap ファイルはダウンロード フォルダーにあります。",
@@ -269,14 +273,17 @@
     "collection_none": "プロジェクトは作成されませんでした",
     "collection_code_twice": "{{code}} は別の行にも指定されています。",
     "collection_fix": "テキストを修正",
-    "remote_locations": "シート内のネットワークまたは Web のアドレス：{{count}} 件。文書を開く前に確認してください。"
+    "remote_locations": "シート内のネットワークまたは Web のアドレス：{{count}} 件。文書を開く前に確認してください。",
+    "target_origin_label": "起点の状態",
+    "target_origin_help": "この状態は起点のマイルストーンとして残します。「前後」のためです。",
+    "target_too_large": "このプロジェクトは大きすぎて、起点の状態を残せません。目標の状態は作成されません。",
+    "milestones": "マイルストーン…"
   },
   "package": {
     "export": "プロジェクトをエクスポート（{{extension}}）…",
     "export_title": "プロジェクト {{code}} のエクスポート",
     "export_help": "パッケージにはプロジェクト全体（マップ、シート、文書、困りごと、翻訳）が含まれます。PC からサーバーへの移行や、バックアップに使います。",
     "without_people": "メンバーと作成者を含めない",
-    "without_people_help": "メンバーのアカウントと作成者は含めません。プロジェクトに書かれた内容は、対策の担当者も含めてそのまま残ります。チームと作成者を残す場合は、チェックを外してください。",
     "export_button": "エクスポート",
     "exported": "パッケージをダウンロードしました：{{file}}",
     "import": "{{extension}} パッケージをインポート…",
@@ -302,7 +309,17 @@
     "trash_code": "現在のプロジェクトは、コード {{code}} でごみ箱に移動します。",
     "import_button": "インポート",
     "replace_button": "プロジェクトを置き換え",
-    "recognized": "「{{name}}」は .pmap ファイルではなく {{extension}} パッケージです。確認のあと、ここでインポートされます。"
+    "recognized": "「{{name}}」は .pmap ファイルではなく {{extension}} パッケージです。確認のあと、ここでインポートされます。",
+    "comments": "発表用コメント：{{total}}",
+    "comments_ignored_one": "発表用コメント：{{total}} 件（うち {{count}} 件は、言語がここで設定されていないため除外）。",
+    "comments_ignored_other": "発表用コメント：{{total}} 件（うち {{count}} 件は、言語がここで設定されていないため除外）。",
+    "with_milestones": "マイルストーンを含める（{{count}}）",
+    "with_milestones_unknown": "マイルストーンを含める",
+    "with_milestones_help": "プロジェクトの過去の状態を残します。その後取り除かれたものも含みます。",
+    "classification_after": "置き換え後の機密区分：{{classification}}（2 つのうち厳しい方）。",
+    "remote_locations_new": "シート内の新しいネットワークまたは Web のアドレス：{{count}} 件。文書を開く前に確認してください。",
+    "people_kept": "取り除かれるのはメンバーのアカウントと作成者のみです。プロジェクトに書かれた名前（対策の担当者、担当、シートの下書きと版、文書のパス［Windows アカウント名を含む場合あり］、添付のマイルストーン）はそのまま残ります。",
+    "without_people_untick": "チームと作成者を残す場合は、チェックを外してください。"
   },
   "export": {
     "pdf": "PDF でエクスポート（A3 横）",
@@ -580,7 +597,16 @@
     "file": "ファイル",
     "file_help": "ファイルを開く、コピーをダウンロード、複製、エクスポート",
     "members": "メンバー",
-    "fit": "全体を表示"
+    "fit": "全体を表示",
+    "zoom_level": "ズームレベル",
+    "reconnect": {
+      "done": "矢印をつなぎ直しました。経路は再び自動です。",
+      "done_share": "矢印をつなぎ直しました。経路は自動、案件の割合は消去されました。",
+      "refused_loop": "これは矢印のもう一方の端です。",
+      "refused_duplicate": "これらのステップは、この方向では既に関連付けられています。"
+    },
+    "flow_name": "{{from}} から {{to}} への矢印",
+    "flow_name_labelled": "「{{label}}」矢印、{{from}} から {{to}} へ"
   },
   "ribbon": {
     "name": "マップのリボン",
@@ -660,7 +686,6 @@
     "lane_type_group": "種類",
     "lane_colour_group": "色",
     "tint_of": "{{count}} 色中 {{index}} 番目",
-    "step_type_group": "ステップの種類",
     "value_group": "顧客にとっての価値",
     "delete_lane": "レーンを削除",
     "lane_row_top": "上に行を追加",
@@ -685,7 +710,8 @@
       "export": "マップをエクスポート",
       "project": "プロジェクト",
       "package": "交換パッケージ",
-      "assistant": "AI アシスタント"
+      "assistant": "AI アシスタント",
+      "sharing": "共有ファイル"
     },
     "file_short": {
       "pdf": "PDF（A3 横）",
@@ -698,8 +724,18 @@
       "import": "パッケージをインポート…",
       "replace": "パッケージで置き換え…",
       "report": "語りのレポート（Markdown）",
-      "comments": "発表用コメント…"
-    }
+      "map_pmap": ".pmap として保存",
+      "download": "ダウンロード（.pmap）",
+      "insert": "ファイルを挿入…",
+      "export": "パッケージをエクスポート…",
+      "ai_comments": "発表用コメント…",
+      "rules": "ルールを読み込む…"
+    },
+    "step_cascade": {
+      "type": "種類を変更"
+    },
+    "reconnect_source": "開始ステップを変更…",
+    "reconnect_target": "終了ステップを変更…"
   },
   "deletion": {
     "lane_title_one": "レーン「{{name}}」には {{count}} 個のステップがあります",
@@ -750,7 +786,8 @@
       "inserer_rangees": "行の挿入",
       "retirer_rangee": "行の削除",
       "proposition_ia": "AI の提案",
-      "inserer_fichier": "ファイルの挿入"
+      "inserer_fichier": "ファイルの挿入",
+      "changer_extremite_lien": "矢印の端の変更"
     }
   },
   "command": {
@@ -998,7 +1035,8 @@
         "software": "ソフトウェア",
         "other": "その他"
       },
-      "edit_pain": "{{code}} で編集"
+      "edit_pain": "{{code}} で編集",
+      "open_on": "{{host}} 上の文書を開く（新しいタブ）"
     },
     "pain_point": {
       "title": "困りごと",
@@ -1031,7 +1069,7 @@
       "status": "状態",
       "status_of": "課題 {{code}} の状態",
       "status_help": "実施済み・定着・見送りの課題は、マップから外れ、その時間は集計されなくなります。",
-      "status_choice": "{{status}} — {{help}}",
+      "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "問題を把握、対策を計画する",
         "scored": "課題を評価、対策を決める",
@@ -1066,7 +1104,29 @@
     "step_pain_points_help": "文書のない、このステップの困りごとです。説明と計画は閲覧のみです。",
     "pain_points_one": "困りごと {{count}} 件",
     "pain_points_other": "困りごと {{count}} 件",
-    "step_pain_points_help_fill": "文書のない、このステップの困りごとです。状態はここで変更できます。説明と計画は閲覧のみです。"
+    "step_pain_points_help_fill": "文書のない、このステップの困りごとです。状態はここで変更できます。説明と計画は閲覧のみです。",
+    "rules": "適用するルール",
+    "rules_help": "このステップが適用する業務ルールの番号",
+    "rules_add": "番号を入力",
+    "rule_pill": "ルール {{id}}、{{state}}",
+    "rule_unknown": "未定義のルール",
+    "rule_state": {
+      "approved": "承認",
+      "proposed": "提案",
+      "retired": "廃止",
+      "unknown": "未定義"
+    },
+    "rule_character": "使用できない文字：{{character}}",
+    "rule_length": "{{id}}：{{max}} 文字以内です。",
+    "rule_twice": "{{id}} は既に引用されています。",
+    "rules_max": "ルールは {{max}} 件までです。",
+    "rule_remove": "{{id}} を取り除く",
+    "rule_proposals": "ルール集のルール",
+    "rules_count_one": "ルール {{count}} 件",
+    "rules_count_other": "ルール {{count}} 件",
+    "rules_unsaved_one": "未保存：{{list}}。",
+    "rules_unsaved_other": "未保存：{{list}}。",
+    "duration_unsaved": "所要時間とその範囲は、正しい順序になるまで保存されません。"
   },
   "translations": {
     "title": "プロジェクトの翻訳",
@@ -1156,7 +1216,10 @@
     "origin_confirm_text": "新しい元の言語：{{language}}。この言語のテキストが原文になり、これまでの言語（{{origin}}）のテキストはその翻訳になります。以後、マップはこの言語でのみ編集できます。プロジェクトの元に戻す履歴は、すべてのマップ、すべてのメンバーについて消去されます。Ctrl+Z ではこの変更を元に戻せません。戻すには、これまでの言語に向けて同じ変更をもう一度行ってください。",
     "origin_confirm": "変更",
     "origin_done": "元の言語：{{language}}。",
-    "origin_title": "元の言語：{{language}}"
+    "origin_title": "元の言語：{{language}}",
+    "nothing_changed": "変更はありません。書き込まれた翻訳は 0 件です。",
+    "unchanged_one": "選んだ翻訳 1 件は既にこのとおり保存されていました。変更はありません。",
+    "unchanged_other": "選んだ翻訳 {{count}} 件は既にこのとおり保存されていました。変更はありません。"
   },
   "assistant": {
     "title": "AI の設定",
@@ -1497,8 +1560,11 @@
         "empty": "回答に {{language}} の翻訳が含まれていないため、適用するものはありません。",
         "comments": "発表用コメント：{{count}}",
         "comment_mark": "コメント",
-        "flow_comment_mark": "引き継ぎのコメント"
-      }
+        "flow_comment_mark": "引き継ぎのコメント",
+        "unrecognized_one": "認識できないコメント {{count}} 件を除外しました。",
+        "unrecognized_other": "認識できないコメント {{count}} 件を除外しました。"
+      },
+      "open_pain_point": "「{{label}}」があるシートを開く"
     },
     "report": {
       "request": "このマップのレポートを作成してください。",
@@ -1544,7 +1610,9 @@
       "save": "残したコメントを保存（{{n}}）",
       "saved": "保存したコメント：{{n}}",
       "done": "保存した発表用コメント：{{n}}"
-    }
+    },
+    "model_hint": "{{help}} 表示名ではなく、モデルの識別子を入力してください。",
+    "people_sent": "AI にはメンバーのアカウントも作成者も送られませんが、プロジェクトに書かれた名前（対策の担当者、担当、シートの下書きと版、文書のパス［Windows アカウント名を含む場合あり］）は送信されます。"
   },
   "interface_language": {
     "help": "メニューとメッセージの言語です。この設定はご自身にだけ適用されます。マップを表示する言語は、プロジェクトを開いているときにウィンドウ上部で選択します。"
@@ -1820,7 +1888,12 @@
       "waits_handoff": "{{lead}} のうち {{wait}} が待ちで、そのうち {{handoff}}。",
       "after_handoff": "{{value}} は引き継ぎの直後",
       "no_wait": "待ちはありません：リードタイムはすべて作業です。",
-      "entered": "入力済みのリードタイム：{{total}} 中 {{entered}}。その他のステップは所要時間のみを数えます。"
+      "entered": "入力済みのリードタイム：{{total}} 中 {{entered}}。その他のステップは所要時間のみを数えます。",
+      "under_one": "{{value}} 未満",
+      "waits_most": "リードタイム（{{lead}}）のほぼすべてが待ちです。",
+      "waits_most_handoff": "リードタイム（{{lead}}）のほぼすべてが待ちで、そのうち {{handoff}}。",
+      "waits_whole": "リードタイム（{{lead}}）のすべてが待ちです。",
+      "waits_whole_handoff": "リードタイム（{{lead}}）のすべてが待ちで、そのうち {{handoff}}。"
     },
     "places": {
       "title": "どこで手を打つか",
@@ -1879,7 +1952,10 @@
     "refresh": "基準を更新",
     "refresh_help": "あなたに見えている元のプロジェクトの指標を読み直します。現在の基準は置き換えられます。",
     "refresh_role": "基準は目標状態のファシリテーターが更新します。",
-    "refresh_button": "更新"
+    "refresh_button": "更新",
+    "before_after": "前後",
+    "before_after_help": "起点の状態と現在の状態を比較します。",
+    "without_origin": "「前後」は使用できません。この目標の状態はバージョン 3.5 より前に作成されました。元のプロジェクトから作成し直してください。"
   },
   "presenter": {
     "present": "発表する",
@@ -1918,7 +1994,12 @@
       "placeholder": "空欄：発表は自動の文を読み上げます。",
       "count": "{{n}} / {{max}} 文字",
       "original": "原文（{{language}}）",
-      "language": "言語：{{language}}"
+      "language": "言語：{{language}}",
+      "saving": "保存中…",
+      "revert": "元に戻す",
+      "flows": "引き継ぎ {{current}}/{{total}}",
+      "previous_flow": "前の引き継ぎ（Alt+←）",
+      "next_flow": "次の引き継ぎ（Alt+→）"
     },
     "counters": {
       "work": "作業時間",
@@ -1987,6 +2068,32 @@
       "closing_pains_other": "未解決の困りごと {{count}} 件。",
       "closing_lost": "損失時間：月 {{lost}}。",
       "arrow": "から"
+    },
+    "dive_passed": "詳細マップの読み込み中に、流れはこのステップを過ぎました。",
+    "before_after": {
+      "button": "前後",
+      "label": "表示中の状態",
+      "before_prefix": "前：{{name}}",
+      "after_title": "後：現在の状態",
+      "gap_short": "差",
+      "close_indicators": "「指標の差」を閉じる",
+      "close": "前後を終了",
+      "say_step_added": "起点の状態から追加されたステップです。",
+      "say_step_removed": "現在の状態では取り除かれたステップです。",
+      "say_step_changed_before": "その後に変更されたステップです。",
+      "say_step_changed_after": "起点の状態から変更されたステップです。",
+      "say_no_difference": "起点の状態との違いはありません。",
+      "say_gain": "{{name}}：{{gain}}。",
+      "say_gain_share": "{{name}}：{{gain}}（{{share}}）。",
+      "say_unchanged": "{{name}}：変化なし。"
+    },
+    "rules": {
+      "region": "このステップに適用するルール",
+      "heading": "ルール",
+      "pill_aria": "ルール {{id}}、{{status}}",
+      "status_unknown": "未定義のルール",
+      "unknown_help": "この番号はシートで引用されていますが、プロジェクトのルール集にはありません。",
+      "close": "ルールを閉じる"
     }
   },
   "bpmn": {
@@ -2042,7 +2149,9 @@
       "headcount": "人員：{{number}}"
     },
     "fit": "全体を表示",
-    "fit_help": "図全体をウィンドウに表示"
+    "fit_help": "図全体をウィンドウに表示",
+    "rules_cited": "適用するルール：{{list}}",
+    "rule_unknown": "{{id}}（未定義のルール）"
   },
   "shortcuts": {
     "title": "キーボードショートカット",
@@ -2067,7 +2176,8 @@
     "saved": "すべて保存済みであることを知らせる",
     "alone_note": "ステップを1つだけ選択していないとき（選択していると、キーがその名前の入力になります）",
     "type_key": "文字キー",
-    "search_keys": "検索中：次へ、Shift で前へ、Esc で閉じる"
+    "search_keys": "検索中：次へ、Shift で前へ、Esc で閉じる",
+    "saved_shared": "接続されたプロジェクトをそのファイルに保存します。そうでなければ、すべて保存済みであることを示します。"
   },
   "search": {
     "command_help": "プロジェクト内を検索",
@@ -2090,7 +2200,13 @@
       "document": "文書",
       "tool": "ツール",
       "pain_point": "困りごと",
-      "action": "対策"
+      "action": "対策",
+      "flow": "矢印",
+      "map": "マップ",
+      "summary": "マップの要約",
+      "purpose": "目的",
+      "procedure": "手順",
+      "free_text": "自由記述"
     },
     "results_one": "{{count}} 件の結果",
     "results_other": "{{count}} 件の結果"
@@ -2156,6 +2272,350 @@
     "button": "PDF を作成",
     "progress": "進行状況",
     "too_many_maps_below": "マップが {{max}} 件を超えています。下の階層の詳細マップを開き、「{{scope}}」を選択してください。",
-    "too_many_pages_top": "{{max}} ページを超えています。シートのチェックを外してください。"
+    "too_many_pages_top": "{{max}} ページを超えています。シートのチェックを外してください。",
+    "rules_annex": "付録：引用されたルール"
+  },
+  "rules": {
+    "status": {
+      "proposed": "提案",
+      "approved": "承認",
+      "retired": "廃止"
+    },
+    "version": "バージョン {{version}}",
+    "approved": "{{date}} に {{by}} が承認",
+    "approved_on": "{{date}} に承認",
+    "approved_by": "{{by}} が承認",
+    "updated": "{{date}} に変更",
+    "example": "例",
+    "address": "アドレス",
+    "unchanged": "変わるのは読み込み日だけです。",
+    "language_changed": "既定の言語が変わります（{{before}} → {{after}}）。言語のないルールは変更されたように見えます。",
+    "language_none": "なし",
+    "removes_all": "このファイルはすべてのルールを削除します。",
+    "title": "業務ルール",
+    "none": "ルール集はありません。",
+    "search": "ルールを検索",
+    "unknown_title": "ルールのない引用番号",
+    "retired_cited_title": "廃止でもまだ引用",
+    "file": "ファイル：{{name}}",
+    "file_unnamed": "名前なし",
+    "loaded_at": "{{date}} に読み込み",
+    "generated_at": "{{value}} に作成",
+    "count_one": "ルール {{count}} 件",
+    "count_other": "ルール {{count}} 件",
+    "used_by_one": "{{count}} 件のステップで使用",
+    "used_by_other": "{{count}} 件のステップで使用",
+    "load": "ルールファイルを読み込む…",
+    "remove": "ルール集を取り除く",
+    "load_title": "ルールファイルを読み込む",
+    "choose": "ファイルを選択…",
+    "drop": "またはここにドロップ",
+    "preview_counts_one": "ファイルにルール {{count}} 件、プロジェクトに {{current}} 件",
+    "preview_counts_other": "ファイルにルール {{count}} 件、プロジェクトに {{current}} 件",
+    "added": "追加：{{count}}",
+    "modified": "変更：{{count}}",
+    "removed": "削除：{{count}}",
+    "removed_cited": "シートが引用しているのにルール集から削除",
+    "retired_cited": "シートが引用しているのに廃止状態になる",
+    "no_undo": "読み込みは Ctrl+Z では元に戻せません。",
+    "load_button": "読み込む",
+    "faults_partial": "{{count}} 件中、先頭 {{shown}} 件の不具合。",
+    "fault_rule": "ルール",
+    "fault_field": "フィールド",
+    "fault_text": "不具合",
+    "copy_faults": "一覧をコピー",
+    "faults_copied": "一覧をコピーしました。",
+    "conflict": "プレビューの後でプロジェクトが変わりました。",
+    "remove_title": "ルール集を取り除きますか？",
+    "remove_text": "その {{count}} 件のルールは消えます。引用された {{cited}} 件の番号は「未定義のルール」になります。シートは番号を保持します。",
+    "loaded": "ルール集を読み込みました。",
+    "removed_done": "ルール集を取り除きました。"
+  },
+  "reconnect": {
+    "title_source": "開始ステップ",
+    "title_target": "終了ステップ",
+    "field": "つなぎ直す先",
+    "confirm": "つなぎ直す"
+  },
+  "milestones": {
+    "title": "{{code}} のマイルストーン",
+    "help": "マイルストーンはプロジェクトの状態を固定し、後で比較するために使います。",
+    "usage": "{{max}} 件中 {{count}} 件のマイルストーン、{{max_size}} 中 {{size}}",
+    "none": "マイルストーンはありません。",
+    "origin": "起点",
+    "by": "{{date}}、{{name}}",
+    "someone": "だれか",
+    "name": "名前",
+    "note": "メモ（任意）",
+    "set": "マイルストーンを置く",
+    "set_help": "Ctrl+Z では元に戻せません。",
+    "full": "上限に達しました。マイルストーンを削除してください。",
+    "compare": "現在の状態と比較",
+    "before_after": "前後",
+    "rename": "名前の変更",
+    "save": "保存",
+    "delete": "「{{name}}」を削除",
+    "delete_confirm": "マイルストーン「{{name}}」を削除しますか？データファイルはすぐには小さくなりません。",
+    "delete_button": "削除",
+    "reload": "再読み込み",
+    "kb": "{{size}} KB",
+    "mb": "{{size}} MB",
+    "open": "新しいプロジェクトとして開く…",
+    "open_button": "開く",
+    "open_title": "「{{name}}」を新しいプロジェクトとして開く",
+    "open_help": "マイルストーンとこのプロジェクトは変わりません。新しいプロジェクトにメンバーもマイルストーンもありません。あなたがファシリテーターです。",
+    "usage_count": "{{max}} 件中 {{count}} 件のマイルストーン",
+    "compare_named": "現在の状態と比較：{{name}}",
+    "before_after_named": "前後：{{name}}",
+    "rename_named": "名前の変更：{{name}}",
+    "open_named": "新しいプロジェクトとして開く：{{name}}"
+  },
+  "comparison": {
+    "current": "現在の状態",
+    "side_milestone": "{{date}}の{{name}}",
+    "title": "比較",
+    "before_after_title": "前後",
+    "before": "前",
+    "after": "後",
+    "side_title": "{{side}}：{{name}}",
+    "close": "比較を閉じる",
+    "up": "上へ",
+    "read_only": "読み取り専用",
+    "waiting": "比較中…",
+    "map_absent": "こちらの側にこのマップはありません。",
+    "panel": "差分",
+    "fold": "パネルを折りたたむ",
+    "unfold": "パネルを開く",
+    "none": "差分はありません。",
+    "truncated": "一覧は 2,000 件の差分で切れています。件数は完全なままです。",
+    "languages": "元の言語が異なります。比較しない翻訳テキストが {{count}} 件あります。",
+    "contributor": "表示される差は確定したシートに従います。分析パネルの差ではありません。",
+    "nature": {
+      "added": "追加",
+      "changed": "変更",
+      "removed": "削除"
+    },
+    "object": {
+      "project": "プロジェクト",
+      "map": "マップ",
+      "lane": "レーン",
+      "step": "ステップ",
+      "flow": "矢印",
+      "sheet": "シート",
+      "document": "文書",
+      "use": "文書の使用",
+      "pain_point": "困りごと"
+    },
+    "field": {
+      "work_time": "作業時間",
+      "name": "名前",
+      "summary": "要約",
+      "type": "種類",
+      "headcount": "人数",
+      "label": "ラベル",
+      "lane": "担当",
+      "map": "マップ",
+      "automation_status": "自動化",
+      "value_class": "顧客にとっての価値",
+      "volume": "量",
+      "raci": "RACI",
+      "share": "案件の割合",
+      "actor": "担当",
+      "purpose": "目的",
+      "tools": "ツール",
+      "frequency": "頻度",
+      "duration_minutes": "所要時間",
+      "duration_min_minutes": "最短の所要時間",
+      "duration_max_minutes": "最長の所要時間",
+      "lead_time": "リードタイム",
+      "procedure": "手順",
+      "free_text": "自由記述",
+      "rules": "引用したルール",
+      "location": "文書へのリンク",
+      "medium": "媒体",
+      "wait_hours": "待ち",
+      "percent_complete_accurate": "完全かつ正確",
+      "pain_point": "困りごと",
+      "description": "説明",
+      "status": "状態",
+      "lost_hours_per_month": "月あたりの損失時間",
+      "action": "決めた対策",
+      "owner": "担当者",
+      "due_date": "期限",
+      "step": "ステップ"
+    },
+    "indicators": "指標の差",
+    "gap": {
+      "unchanged": "変化なし",
+      "not_comparable": "比較できない",
+      "unknown": "不明",
+      "share": "前と比べて {{share}}"
+    },
+    "limits": "比較の限界",
+    "limits_text": "描き直したステップ、名前を変えた文書、向きを変えた矢印は、削除のあと追加に見えます。",
+    "show": "{{code}} を表示（{{nature}}）",
+    "codes": "{{from}} から {{to}} へ",
+    "milestone": "マイルストーン",
+    "marks_partial": "そのため、マップ上の印は一部だけです。印のない要素も変更されている可能性があります。"
+  },
+  "sharing": {
+    "screen_changed": "{{code}}：操作は完了しませんでした。画面には別のプロジェクトが表示されています。{{code}} を開き直してから、もう一度実行してください。",
+    "screen_changed_none": "操作は完了しませんでした。画面が変わりました。もう一度実行してください。",
+    "saved": "{{file}} に保存しました。",
+    "nothing_to_save": "保存するものはありません。{{file}} は最新です。",
+    "form_not_in_file": "フォームがまだ開いています。入力した内容はファイルにありません。",
+    "reloaded_elsewhere": "このプロジェクトは別のタブで再読み込みされました。保存するには、開き直してください。何も書き込まれませんでした。",
+    "writes_not_sent": "入力を送信できませんでした。ファイルには何も書き込まれませんでした。もう一度試してください。",
+    "link_not_kept": "ブラウザーは {{file}} へのリンクを保持しませんでした。「ファイルに接続…」を使ってください。",
+    "linked": "{{file}} に接続しました。",
+    "linked_same": "{{file}} に接続しました。ファイルとプロジェクトは同一です。",
+    "unlinked": "プロジェクトは {{file}} にもう接続されていません。",
+    "reloaded": "プロジェクトを {{file}} から再読み込みしました。",
+    "conflict_title": "ファイルが変更されました",
+    "conflict_text": "{{file}} は前回のやり取り以降に別の場所で保存され、プロジェクトも変更されています。何も書き込まれませんでした。",
+    "save_as": "名前を付けて保存…",
+    "reload": "ファイルの版を再読み込み",
+    "reload_title": "{{file}} を再読み込み",
+    "reload_button": "再読み込み",
+    "reload_effects": "現在の版は {{days}} 日間復元できる状態でごみ箱に移ります。メインのマップに戻り、元に戻すは最初からになり、このプロジェクトの他のタブは開き直す必要があります。",
+    "reload_people": "ファイルに人の情報はありません。作成内容の作成者はあなたになり、レーンの担当とステップの割り当て先は取り除かれます。",
+    "changed_elsewhere_title": "ファイルが別の場所で変更されました",
+    "changed_elsewhere_text": "前回の保存以降、プロジェクトは変更されていません。ファイルの版を再読み込みしますか？",
+    "languages_title": "ここでは保持しない言語",
+    "languages_refused": "このファイルには、このインストールが保持しない {{languages}} のテキストがあります。ここで取り込むと、全員のファイルから取り除かれます。保持する言語は、インストールの設定で、その管理者が決めます。何も書き込まれませんでした。",
+    "open_title": "共有プロジェクトを開く",
+    "open_button": "開く",
+    "link_replace_title": "接続して置き換え",
+    "link_replace_text": "プロジェクト {{code}} は既にここにあり、このファイルには接続されていません。接続すると、こちらの版がファイルの版に置き換わります。",
+    "link_replace_button": "ファイルで接続して置き換え",
+    "other_file": "プロジェクト {{code}} は別のファイルに接続されています：{{file}}。",
+    "in_trash": "プロジェクト {{code}} はごみ箱にあります。復元するか削除してから、ファイルを開き直してください。",
+    "other_project": "このファイルのプロジェクトは {{file_code}} であり、{{code}} ではありません。",
+    "differs_title": "ファイルとプロジェクトが異なります",
+    "differs_text": "{{file}} はプロジェクトと同じ内容ではありません。何も書き込まれず、接続もされませんでした。",
+    "busy_other_tab": "このプロジェクトの保存は、別のタブで既に進行中です。",
+    "notice_title": "共有ファイル",
+    "unlink_button": "ファイルとの接続を解除",
+    "permission_title": "ブラウザーの許可",
+    "permission_text": "ブラウザーが {{file}} を使う許可を求める必要があります。何も書き込まれませんでした。",
+    "permission_button": "許可を求める",
+    "fault": {
+      "not_found": "ファイルが見つからないか、そのフォルダーに到達できません。何も書き込まれませんでした。",
+      "busy": "ファイルは別のプログラムが使用中です。しばらくしてからやり直してください。何も書き込まれませんでした。",
+      "unreadable": "ファイルは今は読めません（同期中ですか？）。何も書き込まれませんでした。",
+      "denied": "このファイルを使う許可が拒否されました。何も書き込まれませんでした。",
+      "blocked": "このコンピューターではファイルへのアクセスがブロックされています。「プロジェクトをエクスポート（{{extension}}）…」、次に「パッケージで置き換え…」を使ってください。",
+      "full": "フォルダーのディスクがいっぱいです。何も書き込まれませんでした。"
+    },
+    "form_lost_on_reload": "フォームがまだ開いています。入力した内容は再読み込みで失われます。",
+    "nothing_written": "何も書き込まれませんでした。",
+    "status_saved": "{{file}} · {{time}} に保存",
+    "status_saved_on": "{{file}} · {{date}} {{time}} に保存",
+    "status_modified": "変更済み",
+    "status_changed_elsewhere": "別の場所で変更",
+    "status_help": "共有ファイルに接続されたプロジェクト。Ctrl+S で保存します。",
+    "quit_behind_one": "プロジェクト {{code}} は共有ファイルに保存されていません。作業はここに残りますが、ファイルは最新ではなくなります。",
+    "quit_behind_other": "プロジェクト {{code}} は共有ファイルに保存されていません。作業はここに残りますが、これらのファイルは最新ではなくなります。",
+    "command": {
+      "save": "共有ファイルに保存",
+      "save_short": "保存",
+      "save_as": "名前を付けて保存…",
+      "reload_short": "ファイルを再読み込み",
+      "open": "共有プロジェクトを開く…",
+      "reload": "ファイルの版を再読み込み",
+      "relink": "ファイルに接続…",
+      "unlink": "ファイルとの接続を解除"
+    },
+    "home_open_help": "共有または同期されたフォルダーにあるプロジェクトを開く",
+    "save_held": "Ctrl+S は待機中です。発表、ダイアログ、またはガイドツアーが開いています。閉じてから、もう一度 Ctrl+S を押してください。ここでは何も失われません。",
+    "link_moved": "{{code}}：このダイアログを開いた後に、ファイルとの接続が変わりました。何も実行されていません。もう一度操作してください。",
+    "saved_not_shown": "{{code}}：{{file}} に保存しました。",
+    "nothing_to_save_not_shown": "{{code}}：保存するものはありません。{{file}} は最新です。",
+    "people_note": "メンバーのアカウントと作成者は含まれません。プロジェクトに書かれた名前（対策の担当者、シート、文書のパス、マイルストーン）は残ります。"
+  },
+  "video": {
+    "title": "発表を動画でエクスポート",
+    "help": "焼き込み字幕、常時表示の機密区分、字幕ファイル (.vtt) 付きの動画を作ります。この PC に $t(app.name) がインストールされていれば、発表の音声を含められます。",
+    "menu_label": "発表の動画…",
+    "menu_unsupported": "動画に未対応",
+    "export_button": "動画をエクスポート",
+    "resolution": "解像度",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "再生速度",
+    "step_messages": "ステップのメッセージを表示",
+    "flow_messages": "通過と引き継ぎのメッセージを表示",
+    "estimated_duration": "推定所要時間：{{duration}}",
+    "too_long": "推定所要時間が {{max}} 分の上限を超えています。範囲を狭めるか、速度を上げてください。",
+    "webm_fallback": "このコンピューターでは MP4 (H.264) のエンコードが使えません。動画は WebM (.webm) で保存されます。",
+    "unsupported": "このブラウザーには互換性のある動画エンコーダーがありません。",
+    "failed": "エンコーダーのエラーで動画の生成が中断されました。",
+    "progress": "生成中：{{percent}}%（{{current}} / {{total}} 画像）",
+    "voice": {
+      "label": "音声を含める",
+      "hint": "発表に選ばれた Windows の音声：{{name}}",
+      "preparing": "音声を準備中…",
+      "failed": "音声を取得できませんでした。動画は字幕付きの無音になります。",
+      "too_long": "音声を含めると動画が {{max}} 分を超えてしまいます。字幕付きの無音になります。"
+    }
+  },
+  "tour": {
+    "menu": "ガイドツアー",
+    "close": "ガイドツアーを閉じる",
+    "skip": "スキップ",
+    "previous": "前へ",
+    "next": "次へ",
+    "done": "完了",
+    "progress": "{{current}} / {{total}}",
+    "steps": {
+      "home_welcome": {
+        "title": "$t(app.name) へようこそ",
+        "body": "要点を数秒でご覧ください。このツアーはいつでも終了できます。"
+      },
+      "home_create": {
+        "title": "プロジェクトを作成またはインポート",
+        "body": "空のプロセスを作成するか、既存のファイルを開くか、AI アシスタントでプロセスを説明します。"
+      },
+      "home_sample": {
+        "title": "サンプルプロジェクトで見る",
+        "body": "サンプルプロジェクトをワンクリックで作成し、レーン、シート、文書、困りごとを含む完成したマップを見てみましょう。"
+      },
+      "home_projects": {
+        "title": "プロジェクトを開く",
+        "body": "プロジェクトをクリックしてマップを開きます。ガイドツアーはヘルプメニューからいつでももう一度開始できます。"
+      },
+      "home_help": {
+        "title": "ヘルプとツアーはいつでも",
+        "body": "このメニューから、オンラインヘルプやキーボードショートカットを開いたり、このツアーをもう一度開始したりできます。ホームでもマップでも使えます。"
+      },
+      "map_canvas": {
+        "title": "プロセスのマップ",
+        "body": "レーンは誰が動くか、ステップは動作、矢印は流れを示します。パンくずリストに今の階層が表示されます。スクロールまたはズームで移動します。"
+      },
+      "map_add_step": {
+        "title": "ステップを追加",
+        "body": "次のステップの種類をここで選び、レーンをダブルクリックします。"
+      },
+      "map_sheet": {
+        "title": "ステップのシート",
+        "body": "ステップを選んで Enter を押すと、右側にシートが開きます：担当、文書、ツール、所要時間、困りごと。"
+      },
+      "map_assistant": {
+        "title": "AI アシスタント",
+        "body": "既定ではオフです。管理者はまず AI の設定で用意します（各自がコピーして貼り付けても使えます）。質問、マップの分析、提案の依頼ができます。"
+      },
+      "map_present": {
+        "title": "プロセスを発表する",
+        "body": "マップにステップがあれば、発表を開始し（{{start}}）、聴衆の前でプロセスをステップごとに進みます。"
+      },
+      "map_export": {
+        "title": "書き出して共有する",
+        "body": "ファイルメニューから、マップまたはプロジェクト全体を PDF、PNG または SVG 画像、Excel ブック、Markdown、BPMN、交換パッケージに書き出します。"
+      },
+      "map_home_help": {
+        "title": "ホームとヘルプ",
+        "body": "左のロゴをクリックしてホームに戻ります。オンラインヘルプ、キーボードショートカット、このツアーはヘルプメニューにあります。"
+      }
+    }
   }
 }

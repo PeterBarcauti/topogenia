@@ -13,7 +13,7 @@ public static class WorkspaceRecords
     [
         All<AppUser>, All<Project>, All<ProjectCounter>, All<ProjectMember>, All<DeletionBatch>, All<ProcessMap>, All<Lane>, All<Step>,
         All<Flow>, All<StepRaci>, All<Dissolution>, All<DissolutionStep>, All<DissolutionObject>, All<StepSheet>, All<SheetOperation>,
-        All<StepSheetVersion>, All<Document>, All<DocumentUse>, All<PainPoint>, All<PainPointStatusChange>, All<Translation>,
+        All<StepSheetVersion>, All<Document>, All<DocumentUse>, All<PainPoint>, All<PainPointStatusChange>, All<Translation>, All<RuleSet>, All<Rule>,
     ];
 
     public static Dictionary<RecordKey, IRecord> Of(ProjectWorkspace workspace)

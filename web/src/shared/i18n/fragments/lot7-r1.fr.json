@@ -1,0 +1,6 @@
+{
+  "sharing": {
+    "screen_changed": "{{code}} : l’action n’est pas allée au bout, l’écran montre un autre projet. Rouvrez {{code}} pour la refaire.",
+    "screen_changed_none": "L’action n’est pas allée au bout : l’écran a changé. Refaites-la."
+  }
+}

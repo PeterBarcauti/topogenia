@@ -26,7 +26,7 @@ describe('the help beside the interface (aide en ligne)', () => {
     const ids = new Set(values(page, 'id'));
     const inside = values(page, 'href').filter((href) => href.startsWith('#')).map((href) => href.slice(1));
     expect(inside.filter((id) => !ids.has(id))).toEqual([]);
-    expect([...page.matchAll(/<li class="toc-chapter">/g)]).toHaveLength(16);
+    expect([...page.matchAll(/<li class="toc-chapter">/g)]).toHaveLength(17);
     expect(inside.filter((id) => /^s\d+-\d+$/.test(id)).length).toBeGreaterThanOrEqual(60);
   });
 

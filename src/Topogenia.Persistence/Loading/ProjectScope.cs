@@ -66,6 +66,12 @@ internal sealed class ProjectScope
     /// <summary>The photos of the indicators of the project (Makigami M8, plan 3.1).</summary>
     public IQueryable<StreamSnapshot> Snapshots => Of<StreamSnapshot>().Where(snapshot => snapshot.ProjectId == projectId);
 
+    /// <summary>The header of the rule set of the project, one at most (plan 3.5, ADR 118).</summary>
+    public IQueryable<RuleSet> RuleSets => Of<RuleSet>().Where(set => set.ProjectId == projectId);
+
+    /// <summary>The business rules of the project (plan 3.5, ADR 118).</summary>
+    public IQueryable<Rule> Rules => Of<Rule>().Where(rule => rule.ProjectId == projectId);
+
     /// <summary>The summaries of the maps of the project, one per map at most (plan 3.1, lot R).</summary>
     public IQueryable<MapSummary> Summaries => Of<MapSummary>().Where(summary => Maps.Any(map => map.Id == summary.MapId));
 
@@ -89,13 +95,19 @@ internal sealed class ProjectScope
     /// <summary>The audit events about the project.</summary>
     public IQueryable<AuditEvent> Audit => Of<AuditEvent>().Where(item => item.ProjectId == projectId);
 
+    /// <summary>The headers of the milestones of the project (3.5, ADR 120), never their frozen contents.</summary>
+    public IQueryable<Milestone> Milestones => Of<Milestone>().Where(milestone => milestone.ProjectId == projectId);
+
     /// <summary>
     /// The records without version of type <typeparamref name="T"/> that belong to the project, or null for a type that
     /// has none: what a unit may write once it holds the lock of the project (<see cref="Writing.UnversionedCheck"/>, ADR 030).
     /// </summary>
     public IQueryable<T>? Unversioned<T>()
         where T : class, IRecord =>
-        new IQueryable[] { Counters, Batches, DissolutionSteps, DissolutionObjects, SheetOperations, SheetVersions, PainPointHistory, OperationLog, Audit }
+        new IQueryable[]
+        {
+            Counters, Batches, DissolutionSteps, DissolutionObjects, SheetOperations, SheetVersions, PainPointHistory, OperationLog, Audit, RuleSets, Rules,
+        }
             .OfType<IQueryable<T>>().FirstOrDefault();
 
     private IQueryable<T> Of<T>()

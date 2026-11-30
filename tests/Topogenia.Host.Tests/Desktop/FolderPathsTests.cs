@@ -288,6 +288,37 @@ public sealed class FolderPathsTests
         Assert.Equal(FolderOutcome.TooLong, FolderPaths.Read(@"\\.\pipe\" + new string('a', 260)).Refusal);
     }
 
+    /// <summary>Characters Windows forbids in file and folder names (quotes, angle brackets, pipe, wildcards) are refused on the text alone (P1-HOST-04).</summary>
+    [Theory]
+    [InlineData("C:\\Dossiers\\rapport\"2026.pdf")]
+    [InlineData("C:\\Dossiers\\\" --flag\\plan.pdf")]
+    [InlineData(@"C:\Dossiers\a<b\plan.pdf")]
+    [InlineData(@"C:\Dossiers\a>b.pdf")]
+    [InlineData(@"C:\Dossiers\a|b.pdf")]
+    [InlineData(@"C:\Dossiers\plan?.pdf")]
+    [InlineData(@"C:\Dossiers\plan*.pdf")]
+    [InlineData("\\\\serveur\\part\"age\\dossier")]
+    [InlineData(@"\\serveur\partage\d*ssier\plan.pdf")]
+    [InlineData(@"\\serveur\partage\a<b|c>d")]
+    public void A_name_with_a_character_windows_forbids_is_refused_on_its_text(string path) =>
+        Assert.Equal(FolderOutcome.Unsupported, FolderPaths.Read(path).Refusal);
+
+    /// <summary>A share alone of 259 characters has no parent and would exceed 259 with its final separator: it is refused as too long before any look.</summary>
+    [Fact]
+    public void A_share_of_259_characters_is_too_long_on_its_text_while_one_of_258_fits_with_its_final_separator()
+    {
+        var tooLongShare = @"\\serveur\" + new string('a', FolderPaths.MaxLength - 10);
+        Assert.Equal(259, tooLongShare.Length);
+        Assert.Equal(FolderOutcome.TooLong, FolderPaths.Read(tooLongShare).Refusal);
+        Assert.False(FolderPaths.Root(tooLongShare));
+
+        var fittingShare = @"\\serveur\" + new string('a', FolderPaths.MaxLength - 11);
+        Assert.Equal(258, fittingShare.Length);
+        Assert.Null(FolderPaths.Read(fittingShare).Refusal);
+        Assert.True(FolderPaths.Root(fittingShare));
+        Assert.Null(FolderPaths.Read(fittingShare + @"\").Refusal);
+    }
+
     [Theory]
     [InlineData(@"C:\Dossiers\Musee", @"C:\Dossiers\Musee\")]
     [InlineData(@"C:\", @"C:\")]

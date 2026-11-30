@@ -1,12 +1,13 @@
 // importWorkbook.test.tsx
-// The workbook brought back through the dialog: read, sent in one pass with its scope, the report by reason, the map read again; the workbooks refused and the rows the host refuses (B-5-16 to B-5-24).
+// The workbook brought back through the dialog: read, sent in one pass with its scope, the report by reason, the map read again; the workbooks refused and the rows the host refuses (B-5-16 to B-5-24); a workbook refused before it is read whole in the page (CYB-01).
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type ExcelJS from 'exceljs';
 import { i18next } from '../../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../../shared/keyboard/KeyboardContext.tsx';
 import { callsTo, fakeApi, type FakeReply } from '../../test/fakeApi.ts';
+import { forgedWorkbook, spyLoads, zerosDeflated } from '../../test/forgedWorkbook.ts';
 import { bytesOf, detailOf, french, opened, PROJECT, STEP, textsOf } from '../../test/translations.ts';
 import { buildWorkbook } from './model/workbook.ts';
 import { TranslationsDialog } from './TranslationsDialog.tsx';
@@ -65,6 +66,27 @@ describe('the workbook brought back and its report (B-5-20, B-5-22 to B-5-24)', 
     expect(await screen.findByTestId('translations-report', undefined, SLOW)).toHaveTextContent('12 traductions enregistrées.');
     expect(screen.getByTestId('translations-ignored-TRADUCTION_MANUELLE')).toHaveTextContent('2 traductions manuelles conservées : lignes 5, 7');
     expect(screen.getByTestId('translations-ignored-SANS_TRADUCTION')).toHaveTextContent('1 ligne sans traduction : lignes 9');
+    expect(screen.queryByTestId('translations-unchanged')).not.toBeInTheDocument();
+  });
+
+  it('a workbook played again: « Rien n’a changé », 0 written, and the translations retained already so counted (10.02, ND.03)', { timeout: 15_000 }, async () => {
+    openDialog({ json: { written: 0, ignored: [], unchanged: 5 } });
+    await bringBack(await bytesOf(await downloaded()));
+    const report = await screen.findByTestId('translations-report', undefined, SLOW);
+    expect(report.querySelector('strong')?.textContent).toBe('Rien n’a changé : 0 traduction écrite.');
+    expect(screen.getByTestId('translations-unchanged')).toHaveTextContent('5 traductions retenues étaient déjà enregistrées ainsi : inchangées.');
+  });
+
+  it('some written, one unchanged: both said in the words « traductions retenues », in French and in English (ND.03)', { timeout: 15_000 }, async () => {
+    openDialog({ json: { written: 2, ignored: [], unchanged: 1 } });
+    await bringBack(await bytesOf(await downloaded()));
+    const report = await screen.findByTestId('translations-report', undefined, SLOW);
+    expect([report.querySelector('strong')?.textContent, screen.getByTestId('translations-unchanged').textContent])
+      .toEqual(['2 traductions enregistrées.', '1 traduction retenue était déjà enregistrée ainsi : inchangée.']);
+    await act(async () => {
+      await i18next.changeLanguage('en');
+    });
+    expect(screen.getByTestId('translations-unchanged')).toHaveTextContent('1 translation retained was already saved as it is: unchanged.');
   });
 
   it('a workbook brought back again clears the report of the one before, even when it is refused', { timeout: 15_000 }, async () => {
@@ -105,6 +127,37 @@ describe('the workbooks refused (B-5-16 to B-5-19, A-2.14-22)', () => {
     expect(screen.getByTestId('translations-errors').querySelectorAll('li')).toHaveLength(2);
     expect(screen.getByTestId('translations-errors')).toHaveTextContent('L3 : Le champ EN ne peut pas contenir de balises HTML.');
     expect(screen.queryByTestId('translations-report')).not.toBeInTheDocument();
+    expect(onImported).not.toHaveBeenCalled();
+  });
+});
+
+describe('a workbook refused before it is read whole in the page (CYB-01)', () => {
+  const MEGABYTE = 1024 * 1024;
+  let loads: ReturnType<typeof spyLoads> | null = null;
+  beforeEach(() => {
+    loads = spyLoads();
+  });
+  afterEach(() => {
+    loads?.mockRestore();
+  });
+
+  it('a file over 10 MB: « Ce fichier dépasse 10 Mo », its content never read, nothing sent', { timeout: 15_000 }, async () => {
+    const { sent, onImported } = openDialog({ json: { written: 0, ignored: [] } });
+    const file = new File(['x'], 'VIS_traductions.xlsx');
+    Object.defineProperty(file, 'size', { value: 10 * MEGABYTE + 1 });
+    const read = vi.spyOn(file, 'arrayBuffer');
+    await userEvent.upload(screen.getByTestId('translations-file'), file);
+    expect(await screen.findByRole('alert', undefined, SLOW)).toHaveTextContent('Ce fichier dépasse 10 Mo : il ne peut pas être ouvert.');
+    expect([read.mock.calls.length, loads?.mock.calls.length, callsTo(sent, 'PUT', LIST_PATH).length]).toEqual([0, 0, 0]);
+    expect(onImported).not.toHaveBeenCalled();
+  });
+
+  it('a workbook of 64 MB and 1 byte once inflated: « not a readable workbook », never given to exceljs, nothing sent', { timeout: 15_000 }, async () => {
+    const { sent, onImported } = openDialog({ json: { written: 0, ignored: [] } });
+    const bomb = await zerosDeflated(64 * MEGABYTE + 1);
+    await bringBack(forgedWorkbook([{ name: 'Traductions', rows: '' }], [{ name: 'xl/media/image1.bin', method: 8, packed: bomb, size: 64 * MEGABYTE + 1, crc: 0 }]));
+    expect(await screen.findByRole('alert', undefined, SLOW)).toHaveTextContent('Ce fichier n’est pas un classeur Excel lisible (.xlsx).');
+    expect([loads?.mock.calls.length, callsTo(sent, 'PUT', LIST_PATH).length]).toEqual([0, 0]);
     expect(onImported).not.toHaveBeenCalled();
   });
 });

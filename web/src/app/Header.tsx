@@ -2,7 +2,7 @@
 // The permanent header: brand to the home page with the version, signature or the bar of the editor of the map shown, the language of the open process and its translations, the gear of the settings of the assistant for the administrator, the Help menu (the online help in a new tab, or F1; the keyboard shortcuts), user and his menu with the language of the interface (annex B 1.2, 2.1, spec 5.2, spec 3.0 section 4, ADR 083).
 
 import { useState, type MouseEvent } from 'react';
-import { Languages, Settings } from 'lucide-react';
+import { BookCheck, Languages, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import { AssistantSettingsDialog } from '../features/assistant/AssistantSettingsDialog.tsx';
@@ -39,6 +39,11 @@ export function Header() {
         {project?.canEdit === true && project.openTranslations !== undefined && (
           <Button testId="header-translations" icon={Languages} title={t('app.translations_help')} onClick={project.openTranslations}>
             {t('app.translations')}
+          </Button>
+        )}
+        {project?.openRules !== undefined && (
+          <Button testId="header-rules" icon={BookCheck} title={t('app.rules_help')} onClick={project.openRules}>
+            {t('app.rules')}
           </Button>
         )}
         {isAdmin && (

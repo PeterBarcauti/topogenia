@@ -1,0 +1,8 @@
+{
+  "map": {
+    "reconnect": {
+      "done": "Arrow reconnected. Its route is automatic again.",
+      "done_share": "Arrow reconnected. Automatic route, share of cases cleared."
+    }
+  }
+}

@@ -55,6 +55,9 @@ public sealed partial class PackageImportTests
         /// <summary>The voices the package carries for its project (ADR 103): their language, their name, whether they are voices of the computer.</summary>
         public IReadOnlyList<(string Language, string Name, bool Local)> Voices { get; init; } = [];
 
+        /// <summary>The addresses of the documents the package carries, each one an output of its first step (audit CYB-02).</summary>
+        public IReadOnlyList<string> Locations { get; init; } = [];
+
         public IReadPackage Read(byte[] content)
         {
             Reads++;
@@ -76,6 +79,10 @@ public sealed partial class PackageImportTests
                 column, 0, null, AutomationStatus.Manual, null, at, author, null, null, null, null, 1);
             List<IRecord> records = [project, new ProjectCounter(project.Id, CounterKind.Step, 2), new ProjectCounter(project.Id, CounterKind.Lane, 1),
                 map, lane, Step(1, 0), Step(2, SameCell ? 0 : 1)];
+            var first = records.OfType<Step>().First().Id;
+            records.AddRange(Locations.Select((location, index) => DocumentLocation.Parse(location) is { } parsed
+                ? new Document(context.NewId(), first, DocumentDirection.Output, $"Document {index + 1}", parsed.Address, parsed.Type, null, false, "fr", at, author, null, null, 1)
+                : throw new ArgumentException("A document of the package has an address.", nameof(Locations))));
             if (plan.WithMembers && plan.User(Member) is { } member)
                 records.Add(new ProjectMember(project.Id, member, MemberRole.Contributor, false, false, 0, at, author, null, null));
             if (FlowComments.Count > 0)
@@ -106,7 +113,7 @@ public sealed partial class PackageImportTests
     {
         var fixture = new UsersFixture();
         importer ??= new FakeImporter();
-        return (fixture, importer, new PackageImport(fixture.Runner, importer));
+        return (fixture, importer, new PackageImport(fixture.Runner, importer, new FrozenContentsDouble()));
     }
 
     private static Project ProjectCoded(UsersFixture fixture, string code) => fixture.Database.All<Project>().Single(project => project.Code == code);
@@ -288,6 +295,27 @@ public sealed partial class PackageImportTests
         Assert.Equal([("VIS-E001", "Le client demande un devis.", "fr"), ("VIS-E002", "The quote leaves.", "en")],
             written.Select(comment => (steps[comment.StepId].Code, comment.Text, comment.Language)).Order());
         Assert.All(written, comment => Assert.Equal((1, fixture.Project.Admin.Id), (comment.Version, comment.UpdatedBy)));
+    }
+
+    /// <summary>F-146: the preview counts the comments of presentation of the package, of its steps and of its flows, and those the import leaves out.</summary>
+    [Fact]
+    public async Task The_preview_counts_the_comments_of_presentation_and_those_in_a_language_not_configured_here()
+    {
+        var (fixture, _, import) = Arrange(new FakeImporter { Comments = [(0, "Le client demande un devis.", "fr"), (1, "The quote leaves.", "en"), (1, "Das Angebot.", "de")] });
+        var (onFlows, _, flowImport) = Arrange(new FakeImporter
+        {
+            Comments = [(0, "Le client demande un devis.", "fr")],
+            FlowComments = [("Le devis part.", "fr", CommentSource.Manual), ("Das Angebot geht.", "de", CommentSource.Manual)],
+        });
+        fixture.ActingAs(fixture.Project.Admin);
+        onFlows.ActingAs(onFlows.Project.Admin);
+
+        var steps = await import.PreviewAsync([1], "ACH", withMembers: false, Token);
+        var flows = await flowImport.PreviewAsync([1], "ACH", withMembers: false, Token);
+
+        Assert.Equal((3, 1), (steps.Counts.PresentationComments, steps.Counts.IgnoredComments));
+        Assert.Equal((3, 1), (flows.Counts.PresentationComments, flows.Counts.IgnoredComments));
+        Assert.Empty(fixture.Database.Comments);
     }
 
     [Theory]

@@ -1,0 +1,21 @@
+{
+  "video": {
+    "title": "Export presentation as video",
+    "help": "Builds a silent video with burned-in subtitles, permanent classification marking, and a companion subtitle file (.vtt).",
+    "menu_label": "Presentation video…",
+    "menu_unsupported": "Video export unsupported",
+    "export_button": "Export video",
+    "resolution": "Resolution",
+    "resolution_1080p": "1920 × 1080 (Full HD)",
+    "resolution_720p": "1280 × 720 (HD)",
+    "speed": "Playback speed",
+    "step_messages": "Show step messages",
+    "flow_messages": "Show passage and handoff messages",
+    "estimated_duration": "Estimated duration: {{duration}}",
+    "too_long": "Estimated duration exceeds the {{max}}-minute limit: narrow the scope or increase playback speed.",
+    "webm_fallback": "MP4 (H.264) encoding is unavailable on this computer: the video will be saved as WebM (.webm).",
+    "unsupported": "This browser provides no compatible video encoder.",
+    "failed": "Video generation was interrupted by an encoder error.",
+    "progress": "Rendering video: {{percent}}% ({{current}} / {{total}} frames)"
+  }
+}

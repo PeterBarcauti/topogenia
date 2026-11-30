@@ -89,11 +89,16 @@ describe('the bounds of the image (B-2.14-05, B-2.9-20)', () => {
 });
 
 describe('the resolution (B-2.14-06)', () => {
-  it('twice the resolution, bounded so that neither side passes 12 000 pixels, never under half', () => {
+  it('twice the resolution, bounded last so that neither side passes 12 000 pixels, even under half', () => {
     expect(pixelRatio(1500, 600)).toBe(2);
     expect(pixelRatio(12_000, 600)).toBe(1);
     expect(pixelRatio(600, 8000)).toBe(1.5);
-    expect(pixelRatio(100_000, 600)).toBe(0.5);
+    // EFF-01: a map of 40 000 px asks for 0.3; a floor of half applied after the bound made an image of 20 000 px.
+    for (const [width, height] of [[40_000, 1_200], [1_200, 40_000], [100_000, 600]] as const) {
+      const longest = Math.max(width, height) * pixelRatio(width, height);
+      expect(longest).toBeLessThanOrEqual(12_000);
+      expect(longest).toBeCloseTo(12_000, 6);
+    }
   });
 });
 

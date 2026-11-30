@@ -2,7 +2,6 @@
 // The HTTP entry points of a map and of its lanes: read, history, action plan, comments of presentation, undo, redo, delete the detail, reattach, lanes and their rows (annex A 1, spec 3.6, ADR 096, ADR 099).
 
 using Microsoft.AspNetCore.Mvc;
-using Topogenia.Domain.Errors;
 using Topogenia.Host.Api.Assistant;
 using Topogenia.Host.Api.Exchange;
 using Topogenia.Host.Api.Lanes;
@@ -29,6 +28,13 @@ public static class MapEndpoints
         // The comments of presentation of its flows (3.2, ADR 099, lot J10), read with those of its steps.
         maps.MapGet("/flow-presentation-comments", async (Guid id, PresentationApi api, CancellationToken token) =>
             TypedResults.Ok(await api.ReadFlowsAsync(id, token)));
+        // The voice of a sentence of the presentation as a WAV file, read by a voice of the computer (3.5, lot 13): desktop mode only.
+        maps.MapPost("/speech", async (Guid id, SpeechBody body, SpeechApi api, HttpResponse response, CancellationToken token) =>
+        {
+            var audio = await api.SpeakAsync(id, body, token);
+            response.Headers[SpeechApi.DurationHeader] = audio.DurationMs.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return TypedResults.File(audio.Wave, SpeechApi.WaveType);
+        }).Produces(StatusCodes.Status200OK, typeof(Stream), SpeechApi.WaveType);
         maps.MapPost("/undo", async (Guid id, MapApi api, CancellationToken token) => TypedResults.Ok(await api.UndoAsync(id, token)));
         maps.MapPost("/redo", async (Guid id, MapApi api, CancellationToken token) => TypedResults.Ok(await api.RedoAsync(id, token)));
         maps.MapDelete("", async (Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, MapApi api, CancellationToken token) =>
@@ -42,7 +48,7 @@ public static class MapEndpoints
         {
             var copy = await api.MapCopyAsync(id, purpose, token);
             if (copy.DepthCut)
-                response.Headers[PmapApi.WarningHeader] = WarningCodes.PmapDepthTruncated;
+                response.Headers[PmapApi.WarningHeader] = PmapApi.DepthTruncatedWarning;
             return TypedResults.File(System.Text.Encoding.UTF8.GetBytes(copy.Content), "text/plain; charset=utf-8", copy.FileName);
         }).Produces(StatusCodes.Status200OK, typeof(Stream), "text/plain");
         // A .pmap file inserted as a detailed step (3.3, F-208): its preview, then its copy in one operation with If-Match.

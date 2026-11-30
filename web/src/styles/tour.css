@@ -1,0 +1,141 @@
+/* tour.css */
+/* Guided tour overlay, target spotlight and floating card, built strictly on the theme tokens of tokens.css. */
+
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--overlay);
+  animation: fade var(--duration-fast) ease-out;
+}
+
+.tour-spotlight {
+  position: fixed;
+  z-index: 31;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-ui);
+  box-shadow: var(--focus-ring);
+  transition: left var(--duration-base), top var(--duration-base), width var(--duration-base), height var(--duration-base);
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 32;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-raised);
+  animation: rise var(--duration-base) ease-out;
+}
+
+.tour-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tour-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tour-step-badge {
+  margin: 0;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tour-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  transition: background var(--duration-fast);
+}
+
+.tour-dot--active {
+  background: var(--accent);
+}
+
+.tour-title {
+  margin: 0;
+  font-size: var(--font-size-h2);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.tour-body {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.tour-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lane-separator);
+}
+
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  pointer-events: none;
+}
+
+.tour-arrow--bottom {
+  top: -7px;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.tour-arrow--top {
+  bottom: -7px;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+.tour-arrow--left {
+  right: -7px;
+  transform: translateY(-50%) rotate(135deg);
+}
+
+.tour-arrow--right {
+  left: -7px;
+  transform: translateY(-50%) rotate(315deg);
+}

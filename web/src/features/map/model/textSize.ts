@@ -16,7 +16,18 @@ export type TextMeasure = (text: string, font: TextFont) => number;
 /** The average width of a character, in ems, where no canvas can measure (a page not drawn, the unit tests). */
 const AVERAGE_CHARACTER = 0.56;
 
-export const estimateMeasure: TextMeasure = (text, font) => text.length * font.size * AVERAGE_CHARACTER;
+/**
+ * The characters drawn about one em wide: Hangul jamo and syllables, the CJK punctuation, kana and ideographs, the
+ * full-width forms (F-227: a long Japanese label passed the task of the BPMN view, measured as Latin letters).
+ */
+const WIDE = /[\u1100-\u115F\u2E80-\u303F\u3040-\u9FFF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
+
+/** One em a wide character, the average width for the others (counted in code units, as before for every other text). */
+export const estimateMeasure: TextMeasure = (text, font) => {
+  let ems = 0;
+  for (const character of text) ems += WIDE.test(character) ? 1 : character.length * AVERAGE_CHARACTER;
+  return ems * font.size;
+};
 
 /** The family of the texts of the canvas, as the style sheets write it (tokens.css `--font-sans`). */
 const FONT_FAMILY = "'Inter Variable', 'Segoe UI Variable', system-ui, sans-serif";
@@ -46,18 +57,42 @@ export function canvasMeasure(): TextMeasure {
   };
 }
 
+/** Japanese closing and pause punctuation that must not open a wrapped line (F-227). */
+const NO_LINE_START = new Set(['。', '、', '）', '」', '』']);
+
+/**
+ * Splits a piece before a character that cannot open a line by moving the last allowed character (and any forbidden marks
+ * after it) onto the next line, as long as that next piece still holds in the width (F-227).
+ */
+function breakBeforeForbidden(piece: readonly string[], next: string, width: number, measure: TextMeasure, font: TextFont): [string, string[]] | null {
+  for (let at = piece.length - 1; at > 0; at--) {
+    const candidate = piece[at];
+    if (candidate === undefined || NO_LINE_START.has(candidate)) continue;
+    const tail = [...piece.slice(at), next];
+    if (measure(tail.join(''), font) > width) return null;
+    return [piece.slice(0, at).join(''), tail];
+  }
+  return null;
+}
+
 /** A word wider than the width, cut into pieces that hold in it, as the style sheet breaks it (`overflow-wrap: anywhere`). */
 function pieces(word: string, width: number, measure: TextMeasure, font: TextFont): string[] {
   if (measure(word, font) <= width) return [word];
   const cut: string[] = [];
-  let piece = '';
+  let piece: string[] = [];
   for (const character of word) {
-    if (piece !== '' && measure(piece + character, font) > width) {
-      cut.push(piece);
-      piece = character;
-    } else piece += character;
+    if (piece.length > 0 && measure(piece.join('') + character, font) > width) {
+      const pulled = NO_LINE_START.has(character) ? breakBeforeForbidden(piece, character, width, measure, font) : null;
+      if (pulled !== null) {
+        cut.push(pulled[0]);
+        piece = pulled[1];
+      } else {
+        cut.push(piece.join(''));
+        piece = [character];
+      }
+    } else piece.push(character);
   }
-  if (piece !== '') cut.push(piece);
+  if (piece.length > 0) cut.push(piece.join(''));
   return cut;
 }
 
@@ -69,7 +104,7 @@ export function wrapLines(text: string, width: number, measure: TextMeasure, fon
   for (const word of words) {
     const candidate = line === '' ? word : `${line} ${word}`;
     // Every piece holds in the width: only a line already started can be too long with one more.
-    if (measure(candidate, font) > width) {
+    if (line !== '' && measure(candidate, font) > width) {
       lines.push(line);
       line = word;
     } else line = candidate;

@@ -51,6 +51,13 @@ public interface IProjectReader
     Task<IReadOnlyList<ExistingProjectCode>> CodesAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The classification of the project, live or in the trash, whose code is <paramref name="code"/> (a code stays reserved
+    /// until the purge, A-2.1-03), null when there is none: the level a project opened from a file that names it is born at,
+    /// at least (neutral audit of the 3.5, CONF-01). Not limited to the sight of the user, the level being never shown.
+    /// </summary>
+    Task<Classification?> ClassificationOfCodeAsync(string code, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The codes of the projects, live or in the trash, that start with <paramref name="prefix"/>: what the code given to a
     /// project replaced by an import is chosen against (`ProjectCodeRules.TrashCode`, ADR 052).
     /// </summary>

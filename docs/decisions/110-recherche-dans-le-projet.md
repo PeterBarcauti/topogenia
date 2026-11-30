@@ -58,7 +58,7 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
    les deux lisent `web\src\test\oracle\search-fold.json` (texte, mot, trouvé ou non, place attendue). Le repli se fait
    caractère par caractère (par `Rune`), chaque caractère replié gardant sa place d'origine : décomposition NFKD ; retrait
    des seules marques U+0300 à U+036F (accents latins, grecs, cyrilliques ; le dakuten japonais U+3099 est gardé : が
-   n'est pas か) ; minuscules invariantes ; puis ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d, ı→i, ς→σ, ’ et ‘ → ', – et — → -,
+   n'est pas か) ; minuscules invariantes ; puis ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d, ı→i, ς→σ, ’ et ‘ → ', U+2013 et U+2014 → -,
    toute espace (y compris insécable, idéographique, tabulation) → espace simple, sans fusion de plusieurs espaces. Le mot
    cherché est replié et coupé de ses espaces de bord ; la comparaison est ordinale sur les textes repliés (« fact »
    trouve « Facture », comme Ctrl+F d'un navigateur). **Précisions que la table fixe** : (a) on rend la première

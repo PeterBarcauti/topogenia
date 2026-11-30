@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import type { Api } from './support/api.ts';
 import { expect, openMap, stepOf, test } from './support/journey.ts';
 import {
-  boxOf, canvas, changeType, doubleClickCell, firstLaneHead, labelInput, laneHead, laneOf, openStepMenu, shape, stepIn, undoFromBackground,
+  boxOf, canvas, changeType, doubleClickCell, firstLaneHead, labelInput, laneHead, laneOf, openStepMenu, openTypes, shape, stepIn, undoFromBackground,
 } from './support/map-editing.ts';
 
 /** Saisie, Contrôle, Envoi in the first lane. */
@@ -59,8 +59,13 @@ test('the type of a step is changed by its menu, undoable; no floating bar (B-8.
   await expect(stepOf(page, 'TYP-E003')).toHaveClass(/step--wait/);
   // The seven types in the menu, the type of the moment marked.
   const menu = await openStepMenu(page, 'TYP-E003');
+  await openTypes(menu);
   await expect(menu.getByRole('menuitemradio', { name: /^Changer le type : / })).toHaveCount(7);
   await expect(menu.getByRole('menuitemradio', { name: 'Changer le type : Attente' })).toHaveAttribute('aria-checked', 'true');
+  // The first Escape closes the cascade submenu only (ARIA 1.2, ADR 117); the second closes the step menu.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('menu-step-cascade-type-menu')).toHaveCount(0);
+  await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   // The shape of the next steps did not move.
@@ -111,6 +116,7 @@ test('deleting a detail: an empty one at once, then the type End; a filled one a
     await expect(again.getByRole('menuitem', { name: 'Supprimer le détail' })).toHaveCount(0, { timeout: 1000 });
   }).toPass({ timeout: 10_000 });
   expect(stepIn(await api.map(mapId), 'TYP-E003').sub_map_id).toBeNull();
+  await openTypes(page.getByRole('menu', { name: 'Menu de l’étape' }));
   await page.getByRole('menuitemradio', { name: 'Changer le type : Fin' }).click();
   await expect(stepOf(page, 'TYP-E003')).toHaveClass(/step--end/);
 

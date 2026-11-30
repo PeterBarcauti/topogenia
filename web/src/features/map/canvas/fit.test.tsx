@@ -1,7 +1,7 @@
 // fit.test.tsx
-// « Show all » of the map: its button next to the zoom shows the whole map, its title gives Shift+1; the map opens at its start as before; with one step alone chosen, Shift+1 begins its name (B-7-09, AR-151, lot 1 of the 3.4).
+// « Show all » of the map: its button next to the zoom shows the whole map, its title gives Shift+1, the zoom in percent beside it, said to a screen reader once it stays (F-37, review of lot 10); the map opens at its start as before; with one step alone chosen, Shift+1 begins its name (B-7-09, AR-151, lot 1 of the 3.4).
 
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { i18next } from '../../../shared/i18n/i18n.ts';
 import { showEditor } from '../../../test/editor.tsx';
@@ -36,6 +36,40 @@ describe('the button Show all', () => {
     const scale = Number(/scale\(([\d.]+)\)$/.exec(viewportOf())?.[1]);
     expect(scale).toBeLessThanOrEqual(1);
     expect(viewportOf()).toMatch(/^translate\(192px,\s?16px\)/);
+  });
+});
+
+describe('the zoom in percent next to Show all (F-37)', () => {
+  it('says 100 % at the opening, follows the zoom of the view, in the language of the interface', async () => {
+    await showEditor(wide());
+    const level = screen.getByTestId('map-zoom');
+    expect(level.textContent).toBe(new Intl.NumberFormat('fr', { style: 'percent' }).format(1));
+    expect(level).toHaveAttribute('title', 'Niveau de zoom');
+    fireEvent.click(screen.getByTestId('map-fit'));
+    const scale = Number(/scale\(([\d.]+)\)$/.exec(viewportOf())?.[1]);
+    expect(level.textContent).toBe(new Intl.NumberFormat('fr', { style: 'percent', maximumFractionDigits: 0 }).format(scale));
+    expect(level.textContent).not.toBe(new Intl.NumberFormat('fr', { style: 'percent' }).format(1));
+    await act(async () => {
+      await i18next.changeLanguage('en');
+    });
+    expect(level.textContent).toBe(new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 }).format(scale));
+  });
+
+  it('is said politely to a screen reader once it stays, not at each frame of a zoom, next to Show all, and takes no click', async () => {
+    await showEditor(wide());
+    const level = screen.getByTestId('map-zoom');
+    const said = screen.getByTestId('map-zoom-said');
+    const hundred = new Intl.NumberFormat('fr', { style: 'percent' }).format(1);
+    expect(level).toHaveAttribute('aria-live', 'off');
+    expect(level.tagName).toBe('OUTPUT');
+    expect(level.nextElementSibling).toBe(screen.getByTestId('map-fit'));
+    expect([said.getAttribute('aria-live'), said.getAttribute('aria-atomic'), said.textContent]).toEqual(['polite', 'true', hundred]);
+    fireEvent.click(screen.getByTestId('map-fit'));
+    expect(level.textContent).not.toBe(hundred);
+    expect(said.textContent).toBe(hundred);
+    await waitFor(() => {
+      expect(said.textContent).toBe(level.textContent);
+    });
   });
 });
 

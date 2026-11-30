@@ -1,11 +1,11 @@
 <!-- PMAP_GUIDE_IA.md -->
-<!-- Guide à donner à une IA pour traduire une description de processus, un récit compris, en fichier .pmap 1.5 -->
+<!-- Guide à donner à une IA pour traduire une description de processus, un récit compris, en fichier .pmap 1.6, règles de gestion comprises -->
 
-# Guide .pmap pour une IA : traduire un processus en fichier (format 1.5)
+# Guide .pmap pour une IA : traduire un processus en fichier (format 1.6)
 
 Ce guide suffit pour produire un fichier `.pmap` que l'application ouvre du premier coup, à partir de n'importe quelle
 description d'un processus : récit, compte rendu d'entretien, procédure, tableau, photo de croquis. Référence complète :
-`docs/format-pmap.md` et `schemas/pmap-1.5.schema.json`.
+`docs/format-pmap.md` et `schemas/pmap-1.6.schema.json` (`schemas/pmap-1.5.schema.json` pour un fichier sans règles).
 
 **Sortie attendue : un seul objet JSON, rien avant, rien après.** Noms de propriétés et valeurs codées en anglais
 minuscule, exactement comme ci-dessous ; textes (noms, libellés) dans la langue du processus. Toute propriété inconnue
@@ -16,10 +16,11 @@ fait refuser le fichier.
 ```
 {
   "format": "topogenia",                 obligatoire, toujours "topogenia"
-  "version": "1.5",                      obligatoire, toujours "1.5"
+  "version": "1.5",                      obligatoire : "1.5", ou "1.6" si le fichier porte des règles (section 7 ter)
   "generated_by": "...",                 facultatif, informatif
   "project": { "name": "...", ... },     obligatoire
   "map": { "lanes": [...], "steps": [...], "flows": [...] },   obligatoire, carte racine
+  "rules": { "items": [...] },           facultatif (1.6), les règles de gestion définies par la source (section 7 ter)
   "uncertainties": ["..."]               facultatif, points à faire vérifier
 }
 ```
@@ -210,6 +211,7 @@ facultative : n'écrire que ce que la source dit. Pas de fiche sur `start`, `end
 | `outputs` | Documents que l'étape produit : `{ "id", "name", "location", "medium" }` ; `medium` (1.4) : `paper`, `email`, `spreadsheet`, `file`, `software`, `other`, seulement si le croquis le dit | « il envoie le bon de commande par courriel » → `email` |
 | `inputs` | Documents reçus de l'extérieur de la carte : `{ "name", "wait_hours" }` | « on attend le devis du fournisseur, deux jours en moyenne » → 48 |
 | `uses` | Sorties d'**autres étapes de la même carte** que l'étape utilise : `{ "document", "wait_hours", "percent_complete_accurate", "pain_point", "lost_hours_per_month" }` | « avec le bon qu'a préparé l'acheteur ; il est faux une fois sur cinq » → 80 % |
+| `rules` | 1.6 : les numéros des règles de gestion que l'étape applique, `["ACH-001", "ACH-007"]` (section 7 ter) | « selon la règle ACH-001 », « voir la règle des trois devis (ACH-001) » |
 
 Natures du déroulé : `extract` (extraire), `copy_paste` (copier-coller), `re_enter` (ressaisir), `format` (mettre en
 forme), `calculate` (calculer), `check` (contrôler), `chase` (relancer), `file` (classer), `send` (envoyer), `wait`
@@ -244,11 +246,69 @@ fréquence des fiches, la journée de travail et les heures d'un ETP du projet. 
   comprises. « Ça prend 20 minutes mais il faut compter deux jours » → 20 et `{ "value": 2, "unit": "day" }`.
 - Une étape faite pour chaque dossier : `frequency` = `per_case`.
 
+## 7 ter. Règles de gestion (1.6) : les numéros d'abord, les définitions si la source les donne
+
+Une **règle de gestion** est une règle que l'entreprise applique à son travail : « au-delà de 5 000 EUR, un achat
+demande trois devis comparés ». Elle porte un **numéro** (`ACH-001`), un titre et un texte, et vit chez une source (un
+service, un outil qui tient les règles). Dans le fichier, une étape **cite** les numéros des règles qu'elle applique, et
+le fichier peut porter leurs **définitions** : c'est le référentiel du projet.
+
+- **`sheet.rules`** : les numéros des règles que l'étape applique, dans l'ordre où la source les cite, chacun une fois,
+  50 au plus. Ne cite que les numéros que la source donne, jamais un numéro inventé. Un numéro sans définition dans le
+  fichier est permis : l'application l'affiche « Règle à définir ».
+- **`rules`** : les définitions, **seulement si la source les donne** (une procédure qui énonce ses règles, un tableau
+  de règles). Si la source est un document de règles au format 1.0 (`docs/regles-1.0.md`), ne le recopie pas : la
+  personne le charge dans l'application, qui en tient le référentiel ; écris seulement les numéros dans les fiches.
+- **`version`** vaut `"1.6"` dès que le fichier porte `rules` ou un `sheet.rules`. Une version 3.5 de l'application lit
+  les deux versions ; une 3.4 ne lit pas un fichier 1.6 : sans règle, `"1.5"` garde le fichier lisible par elle.
+
+Fragment (le fichier complet et valide est `samples/demande-achat.pmap`) :
+
+```
+"rules": {
+  "default_language": "fr",
+  "items": [
+    { "id": "ACH-001",
+      "title": { "fr": "Trois devis au-delà d'un seuil" },
+      "text": { "fr": "Tout achat au-delà de 5 000 EUR demande trois devis comparés." },
+      "status": "approved" }
+  ]
+},
+...
+{ "id": "comparer", "lane": "ach", "label": "Comparer les devis",
+  "sheet": { "purpose": "Choisir le fournisseur.", "rules": ["ACH-001", "ACH-007"] } }
+```
+
+Ici `ACH-007` est cité sans définition : la source le nomme sans en donner le texte.
+
+| Champ | Oblig. | Valeur |
+|---|---|---|
+| `rules.items` | oui | 1 à 2 000 règles, chaque numéro une seule fois ; les ranger par numéro |
+| `rules.default_language` | non | La langue des textes des règles : `fr` |
+| `rules.generated_at` | non | La date du document de la source, **seulement si elle est donnée** : `2026-11-24T08:00:00Z` |
+| `rules.loaded_at`, `rules.source_name` | non | **Ne pas les écrire** : l'application range l'instant de l'ouverture |
+| `id` | oui | Le numéro tel que la source l'écrit : 1 à 40 caractères parmi `A-Z a-z 0-9 . _ -`, sans espace ni accent ; `ACH-001` et `ach-001` sont deux règles |
+| `title` | oui | Par langue, jamais une chaîne seule : `{ "fr": "..." }` ; 200 car. max, sur une ligne |
+| `text` | oui | Par langue : `{ "fr": "..." }` ; 5 000 car. max, sauts de ligne permis, jamais de retour chariot |
+| `example` | non | Un cas d'application, même forme que `text` ; seulement s'il est donné |
+| `status` | oui | `approved` (approuvée), `proposed` (proposée), `retired` (retirée), en minuscules ; si la source ne le dit pas, `proposed`, et le signaler dans `uncertainties` |
+| `version` | non | Entier de 1 à 2 147 483 647, seulement s'il est donné |
+| `approved_by`, `approved_on`, `updated_on` | non | Qui a approuvé, un service ou une fonction (jamais un nom de personne), 200 car. max ; les jours au format `aaaa-mm-jj` ; seulement s'ils sont donnés |
+| `url` | non | L'adresse de la règle chez la source, seulement si elle est donnée : `https://` en minuscules, en ASCII seulement (un caractère accentué s'écrit en pourcentage : `R%C3%A8gle`), un nom d'hôte (`intranet`, `regles.example`) ou une adresse de quatre nombres (`192.0.2.7`), jamais une forme abrégée (`1.2.3`, un nombre seul) |
+
+- **Recopier** le titre et le texte tels que la source les écrit : ne pas les reformuler ni les résumer. Ils sont
+  affichés tels quels, en texte brut : `<`, `>` et `&` y sont permis.
+- **Une langue par clé** : `fr`, `en`, `pt-BR` (jamais `FR`) ; une langue au moins par texte. Un texte dont la langue
+  n'est pas connue va sous `und`.
+- **Aucun caractère invisible** copié d'un autre document (les caractères de sens d'écriture, `U+202A` à `U+202E` et
+  `U+2066` à `U+2069`, ou `U+FFFE` et `U+FFFF`) : un fichier 1.6 qui en porte un, où que ce soit, est refusé.
+
 ## 8. Règles qui font refuser le fichier
 
 Vérifier avant de rendre le fichier :
 
-- [ ] `format` = `"topogenia"`, `version` = `"1.5"`, `project.name` et `map.lanes` présents.
+- [ ] `format` = `"topogenia"`, `version` = `"1.5"` (ou `"1.6"` dès que `rules` ou un `sheet.rules` est écrit),
+      `project.name` et `map.lanes` présents.
 - [ ] Aucune propriété hors de ce guide ; valeurs codées exactement comme écrites ici.
 - [ ] Chaque `id` est unique dans tout le fichier (couloirs, étapes et documents, toutes cartes).
 - [ ] Chaque `step.lane` et chaque clé de `raci` désigne un couloir de la **même** carte.
@@ -264,13 +324,16 @@ Vérifier avant de rendre le fichier :
 - [ ] Longueurs : `name` 200 / 150, `label` 150, `flow.label` 60, `description` 4 000, textes de fiche 4 000, `free_text`
       20 000, 50 lignes de déroulé, `uncertainties` 500 car. ; pas de balise HTML dans les textes.
 - [ ] 5 000 étapes, 200 couloirs par carte, 12 niveaux.
+- [ ] Règles (1.6) : chaque numéro une seule fois dans `rules.items` et dans une fiche, 50 numéros au plus par fiche ;
+      `title`, `text` et `example` en objets par langue ; `status` présent ; aucun caractère invisible.
 
 Ne bloquent pas (signalés à l'ouverture) : étape sans flèche, plusieurs débuts ou fins.
 
 ## 9. Exemple complet
 
 Tous les éléments du format : décision, branches parallèles du même acteur (rangées), attente et boucle, système
-automatisé, RACI, carte détaillée placée automatiquement, traductions, fiches tirées d'un récit, incertitudes.
+automatisé, RACI, carte détaillée placée automatiquement, traductions, fiches tirées d'un récit, incertitudes. Sans
+règles, il reste en 1.5 ; un exemple 1.6 avec ses règles est `samples/demande-achat.pmap` (section 7 ter).
 
 ```json
 {

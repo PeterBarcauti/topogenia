@@ -1,0 +1,8 @@
+{
+  "milestones": {
+    "open": "Ouvrir en nouveau projet…",
+    "open_button": "Ouvrir",
+    "open_title": "Ouvrir « {{name}} » en nouveau projet",
+    "open_help": "Le jalon et ce projet ne changent pas. Le nouveau projet n’a ni membres ni jalons ; vous en êtes l’animateur."
+  }
+}

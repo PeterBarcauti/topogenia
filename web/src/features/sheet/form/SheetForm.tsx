@@ -1,5 +1,5 @@
 // SheetForm.tsx
-// The form of the sheet in its sections, each folded when the sheet opens with its summary in its head (essai J10, asked by the project owner; before, annex B 4, B-4-21): the key facts (actor, purpose, frequency, duration and its bounds, lead time, Makigami M5), the inputs, the procedure, the outputs, the pain points of the step without a document (R10), the tools as pills.
+// The form of the sheet in its sections, each folded when the sheet opens with its summary in its head (essai J10, asked by the project owner; before, annex B 4, B-4-21): the key facts (actor, purpose, frequency, duration and its bounds, lead time, Makigami M5), the inputs, the procedure, the outputs, the pain points of the step without a document (R10), the tools as pills, the rules applied (lot 4).
 
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import { inputGroups } from '../model/documents.ts';
 import { boundOutOfOrder, citedTools, FREQUENCIES, LEAD_TIME_UNITS, numberOf, type FrequencyCode, type LeadTimeUnit, type SheetDraft } from '../model/draft.ts';
 import { factsText } from '../model/durationText.ts';
 import { SHEET_SECTIONS, useSheet } from '../SheetContext.tsx';
+import { SheetRules } from '../SheetRules.tsx';
 import { ToolPills } from '../ToolPills.tsx';
 import { Procedure, TOOLS_LIST } from './Procedure.tsx';
 import { ToolsField } from './ToolsField.tsx';
@@ -70,14 +71,15 @@ function FrequencyAndDuration({ set }: { set: (part: Partial<SheetDraft>) => voi
 
 /**
  * The shortest and the longest duration of a run around its duration, in minutes, each optional (Makigami M5); a bound
- * out of order is said on its field before the host refuses it. They do not count in the completeness; any step, as the duration.
+ * out of order is said on its field before the host refuses it, with the duration and its bounds not saved until put right
+ * (cross review 2, S6). They do not count in the completeness; any step, as the duration.
  */
 function DurationBounds({ set }: { set: (part: Partial<SheetDraft>) => void }) {
   const { t } = useTranslation();
   const { draft } = useSheet();
   const fault = boundOutOfOrder(draft);
   const bound = (key: 'durationMin' | 'durationMax', label: string, testId: string, side: 'min' | 'max') => (
-    <Field label={label} testId={testId} error={fault === side ? t('sheet.duration_bounds_order') : undefined}>
+    <Field label={label} testId={testId} hint={fault === side ? t('sheet.duration_unsaved') : undefined} error={fault === side ? t('sheet.duration_bounds_order') : undefined}>
       {(control) => (
         <span className="input-with-suffix">
           <input {...control} type="number" min={0} max={100000} step="any" value={draft[key]} onChange={(event) => { set({ [key]: event.target.value }); }} />
@@ -117,7 +119,7 @@ function useFactsSummary(draft: SheetDraft): string | null {
 
 export function SheetForm() {
   const { t } = useTranslation();
-  const { view, draft, edit, props } = useSheet();
+  const { view, draft, edit, props, rulesRefusal } = useSheet();
   const set = (part: Partial<SheetDraft>) => { edit({ ...draft, ...part }); };
   const count = (key: 'documents' | 'operations', value: number) => (value === 0 ? t('sheet.empty') : t(`sheet.${key}`, { count: value }));
   const operations = draft.procedure.filter((line) => line.text.trim() !== '').length;
@@ -152,6 +154,10 @@ export function SheetForm() {
       <StepPainPoints />
       <FoldSection section="tools" title={t('sheet.tools')} summary={tools.length === 0 ? t('sheet.empty') : <ToolPills tools={tools} />} hint={t('sheet.tools_help')}>
         <ToolsField value={draft.tools} suggestions={view.suggestions.tools} onChange={(value) => { set({ tools: value }); }} />
+      </FoldSection>
+      <FoldSection section="rules" title={t('sheet.rules')} summary={draft.rules.length === 0 ? t('sheet.empty') : t('sheet.rules_count', { count: draft.rules.length })}
+        hint={t('sheet.rules_help')}>
+        <SheetRules ids={draft.rules} editable error={rulesRefusal} onChange={(rules) => { set({ rules }); }} />
       </FoldSection>
       <datalist id={TOOLS_LIST}>{view.suggestions.tools.map((tool) => <option key={tool} value={tool} />)}</datalist>
     </div>

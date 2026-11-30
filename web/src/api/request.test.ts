@@ -1,8 +1,8 @@
 // request.test.ts
-// The exchange with the API: credentials, anti-CSRF header, If-Match, language, routes, files, and each normalised error (annex B 0, B-0-14 to B-0-21).
+// The exchange with the API: credentials, anti-CSRF header, If-Match, language, routes, files, the closed lists of headers sent and read (D3), and each normalised error (annex B 0, B-0-14 to B-0-21).
 
 import { ApiError, isApiError } from './errors.ts';
-import { send, setRequestLanguage, urlOf } from './request.ts';
+import { send, sendForFile, setRequestLanguage, urlOf, type SentHeaders } from './request.ts';
 
 interface Sent {
   url: string;
@@ -194,5 +194,112 @@ describe('the errors, all normalised', () => {
     const list = await refusal(send('get', '/api/maps/{id}', { path: { id: 'm1' } }));
     expect([missing.code, missing.message, missing.details]).toEqual(['INTROUVABLE', 'Élément introuvable.', {}]);
     expect([list.code, list.message, list.details]).toEqual(['ACCES_REFUSE', '', {}]);
+  });
+});
+
+describe('the headers a call sends besides those of the client, from a closed list (D3)', () => {
+  const file = new Uint8Array([123, 125]);
+
+  it('sends the name of a file percent-encoded from its UTF-8 bytes, never in the address, and none without a name', async () => {
+    answer(json({}), json({}), json({}));
+    await send('put', '/api/projects/{id}/rules', { path: { id: 'p1' }, body: file, version: 4, headers: { fileName: 'règles des prêts.json' } });
+    await send('post', '/api/projects/{id}/rules/preview', { path: { id: 'p1' }, body: file, headers: {} });
+    await send('post', '/api/projects/{id}/rules/preview', { path: { id: 'p1' }, body: file, headers: { fileName: undefined } });
+    expect(sent.map((call) => call.headers.get('X-File-Name'))).toEqual(['r%C3%A8gles%20des%20pr%C3%AAts.json', null, null]);
+    expect(sent.map((call) => call.url)).toEqual(['/api/projects/p1/rules', '/api/projects/p1/rules/preview', '/api/projects/p1/rules/preview']);
+  });
+
+  it('encodes a line break, a quote, a separator and characters beyond ASCII, so that a name adds no header', async () => {
+    const names = ['a\nX-Requested-With: no.json', 'a\r\nIf-Match: "1".json', 'dire "oui".json', 'C:\\dossier\\r.json', '规则 \u2713 \u{1F600}.json', 'a%41.json'];
+    answer(...names.map(() => json({})));
+    for (const fileName of names) await send('put', '/api/projects/{id}/rules', { path: { id: 'p1' }, body: file, version: 2, headers: { fileName } });
+    expect(sent.map((call) => call.headers.get('X-File-Name'))).toEqual([
+      'a%0AX-Requested-With%3A%20no.json',
+      'a%0D%0AIf-Match%3A%20%221%22.json',
+      'dire%20%22oui%22.json',
+      'C%3A%5Cdossier%5Cr.json',
+      '%E8%A7%84%E5%88%99%20%E2%9C%93%20%F0%9F%98%80.json',
+      'a%2541.json',
+    ]);
+    expect(sent.map((call) => [call.headers.get('X-Requested-With'), call.headers.get('If-Match')])).toEqual(names.map(() => ['XMLHttpRequest', '"2"']));
+  });
+
+  it('leaves the name out when it is no text of UTF-8 (a lone surrogate), as the host would keep no name', async () => {
+    answer(json({}));
+    await send('put', '/api/projects/{id}/rules', { path: { id: 'p1' }, body: file, version: 2, headers: { fileName: 'a\uD800b.json' } });
+    expect(last().headers.get('X-File-Name')).toBeNull();
+  });
+
+  it('keeps every header the client sets itself, the name of a file beside them', async () => {
+    answer(json({}));
+    setRequestLanguage('fr');
+    await send('put', '/api/projects/{id}/rules', { path: { id: 'p1' }, body: file, version: 5, headers: { fileName: 'r.json' } });
+    expect([...last().headers.entries()].sort()).toEqual([
+      ['accept', 'application/json'], ['accept-language', 'fr'], ['content-type', 'application/octet-stream'],
+      ['if-match', '"5"'], ['x-file-name', 'r.json'], ['x-requested-with', 'XMLHttpRequest'],
+    ]);
+  });
+
+  it('refuses, before any request, a header outside the list: one the client sets itself, any other, or a value that is no text', async () => {
+    answer(json({}));
+    const outside = [
+      { 'If-Match': '"9"' }, { 'Content-Type': 'text/html' }, { 'X-Requested-With': 'no' }, { Accept: 'text/html' },
+      { 'Accept-Language': 'de' }, { 'X-File-Name': 'r.json' }, { Cookie: 'a=b' }, { toString: 'x' },
+      JSON.parse('{"__proto__":"x"}') as object, { fileName: 7 }, { fileName: 'r.json', extra: 'x' },
+    ] as unknown as SentHeaders[];
+    for (const headers of outside)
+      await expect(send('put', '/api/projects/{id}/rules', { path: { id: 'p1' }, body: {}, version: 1, headers })).rejects.toThrow('header');
+    await expect(sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, headers: { Accept: 'x' } as unknown as SentHeaders })).rejects.toThrow('header');
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe('a file reply and the headers it carries, from a closed list (D3)', () => {
+  const HASH = '0123456789abcdef'.repeat(4);
+  const zip = (headers: Record<string, string> = {}, status = 200): Response =>
+    new Response(new Uint8Array([80, 75, 3, 4]), { status, headers: { 'Content-Type': 'application/zip', ...headers } });
+
+  it('gives the content and the headers of a file reply: the content hash of an export', async () => {
+    answer(zip({ 'X-Package-Content-Sha256': HASH }));
+    const reply = await sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: { without_people: true } });
+    expect(reply.content).toMatchObject({ size: 4, type: 'application/zip' });
+    expect(new Uint8Array(await (reply.content as Blob).arrayBuffer())).toEqual(new Uint8Array([80, 75, 3, 4]));
+    expect(reply.headers).toEqual({ contentSha256: HASH });
+    expect([last().init.method, last().url, last().init.body, last().headers.get('Accept'), last().headers.get('X-Requested-With')])
+      .toEqual(['POST', '/api/projects/p1/export', '{"without_people":true}', 'application/zip', 'XMLHttpRequest']);
+  });
+
+  it('gives no content hash when the reply has none, and reads no header outside the list', async () => {
+    answer(zip({ 'Content-Disposition': 'attachment; filename="p.zip"', 'X-Other': HASH }));
+    const reply = await sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: {} });
+    expect(Object.keys(reply.headers)).toEqual([]);
+    expect(reply.headers.contentSha256).toBeUndefined();
+  });
+
+  it('refuses as an invalid reply a content hash that is not 64 lowercase hexadecimal digits, never an empty one', async () => {
+    const wrong = ['', HASH.toUpperCase(), HASH.slice(1), `${HASH}0`, `${HASH.slice(1)}g`, `${HASH}, ${HASH}`, `sha256:${HASH}`, `${HASH.slice(0, 32)} ${HASH.slice(33)}`];
+    answer(...wrong.map((value) => zip({ 'X-Package-Content-Sha256': value })));
+    const errors: ApiError[] = [];
+    for (let i = 0; i < wrong.length; i++) errors.push(await refusal(sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: {} })));
+    expect(errors.map((error) => [error.status, error.code])).toEqual(wrong.map(() => [0, 'REPONSE_INVALIDE']));
+  });
+
+  it('a refusal of a file reply is thrown as by send: its code, the network, a cancellation', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const abort = new DOMException('The operation was aborted.', 'AbortError');
+    answer(json({ code: 'INTROUVABLE', message: 'Élément introuvable.' }, 404), new TypeError('Failed to fetch'), abort, new Response('<html>Bad gateway</html>', { status: 502 }));
+    const missing = await refusal(sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: {} }));
+    const network = await refusal(sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: {} }));
+    await expect(sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: {}, signal: controller.signal })).rejects.toBe(abort);
+    const gateway = await refusal(sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: {} }));
+    expect([missing, network, gateway].map((error) => [error.status, error.code, error.message]))
+      .toEqual([[404, 'INTROUVABLE', 'Élément introuvable.'], [0, 'RESEAU', ''], [502, 'HTTP_502', '']]);
+  });
+
+  it('refuses a route whose value of the path is missing, before any request', async () => {
+    answer(zip());
+    await expect(sendForFile('post', '/api/projects/{id}/export', {})).rejects.toThrow('{id}');
+    expect(sent).toHaveLength(0);
   });
 });

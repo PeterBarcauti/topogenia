@@ -1,5 +1,5 @@
 // streamSheets.ts
-// The three sheets of the value stream in the workbook of a map, with the layer on (spec 14.9, ADR 085): « Flux de valeur », a row a step with content, its figures in numbers at full precision and the origin of each; « Bilan », the totals, the parts of the lead time and the handoffs (plan 3.1), the settings and the completeness check; « Où agir », the places where the team can act (plan 3.1).
+// The three sheets of the value stream in the workbook of a map, with the layer on (spec 14.9, ADR 085): « Flux de valeur », a row a step with content, its figures in numbers at full precision and the origin of each, the bounds of the duration of its sheet (F-111); « Bilan », the totals, the parts of the lead time and the handoffs (plan 3.1), the settings and the completeness check; « Où agir », the places where the team can act (plan 3.1).
 
 import type { Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
@@ -12,7 +12,12 @@ import type { Sheet } from './workbook.ts';
 
 type MapView = Schema<'MapView'>;
 
-/** « Flux de valeur »: a row a step with content in the reading order, numbers at full precision, an unknown value empty (spec 14.9). */
+/**
+ * « Flux de valeur »: a row a step with content in the reading order, numbers at full precision, an unknown value empty (spec 14.9).
+ * The bounds of the duration are those of the summary of the sheet as the host gives it to the viewer (F-111): the rule of the
+ * reading of the sheets is applied there, a reader never gets the bounds of a draft; they are headed as the sheet names them, the
+ * names the import of a table reads again.
+ */
 function streamSheet(map: MapView, language: string, t: Translate): Sheet {
   const lanes = new Map(map.lanes.map((lane) => [lane.id, lane]));
   const order = readingOrder(laneRanks(map.lanes));
@@ -22,7 +27,7 @@ function streamSheet(map: MapView, language: string, t: Translate): Sheet {
     name: t('export.sheet_stream'),
     headers: [
       t('raci.column_code'), t('raci.column_step'), t('export.stream.lane'), t('export.stream.throughput'), t('export.stream.executions'), t('export.stream.basis'),
-      t('export.stream.work'), t('export.stream.work_origin'), t('export.stream.lead'), t('export.stream.lead_origin'), t('export.stream.work_per_case'),
+      t('export.stream.work'), t('export.stream.work_origin'), t('sheet.duration_min'), t('sheet.duration_max'), t('export.stream.lead'), t('export.stream.lead_origin'), t('export.stream.work_per_case'),
       t('export.stream.charge'), t('export.stream.fte'), t('export.stream.sheet'), t('export.stream.draft'),
     ],
     rows: steps.flatMap((step) => {
@@ -31,12 +36,13 @@ function streamSheet(map: MapView, language: string, t: Translate): Sheet {
       const lane = lanes.get(step.lane_id);
       return [[
         step.code, stepLabel(step, language), lane === undefined ? '' : laneName(lane, language), value(stream.throughput), value(stream.executions),
-        t(`export.stream.bases.${stream.basis}`), value(stream.work_minutes), t(`export.stream.origins.${stream.work_origin}`), value(stream.lead_hours),
+        t(`export.stream.bases.${stream.basis}`), value(stream.work_minutes), t(`export.stream.origins.${stream.work_origin}`),
+        value(step.sheet.duration_min_minutes), value(step.sheet.duration_max_minutes), value(stream.lead_hours),
         t(`export.stream.origins.${stream.lead_origin}`), value(stream.work_per_case_minutes), stream.human ? value(stream.charge_hours) : 0, stream.human ? value(stream.fte) : 0,
         t(`map.sheet_states.${step.sheet.status}`), stream.from_draft ? t('export.yes') : '',
       ]];
     }),
-    widths: [12, 36, 22, 14, 14, 26, 14, 22, 14, 22, 14, 14, 10, 14, 12],
+    widths: [12, 36, 22, 14, 14, 26, 14, 22, 14, 14, 14, 22, 14, 14, 10, 14, 12],
   };
 }
 

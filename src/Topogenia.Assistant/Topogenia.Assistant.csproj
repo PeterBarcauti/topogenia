@@ -7,8 +7,9 @@
   <ItemGroup>
     <!-- The instructions of the product and the documentation of the formats, the files of the repository embedded: one source (spec 3.0 section 5) -->
     <EmbeddedResource Include="Instructions/*.md" LogicalName="$(MSBuildProjectName).Instructions.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../../docs/pmap/PMAP_GUIDE_IA.md;../../docs/format-*.md;../../schemas/*.schema.json" LogicalName="$(MSBuildProjectName).Formats.%(Filename)%(Extension)"
-      Link="Formats/%(Filename)%(Extension)" />
+    <!-- The documents of the versions the assistant writes (.pmap 1.5, package 2.4), its own copies, and the published schemas (ADR 128, point 5) -->
+    <EmbeddedResource Include="Formats/*.md" LogicalName="$(MSBuildProjectName).Formats.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../schemas/*.schema.json" LogicalName="$(MSBuildProjectName).Formats.%(Filename)%(Extension)" Link="Formats/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Anthropic" />

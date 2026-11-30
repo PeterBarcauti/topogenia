@@ -99,6 +99,29 @@ public sealed class ForeignKeyTests(MigratedDatabases databases) : IClassFixture
             StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A milestone names its project and its authors (ADR 127): unknown, or the identifier of a map, they are refused; a
+    /// document of its content names it, and keeps it from being removed before it (no cascade).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_milestone_names_its_project_and_its_authors_and_its_documents_keep_it_from_being_removed_first(EngineKind kind)
+    {
+        var (database, graph) = await WrittenAsync(kind);
+        var milestone = graph.Milestone with { Id = Guid.CreateVersion7() };
+        await Refusals.AssertRefusedAsync(database, GuardKind.ForeignKey, "FK_milestone_project", milestone with { ProjectId = graph.RootMap.Id });
+        await Refusals.AssertRefusedAsync(database, GuardKind.ForeignKey, "FK_milestone_created_by", milestone with { CreatedBy = Guid.CreateVersion7() });
+        await Refusals.AssertRefusedAsync(database, GuardKind.ForeignKey, "FK_milestone_updated_by", milestone with { UpdatedBy = Guid.CreateVersion7() });
+        var document = graph.MilestoneDocuments[0] with { MilestoneId = milestone.Id };
+        await Refusals.AssertRefusedAsync(database, GuardKind.ForeignKey, "FK_milestone_content_milestone", document);
+        await Refusals.SaveAsync(database, milestone, document);
+        await using var context = database.Context();
+        context.Remove(milestone);
+        var refusal = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Token));
+        Assert.Contains(kind == EngineKind.SqlServer ? "FK_milestone_content_milestone" : "FOREIGN KEY constraint failed", refusal.InnerException!.Message,
+            StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task A_step_on_a_lane_of_another_map_is_refused_by_the_composite_key(EngineKind kind)

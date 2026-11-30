@@ -98,3 +98,11 @@ pouvoir en faire sa version de travail. La langue d'origine ne changeait pas apr
   il laissait revenir une flèche étiquetée de l'ancienne langue (voir « Conséquences »).
 - **Compter les commentaires de présentation dans la couverture de la vue de carte** : chaque commande qui rend une
   carte devrait lire les commentaires ; le dialogue des traductions les demande seul, quand il s'ouvre.
+
+## Révision (28/11/2026, ADR 123, point 3)
+
+Le point 4 vaut aussi pour une traduction saisie à la main (F-132) : une règle unique, `TranslationRules.Mirror`, reporte
+la traduction saisie d'une étape sur la carte détaillée qui porte encore son libellé (et celle du projet sur la carte
+racine), avec la source reçue ; l'import du classeur l'appelle aussi. Les cartes déjà désaccordées ne sont pas réparées
+d'office : enregistrer de nouveau la même traduction les ramène. Inchangé en 3.5 : `OriginLanguage.Exchange` (voir le
+registre pour une flèche abîmée par une inversion de la 3.4).

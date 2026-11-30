@@ -157,15 +157,15 @@
       "topogenia.application": {
         "type": "Project",
         "dependencies": {
-          "Topogenia.Core": "[3.4.1, )"
+          "Topogenia.Core": "[3.5.0, )"
         }
       },
       "topogenia.persistence": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.13, )",
-          "Topogenia.Application": "[3.4.0, )",
-          "Topogenia.Core": "[3.4.1, )"
+          "Topogenia.Application": "[3.5.0, )",
+          "Topogenia.Core": "[3.5.0, )"
         }
       },
       "Microsoft.EntityFrameworkCore": {
@@ -194,9 +194,9 @@
       },
       "Topogenia.Core": {
         "type": "CentralTransitive",
-        "requested": "[3.4.1, )",
-        "resolved": "3.4.1",
-        "contentHash": "27HDOuqbeM4jmFJdfvWvyAJR140fgMZcnN0GONF0ONAAwh781TZNb1vBkK+3xA0TrYSzBCr+SagOMjYZ5Jz97w=="
+        "requested": "[3.5.0, )",
+        "resolved": "3.5.0",
+        "contentHash": "hXNUuP7Jn8ydmn/jw3n0Lrms8M5IWhxNKCrFk868X61j3o0fBf9AsZxCmyNhnm4hk4Q3NBplRJ3lgzY5uXV+9A=="
       }
     }
   }

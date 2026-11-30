@@ -1,0 +1,10 @@
+{
+  "package": {
+    "remote_locations_new": "New network or web addresses in the sheets: {{count}}, to check before opening a document."
+  },
+  "sheet": {
+    "document": {
+      "open_on": "Open the document on {{host}} (new tab)"
+    }
+  }
+}

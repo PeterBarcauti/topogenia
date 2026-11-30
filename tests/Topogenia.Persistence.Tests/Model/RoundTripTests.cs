@@ -29,6 +29,8 @@ public sealed class RoundTripTests(MigratedDatabases databases) : IClassFixture<
         [typeof(Document)] = Read<Document>, [typeof(DocumentUse)] = Read<DocumentUse>, [typeof(PainPoint)] = Read<PainPoint>,
         [typeof(PainPointStatusChange)] = Read<PainPointStatusChange>, [typeof(Translation)] = Read<Translation>, [typeof(MapSummary)] = Read<MapSummary>, [typeof(StreamSnapshot)] = Read<StreamSnapshot>,
         [typeof(OperationLogEntry)] = Read<OperationLogEntry>, [typeof(AuditEvent)] = Read<AuditEvent>,
+        [typeof(RuleSet)] = Read<RuleSet>, [typeof(Rule)] = Read<Rule>,
+        [typeof(Milestone)] = Read<Milestone>,
     };
 
     public static TheoryData<EngineKind, string> EveryRecordType()
@@ -108,6 +110,7 @@ public sealed class RoundTripTests(MigratedDatabases databases) : IClassFixture<
         var domain = typeof(IRecord).Assembly.GetTypes().Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IRecord).IsAssignableFrom(type));
         Assert.Equal(domain.Append(typeof(SchemaHistoryEntry)).Append(typeof(AssistantSettingsRow)).Append(typeof(Application.Presentation.PresentationComment))
                 .Append(typeof(Application.Presentation.FlowPresentationComment)).Append(typeof(Application.Presentation.PresentationVoice))
+                .Append(typeof(Application.Milestones.MilestoneDocument))
                 .Select(type => type.Name).Order(StringComparer.Ordinal),
             context.Model.GetEntityTypes().Select(entity => entity.ClrType.Name).Order(StringComparer.Ordinal));
         Assert.Equal(domain.Select(type => type.Name).Order(StringComparer.Ordinal), Readers.Keys.Select(type => type.Name).Order(StringComparer.Ordinal));

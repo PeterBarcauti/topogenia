@@ -38,7 +38,7 @@ public sealed class PackageRangesAndActionsTests
     {
         var drafted = new SampleProject().Before23().With(record => record is StepSheet { Status: SheetStatus.Validated } sheet ? sheet with { DurationMaxMinutes = 40m } : record);
         var frozen = new SampleProject().Before23().With(record => record is StepSheetVersion { VersionNumber: 2 } version
-            ? version with { ContentJson = SheetJson.Freeze(SheetJson.Thaw(version.ContentJson).Content with { DurationMinMinutes = 5m }) } : record);
+            ? version with { ContentJson = SheetJson.Freeze(SheetJson.Thaw(version.ContentJson).Content with { DurationMinMinutes = 1m }) } : record);
         var planned = new SampleProject().Before23().With(record => record is PainPoint { Code: "CONGES-I001" } painPoint ? painPoint with { Owner = "Paie" } : record);
         var dated = new SampleProject().Before23().With(record => record is PainPoint { Code: "CONGES-I001" } painPoint
             ? painPoint with { DueDate = new DateOnly(2027, 1, 31) } : record);
@@ -52,9 +52,9 @@ public sealed class PackageRangesAndActionsTests
         var sample = new SampleProject();
         var workspace = Rebuilt(Written(sample));
         var sheet = workspace.All<StepSheet>().Single(candidate => candidate.Status == SheetStatus.Validated && candidate.DurationMinMinutes is not null);
-        Assert.Equal((10m, 15.5m, 30m), (sheet.DurationMinMinutes!.Value, sheet.DurationMinutes!.Value, sheet.DurationMaxMinutes!.Value));
+        Assert.Equal((1m, 2m, 10m), (sheet.DurationMinMinutes!.Value, sheet.DurationMinutes!.Value, sheet.DurationMaxMinutes!.Value));
         var version = SheetJson.Thaw(workspace.All<StepSheetVersion>().Single(candidate => candidate.SheetId == sheet.Id && candidate.VersionNumber == 2).ContentJson).Content;
-        Assert.Equal((10m, 25m), (version.DurationMinMinutes!.Value, version.DurationMaxMinutes!.Value));
+        Assert.Equal((1m, 5m), (version.DurationMinMinutes!.Value, version.DurationMaxMinutes!.Value));
         var painPoint = workspace.All<PainPoint>().Single(candidate => candidate.Action is not null);
         Assert.Equal(("Rappel automatique au bout de 48 h", "Service RH", (DateOnly?)new DateOnly(2026, 12, 15)), (painPoint.Action, painPoint.Owner, painPoint.DueDate));
         Assert.Empty(ImportedRecords.Violations(workspace, Pmap.PmapReaderTests.Languages));
@@ -63,7 +63,7 @@ public sealed class PackageRangesAndActionsTests
     [Fact]
     public void A_package_whose_bounds_are_out_of_order_or_whose_due_date_is_not_a_day_is_refused()
     {
-        var disordered = new SampleProject().With(record => record is StepSheet { Status: SheetStatus.Validated } sheet ? sheet with { DurationMaxMinutes = 12m } : record);
+        var disordered = new SampleProject().With(record => record is StepSheet { Status: SheetStatus.Validated } sheet ? sheet with { DurationMaxMinutes = 1.5m } : record);
         Assert.Contains("sheet.durationBounds", ImportedRecords.Violations(Rebuilt(Written(disordered)), Pmap.PmapReaderTests.Languages));
         var forged = new PackageForge().With(PackageFormat.PainPoints, node => node["painPoints"]![0]!["dueDate"] = "15/12/2026").Bytes();
         Assert.Throws<DomainException>(() => new PackageImporter().Read(forged));

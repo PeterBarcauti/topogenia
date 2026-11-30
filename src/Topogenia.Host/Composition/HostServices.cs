@@ -23,6 +23,7 @@ using Topogenia.Host.Startup;
 using Topogenia.Host.Users;
 using Topogenia.Interchange.Packages;
 using Topogenia.Interchange.Pmap;
+using Topogenia.Interchange.Rules;
 using Topogenia.Persistence.Assistant;
 using Topogenia.Persistence.Errors;
 using Topogenia.Persistence.Loading;
@@ -120,8 +121,11 @@ public static class HostServices
         services.AddSingleton<IPackageExporter, PackageExporter>();
         services.AddScoped<PackageExport>();
         services.AddSingleton<IPackageImporter, PackageImporter>();
+        services.AddSingleton<IFrozenContents, FrozenContentFormat>();
+        services.AddScoped<Application.Milestones.MilestonePorts>();
         services.AddScoped<PackageImport>();
         services.AddSingleton<IPmapFormat, PmapFiles>();
+        services.AddSingleton<IRulesDocumentReader, RulesDocumentReader>();
         services.AddScoped<PmapCopyExport>();
         services.AddScoped<MapPmapExport>();
         AddAssistant(services);
@@ -166,6 +170,7 @@ public static class HostServices
         services.AddScoped<IPresentationCommentStore, PresentationCommentStore>();
         services.AddScoped<IFlowPresentationCommentStore, FlowPresentationCommentStore>();
         services.AddScoped<IPresentationVoiceStore, PresentationVoiceStore>();
+        services.AddScoped<Application.Milestones.IMilestoneContentStore, Persistence.Milestones.MilestoneContentStore>();
         services.AddSingleton<ISchemaMigrations>(provider => new SchemaMigrations(provider.GetRequiredService<DatabaseEngine>(), provider.GetRequiredService<IClock>()));
     }
 }

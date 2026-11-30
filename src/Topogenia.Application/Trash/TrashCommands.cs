@@ -31,6 +31,8 @@ public sealed class MoveToTrashCommand(Guid projectId, string? confirmation) : P
 
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
 
+    public override bool ReadsMapView => false;
+
     public override Guid Execute(ProjectWorkspace workspace, OperationContext context) => TrashRules.MoveToTrash(workspace, context, confirmation).Id;
 
     /// <summary>The If-Match of the request on the project moved to the trash.</summary>
@@ -50,6 +52,8 @@ public sealed class RestoreProjectCommand(Guid projectId) : ProjectCommand<Guid>
     public override string? AuditKind => AuditKinds.ProjectRestored;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
+
+    public override bool ReadsMapView => false;
 
     public override Guid Execute(ProjectWorkspace workspace, OperationContext context) => TrashRules.Restore(workspace).Id;
 }

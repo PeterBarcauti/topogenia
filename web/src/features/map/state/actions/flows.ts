@@ -1,9 +1,11 @@
 // flows.ts
-// The writes of the flows: link two steps, label a flow, reverse it, choose its route (annex B 2.3, AR-155, ADR 091).
+// The writes of the flows: link two steps, label a flow, reverse it, move one of its ends to another step, choose its route (annex B 2.3, AR-155, ADR 091, ADR 119).
 
 import { api } from '../../../../api/client.ts';
+import { i18next } from '../../../../shared/i18n/i18n.ts';
 import { chosenRouteOf, routeBody, sameRoute } from '../../model/flowRoutes.ts';
 import type { ChosenRoute } from '../../model/geometry/routing/model.ts';
+import { reconnectTargetOf, type FlowEnd } from '../../model/reconnectTargets.ts';
 import type { MapEditor } from '../editor.ts';
 
 /** The longest label of a flow (B-2.3-33). */
@@ -36,6 +38,25 @@ export async function reverseFlow(editor: MapEditor, flowId: string): Promise<vo
     const flow = map.flows.find((candidate) => candidate.id === flowId);
     return flow === undefined ? null : api.post('/api/flows/{id}/reverse', { path: { id: flowId }, version: flow.version });
   });
+}
+
+/**
+ * One end of a flow moved to another step, the flow kept with its label and its translations (ADR 119): nothing is sent
+ * for a flow gone, nor for the step already at that end, the other end or a step the map already joins that way (the
+ * rule of the screen, the host staying the judge). Not optimistic: the map drawn is the one of the reply. Its route is
+ * automatic again, said by a notification, and its share cleared when its departure moves.
+ */
+export async function reconnectFlow(editor: MapEditor, flowId: string, end: FlowEnd, stepId: string): Promise<void> {
+  const before = { shared: false };
+  const reply = await editor.write((map) => {
+    const flow = map.flows.find((candidate) => candidate.id === flowId);
+    if (flow === undefined || reconnectTargetOf(map, flowId, end, stepId) !== 'allowed') return null;
+    before.shared = flow.share_percent != null;
+    return api.post('/api/flows/{id}/reconnect', { path: { id: flowId }, body: { end, step_id: stepId }, version: flow.version });
+  });
+  if (reply === null || reply.operation_id === null) return;
+  const cleared = before.shared && reply.map?.flows.find((flow) => flow.id === flowId)?.share_percent == null;
+  editor.notify(i18next.t(cleared ? 'map.reconnect.done_share' : 'map.reconnect.done'), 'success');
 }
 
 /** The route of a flow as it is drawn now: the route of a gesture under way, or the one of the map. */

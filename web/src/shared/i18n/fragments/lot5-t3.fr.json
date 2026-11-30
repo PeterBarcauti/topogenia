@@ -1,0 +1,16 @@
+{
+  "menu": {
+    "reconnect_source": "Changer l’étape de départ…",
+    "reconnect_target": "Changer l’étape d’arrivée…"
+  },
+  "reconnect": {
+    "title_source": "Étape de départ",
+    "title_target": "Étape d’arrivée",
+    "field": "Rebrancher sur",
+    "confirm": "Rebrancher"
+  },
+  "map": {
+    "flow_name": "Flèche de {{from}} vers {{to}}",
+    "flow_name_labelled": "Flèche « {{label}} » de {{from}} vers {{to}}"
+  }
+}

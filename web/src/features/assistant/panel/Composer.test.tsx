@@ -10,6 +10,10 @@ import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../../../test/profiles.ts';
 import { createAssistantStore, REQUEST_MAX } from './assistantStore.ts';
 import { Composer } from './Composer.tsx';
+import { readHomeDialogs } from '../../home/homeDialogs.ts';
+
+// The dialogs of the home page are read after the page (F-26): read before the tests, as a browser has them a moment after the page, so that vitest transforming them is not in a test that opens one at once.
+beforeAll(() => readHomeDialogs(), 120_000);
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');

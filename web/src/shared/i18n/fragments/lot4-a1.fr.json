@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "status": {
+      "proposed": "Proposée",
+      "approved": "Approuvée",
+      "retired": "Retirée"
+    },
+    "version": "Version {{version}}",
+    "approved": "Approuvée par {{by}} le {{date}}",
+    "approved_on": "Approuvée le {{date}}",
+    "approved_by": "Approuvée par {{by}}",
+    "updated": "Modifiée le {{date}}",
+    "example": "Exemple",
+    "address": "Adresse",
+    "unchanged": "Rien ne change, sauf la date du chargement.",
+    "language_changed": "La langue par défaut change ({{before}} → {{after}}) : les règles écrites sans langue paraissent modifiées.",
+    "language_none": "aucune",
+    "removes_all": "Ce fichier supprime toutes les règles."
+  }
+}
