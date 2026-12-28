@@ -20,8 +20,11 @@ namespace Topogenia.Application.Commands;
 /// <item>the unit of work runs the whole request and the project is locked (`structure_version + 1`, spec 4.7);</item>
 /// <item>the workspace of the project is loaded with what the command needs, and what the view needs for a command that
 /// may render one (<see cref="ProjectCommand{TResult}.ReadsMapView"/>, F-148);</item>
-/// <item>the right to fill a sheet and the versions read by the client (If-Match) are checked on it; a request that lacks
-/// the version its mode requires is refused there, VERSION_REQUISE (<see cref="IVersionRequirement"/>);</item>
+/// <item>the right to fill a sheet, then the right on the object a command names
+/// (<see cref="ProjectCommand{TResult}.EnsureAccess"/>), are checked on it, before any version: a conflict names the version,
+/// the author and the date of a record, which whoever may not touch it never learns (review of the routes of the lot 13);</item>
+/// <item>the versions read by the client (If-Match) are checked; a request that lacks the version its mode requires is
+/// refused there, VERSION_REQUISE (<see cref="IVersionRequirement"/>);</item>
 /// <item>the command reads what it needs of the records kept beside the closed core
 /// (<see cref="ProjectCommand{TResult}.ReadBesideAsync"/>, ADR 099 revised: the comments of presentation);</item>
 /// <item>the domain runs, the workspace is committed, the command erases beside the core what the removed records still
@@ -105,6 +108,7 @@ public sealed class CommandRunner
     private async Task<CommandOutcome<TResult>> RunUnitAsync<TResult>(ProjectCommand<TResult> command, CurrentUser user,
         AccessRequirementAttribute requirement, MemberRole role, Guid projectId, CancellationToken cancellationToken)
     {
+        command.ActAs(role);
         var structureVersion = await unitOfWork.LockProjectAsync(projectId, cancellationToken);
         await command.PrepareAsync(log, user.Id, cancellationToken);
         var content = command.ReadsMapView ? command.Content | views.Content : command.Content;
@@ -112,6 +116,7 @@ public sealed class CommandRunner
             ?? throw DomainException.NotFound();
         if (requirement is RequiresSheetFillAttribute)
             AccessPolicy.DemandSheetFill(workspace, command.SheetStepId!.Value, role, user.Id);
+        command.EnsureAccess(workspace, user.Id);
         VersionCheck.EnsureRead(versions);
         foreach (var check in command.Versions)
             check.Ensure(workspace);

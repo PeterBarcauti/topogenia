@@ -262,3 +262,13 @@ describe('the members of a project (B-1.5-01 to B-1.5-04)', () => {
     expect(window.location.pathname).toBe('/maps/m-vis');
   });
 });
+
+describe('the languages offered for a process, by the language of the interface (task 2.22, reprise c)', () => {
+  it('join the own name and the name in the interface by the Japanese middle dot without a space in Japanese', async () => {
+    start('/projects/new', {}, { is_admin: true, languages: ['fr', 'en', 'ja'], language: 'ja', effective_language: 'ja' });
+    await userEvent.click(await screen.findByText('その他のオプション'));
+    const field = await screen.findByTestId('new-project-language');
+    expect([...field.querySelectorAll('option')].map((option) => option.textContent)).toEqual(expect.arrayContaining(['Français・フランス語', 'English・英語', '日本語・日本語']));
+  });
+});
+

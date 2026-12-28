@@ -64,10 +64,19 @@ function sentHeadersOf(headers: SentHeaders | undefined): [string, string][] {
   return sent;
 }
 
-/** The headers read from a file reply (D3): a closed list, each checked. */
+/** What a copy or a package leaves behind, by kind, zeros among them, as the host counts it (`attachments`, `stale_marks`, `notes`...). */
+type LeftOut = Readonly<Record<string, number>>;
+
+/** The headers read from a file reply, or from the reply of a copy (D3): a closed list, each checked. */
 export interface ReplyHeaders {
   /** The content hash of an exported package (`X-Package-Content-Sha256`): 64 lowercase hexadecimal digits; absent when the reply names none. */
   readonly contentSha256?: string;
+  /** The version of the format of an exported package (`X-Package-Format-Version`): `2.6`, or an earlier one for a package a former version opens. */
+  readonly formatVersion?: string;
+  /** What an exported package leaves out, its format not carrying it (`X-Package-Left-Out`). */
+  readonly packageLeftOut?: LeftOut;
+  /** What a `.pmap` copy or a duplication leaves behind (`X-Pmap-Left-Out`): for the copy of one map and for a duplication, no route counts it before. */
+  readonly pmapLeftOut?: LeftOut;
 }
 
 /** A file reply: its content, as {@link send} gives it, and the headers of the list it carries. */
@@ -76,21 +85,30 @@ export interface FileReply<Content = unknown> {
   readonly headers: ReplyHeaders;
 }
 
-/** Each header of {@link ReplyHeaders}: its name in the contract and the form its value must have. */
-const READ: { readonly [K in keyof ReplyHeaders]-?: { readonly name: string; readonly form: RegExp } } = {
-  contentSha256: { name: 'X-Package-Content-Sha256', form: /^[0-9a-f]{64}$/ },
+/** The counts of a header of what is left behind: `attachments=1, notes=0`. */
+const leftOutOf = (value: string): LeftOut =>
+  Object.fromEntries(value.split(', ').map((pair) => [pair.slice(0, pair.indexOf('=')), Number(pair.slice(pair.indexOf('=') + 1))]));
+
+const COUNTS = /^[a-z_]+=\d{1,9}(, [a-z_]+=\d{1,9})*$/;
+
+/** Each header of {@link ReplyHeaders}: its name in the contract, the form its value must have, and what it says. */
+const READ: { readonly [K in keyof ReplyHeaders]-?: { readonly name: string; readonly form: RegExp; readonly read: (value: string) => NonNullable<ReplyHeaders[K]> } } = {
+  contentSha256: { name: 'X-Package-Content-Sha256', form: /^[0-9a-f]{64}$/, read: String },
+  formatVersion: { name: 'X-Package-Format-Version', form: /^\d+\.\d+$/, read: String },
+  packageLeftOut: { name: 'X-Package-Left-Out', form: COUNTS, read: leftOutOf },
+  pmapLeftOut: { name: 'X-Pmap-Left-Out', form: COUNTS, read: leftOutOf },
 };
 
 /** The headers of the list a reply carries; a value that has not its form makes the reply invalid, never an empty value. */
 function replyHeadersOf(headers: Headers): ReplyHeaders {
-  const read: Record<string, string> = {};
-  for (const [option, { name, form }] of Object.entries(READ)) {
+  const found: Record<string, string | LeftOut> = {};
+  for (const [option, { name, form, read }] of Object.entries(READ)) {
     const value = headers.get(name);
     if (value === null) continue;
     if (!form.test(value)) throw new ApiError(0, INVALID_REPLY, '');
-    read[option] = value;
+    found[option] = read(value);
   }
-  return read;
+  return found;
 }
 
 /** The header of the anti-CSRF protection that every write carries (AR-13; 1.x `X-Ariane: 1`). */

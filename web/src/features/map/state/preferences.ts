@@ -1,5 +1,5 @@
 // preferences.ts
-// The display preferences of the map, kept in the local storage of the browser, and nothing else there (annex B 7, AR-28, AR-90): switches (the details of the view in BPMN 2.0 among them, ADR 106), the name of the voice of a presentation chosen (audit 3.2, UX-MOY-01), and the day the reminder of an old version was closed (ADR 111).
+// The display preferences of the map, kept in the local storage of the browser, and nothing else there (annex B 7, AR-28, AR-90): switches (the details of the view in BPMN 2.0 among them, ADR 106), the name of the voice of a presentation chosen (audit 3.2, UX-MOY-01), the hourly rate and the currency of the summary sheet (§ 2.9 of the lot 6), and the day the reminder of an old version was closed (ADR 111); the setting « Conversion input » and its witness (decision 135); the workshop notes hidden or not (3.6, lot 13).
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
@@ -32,6 +32,12 @@ export interface DisplayPreferences {
   readonly presenterFlowMessages: boolean;
   /** The documents and the notes of the pain points drawn under the steps of the view in BPMN 2.0, on by default (ADR 106). */
   readonly showBpmnDetails: boolean;
+  /** The setting « Conversion input »: the name field held ready in the step chosen alone, off by default (decision 135). */
+  readonly imeTyping: boolean;
+  /** The offer of that setting made once, set when it is shown and never set back (decision 135, point 4). */
+  readonly imeTypingOffered: boolean;
+  /** The workshop notes hidden, off by default (3.6, lot 13): what the box « Hide the notes » of each export starts from. */
+  readonly hideNotes: boolean;
 }
 
 export type PreferenceName = keyof DisplayPreferences;
@@ -52,12 +58,16 @@ export const PREFERENCE_KEYS: Readonly<Record<PreferenceName, string>> = {
   presenterStepMessages: 'app.presenterStepMessages',
   presenterFlowMessages: 'app.presenterFlowMessages',
   showBpmnDetails: 'app.bpmnShowDetails',
+  imeTyping: 'app.imeTyping',
+  imeTypingOffered: 'app.imeTypingOffered',
+  hideNotes: 'app.hideNotes',
 };
 
 export const DEFAULT_PREFERENCES: DisplayPreferences = {
   showCodes: true, alwaysShowPictos: true, showRaci: false, showValueStream: false, showAnalysis: false, ribbonCollapsed: false,
   showSummaryOnOpen: true, presenterSubtitles: true, presenterVoice: false,
   presenterOnlineVoices: false, presenterVoiceAsked: false, presenterStepMessages: true, presenterFlowMessages: true, showBpmnDetails: true,
+  imeTyping: false, imeTypingOffered: false, hideNotes: false,
 };
 
 /** The layers under the steps, one at a time (spec 14.5), the older first: turning one on turns the others off. */
@@ -91,15 +101,42 @@ export const VOICE_NAME_KEY = 'app.presenterVoiceName';
 /** The longest name of a voice kept: the names of the browsers are short, a longer text stored is no name. */
 const VOICE_NAME_MAX = 200;
 
-/** The voice stored, null when none is (absent, empty, too long, or unreadable). */
-function readVoiceName(storage: PreferenceStorage | null): string | null {
+/** A text stored under its key, null when none is (absent, empty, not of its form, or unreadable). */
+function readText(storage: PreferenceStorage | null, key: string, valid: (text: string) => boolean): string | null {
   try {
-    const name = storage?.getItem(VOICE_NAME_KEY) ?? '';
-    return name === '' || name.length > VOICE_NAME_MAX ? null : name;
+    const text = storage?.getItem(key) ?? '';
+    return text === '' || !valid(text) ? null : text;
   } catch {
     return null;
   }
 }
+
+/** Writes a text under its key, empty for none; a storage that refuses leaves it for the session. */
+function writeText(storage: PreferenceStorage | null, key: string, text: string | null): void {
+  try {
+    storage?.setItem(key, text ?? '');
+  } catch {
+    // The storage is full or blocked: the text holds for the session only.
+  }
+}
+
+/** The voice stored, null when none is (absent, empty, too long, or unreadable). */
+const readVoiceName = (storage: PreferenceStorage | null): string | null => readText(storage, VOICE_NAME_KEY, (name) => name.length <= VOICE_NAME_MAX);
+
+/** The key of the voice of the video chosen in its dialog, by its name (3.6, lot 12, A3): a voice offered for the video alone, kept apart from the one of the presentation. */
+export const VIDEO_VOICE_NAME_KEY = 'app.videoVoiceName';
+
+/**
+ * The keys of the hourly rate of the summary sheet, as typed, and of its currency (§ 2.9 of the lot 6): two texts on the
+ * model of the name of the voice, read again when the dialog opens; kept by the browser only, never sent nor written in a
+ * file.
+ */
+export const IMPROVEMENT_RATE_KEY = 'app.improvementRate';
+export const IMPROVEMENT_CURRENCY_KEY = 'app.improvementCurrency';
+
+/** The longest rate kept: a longer text stored is no rate; a currency is a code of three capitals (ISO 4217). */
+const RATE_MAX = 32;
+const CURRENCY = /^[A-Z]{3}$/;
 
 /** The key of the day the reminder of an old version was closed (ADR 111): a day `yyyy-mm-dd`, kept by the browser, never by the database. */
 export const UPDATE_REMINDER_CLOSED_KEY = 'app.updateReminderClosed';
@@ -141,6 +178,15 @@ export interface PreferencesState extends DisplayPreferences {
   readonly presenterVoiceName: string | null;
   /** Keeps the voice chosen, or forgets it (null, written empty); a storage that refuses leaves it for the session. */
   readonly setVoiceName: (name: string | null) => void;
+  /** The voice of the video chosen in its dialog, by its name; null for the voice of the presentation. Taken again if it is still offered. */
+  readonly videoVoiceName: string | null;
+  /** Keeps the voice of the video chosen, or forgets it (null, written empty); a storage that refuses leaves it for the session. */
+  readonly setVideoVoiceName: (name: string | null) => void;
+  /** The hourly rate of the summary sheet as typed, and its currency; null when none is kept. */
+  readonly improvementRate: string | null;
+  readonly improvementCurrency: string | null;
+  /** Keeps the rate and the currency of the summary sheet, or forgets them (null, written empty); a storage that refuses leaves them for the session. */
+  readonly setImprovement: (rate: string | null, currency: string | null) => void;
 }
 
 /** The preferences of the browser, read once when the store is made (by the editor of a map, P6-T04). */
@@ -150,11 +196,19 @@ export function createPreferencesStore(storage: PreferenceStorage | null = brows
     presenterVoiceName: readVoiceName(storage),
     setVoiceName(name) {
       setState({ presenterVoiceName: name });
-      try {
-        storage?.setItem(VOICE_NAME_KEY, name ?? '');
-      } catch {
-        // The storage is full or blocked: the voice holds for the session only.
-      }
+      writeText(storage, VOICE_NAME_KEY, name);
+    },
+    videoVoiceName: readText(storage, VIDEO_VOICE_NAME_KEY, (name) => name.length <= VOICE_NAME_MAX),
+    setVideoVoiceName(name) {
+      setState({ videoVoiceName: name });
+      writeText(storage, VIDEO_VOICE_NAME_KEY, name);
+    },
+    improvementRate: readText(storage, IMPROVEMENT_RATE_KEY, (rate) => rate.length <= RATE_MAX),
+    improvementCurrency: readText(storage, IMPROVEMENT_CURRENCY_KEY, (currency) => CURRENCY.test(currency)),
+    setImprovement(rate, currency) {
+      setState({ improvementRate: rate, improvementCurrency: currency });
+      writeText(storage, IMPROVEMENT_RATE_KEY, rate);
+      writeText(storage, IMPROVEMENT_CURRENCY_KEY, currency);
     },
     set(name, value) {
       const others = value && LAYERS.includes(name) ? LAYERS.filter((layer) => layer !== name && getState()[layer]) : [];

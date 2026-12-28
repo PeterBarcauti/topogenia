@@ -162,7 +162,7 @@ public sealed class PresentationVoiceStoreTests(MigratedDatabases databases) : I
     public async Task A_trashed_project_is_purged_with_its_voices_and_another_project_keeps_its_own(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var (purged, other) = (await PurgeBench.GraphAsync(database), await PurgeBench.GraphAsync(database));
+        var (purged, other) = (await PurgeBench.PurgeableGraphAsync(database), await PurgeBench.PurgeableGraphAsync(database));
         var mine = new[] { Voice(purged, Hortense, 1, 30), Voice(purged, "Julie", 2, 31, "en", local: false) };
         var kept = Voice(other, Hortense, 1, 30);
         await InUnitAsync(database, (store, token) => store.AddAsync([.. mine, kept], token));

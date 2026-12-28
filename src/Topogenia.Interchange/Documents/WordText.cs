@@ -22,7 +22,7 @@ internal static partial class WordText
         using var xml = archive.Xml(archive.Main(OfficeArchive.OfficeDocument, "word/document.xml"));
         if (xml is null)
             return false;
-        var state = new State(text);
+        var state = new State(text, StyleNames(archive, archive.Main(OfficeArchive.OfficeDocument, "word/document.xml")));
         var moved = false;
         while (!text.Full && (moved || xml.Read()))
         {
@@ -43,7 +43,41 @@ internal static partial class WordText
         return true;
     }
 
-    private sealed class State(BoundedText text)
+    /// <summary>
+    /// The invariant name of each style of the styles part (`w:style`, `w:styleId` and `w:name`), the one Word keeps in every
+    /// language (`heading 1`, `Title`) where the identifier is localized, even numeric. A styles part missing or unreadable
+    /// gives no names: the headings are then told by their identifiers alone, as before.
+    /// </summary>
+    private static Dictionary<string, string> StyleNames(OfficeArchive archive, string main)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            using var xml = archive.Xml(archive.Target(archive.Relations(main), "/styles") ?? "word/styles.xml");
+            if (xml is null)
+                return names;
+            string? id = null;
+            while (xml.Read())
+            {
+                if (xml.NodeType != XmlNodeType.Element || !OfficeArchive.In(xml, Vocabulary))
+                    continue;
+                if (xml.LocalName == "style")
+                    id = xml.GetAttribute("styleId", xml.NamespaceURI);
+                else if (xml.LocalName == "name" && id is not null && xml.GetAttribute("val", xml.NamespaceURI) is { } name)
+                {
+                    names.TryAdd(id, name.Trim());
+                    id = null;
+                }
+            }
+        }
+        catch (Exception fault) when (fault is XmlException or InvalidDataException)
+        {
+            names.Clear();
+        }
+        return names;
+    }
+
+    private sealed class State(BoundedText text, IReadOnlyDictionary<string, string> styleNames)
     {
         /// <summary>The depth of the cells of tables the reader is in (a table may hold a table).</summary>
         private int cells;
@@ -130,9 +164,16 @@ internal static partial class WordText
             }
             if (cells > 0)
                 return;
-            if (style is not null && Heading().Match(style) is { Success: true } heading)
+            // The identifier tells as before; the invariant name of the style, where the identifier says nothing, tells the rest.
+            var named = style is not null && styleNames.TryGetValue(style, out var invariant) ? invariant : null;
+            if (style is not null && (Heading().Match(style) is { Success: true } || (named is not null && HeadingName().Match(named) is { Success: true })))
+            {
+                var heading = Heading().Match(style);
+                if (!heading.Success)
+                    heading = HeadingName().Match(named!);
                 text.Append(new string('#', int.Parse(heading.Groups[1].Value, CultureInfo.InvariantCulture))).Append(' ');
-            else if (style is not null && Title().IsMatch(style))
+            }
+            else if (style is not null && (Title().IsMatch(style) || named is not null && TitleName().IsMatch(named)))
                 text.Append("# ");
             else if (listed)
                 text.Append("- ");
@@ -145,6 +186,13 @@ internal static partial class WordText
     /// </summary>
     [GeneratedRegex(@"^(?:Heading|Titre|berschrift|Titolo|T.?tulo|Kop|Nag.?wek)\s*([1-6])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Heading();
+
+    /// <summary>The invariant names of the built-in styles of Word: `heading 1` to `heading 6` (levels beyond are read as plain text, as before) and `Title`.</summary>
+    [GeneratedRegex(@"^heading\s*([1-6])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HeadingName();
+
+    [GeneratedRegex("^Title$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TitleName();
 
     [GeneratedRegex("^(?:Title|Titre|Titel|Titolo|T.?tulo|Tytu.?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Title();

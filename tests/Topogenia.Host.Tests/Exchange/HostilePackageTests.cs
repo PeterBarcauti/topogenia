@@ -271,14 +271,18 @@ public sealed class HostilePackageTests(ApiHosts hosts) : IClassFixture<ApiHosts
     public async Task A_translation_that_every_entry_ignores_is_left_out_by_the_import_and_the_others_kept(EngineKind kind)
     {
         using var admin = (await hosts.OfAsync(kind)).As(Logins.Admin);
-        var sampleTranslations = 0;
+        // The translations of the sample: the live ones, and those deposited for a validated version of a sheet (format 2.6).
+        var deposited = JsonNode.Parse(Entries(Sample).Single(item => item.Name == "sheets.json").Content)!["sheets"]!.AsArray()
+            .SelectMany(sheet => sheet!["versions"]!.AsArray()).Sum(version => version!["translations"]?.AsArray().Count ?? 0);
+        Assert.NotEqual(0, deposited);
+        var live = 0;
         // The project is French: a French name is in its language of origin (A-2.14-05), "zz" is not configured (AR-119).
         // The step E002 is made English: its English label is in its own language, a French one is added and kept.
         var english = Changed("maps.json", node => Map(node, 0)["steps"]!.AsArray().First(step => (string?)step!["code"] == "CONGES-E002")!["sourceLanguage"] = "en");
         var package = Changed("translations.json", node =>
         {
             var translations = node["translations"]!.AsArray();
-            sampleTranslations = translations.Count;
+            live = translations.Count;
             var name = translations.First(translation => (string?)translation!["object"] == "project")!;
             foreach (var language in new[] { "fr", "zz" })
             {
@@ -305,7 +309,7 @@ public sealed class HostilePackageTests(ApiHosts hosts) : IClassFixture<ApiHosts
             step.GetProperty("translations").EnumerateObject().Select(item => (item.Name, item.Value.GetString())));
         // Three translations added, three left out (the project in French and in "zz", the step in English): the preview
         // counts what the import writes, the translations of the sample.
-        Assert.Equal(sampleTranslations, preview.GetProperty("counts").GetProperty("translations").GetInt32());
+        Assert.Equal(live + deposited, preview.GetProperty("counts").GetProperty("translations").GetInt32());
     }
 
     public static TheoryData<EngineKind, string, string, string> EngineCases()

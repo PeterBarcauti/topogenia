@@ -73,6 +73,7 @@
     "start_gallery": "Template gallery",
     "start_gallery_help": "Opens in the browser.",
     "start_blank": "Blank map…",
+    "capture": "Whiteboard photo…",
     "new_project_help": "Start from a blank map, a sample or a template.",
     "projects": "Projects",
     "no_project": "You are not part of any project yet. The project facilitator will send you an invitation.",
@@ -155,7 +156,8 @@
     "workday_hours": "Working day (hours)",
     "workday_hours_help": "From 1 to 24 h, 7 by default: turns the lead times into working days.",
     "fte_hours": "Hours per FTE and per month",
-    "fte_hours_help": "From 1 to 744 h, 151.67 by default: turns the workload into full-time equivalents."
+    "fte_hours_help": "From 1 to 744 h, 151.67 by default: turns the workload into full-time equivalents.",
+    "code_letters": "A code keeps only the letters A to Z."
   },
   "project_pdf": {
     "sheet_state": "Sheet status: {{state}}",
@@ -193,7 +195,7 @@
   "files": {
     "open": "Open a file…",
     "open_title": "Open a file",
-    "open_help": "The file becomes a new project: a .pmap file (a downloaded copy, or the reply of an AI that read a sketch), a template collection (.pmaps), an Excel or CSV table, a Mermaid diagram (.mmd, .md) or an SVG image exported with its editable copy.",
+    "open_help": "The file becomes a new project: a .pmap file (a downloaded copy, or the reply of an AI that read a sketch), a template collection (.pmaps), an Excel, CSV or text table (.tsv, .txt), a Mermaid diagram (.mmd, .md) or an SVG image exported with its editable copy.",
     "choose": "Choose a file…",
     "or_paste": "Or paste its content here, for example an AI’s answer:",
     "area": "Paste or drop the content of the .pmap file here",
@@ -249,7 +251,13 @@
       "raci_unread": "Row {{row}}: “{{text}}” is not read as a RACI role (write for instance “A: Management”), it was set aside.",
       "unknown_duration": "Row {{row}}: the work duration “{{duration}}” cannot be read (for example 15, 15 min, 0.5 h), it was set aside.",
       "duration_bounds_order": "Row {{row}}: the duration bounds are out of order (shortest at most the duration and the longest), the inconsistent bound was set aside.",
-      "no_duration_for_type": "Row {{row}}: a start, an end or an AND or inclusive OR gateway carries no work duration; it was set aside."
+      "no_duration_for_type": "Row {{row}}: a start, an end or an AND or inclusive OR gateway carries no work duration; it was set aside.",
+      "header_unit": "Column “{{header}}”: numbers without a unit read as {{unit}}.",
+      "wait_column": "Column “{{header}}” not read: waiting is part of the lead time.",
+      "lane_missing": "Steps without a lane (first: row {{row}}), placed in “{{lane}}”.",
+      "label_parts": "Row {{row}}: labels and next steps differ in number; check the labels.",
+      "no_links_sheet": "No links sheet: the columns {{words}} are looked for on its first row.",
+      "links_sheet_unused": "Sheet “{{sheet}}” not read: no row links two steps of the table."
     },
     "mermaid": {
       "not_flowchart": "The Mermaid diagram must be a flowchart (flowchart or graph).",
@@ -292,6 +300,7 @@
     "insert_package": "This is an exchange package: it is imported as a project, not inserted.",
     "insert_collection": "A collection opens through “Open a file…”. Insert one of its templates on its own.",
     "insert_dropped": "Translations left out (languages not configured here): {{languages}}",
+    "insert_shared_tools": "Several tools of the file would have the same name ({{name}}: {{tools}}). They keep their original names.",
     "insert_label": "Label of the step",
     "insert_lane": "Lane",
     "insert_after": "Place after",
@@ -301,8 +310,8 @@
     "insert_button": "Insert",
     "replace_button": "Replace",
     "inserted": "File inserted. Steps: {{steps}} · Maps: {{maps}}",
-    "insert_on_flow": "On the flow {{from}} → {{to}}",
-    "insert_on_flow_here": "Insert a file on this flow…",
+    "insert_on_flow": "On the arrow {{from}} → {{to}}",
+    "insert_on_flow_here": "Insert a file on this arrow…",
     "collection_none": "No project created",
     "collection_code_twice": "{{code}} is also given to another line.",
     "collection_fix": "Correct the text",
@@ -310,7 +319,19 @@
     "target_origin_label": "Original state",
     "target_origin_help": "This state is kept as the origin milestone, for “Before and after”.",
     "target_too_large": "This project is too large to keep its original state: the target state was not created.",
-    "milestones": "Milestones…"
+    "milestones": "Milestones…",
+    "encoding": {
+      "label": "Encoding",
+      "auto": "{{encoding}} (automatic)",
+      "help": "Not a UTF-8 file: if the text shown is wrong, choose its encoding."
+    },
+    "language": {
+      "recognized": "Recognised from the headers.",
+      "check": "To check: several languages are possible.",
+      "mixed": "To check: the table mixes languages.",
+      "declared": "Language declared by the file.",
+      "help": "Language of the content: it sets how headers are read and the default names."
+    }
   },
   "package": {
     "export": "Export the project ({{extension}})…",
@@ -502,7 +523,11 @@
       "status": "Status",
       "lost": "Hours lost per month"
     },
-    "project_pdf": "Export the project as PDF…"
+    "project_pdf": "Export the project as PDF…",
+    "sheet_map": "Map",
+    "done_without_map_sheet": "Export complete: the file is in your downloads, without the “{{sheet}}” sheet (the map could not be drawn).",
+    "improvement_sheet": "Improvement summary…",
+    "sheet_notes": "Notes"
   },
   "classification": {
     "internal": "Internal",
@@ -616,7 +641,7 @@
     "lane_border": "Pull to add a row, double-click to remove an empty row",
     "lane_actions": "Actions of the lane {{name}}",
     "rename": "Rename",
-    "flow_label": "Label of the flow",
+    "flow_label": "Label of the arrow",
     "route_sides": {
       "auto": "Automatic",
       "top": "Top",
@@ -641,7 +666,10 @@
       "refused_duplicate": "These steps are already linked this way."
     },
     "flow_name": "Arrow from {{from}} to {{to}}",
-    "flow_name_labelled": "Arrow “{{label}}” from {{from}} to {{to}}"
+    "flow_name_labelled": "Arrow “{{label}}” from {{from}} to {{to}}",
+    "ime_typing_offer": "Your typing goes through a conversion. With “Conversion input”, the name of the selected step is typed from the first letter.",
+    "ime_typing_on": "Turn on",
+    "ime_typing_ready": "A letter you type starts its name, through the conversion."
   },
   "ribbon": {
     "name": "Ribbon of the map",
@@ -677,13 +705,17 @@
     "command": "Command bar",
     "matrix": "Matrix",
     "value_stream": "Value stream",
-    "analysis": "Analysis"
+    "analysis": "Analysis",
+    "ime_typing": "Conversion input",
+    "ime_typing_help": "When “Conversion input” is on, a letter typed in the selected step starts its name through the conversion. This setting does not turn the system’s input method on or off.",
+    "notes": "Notes ({{count}})",
+    "notes_help": "Shows or hides the notes on this device. Nothing is deleted."
   },
   "menu": {
     "step": "Menu of the step",
     "selection": "Menu of the selection",
     "pane": "Menu of the map",
-    "flow": "Menu of the flow",
+    "flow": "Menu of the arrow",
     "lane": "Menu of the lane",
     "open_detail": "Open its detailed map",
     "open_sheet": "Open the sheet",
@@ -708,15 +740,15 @@
     "delete_steps_other": "Delete the {{count}} steps",
     "paste_here": "Paste here",
     "select_all": "Select all",
-    "flow_label": "Label of the flow",
-    "reverse_flow": "Reverse the flow",
+    "flow_label": "Label of the arrow",
+    "reverse_flow": "Reverse the arrow",
     "route_departure": "Start: {{side}}",
     "route_arrival": "End: {{side}}",
     "route_departure_group": "Start",
     "route_arrival_group": "End",
     "route_auto": "Automatic route",
     "route_auto_selection": "Automatic route of the arrows",
-    "delete_flow": "Delete the flow",
+    "delete_flow": "Delete the arrow",
     "lane_type": "Type: {{type}}",
     "lane_colour": "Colour: {{tint}}",
     "lane_type_group": "Type",
@@ -770,7 +802,8 @@
       "type": "Change the type"
     },
     "reconnect_source": "Change start step…",
-    "reconnect_target": "Change end step…"
+    "reconnect_target": "Change end step…",
+    "note": "Menu of the note"
   },
   "deletion": {
     "lane_title_one": "The lane « {{name}} » holds {{count}} step",
@@ -815,14 +848,24 @@
       "remonter": "sub-process ungrouped",
       "affecter": "leftover assignment",
       "terminer_remontee": "leftover tidy-up",
-      "inverser_lien": "flow reversed",
+      "inverser_lien": "arrow reversed",
       "tracer_lien": "arrow route",
       "retracer_liens": "automatic route of the arrows",
       "inserer_rangees": "row insertion",
       "retirer_rangee": "row removal",
       "proposition_ia": "proposal of the AI",
       "inserer_fichier": "file insertion",
-      "changer_extremite_lien": "flow end moved"
+      "changer_extremite_lien": "arrow end moved",
+      "creer_note": "new note",
+      "modifier_note": "note change",
+      "deplacer_note": "note move",
+      "ordonner_notes": "note order",
+      "supprimer_note": "note deletion",
+      "ranger_note": "note filed into the sheet",
+      "lever_marque": "“to check” mark removal",
+      "joindre_image": "new image",
+      "retirer_image": "image removal",
+      "remplacer_image": "image replacement"
     }
   },
   "command": {
@@ -1047,7 +1090,7 @@
       "shared_short": "shared",
       "declared_by": "declared by {{name}}",
       "no_input": "No input declared.",
-      "no_input_offered": "The outputs of the steps linked by a flow will appear here, to tick.",
+      "no_input_offered": "The outputs of the steps linked by an arrow will appear here, to tick.",
       "no_output": "No output declared.",
       "use": "Use “{{name}}”",
       "wait_of": "Wait before receipt of “{{name}}”, in hours",
@@ -1164,19 +1207,29 @@
     "rules_count_other": "{{count}} rules",
     "rules_unsaved_one": "Not saved: {{list}}.",
     "rules_unsaved_other": "Not saved: {{list}}.",
-    "duration_unsaved": "Duration and bounds not saved until they are in order."
+    "duration_unsaved": "Duration and bounds not saved until they are in order.",
+    "notes_sort": "Sort into sections (AI)…",
+    "notes_sort_help": "The AI reads these notes and proposes the sections of the sheet. Nothing is applied without your consent.",
+    "notes_sort_empty": "Write some notes first.",
+    "translated": {
+      "banner": "Sheet shown in {{language}}. Its original text is edited in {{origin}}.",
+      "stale": "To review",
+      "correct": "Correct the translation: {{text}}",
+      "confirm": "Confirm the translation: {{text}}",
+      "follows_lane": "Follows the name of the lane, translated on the map."
+    }
   },
   "translations": {
     "title": "Translate the project",
-    "help": "The names of the project (project, maps renamed, lanes, steps, labels of flows) can also be translated with an Excel workbook: download it, have it completed, then bring it back. The translations show when the language of the process is chosen at the top of the window.",
+    "help": "The texts of the project (maps, sheets and notes) can also be translated with an Excel workbook: download it, have it completed, then bring it back. The translations show when the language of the process is chosen at the top of the window.",
     "step1": "1. Download the texts to translate",
     "scope": "Texts to include",
     "scope_missing": "Not translated",
     "scope_missing_help": "only the texts that lack a translation",
     "scope_auto": "Not translated by hand",
-    "scope_auto_help": "also those translated by a workbook, to redo them",
+    "scope_auto_help": "also the automatic translations, to redo them, and those marked to review",
     "scope_all": "Everything",
-    "scope_all_help": "all texts; on return, translations entered by hand are overwritten",
+    "scope_all_help": "all texts with their translations; a corrected cell replaces even a translation typed by hand",
     "glossary": "Glossary of the project",
     "glossary_help": "One term a line, for example \"clôture mensuelle = monthly closing\". It goes into the \"{{sheet}}\" sheet of the workbook.",
     "glossary_save": "Save the glossary",
@@ -1188,7 +1241,7 @@
     "nothing": "Nothing to translate for this choice.",
     "file_name": "translations",
     "step2": "2. Have the empty cells completed",
-    "step2_help": "Open the workbook in Excel (saved in OneDrive for Copilot) and ask Copilot to follow the instruction in the \"{{sheet}}\" sheet. Without Copilot, complete it by hand or with another tool: only the empty cells of the language columns matter.",
+    "step2_help": "Open the workbook in Excel (saved in OneDrive for Copilot) and ask Copilot to follow the instruction in the \"{{sheet}}\" sheet. Without Copilot, complete it by hand or with another tool: only the language columns matter.",
     "copy_instruction": "Copy the instruction for Copilot",
     "instruction_copied": "Instruction copied: paste it into Copilot.",
     "step3": "3. Bring back the translated workbook",
@@ -1224,10 +1277,16 @@
       "flow": "Arrow",
       "summary": "Map summary",
       "presentation_comment": "Presentation comment",
-      "flow_presentation_comment": "Handoff comment"
+      "flow_presentation_comment": "Handoff comment",
+      "sheet": "Sheet",
+      "operation": "Operation",
+      "document": "Document",
+      "pain_point": "Pain point",
+      "note": "Note",
+      "tool": "Tool"
     },
     "instruction_title": "Instruction for Copilot (or another AI)",
-    "instruction": "In the \"{{sheet}}\" sheet, each row has a text in one of the language columns ({{languages}}) and the other language columns empty.\nFill in only these empty cells, translating the text of the same row into the language of the column.\nDo not change any other cell; do not add, delete, move or sort rows; do not rename sheets.\nThese are business process names: keep labels short. Steps: verb and object (\"Valider la commande\" becomes \"Approve the order\"). Item, Code and Context columns: for understanding only.\n150 characters at most, 200 for the project and the maps, 60 for the arrows. Presentation comments: 500 characters at most, keeping their line breaks.",
+    "instruction": "In the \"{{sheet}}\" sheet, each row holds the original text in one of the language columns ({{languages}}).\nFill in the empty language cells, translating the original text of the same row into the language of the column.\nDo not change the original text or the non-language columns; do not add, delete, move or sort rows; do not rename sheets.\nThese are business process names: keep labels short. Steps: verb and object (\"Valider la commande\" becomes \"Approve the order\"). Item, Code and Context columns: for understanding only.\n150 characters at most, 200 for the project and the maps, 60 for the arrows. Presentation comments: 500 characters at most, keeping their line breaks.",
     "instruction_glossary": "Follow the glossary of the project, given after this instruction.",
     "manual": {
       "title": "Translations of \"{{name}}\"",
@@ -1236,12 +1295,14 @@
       "field": "Translation ({{language}})",
       "save": "Save",
       "add": "Add a language",
-      "add_choose": "Choose a language…"
+      "add_choose": "Choose a language…",
+      "confirm": "Confirm the translation",
+      "stale": "To review: the original text has changed since."
     },
     "report_line": "{{reason}}: {{lines}}",
     "workbook_title": "Or with an Excel workbook",
     "assistant_title": "Translate with the assistant",
-    "assistant_help": "The assistant translates the whole process, sub-maps and name of the project included, into the language chosen. The original version ({{origin}}) does not change, a translation typed by hand is kept, and the preview comes before applying.",
+    "assistant_help": "The assistant translates the whole project into the language chosen: detailed maps, name of the project, sheets, pain points, notes and presentation comments included. The original version ({{origin}}) does not change, a translation typed by hand is kept, and each batch translated is saved at once: the translation can stop and resume. Tool names remain to be translated by hand.",
     "assistant_languages": "Language of the translation",
     "assistant_choose": "Choose a language",
     "assistant_run": "Translate into {{language}}",
@@ -1258,7 +1319,112 @@
     "origin_title": "Language of origin: {{language}}",
     "nothing_changed": "Nothing changed: 0 translations written.",
     "unchanged_one": "1 translation retained was already saved as it is: unchanged.",
-    "unchanged_other": "{{count}} translations retained were already saved as they are: unchanged."
+    "unchanged_other": "{{count}} translations retained were already saved as they are: unchanged.",
+    "run": {
+      "title": "Translation into {{language}}",
+      "scope_auto": "Also redo the automatic translations and those marked to review",
+      "scope_auto_hint": "Translates the whole project again, except translations typed by hand that are not marked to review. A stopped translation continues with “Resume” while the tab stays open.",
+      "preparing": "Preparing the batches…",
+      "phase_sending": "Batch {{batch}} of {{batches}}: sending…",
+      "phase_thinking": "Batch {{batch}} of {{batches}}: the AI translates…",
+      "phase_writing": "Batch {{batch}} of {{batches}}: the AI writes its reply…",
+      "phase_correcting": "Batch {{batch}} of {{batches}}: unreadable reply, batch asked again…",
+      "phase_saving": "Batch {{batch}} of {{batches}}: saving…",
+      "texts": "{{done}} of {{texts}} texts",
+      "stop": "Stop",
+      "close_hint": "Closing the panel or leaving the project stops the translation after the batch under way.",
+      "stopped": "Translation stopped. The batches already translated are saved; the batch under way is saved as it finishes.",
+      "closed": "Translation stopped as the panel closed. The batches already translated are saved; the batch under way is saved as it finishes.",
+      "interrupted": "Translation interrupted. {{reason}} The batches already translated are kept.",
+      "limit_calls": "Maximum number of calls reached for this run: what is already translated is saved; run again to continue.",
+      "limit_time": "Maximum duration reached for this run: what is already translated is saved; run again to continue.",
+      "done": "Translation complete.",
+      "nothing": "Nothing to translate: the whole project is already translated into this language.",
+      "resume": "Resume",
+      "finishing": "The last batch is still being saved, or another translation of the project is under way. “Resume” will be possible once it finishes.",
+      "written_one": "{{count}} text translated",
+      "written_other": "{{count}} texts translated",
+      "kept_one": "{{count}} translation typed by hand kept",
+      "kept_other": "{{count}} translations typed by hand kept",
+      "changed_one": "{{count}} text changed during the translation",
+      "changed_other": "{{count}} texts changed during the translation",
+      "failed_one": "{{count}} text failed",
+      "failed_other": "{{count}} texts failed",
+      "failed_title_one": "Failed text",
+      "failed_title_other": "Failed texts ({{count}})",
+      "open": "Open",
+      "reason_missing": "missing from the reply",
+      "reason_twice": "translated twice",
+      "reason_empty": "empty translation",
+      "reason_too_long": "translation too long",
+      "reason_markup": "HTML tag in the translation",
+      "reason_invalid": "character refused",
+      "reason_truncated": "reply cut off",
+      "tools_by_hand": "Tool names remain to be translated by hand.",
+      "show": "Show in {{language}}",
+      "paste_batch": "Batch {{number}} of {{count}}",
+      "paste_again_one": "{{count}} text to copy again",
+      "paste_again_other": "{{count}} texts to copy again",
+      "copy": "Copy the prompt",
+      "copied": "Prompt copied: paste it into your AI, then its reply here.",
+      "reply": "Reply of the AI",
+      "read": "Read the reply",
+      "outcome": "Written: {{written}}. Failed: {{faults}}.",
+      "unrecognized_one": "{{count}} translation outside this batch left aside.",
+      "unrecognized_other": "{{count}} translations outside this batch left aside.",
+      "again": "Copy the failed texts again",
+      "next": "Next batch",
+      "finish": "Finish",
+      "batch_gone": "Nothing left to translate in this batch.",
+      "invalid_reply": "Unreadable reply: paste the whole reply of the AI.",
+      "form_refused": "This reply is not a list of translations: copy the prompt again.",
+      "other_batch": "Reply of another batch: nothing is written. Paste the reply of this batch."
+    },
+    "column_field": "Field",
+    "column_state": "Status",
+    "state_review": "To review: {{languages}}",
+    "fields": {
+      "name": "Name",
+      "label": "Label",
+      "description": "Description",
+      "actor": "Actor",
+      "purpose": "Purpose",
+      "tools": "Tools",
+      "free_text": "Free description",
+      "text": "Text",
+      "tool": "Tool",
+      "action": "Action"
+    },
+    "content": "Part of the project",
+    "content_map": "Map only",
+    "content_map_help": "names, steps, arrows, summaries and presentation comments",
+    "content_sheets": "Sheets",
+    "content_sheets_help": "project description, sheets, operations, documents, pain points and tools",
+    "content_notes": "Notes",
+    "content_notes_help": "the notes placed on the maps",
+    "content_all": "Everything",
+    "content_all_help": "the whole project",
+    "coverage_title": "Translated texts",
+    "coverage_language": "Language",
+    "part_map": "Map",
+    "part_sheets": "Sheets",
+    "part_notes": "Notes",
+    "to_review": "To review",
+    "no_text": "no text",
+    "corrections_help": "Correct a translation already written in its cell. Emptying a cell deletes nothing.",
+    "review_help": "A translation marked “To review” and brought back as it is becomes confirmed: read it again first.",
+    "too_large": "This workbook would be too large to bring back. Choose a part of the project, or fewer languages.",
+    "instruction_given": "A language cell already filled is the current translation: keep it as it is, or correct it if it is wrong.",
+    "instruction_review": "Status column: \"To review\" marks a translation made before the original text changed. Read it again and correct it; brought back unchanged, it is confirmed.",
+    "instruction_limits": "Sheets and notes: 6,000 characters at most for the project description, the actor and the purpose, 30,000 for the free description, 3,000 for a pain point or a note, 1,500 for an operation, 750 for an action, 300 for a document or a tool. Tool names: no comma, no semicolon, no line break.",
+    "untouched_one": "1 translation of the workbook has not changed: left as it is.",
+    "untouched_other": "{{count}} translations of the workbook have not changed: left as they are.",
+    "confirmed_one": "1 translation to review brought back as it is: confirmed.",
+    "confirmed_other": "{{count}} translations to review brought back as they are: confirmed.",
+    "row_line": "Row {{line}}",
+    "more_rows_one": "And 1 more: {{lines}}",
+    "more_rows_other": "And {{count}} more: {{lines}}",
+    "tool_name_help": "A tool name contains no comma, no semicolon and no line break."
   },
   "assistant": {
     "title": "AI settings",
@@ -1358,7 +1524,7 @@
       "destination_bedrock": "Claude by AWS Bedrock ({{region}})",
       "destination_copy_paste": "Copy and paste: nothing leaves $t(app.name), you paste the prompt into your AI.",
       "destination_refused": "{{classification}} project: the administrator does not allow sending it to the AI.",
-      "placeholder": "Describe what you want, or join a document with the paperclip. Enter to send, Shift+Enter for a new line.",
+      "placeholder": "Describe what you want, or attach a document with the paperclip. Enter to send, Shift+Enter for a new line.",
       "placeholder_copy": "Describe what you want: the whole prompt will be copied for your AI.",
       "note": "Nothing is applied without your agreement.",
       "field": "Request to the assistant",
@@ -1379,12 +1545,12 @@
       "intent_remove": "Remove the practice chosen",
       "hello": "What would you like to do with this map?",
       "hello_empty": "This map is empty: describe the process, I will propose its map.",
-      "hello_home": "Describe a process, or join its documents: I will propose a whole project, which you review before creating it.",
+      "hello_home": "Describe a process, or attach its documents: I will propose a whole project, which you review before creating it.",
       "facilitator_only": "For the facilitator of the project.",
       "tiles": {
         "create": {
           "title": "Create from a text or a file",
-          "text": "A narrative, notes, a procedure, a document joined (PDF, Word, Excel, Visio, image): I propose the map.",
+          "text": "A narrative, notes, a procedure, an attached document (PDF, Word, Excel, Visio, image): I propose the map.",
           "example": "Add the following process to this map: ",
           "example_empty": "Describe the following process and propose its map: "
         },
@@ -1420,6 +1586,9 @@
           "text": "What the presentation says of the steps and the handoffs.",
           "example": "Write the comments of the steps and the handoffs of this map and its detailed maps.",
           "example_empty": "Write the comments of the steps and the handoffs of this map and its detailed maps."
+        },
+        "notes": {
+          "title": "Sort the notes"
         }
       },
       "thread": "Exchanges with the assistant",
@@ -1460,8 +1629,8 @@
         "lanes_other": "lanes",
         "steps_one": "step",
         "steps_other": "steps",
-        "flows_one": "flow",
-        "flows_other": "flows",
+        "flows_one": "arrow",
+        "flows_other": "arrows",
         "sheets_one": "sheet",
         "sheets_other": "sheets"
       },
@@ -1478,7 +1647,9 @@
         "report": "Report",
         "summaries": "Summaries",
         "proposal": "Proposal",
-        "comments": "Presentation comments"
+        "comments": "Presentation comments",
+        "sheet": "Proposed sheet",
+        "translations": "Translations"
       },
       "pasted": "Reply pasted",
       "copy_reply": "Copy the reply",
@@ -1499,7 +1670,9 @@
         "form_refused": "The model proposed a change, which is for the facilitator: ask a question or an analysis instead.",
         "cancelled": "Exchange stopped.",
         "other": "The exchange failed: try again.",
-        "ceiling_refused": "The provider refuses the reply ceiling of the AI settings: the administrator must lower it."
+        "ceiling_refused": "The provider refuses the reply ceiling of the AI settings: the administrator must lower it.",
+        "sheet_unsaved": "A sheet entry is not saved: nothing is sent.",
+        "sheet_lost": "Some notes of this sheet were not saved. Open the sheet again to check them."
       },
       "retry": "Try again",
       "copy_paste_done_one": "Prompt copied ({{count}} character). Paste it into your AI, then paste its reply below.",
@@ -1532,10 +1705,11 @@
       "change_kinds": {
         "lane": "lane",
         "step": "step",
-        "flow": "flow",
+        "flow": "arrow",
         "map": "detailed map",
         "project": "project",
-        "summary": "summary"
+        "summary": "summary",
+        "note": "note"
       },
       "change_fields": {
         "name": "name",
@@ -1550,7 +1724,8 @@
         "volume": "incoming volume",
         "share": "share of the cases",
         "headcount": "headcount",
-        "value_class": "value for the customer"
+        "value_class": "value for the customer",
+        "needs_review": "to check"
       },
       "warnings": {
         "step_kept": "{{code}} is detailed: it stays, with its map.",
@@ -1560,19 +1735,19 @@
       "correct": "Propose the correction",
       "correct_request": "Propose the correction of this finding: “{{title}}” ({{codes}}), as the state wanted of the map.",
       "files": {
-        "attach": "Join files (PDF, images, Word, Excel, Visio)",
+        "attach": "Attach files (PDF, images, Word, Excel, Visio)",
         "drop": "Drop your files here",
-        "list": "Files joined",
+        "list": "Attached files",
         "remove": "Remove “{{name}}”",
         "kb": "{{size}} KB",
         "mb": "{{size}} MB",
-        "copy_paste_hint": "The prompt copied holds the text of the Word, Excel and Visio files; join the PDF files and the images to your message yourself, in your AI.",
+        "copy_paste_hint": "The prompt copied holds the text of the Word, Excel and Visio files; attach the PDF files and the images to your message yourself, in your AI.",
         "refused": {
-          "outdated": "“{{name}}” is in a former format of Office: save it in the {{format}} format, then join it again.",
+          "outdated": "“{{name}}” is in a former format of Office: save it in the {{format}} format, then attach it again.",
           "format": "“{{name}}” is not of a kind the assistant reads: PDF, image (PNG, JPEG, GIF, WebP), Word (.docx), Excel (.xlsx) or Visio (.vsdx).",
           "too_large": "“{{name}}” exceeds {{max}} MB, the size accepted for this kind of file.",
-          "too_many": "A conversation holds {{max}} files at most: “{{name}}” is not joined. Remove one, or start a new conversation.",
-          "too_heavy": "The files of the conversation would exceed {{max}} MB: “{{name}}” is not joined.",
+          "too_many": "A conversation holds {{max}} files at most: “{{name}}” is not attached. Remove one, or start a new conversation.",
+          "too_heavy": "The files of the conversation would exceed {{max}} MB: “{{name}}” is not attached.",
           "unreadable": "“{{name}}” cannot be read."
         }
       },
@@ -1601,9 +1776,12 @@
         "comment_mark": "comment",
         "flow_comment_mark": "handoff comment",
         "unrecognized_one": "{{count}} comment not recognised, left aside.",
-        "unrecognized_other": "{{count}} comments not recognised, left aside."
+        "unrecognized_other": "{{count}} comments not recognised, left aside.",
+        "contents": "Sheets, notes and other texts: {{count}}"
       },
-      "open_pain_point": "Open the sheet that shows “{{label}}”"
+      "open_pain_point": "Open the sheet that shows “{{label}}”",
+      "switched_to_copy": "No AI is called any more: this request goes by copy and paste.",
+      "file_read_encoding": "“{{name}}” read into the field ({{encoding}})."
     },
     "report": {
       "request": "Write the report of this map.",
@@ -1651,7 +1829,33 @@
       "done": "Presentation comments saved: {{n}}"
     },
     "model_hint": "{{help}} Type the identifier of the model, not its displayed name.",
-    "people_sent": "The AI receives neither the accounts of the members nor the authors; the names written in the project go: owner of an action, actor, drafts and versions of the sheets, paths of the documents (sometimes a Windows account name)."
+    "people_sent": "The AI receives neither the accounts of the members nor the authors; the names written in the project go: owner of an action, actor, drafts and versions of the sheets, paths of the documents (sometimes a Windows account name).",
+    "notes": {
+      "request": "Propose the sections of the sheet of this step from its notes.",
+      "intro": "Tick the sections to take, correct them if needed.",
+      "step": "Step {{code}}: {{label}}",
+      "current": "Current: {{value}}",
+      "duration": "Duration and its bounds",
+      "documents": "Documents mentioned in the notes, to enter in the sheet.",
+      "pain_points": "Pain points mentioned in the notes, to enter in the sheet.",
+      "uncertainties": "Points to check",
+      "dropped_line": "Procedure line {{rank}} left out",
+      "dropped_field": "Section left out: {{field}}",
+      "reason": {
+        "empty": "No text.",
+        "too_long": "Too long.",
+        "invalid": "A value the sheet refuses."
+      },
+      "nothing": "Nothing to sort: no section proposed.",
+      "notes_stay": "The notes stay in the sheet. Once it is validated, they are read with it, by the readers and in the exports.",
+      "remove_notes": "Remove the notes from the sheet",
+      "remove_warning": "What was not sorted will be lost.",
+      "back_to_draft": "Validated sheet: it will go back to draft.",
+      "changed": "The sheet changed since it was read: nothing is written.",
+      "changed_since_copy": "The sheet changed since the prompt was copied. Ask again.",
+      "apply": "Apply to the sheet",
+      "applied": "Applied to the sheet."
+    }
   },
   "interface_language": {
     "help": "The language of the menus and messages, for you alone. The language the maps are shown in is chosen at the top of the window, when a project is open."
@@ -1671,7 +1875,6 @@
     "untranslated_count_other": "{{count}} texts of this map are still to translate.",
     "show_origin": "Show in {{origin}}",
     "untranslated": "To translate into {{language}}",
-    "request": "Translate the whole process into {{language}}.",
     "preview_banner": "Preview of the translation into {{language}}: nothing is written yet. Apply it or dismiss it in the assistant panel."
   },
   "stream": {
@@ -1685,6 +1888,11 @@
     "unknown": "unknown",
     "units": {
       "per_month": "/month",
+      "hours_per_month": "h/month",
+      "minutes_of": "{{number}} min",
+      "hours_of": "{{number}} h",
+      "hours_minutes": "{{hours}} h {{minutes}}",
+      "minutes_digits": "2",
       "minutes": "min",
       "hours": "h",
       "days": "d",
@@ -1729,7 +1937,7 @@
     "share": {
       "entered": "Share entered",
       "remainder": "Remainder: 100 % minus the other exits",
-      "unknown": "Share to enter (flow menu)"
+      "unknown": "Share to enter (arrow menu)"
     },
     "lane": {
       "headcount_one": "{{count}} person",
@@ -2144,6 +2352,15 @@
       "say_gain": "{{name}}: {{gain}}.",
       "say_gain_share": "{{name}}: {{gain}}, {{share}}.",
       "say_unchanged": "{{name}}: unchanged."
+    },
+    "help_unavailable": "Help (F1) does not open in full screen: it would stop the presentation.",
+    "unread": {
+      "other_one": "{{count}} sentence will be read in another language: its text is not translated.",
+      "other_other": "{{count}} sentences will be read in another language: their text is not translated.",
+      "silent_one": "{{count}} sentence will not be read aloud.",
+      "silent_other": "{{count}} sentences will not be read aloud.",
+      "detail": "Some sentences will not be read aloud: their text mixes two languages, a comment has no line in the shown language, or this computer has no voice for their language. The subtitle will stay on screen.",
+      "mark": "This sentence is not read aloud."
     }
   },
   "bpmn": {
@@ -2256,7 +2473,10 @@
       "summary": "Map summary",
       "purpose": "Purpose",
       "procedure": "Procedure",
-      "free_text": "Free description"
+      "free_text": "Free description",
+      "actor": "Actor",
+      "note": "Note",
+      "description": "Project description"
     },
     "results_one": "{{count}} result",
     "results_other": "{{count}} results"
@@ -2344,9 +2564,12 @@
     "faults_copied": "List copied.",
     "conflict": "The project changed since the preview.",
     "remove_title": "Remove the rule set?",
-    "remove_text": "Its {{count}} rules disappear; {{cited}} cited numbers will become “Rule to define”. Sheets keep their numbers.",
+    "remove_text": "All its rules ({{count}}) disappear; the cited numbers ({{cited}}) will become “Rule to define”. Sheets keep their numbers.",
     "loaded": "Rule set loaded.",
-    "removed_done": "Rule set removed."
+    "removed_done": "Rule set removed.",
+    "remove_conflict": "The project changed in the meantime. Check the counts, then confirm again.",
+    "nothing": "Nothing changes.",
+    "loaded_counts": "{{loaded}} {{counts}}"
   },
   "reconnect": {
     "title_source": "Start step",
@@ -2407,6 +2630,11 @@
     "truncated": "List cut at 2,000 differences. The counts stay complete.",
     "languages": "Different source languages: {{count}} translated texts not compared.",
     "contributor": "The gap shown follows the validated sheets: it is not the one in your Analysis panel.",
+    "count": {
+      "added": "{{number}} Added",
+      "changed": "{{number}} Changed",
+      "removed": "{{number}} Removed"
+    },
     "nature": {
       "added": "Added",
       "changed": "Changed",
@@ -2417,7 +2645,7 @@
       "map": "Map",
       "lane": "Lane",
       "step": "Step",
-      "flow": "Flow",
+      "flow": "Arrow",
       "sheet": "Sheet",
       "document": "Document",
       "use": "Use of a document",
@@ -2469,7 +2697,7 @@
       "share": "{{share}} relative to before"
     },
     "limits": "Limits of the comparison",
-    "limits_text": "A step drawn again, a renamed document or a reversed flow show as removed then added.",
+    "limits_text": "A step drawn again, a renamed document or a reversed arrow show as removed then added.",
     "show": "Show {{code}} ({{nature}})",
     "codes": "{{from}} to {{to}}",
     "milestone": "Milestone",
@@ -2521,7 +2749,7 @@
       "busy": "The file is in use by another program. Try again in a moment. Nothing was written.",
       "unreadable": "The file cannot be read for now (still syncing?). Nothing was written.",
       "denied": "Permission to use this file was refused. Nothing was written.",
-      "blocked": "File access is blocked on this computer. Use “Export the project ({{extension}})…”, then “Replace with a package…”.",
+      "blocked": "File access is blocked on this computer. Use “Export a package…”, then “Replace with a package…”.",
       "full": "The disk of the folder is full. Nothing was written."
     },
     "form_lost_on_reload": "A form is still open: what is typed in it will be lost by the reload.",
@@ -2632,7 +2860,331 @@
       "hint": "Windows voice chosen for the presentation: {{name}}.",
       "preparing": "Preparing the voice…",
       "failed": "The voice could not be obtained: the video is silent, with its subtitles.",
-      "too_long": "With the voice, the video would exceed {{max}} minutes: it is silent, with its subtitles."
+      "too_long": "With the voice, the video would exceed {{max}} minutes: it is silent, with its subtitles.",
+      "preparing_progress": "Preparing the voice: {{done}} of {{total}}"
+    },
+    "untranslated_one": "{{count}} step is not translated. The video may play another voice, or stay silent on these sentences.",
+    "untranslated_other": "{{count}} steps are not translated. The video may play another voice, or stay silent on these sentences."
+  },
+  "locale": {
+    "encoding": "windows-1252",
+    "help": "en",
+    "site": "en",
+    "fonts": "none",
+    "headers": {
+      "id": "Code|Step ID|Process Step ID",
+      "label": "Step|Label|Description|Name|Process Step Description|Activity|Task",
+      "lane": "Function|Swimlane|Lane|Actor|Role|Responsible",
+      "next": "Next|Next step|Next Step ID",
+      "connector": "Connector Label|Flow label|Condition",
+      "type": "Type|Shape Type|Shape",
+      "work": "Work|Work time|Working time|Work duration|Duration per run|Work minutes|Work per execution|Work per execution (min)|Processing time",
+      "work_min": "Duration min|Min duration|Minimum duration|Shortest duration|Work min|Min work",
+      "work_max": "Duration max|Max duration|Maximum duration|Longest duration|Work max|Max work",
+      "time": "Lead time|Time|Duration",
+      "raci_a": "Accountable",
+      "raci_s": "Supportive",
+      "raci_c": "Consulted",
+      "raci_i": "Informed",
+      "wait": "Wait|Waiting time|Wait time"
+    },
+    "own_scripts": "none",
+    "units": {
+      "minute": "none",
+      "hour": "none",
+      "day": "none"
+    },
+    "signoff_order": "drafted|checked|approved|date|milestone",
+    "pdf_fonts": "noto-sans-jp"
+  },
+  "assembly": {
+    "list": ", ",
+    "clauses": "; ",
+    "sentences": "{{text}} {{next}}",
+    "aside": "{{main}} ({{note}})",
+    "facts": " · ",
+    "labelled": "{{label}}: {{value}}"
+  },
+  "improvement_sheet": {
+    "blocks": {
+      "theme": "Theme",
+      "situation": "Current situation",
+      "causes": "Causes",
+      "measures": "Countermeasures",
+      "effect": "Effect",
+      "next": "Next steps"
+    },
+    "none": "None: improvement proposal",
+    "photo_side": "Snapshot “{{label}}” of {{date}}",
+    "no_map_photo": "Before map not available for a snapshot.",
+    "photo_regard": "Snapshot taken as a facilitator sees the project, drafts included.",
+    "reference_refreshed": "Reference refreshed on {{date}} on the source project, as the person who refreshed it saw it; drafts count according to their role on the source, which the reference does not keep.",
+    "causes_photo_one": "{{count}} open pain point, {{hours}} lost a month. Their list is not available for a snapshot.",
+    "causes_photo_other": "{{count}} open pain points, {{hours}} lost a month. Their list is not available for a snapshot.",
+    "measures_photo": "Countermeasures of removed pain points not available for a snapshot.",
+    "effect_photo": "Hours saved, effect in money, closed pain points and step counts not available for a snapshot.",
+    "removed": "removed",
+    "detached": "detached",
+    "and_more_one": "and {{count}} more",
+    "and_more_other": "and {{count}} more",
+    "charge": "Workload: before {{before}}, after {{after}}",
+    "hours_saved": "Hours saved: {{month}} a month, {{year}} a year",
+    "hours_saved_at_least": "Hours saved: at least {{month}} a month, {{year}} a year",
+    "charge_increase": "Workload increase: {{month}} a month, {{year}} a year",
+    "money_saved": "Saving: {{amount}} a year, at {{rate}} an hour",
+    "money_saved_at_least": "Saving: at least {{amount}} a year, at {{rate}} an hour",
+    "cost_increase": "Cost increase: {{amount}} a year, at {{rate}} an hour",
+    "not_established": {
+      "before": "Hours saved not established: the workload before is incomplete.",
+      "after": "Hours saved not established: the workload after is incomplete.",
+      "both": "Hours saved not established: both workloads are incomplete."
+    },
+    "pain_points": "Pain points closed: {{closed}}; reopened: {{reopened}}; new: {{added}}; still open: {{open}}",
+    "steps": "Steps removed: {{removed}}; added: {{added}}; changed: {{changed}}",
+    "quantitative": "Quantitative effect",
+    "qualitative": "Qualitative effect",
+    "signoff": {
+      "drafted": "Prepared",
+      "checked": "Checked",
+      "approved": "Approved",
+      "date": "Date: {{date}}",
+      "milestone": "Last milestone: {{name}}"
+    },
+    "title": "Improvement summary sheet",
+    "help": "One page that sums up the improvement: current situation, countermeasures, effect, next steps.",
+    "before": "Before state",
+    "milestones": "Milestones",
+    "none_help": "Without a before state, the sheet stops at the countermeasures.",
+    "currency": "Currency",
+    "no_currency": "None",
+    "rate": "Hourly rate",
+    "rate_help": "Optional, kept in this browser only. Without a rate, the effect stays in hours.",
+    "rate_unused": "Rate not used: it must be greater than zero.",
+    "with_signoff": "With a sign-off block",
+    "effect_text": "Qualitative effect (optional)",
+    "reading": "Reading the states…",
+    "file": "improvement summary"
+  },
+  "pptx": {
+    "image_alt": "Step {{name}}. {{classification}}",
+    "menu_label": "PowerPoint slides…",
+    "menu_empty": "No step to present.",
+    "title": "Export presentation as PowerPoint",
+    "help": "One editable slide per step of the presentation, then the summary. The classification is on each.",
+    "slides": "Slides: {{total}}",
+    "before_after_in": "With the “Before and after” slide.",
+    "before_after_out": "Without “Before and after”: this map is not a target state.",
+    "export_button": "Export to PowerPoint",
+    "progress": "Slide {{current}} of {{total}}…",
+    "title_again": "{{title}} ({{number}})"
+  },
+  "nemo": {
+    "credits_made": "Created with $t(app.name).",
+    "credits_voice": "Voice: VOICEVOX Nemo",
+    "reminder": "This voice requires the credit “VOICEVOX Nemo” in any published video; $t(app.name) adds it automatically at the end of the video.",
+    "terms": "You must follow the terms of use, including no use for machine learning. If you trim the end credits or reuse the audio on its own, you must keep the credit “VOICEVOX Nemo”. Full terms: https://voicevox.hiroshiba.jp/nemo/term/"
+  },
+  "capture": {
+    "entry": "From the photo of a whiteboard…",
+    "title": "Create a project from the photo of a whiteboard",
+    "help": "Copy the prompt, give it with the photo of the board to the AI of your choice, then paste its reply here. The photo goes to that AI, outside $t(app.name). $t(app.name) sends nothing over the internet.",
+    "copy": "Copy the whiteboard capture prompt",
+    "copied": "Prompt copied: paste it into your AI, with the photo.",
+    "copy_refused": "The browser refuses access to the clipboard. Select the prompt below and copy it:",
+    "paste": "The AI’s reply:",
+    "area": "Paste the AI’s reply here",
+    "preview": "What will be created",
+    "preview_counts": "Lanes: {{lanes}} · Steps: {{steps}} · Arrows: {{flows}} · Notes: {{notes}} · To check: {{review}} · Maps: {{maps}}",
+    "preview_warning": "Reading a photo can be wrong. Reread the texts before creating the project, even if no point is flagged.",
+    "not_process": "The reply says this board is not a process: no step is created, the texts read become notes of the map.",
+    "uncertainties": "Points to check, flagged in the reply:",
+    "create": "Create the project",
+    "refused": "This reply does not follow the prompt. Copy the prompt above again, give it to the AI with the photo, then paste its new reply. Nothing is created.",
+    "more_faults": "Other faults: {{count}}",
+    "attach_photo": "Attach the original photo to the map…",
+    "fault": {
+      "no_json": "This text holds no file. Copy from the first { to the last }, or ask the AI for the reply again. Nothing is created.",
+      "truncated": "The reply is cut short: the end of the file is missing. Ask the AI to give it again in full, then copy from the first { to the last }. Nothing is created.",
+      "syntax": "The file of the reply is damaged and cannot be read. Copy from the first { to the last }, or ask the AI for the reply again. Nothing is created.",
+      "syntax_line": "The file of the reply is damaged at its line {{line}} and cannot be read. Copy from the first { to the last }, or ask the AI for the reply again. Nothing is created.",
+      "format": "this is not a reply to the prompt: the value expected is “{{expected}}”",
+      "version": "the prompt asks for version {{asked}}, the reply says “{{found}}”",
+      "unknown": "unknown field, which the prompt does not provide for",
+      "missing": "required field missing",
+      "value": "only value allowed: {{expected}} (otherwise, remove the field)",
+      "choice": "value not allowed; possible values: {{allowed}}",
+      "not_object": "an object is expected",
+      "not_list": "a list is expected",
+      "not_text": "a text is expected",
+      "not_number": "a number is expected",
+      "not_integer": "a whole number is expected",
+      "blank": "empty text",
+      "too_long": "text too long: {{length}} characters, {{max}} at most",
+      "too_few": "list too short: at least {{min}} item",
+      "too_many": "list too long: {{count}} items, {{max}} at most",
+      "range": "number outside the allowed bounds",
+      "pattern": "form not allowed for this field",
+      "markup": "the sign < is stuck to a letter or to one of the signs ! / ?: a space must follow it",
+      "characters": "invisible character not allowed",
+      "duplicate_id": "the identifier {{id}} is already taken in the file",
+      "unknown_lane": "the lane {{id}} does not exist in this map",
+      "unknown_step": "the step {{id}} does not exist in this map",
+      "self_flow": "an arrow does not come back to its own step",
+      "duplicate_flow": "duplicate arrow from {{source}} to {{target}}",
+      "too_many_notes": "{{count}} notes on this map, {{max}} at most: capture the board in two halves, one map for each",
+      "no_sheet": "a start, an end or an AND or inclusive OR gateway does not carry “{{field}}”",
+      "too_large": "This text is too long to be the AI’s reply. Paste only its reply, from the first { to the last }. Nothing is created.",
+      "too_deep": "The file of the reply nests more than {{max}} levels and cannot be read. Give the prompt and the photo to the AI again, then paste its new reply. Nothing is created.",
+      "nested_maps": "detailed steps on too many levels: {{max}} maps one inside another at most",
+      "partial_columns": "some steps have a column and others do not: a column for all of them, or for none",
+      "same_cell": "same cell as the step {{id}} (same lane, same column)",
+      "file_steps": "{{count}} steps in the file, {{max}} at most",
+      "file_notes": "{{count}} notes in the file, {{max}} at most: capture the board in several parts, one project for each",
+      "multiple_files": "This text contains several files. Paste only one file, from its first { to its last }. Nothing is created."
+    },
+    "direct": {
+      "title": "Send the photo to the configured AI",
+      "other_way": "Or by copy and paste, with the AI of your choice",
+      "help": "Choose up to {{max}} photos of the same board (JPEG, PNG or WebP). Each photo is reduced on this computer: only the reduced image leaves, without the file name or the place, date, device and comments the photo carried. Nothing leaves before “Send”.",
+      "choose": "Choose photos…",
+      "photo": "Photo {{number}} · {{width}} × {{height}} px",
+      "remove": "Remove photo {{number}}",
+      "confirm": "Destination: {{destination}}. What leaves: the capture prompt and the reduced images above ({{count}}).",
+      "confirm_server": "Destination: your organisation’s server, then {{destination}}. What leaves: the capture prompt and the reduced images above ({{count}}).",
+      "send": "Send",
+      "sending": "Sending to {{destination}}.",
+      "sending_server": "Sending through your organisation’s server to {{destination}}.",
+      "stop": "Cancel sending",
+      "received": "Reply received: reread below what will be created.",
+      "refused": "The AI’s reply does not follow the prompt. Send the photo again, or use copy and paste. Nothing is created.",
+      "low_ceiling": "The reply ceiling in the AI settings is low: a large board may be cut short.",
+      "closed": {
+        "no_provider": "No AI provider is configured: the administrator chooses it in the AI settings. Use copy and paste below.",
+        "no_images": "The configured AI provider does not read images. Use copy and paste below.",
+        "classification_refused": "The AI settings do not allow sending a project classified “{{classification}}”. Use copy and paste below.",
+        "next": "Use copy and paste below."
+      },
+      "file": {
+        "heic": "“{{name}}” is a HEIC photo, which $t(app.name) does not read. Export it as JPEG, or take a screenshot of it, then choose that file.",
+        "format": "“{{name}}” is not a JPEG, a PNG or a WebP.",
+        "too_large": "“{{name}}” is too large: {{megabytes}} MB, {{side}} px per side and {{megapixels}} million pixels at most.",
+        "too_heavy": "“{{name}}” is still too heavy, even reduced, for the configured AI provider. Crop it, or choose another photo.",
+        "unreadable": "“{{name}}” cannot be read as an image.",
+        "too_many": "{{max}} photos at most: the following ones are not taken."
+      },
+      "failure": {
+        "cancelled": "Sending cancelled. Nothing is created.",
+        "model_no_images": "The configured model does not read images: choose another one in the AI settings.",
+        "next": "Nothing is created: try again, or use copy and paste below."
+      }
     }
+  },
+  "note_export": {
+    "hide": "Hide the notes",
+    "copy_keeps": "The editable copy keeps the notes.",
+    "to_review_one": "{{count}} item still to check.",
+    "to_review_other": "{{count}} items still to check.",
+    "to_review_shown_one": "{{count}} item still to check on the map shown.",
+    "to_review_shown_other": "{{count}} items still to check on the map shown."
+  },
+  "notes": {
+    "add": "Add a note…",
+    "edit": "Edit…",
+    "check": "Mark as checked",
+    "check_all": "Mark everything as checked",
+    "file": "File into the sheet",
+    "file_help": "The text joins the sheet of the step and the note leaves the map.",
+    "reanchor": "Attach to…",
+    "reanchor_title": "Attach the note",
+    "reanchor_to": "Attach to",
+    "reanchor_confirm": "Attach",
+    "steps": "Steps",
+    "flows": "Arrows",
+    "earlier": "Move earlier",
+    "later": "Move later",
+    "delete": "Delete",
+    "delete_title": "Delete this note?",
+    "delete_final": "The deletion is final.",
+    "title": "Note",
+    "new_title": "New note",
+    "edit_title": "Edit the note",
+    "text": "Text of the note",
+    "save": "Save",
+    "save_keys": "Ctrl+Enter saves.",
+    "length_one": "{{shown}} character of {{max}}",
+    "length_other": "{{shown}} characters of {{max}}",
+    "saved_meanwhile": "Text saved in the meantime",
+    "card": "Note on {{object}}: {{text}}",
+    "on_map": "The whole map",
+    "on_flow": "Arrow {{source}} → {{target}}",
+    "strip": "Notes, images and checks of the map",
+    "on_map_list": "Notes of the map",
+    "hidden_count_one": "{{count}} hidden note: show",
+    "hidden_count_other": "{{count}} hidden notes: show",
+    "drop_on_map": "Drop here to attach to the whole map",
+    "to_check": "To check",
+    "to_check_count_one": "{{count}} item to check",
+    "to_check_count_other": "{{count}} items to check",
+    "carried_one": "The deletion takes {{count}} note away.",
+    "carried_other": "The deletion takes {{count}} notes away.",
+    "carried_with_steps_one": "Deleting the steps takes {{count}} note away; moving them keeps it.",
+    "carried_with_steps_other": "Deleting the steps takes {{count}} notes away; moving them keeps them.",
+    "carried_unread": "The notes of the detailed maps, which could not be counted, would go too.",
+    "at_least": "{{text}} There may be more in the detailed maps."
+  },
+  "attachments": {
+    "menu": "Attached images ({{count}})…",
+    "title": "Images attached to the map",
+    "count_one": "{{count}} attached image",
+    "count_other": "{{count}} attached images",
+    "none": "No image is attached to this map.",
+    "kinds": {
+      "photo": "Photo",
+      "diagram": "Diagram"
+    },
+    "join": {
+      "photo": "Attach a photo…",
+      "diagram": "Attach a diagram…"
+    },
+    "file": "File of the image",
+    "pixels": "{{width}} × {{height}} px",
+    "replace": "Replace…",
+    "replace_named": "Replace “{{name}}”…",
+    "remove": "Remove",
+    "remove_named": "Remove “{{name}}”",
+    "remove_title": "Remove this image?",
+    "real_size": "Actual size"
+  },
+  "left_out": {
+    "compatible_35": "Compatible with 3.5",
+    "compatible_35_help": "A file that version 3.5 opens, without what it does not know.",
+    "title": "Will not be in the file:",
+    "sentence": "Left out: {{list}}.",
+    "notes_one": "{{count}} note",
+    "notes_other": "{{count}} notes",
+    "attachments_one": "{{count}} attached image",
+    "attachments_other": "{{count}} attached images",
+    "review_marks_one": "{{count}} “to check” mark",
+    "review_marks_other": "{{count}} “to check” marks",
+    "translations_one": "{{count}} translation",
+    "translations_other": "{{count}} translations",
+    "stale_marks_one": "{{count}} “to review” mark of a translation",
+    "stale_marks_other": "{{count}} “to review” marks of translations",
+    "tools_one": "{{count}} tool name",
+    "tools_other": "{{count}} tool names",
+    "milestones_one": "{{count}} milestone",
+    "milestones_other": "{{count}} milestones",
+    "duplicate_notes": "The notes are kept; the attached images stay in the original project.",
+    "duplicate_images_one": "{{count}} attached image will not be copied.",
+    "duplicate_images_other": "{{count}} attached images will not be copied."
+  },
+  "pmap_copy": {
+    "project": "All the maps of the project, without the sheets.",
+    "map": "The open map, its detailed maps and their sheets.",
+    "save": "Download",
+    "menu_project": "Download a copy (.pmap)…",
+    "menu_map": "Save the open map (.pmap)…",
+    "short_project": "Download (.pmap)…",
+    "short_map": "Save as .pmap…"
   }
 }

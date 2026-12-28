@@ -15,18 +15,30 @@ type ProjectItem = components['schemas']['ProjectListItem'];
 
 const SITE = process.env.GALERIE_SITE ?? '';
 const IMAGES = process.env.GALERIE_IMAGES ?? '';
-const LANGUAGES = ['fr', 'en'] as const;
-type Language = (typeof LANGUAGES)[number];
+type Language = string;
 
-/** A domain of the gallery: the folder of the images and of the English pages, the slug of the French pages. */
+/** A domain of the gallery: the folder of the images and of the English pages, the slug of the French pages, the languages it declares. */
 interface Domain {
   readonly folder: string;
   readonly slug: string;
+  readonly names: Record<string, string>;
 }
-const DOMAINS = (JSON.parse(readFileSync(join(SITE, 'outils', 'galerie-domaines.json'), 'utf-8')) as { domains: Domain[] }).domains;
+const ALL_DOMAINS = (JSON.parse(readFileSync(join(SITE, 'outils', 'galerie-domaines.json'), 'utf-8')) as { domains: Domain[] }).domains;
 
-/** The folder of a domain on the site, in a language: the French pages are at the root, the English ones under `en/templates`. */
-const siteFolder = (domain: Domain, language: Language): string => (language === 'fr' ? join(SITE, 'modeles', domain.slug) : join(SITE, 'en', 'templates', domain.folder));
+/**
+ * The languages of the gallery, read from the names of the domains: French and English on every domain, any other language
+ * (partial, ADR 146) on the domains that declare it, in the order of the codes after the first two.
+ */
+const LANGUAGES: Language[] = ['fr', 'en', ...[...new Set(ALL_DOMAINS.flatMap((domain) => Object.keys(domain.names)))].filter((code) => code !== 'fr' && code !== 'en').sort()];
+
+/** The domains that publish a language: all of them for French and English, the ones that declare it for any other. */
+const domainsOf = (language: Language): Domain[] => (language === 'fr' || language === 'en' ? ALL_DOMAINS : ALL_DOMAINS.filter((domain) => language in domain.names));
+
+/** The files expected in all languages: one template per domain and per language published. */
+const EXPECTED = LANGUAGES.reduce((total, language) => total + domainsOf(language).length, 0);
+
+/** The folder of a domain on the site, in a language: the French pages are at the root, the others under `<language>/templates`. */
+const siteFolder = (domain: Domain, language: Language): string => (language === 'fr' ? join(SITE, 'modeles', domain.slug) : join(SITE, language, 'templates', domain.folder));
 
 /** One published file, as the site serves it. */
 interface Published {
@@ -37,7 +49,7 @@ interface Published {
 
 /** The files of a kind (`.pmap` or `.pmaps`) the site publishes in a language, in the order of their domains and names. */
 function published(language: Language, extension: '.pmap' | '.pmaps'): Published[] {
-  return DOMAINS.flatMap((domain) => {
+  return domainsOf(language).flatMap((domain) => {
     const folder = siteFolder(domain, language);
     return readdirSync(folder).filter((file) => file.endsWith(`.${language}${extension}`)).sort()
       .map((name) => ({ domain, name, text: readFileSync(join(folder, name), 'utf-8') }));
@@ -188,7 +200,7 @@ test('every_published_pmap_opens_and_matches_its_counts', async ({ page, api }) 
       taken += 1;
     }
   }
-  expect(taken).toBe(DOMAINS.length * LANGUAGES.length);
+  expect(taken).toBe(EXPECTED);
 });
 
 /** A project of one lane with two steps joined by a flow, to insert a file in. */
@@ -213,7 +225,7 @@ test('every_published_pmap_can_be_inserted_as_a_detailed_step', async ({ page, a
       expect(preview.language, file.name).toBe(language);
       expect(preview.label, file.name).not.toBe('');
     }
-    expect(files).toHaveLength(DOMAINS.length);
+    expect(files).toHaveLength(domainsOf(language).length);
     // One per language inserted for good, on the flow, the way the dialog asks it.
     const file = files[0];
     if (file === undefined) throw new Error('The site publishes no template.');

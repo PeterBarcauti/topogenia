@@ -44,9 +44,11 @@ internal sealed partial class PackageBuild
             if (!seen.Add(step.Id))
                 throw json.Unresolved(json.Text(node, "step"));
             var id = context.NewId();
+            sheets[json.Text(node, "step")] = id;
+            var language = json.Text(node, "sourceLanguage");
             records.Add(new StepSheet(id, step.Id, json.Code<SheetStatus>(node, "status"), json.OptionalText(node, "actor"), json.OptionalText(node, "purpose"),
                 json.OptionalText(node, "tools"), json.OptionalCode<Frequency>(node, "frequency"), json.OptionalDecimal(node, "durationMinutes"),
-                json.OptionalText(node, "freeText"), json.Text(node, "sourceLanguage"), json.OptionalText(node, "clarificationRequest"),
+                json.OptionalText(node, "freeText"), language, json.OptionalText(node, "clarificationRequest"),
                 json.Date(node, "createdAt"), Author(node, "createdBy"), json.OptionalDate(node, "updatedAt"), Updater(node, "updatedBy"), 1)
             {
                 LeadTime = node["leadTime"] is { } lead ? json.Decimal(lead, "value") : null,
@@ -61,7 +63,9 @@ internal sealed partial class PackageBuild
                 var position = json.Integer(task, "position");
                 if (!positions.Add(position))
                     throw json.Unresolved(json.Text(node, "step") + "#" + position);
-                records.Add(new SheetOperation(id, position, json.Text(task, "text"), json.OptionalText(task, "tool"), json.OptionalCode<OperationNature>(task, "nature")));
+                // A new identifier for each operation (lot 13, cadrage 2.2), whatever the one its entry gives it (format 2.6),
+                // which only attaches its translations again.
+                records.Add(new SheetOperation(Local(json, operations, task), id, position, json.Text(task, "text"), json.OptionalText(task, "tool"), json.OptionalCode<OperationNature>(task, "nature")));
             }
             var numbers = new HashSet<int>();
             foreach (var version in json.Items(node, "versions"))
@@ -69,12 +73,18 @@ internal sealed partial class PackageBuild
                 var number = json.Integer(version, "number");
                 if (!numbers.Add(number))
                     throw json.Unresolved(json.Text(node, "step") + "v" + number);
-                records.Add(new StepSheetVersion(context.NewId(), id, number, json.Text(version, "content"), json.OptionalCode<Frequency>(version, "frequency"),
+                var versionId = context.NewId();
+                records.Add(new StepSheetVersion(versionId, id, number, json.Text(version, "content"), json.OptionalCode<Frequency>(version, "frequency"),
                     json.OptionalDecimal(version, "durationMinutes"), Author(version, "validatedBy"), json.Date(version, "validatedAt"))
                 {
                     LeadTime = version["leadTime"] is { } versionLead ? json.Decimal(versionLead, "value") : null,
                     LeadTimeUnit = version["leadTime"] is { } versionUnit ? json.Code<LeadTimeUnit>(versionUnit, "unit") : null,
+                    // The language of a version is the one of its sheet when it was validated (lot 13, cadrage 2.6): the format
+                    // 2.6 writes it when it is not the one of the sheet; without it, and in a package of the format 2.5,
+                    // the version takes the language of the sheet it comes with.
+                    SourceLanguage = json.OptionalText(version, ContentEntries.VersionLanguageKey) ?? language,
                 });
+                Deposit(json, version, versionId, json.Text(node, "step") + "v" + number);
             }
         }
     }
@@ -97,7 +107,7 @@ internal sealed partial class PackageBuild
         var json = new ImportJson(PackageFormat.Documents);
         foreach (var node in json.Items(entries.Content[PackageFormat.Documents], "documents"))
         {
-            var id = context.NewId();
+            var id = Local(json, documents, node);
             records.Add(new Document(id, StepOf(json, json.Text(node, "step")).Id, json.Code<DocumentDirection>(node, "direction"), json.Text(node, "name"),
                 DocumentLocation.Cleaned(json.OptionalText(node, "location")), json.OptionalCode<LocationType>(node, "locationType"), json.OptionalDecimal(node, "waitHours"),
                 json.Boolean(node, "shareConfirmed"), json.Text(node, "sourceLanguage"), json.Date(node, "createdAt"), Author(node, "createdBy"),
@@ -125,7 +135,10 @@ internal sealed partial class PackageBuild
         {
             var type = json.Code<TranslationObject>(node, "object");
             var translation = new Translation(type, ObjectOf(json, type, node), json.Code<TranslationField>(node, "field"), json.Text(node, "language"),
-                json.Text(node, "text"), json.Code<TranslationSource>(node, "source"), json.Date(node, "updatedAt"), Updater(node, "updatedBy"));
+                json.Text(node, "text"), json.Code<TranslationSource>(node, "source"), json.Date(node, "updatedAt"), Updater(node, "updatedBy"))
+            {
+                Stale = IsStale(node),
+            };
             if (!keys.Add(translation.Key))
                 throw json.Unresolved(Codes.Of(type) + ":" + translation.Language);
             records.Add(translation);
@@ -139,6 +152,8 @@ internal sealed partial class PackageBuild
         TranslationObject.Map or TranslationObject.Summary => maps.TryGetValue(json.OptionalText(node, "parentStep") ?? "", out var map) ? map : throw json.Unresolved("map"),
         TranslationObject.Lane => LaneOf(json, json.Text(node, "lane")).Id,
         TranslationObject.Step => StepOf(json, json.Text(node, "step")).Id,
+        TranslationObject.Sheet or TranslationObject.Operation or TranslationObject.Document or TranslationObject.PainPoint or TranslationObject.Note
+            or TranslationObject.Tool => ReopenedObjectOf(json, type, node),
         _ => flows.TryGetValue(Ends(json, MapOfFlow(json, json.Object(node, "flow")), json.Object(node, "flow")), out var flow)
             ? flow
             : throw json.Unresolved("flow"),

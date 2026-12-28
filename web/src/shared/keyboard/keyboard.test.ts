@@ -1,5 +1,5 @@
 // keyboard.test.ts
-// The one keyboard manager: chords, the layers in their order of priority, the global chords, the capture before the canvas, the watchers of the keys (S-3.5-02, annex B 2.5).
+// The one keyboard manager: chords, the layers in their order of priority, the global chords, the capture before the canvas, the watchers of the keys (S-3.5-02, annex B 2.5); the guard of the keys an input method takes, played on the four suites a browser sends (decision 152); a field held ready, the Space bar of the map in it (decision 135, points 5, 9 and 10; decision 152, point 10).
 
 import { chordOf, createKeyboard, isInputField, type KeyHandler } from './keyboard.ts';
 
@@ -217,5 +217,349 @@ describe('the watchers of the keys (ADR 097, point 11)', () => {
     stop();
     press('Escape');
     expect(seen).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** The legacy key code of an event, declared alone as keyboard.ts reads it (decision 152, point 2): the DOM types mark it deprecated, and no lint rule is lifted. */
+interface LegacyKeyCode {
+  readonly keyCode: number;
+}
+
+const legacy = (keyCode: number): LegacyKeyCode => ({ keyCode });
+
+/** The code a browser gives a key its input method takes (UI Events, the legacy key attributes). */
+const TAKEN = 229;
+
+/**
+ * The four suites a browser sends for a key its input method takes (web/e2e/support/ime.ts; report ime-reel, lines
+ * 51-66): `windows` presses it as « Process » 229 and releases it by its name; `windows-measured` releases it twice,
+ * « Process » 229 then its name, and the Enter that confirms as « Process » 229 alone; `others` keeps its name, 229,
+ * isComposing true; `safari` ends the conversion first, then sends the key by its name, 229, isComposing false.
+ */
+const FAMILIES = ['windows', 'windows-measured', 'others', 'safari'] as const;
+type Family = (typeof FAMILIES)[number];
+
+/** A key: its name, its physical code, and the legacy code of its release out of the input method. */
+interface Key {
+  readonly key: string;
+  readonly code: string;
+  readonly legacy: number;
+}
+
+const KEYS = {
+  letter: { key: 'a', code: 'KeyA', legacy: 65 },
+  enter: { key: 'Enter', code: 'Enter', legacy: 13 },
+  escape: { key: 'Escape', code: 'Escape', legacy: 27 },
+  space: { key: ' ', code: 'Space', legacy: 32 },
+  backspace: { key: 'Backspace', code: 'Backspace', legacy: 8 },
+  left: { key: 'ArrowLeft', code: 'ArrowLeft', legacy: 37 },
+} as const satisfies Record<string, Key>;
+
+/**
+ * Where a key taken is typed and when: `first` goes down before the composition begins (isComposing false, report
+ * ime-reel, line 63; results, lines 319-328), `ends` closes it (the Enter that confirms, the Escape that gives up).
+ */
+interface Moment {
+  readonly on?: Element;
+  readonly first?: boolean;
+  readonly ends?: boolean;
+}
+
+/** The press of a key the input method takes, as the family sends it. */
+function takenPress(family: Family, key: Key, { on, first = false, ends = false }: Moment = {}): KeyboardEvent {
+  const windows = family === 'windows' || family === 'windows-measured';
+  const composing = !first && !(family === 'safari' && ends);
+  return press(windows ? 'Process' : key.key, { on, code: key.code, isComposing: composing, ...legacy(TAKEN) });
+}
+
+/** The releases of a key the input method took, as the family sends them: one, or two for the measured suite. */
+function takenReleases(family: Family, key: Key, { on, ends = false }: Moment = {}): KeyboardEvent[] {
+  const named = () => press(key.key, { on, type: 'keyup', code: key.code, isComposing: !ends, ...legacy(key.legacy) });
+  if (family !== 'windows-measured') return [named()];
+  const process = press('Process', { on, type: 'keyup', code: key.code, isComposing: !ends, ...legacy(TAKEN) });
+  // The Enter that confirms comes up as « Process » 229 alone (report ime-reel, line 57).
+  return key === KEYS.enter && ends ? [process] : [process, named()];
+}
+
+/** A key the input method takes, pressed then released. */
+const taken = (family: Family, key: Key, moment: Moment = {}): KeyboardEvent[] => [takenPress(family, key, moment), ...takenReleases(family, key, moment)];
+
+/** A key typed without any input method: pressed then released, its legacy code its own. */
+const plain = (key: string, init: KeyboardEventInit & { on?: Element; legacyCode: number }): KeyboardEvent[] => {
+  const { legacyCode, ...rest } = init;
+  return [press(key, { ...rest, ...legacy(legacyCode) }), press(key, { ...rest, type: 'keyup', ...legacy(legacyCode) })];
+};
+
+/** A handler of a layer that writes what it hears, `who type chord`, and uses nothing. */
+const recorder = (heard: string[], who: string): KeyHandler => (event, chord) => {
+  heard.push(`${who} ${event.type} ${chord}`);
+  return false;
+};
+
+/**
+ * A keyboard of its own (the one of the family before detached), a field with its own handlers, the canvas and Ctrl+S
+ * global, each writing what it hears.
+ */
+function scene() {
+  detach();
+  document.body.innerHTML = '';
+  const keyboard = attached();
+  const heard: string[] = [];
+  const field = document.body.appendChild(document.createElement('textarea'));
+  const hear = (event: KeyboardEvent) => {
+    heard.push(`field ${event.type} ${event.key}`);
+  };
+  field.addEventListener('keydown', hear);
+  field.addEventListener('keyup', hear);
+  keyboard.add('canvas', recorder(heard, 'canvas'));
+  keyboard.addGlobal('Ctrl+S', () => heard.push('global Ctrl+S'));
+  return { keyboard, heard, field };
+}
+
+describe('the guard of the keys an input method takes, and of their releases (decision 152, point 2)', () => {
+  it('a key taken by an input method reaches neither a field, nor a dialog, nor a layer, and keeps its default action', () => {
+    for (const family of FAMILIES) {
+      const { keyboard, heard, field } = scene();
+      keyboard.addGlobal('Enter', () => heard.push('global Enter'));
+      const close = keyboard.add('modal', recorder(heard, 'dialog'));
+      const played = [
+        ...taken(family, KEYS.letter, { on: field, first: true }),
+        ...taken(family, KEYS.letter, { on: field }),
+        ...taken(family, KEYS.enter, { on: field, ends: true }),
+        ...taken(family, KEYS.escape, { ends: true }),
+      ];
+      close();
+      keyboard.add('panel', recorder(heard, 'panel'));
+      played.push(...taken(family, KEYS.letter, { first: true }), ...taken(family, KEYS.escape, { ends: true }));
+      expect([family, heard]).toEqual([family, []]);
+      expect([family, played.filter((event) => event.defaultPrevented)]).toEqual([family, []]);
+    }
+  });
+
+  it('both releases of a taken press are set aside, under Process and under its real name, by its physical code', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = scene();
+      taken(family, KEYS.letter, { on: field, first: true });
+      taken(family, KEYS.letter, { on: field });
+      // The Escape that gives up: its releases come out of the conversion, the one under its name set aside by its code alone.
+      const escape = takenPress(family, KEYS.escape, { on: field, ends: true });
+      const named = takenReleases(family, KEYS.escape, { on: field, ends: true }).at(-1);
+      expect([escape.key, named?.key, named?.isComposing]).toEqual([family.startsWith('windows') ? 'Process' : 'Escape', 'Escape', false]);
+      // Another key released is heard, and so is a release of Escape once its note has fallen.
+      press('b', { on: field, type: 'keyup', code: 'KeyB', ...legacy(66) });
+      press('Escape', { on: field, type: 'keyup', code: 'Escape', ...legacy(KEYS.escape.legacy) });
+      expect([family, heard]).toEqual([family, ['field keyup b', 'field keyup Escape']]);
+    }
+  });
+
+  it('after an Enter that confirms a conversion, the next Enter reaches its handlers at press and at release', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = scene();
+      taken(family, KEYS.letter, { on: field, first: true });
+      taken(family, KEYS.letter, { on: field });
+      taken(family, KEYS.enter, { on: field, ends: true });
+      plain('Enter', { on: field, code: 'Enter', legacyCode: KEYS.enter.legacy });
+      // The name saved, the step still chosen: Enter opens its sheet, at press and at release.
+      plain('Enter', { code: 'Enter', legacyCode: KEYS.enter.legacy });
+      expect([family, heard]).toEqual([family, ['field keydown Enter', 'field keyup Enter', 'canvas keydown Enter', 'canvas keyup Enter']]);
+    }
+  });
+});
+
+describe('the guard: the code 229, the focus of the window and the watchers (decision 152, points 2 and 4)', () => {
+  it('a key flagged 229 without isComposing is stopped', () => {
+    for (const family of FAMILIES) {
+      const { keyboard, heard, field } = scene();
+      // The first key of a composition goes down before it begins, and a field that writes its value again at each key
+      // starts the conversion again (report ime-reel, line 63); Safari sends Enter once the conversion is over.
+      const flagged = [takenPress(family, KEYS.letter, { on: field, first: true }), takenPress(family, KEYS.letter, { first: true })];
+      if (family === 'safari') flagged.push(takenPress(family, KEYS.enter, { on: field, ends: true }));
+      keyboard.add('modal', recorder(heard, 'dialog'));
+      flagged.push(takenPress(family, KEYS.letter, { first: true }), takenPress(family, KEYS.escape, { first: true }));
+      expect([family, flagged.every((event) => !event.isComposing)]).toEqual([family, true]);
+      expect([family, heard]).toEqual([family, []]);
+    }
+  });
+
+  it('the presses noted are forgotten when the window loses the focus', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = scene();
+      const released = () => press('Escape', { on: field, type: 'keyup', code: 'Escape', ...legacy(KEYS.escape.legacy) });
+      takenPress(family, KEYS.escape, { on: field, ends: true });
+      // The focus moves inside the window: the note stays, and the release is set aside.
+      field.dispatchEvent(new FocusEvent('blur'));
+      released();
+      takenPress(family, KEYS.escape, { on: field, ends: true });
+      window.dispatchEvent(new FocusEvent('blur'));
+      released();
+      expect([family, heard]).toEqual([family, ['field keyup Escape']]);
+    }
+  });
+
+  it('the watchers see every key, taken or not, before the guard', () => {
+    for (const family of FAMILIES) {
+      const { keyboard, heard, field } = scene();
+      const watched: KeyboardEvent[] = [];
+      keyboard.watch((event) => {
+        watched.push(event);
+      });
+      const played = [
+        ...taken(family, KEYS.letter, { on: field, first: true }),
+        ...taken(family, KEYS.enter, { on: field, ends: true }),
+        ...taken(family, KEYS.escape, { ends: true }),
+        ...plain('Delete', { code: 'Delete', legacyCode: 46 }),
+      ];
+      expect([family, watched.map((event) => played.indexOf(event))]).toEqual([family, played.map((_, index) => index)]);
+      expect([family, heard]).toEqual([family, ['canvas keydown Delete', 'canvas keyup Delete']]);
+    }
+  });
+});
+
+describe('the keys of the input method, and the typing without a conversion (decision 152, point 7)', () => {
+  it('the keys of the input method and of composition have no shortcut, Process and Dead excepted', () => {
+    // UI Events, the values of key: the keys of the input method and of composition, then those of Korean and of Japanese keyboards.
+    const methodKeys = [
+      'AllCandidates', 'Alphanumeric', 'CodeInput', 'Compose', 'Convert', 'FinalMode', 'GroupFirst', 'GroupLast', 'GroupNext', 'GroupPrevious',
+      'ModeChange', 'NextCandidate', 'NonConvert', 'PreviousCandidate', 'SingleCandidate',
+      'HangulMode', 'HanjaMode', 'JunjaMode',
+      'Eisu', 'Hankaku', 'Hiragana', 'HiraganaKatakana', 'KanaMode', 'KanjiMode', 'Katakana', 'Romaji', 'Zenkaku', 'ZenkakuHankaku',
+    ];
+    const bare = { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+    expect(methodKeys.filter((key) => chordOf({ key, ...bare }) !== null || chordOf({ key, ...bare, shiftKey: true }) !== null)).toEqual([]);
+    expect([chordOf({ key: 'Process', ...bare }), chordOf({ key: 'Dead', ...bare })]).toEqual(['Process', 'Dead']);
+    for (const family of FAMILIES) {
+      const { heard } = scene();
+      // Under Windows they come by their name (report ime-reel, lines 192-196): no layer hears them.
+      plain('KanjiMode', { code: 'Backquote', legacyCode: 25 });
+      plain('Convert', { code: 'Convert', shiftKey: true, legacyCode: 28 });
+      plain('HangulMode', { code: 'Lang1', legacyCode: 21 });
+      expect([family, heard]).toEqual([family, []]);
+    }
+  });
+
+  it('a dead key, Enter, Escape and the shortcuts of the map behave as before without a conversion', () => {
+    for (const family of FAMILIES) {
+      const { keyboard, heard, field } = scene();
+      // A conversion confirmed, then one given up: they leave nothing behind.
+      taken(family, KEYS.letter, { on: field, first: true });
+      taken(family, KEYS.enter, { on: field, ends: true });
+      taken(family, KEYS.letter, { on: field, first: true });
+      taken(family, KEYS.escape, { on: field, ends: true });
+      // French: « ê » by the dead key, then Enter and Escape in the field; English: a letter.
+      const typed = [['Dead', 'BracketLeft', 221], ['ê', 'KeyE', 69], ['a', 'KeyA', 65], ['Enter', 'Enter', 13], ['Escape', 'Escape', 27]] as const;
+      const inField = typed.flatMap(([key, code, legacyCode]) => plain(key, { on: field, code, legacyCode }));
+      // The shortcuts of the map, out of a field (Ctrl+Z on a French keyboard is the key KeyW), then Escape in a dialog.
+      plain('z', { code: 'KeyW', ctrlKey: true, legacyCode: 90 });
+      plain('Delete', { code: 'Delete', legacyCode: 46 });
+      plain(' ', { code: 'Space', legacyCode: 32 });
+      plain('F2', { code: 'F2', legacyCode: 113 });
+      plain('s', { code: 'KeyS', ctrlKey: true, legacyCode: 83 });
+      keyboard.add('modal', recorder(heard, 'dialog'));
+      plain('Escape', { code: 'Escape', legacyCode: 27 });
+      expect([family, heard]).toEqual([family, [
+        ...typed.flatMap(([key]) => [`field keydown ${key}`, `field keyup ${key}`]),
+        'canvas keydown Ctrl+Z', 'canvas keyup Ctrl+Z', 'canvas keydown Delete', 'canvas keyup Delete', 'canvas keydown Space', 'canvas keyup Space',
+        'canvas keydown F2', 'canvas keyup F2', 'global Ctrl+S', 'dialog keydown Escape', 'dialog keyup Escape',
+      ]]);
+      expect([family, inField.filter((event) => event.defaultPrevented)]).toEqual([family, []]);
+    }
+  });
+});
+
+describe('an open composition (decision 152, point 3; decision 135, point 5)', () => {
+  it('an open composition keeps Backspace, the arrows, Enter and Escape, never the map', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = scene();
+      taken(family, KEYS.letter, { on: field, first: true });
+      // The Space bar converts; the Escape after it leaves the conversion open (report ime-reel, line 59), and is still taken.
+      taken(family, KEYS.space, { on: field });
+      for (const key of [KEYS.backspace, KEYS.left, KEYS.enter, KEYS.escape]) {
+        taken(family, key, { on: field });
+        taken(family, key);
+      }
+      expect([family, heard]).toEqual([family, []]);
+    }
+  });
+});
+
+/** A handler of a layer that writes what it hears, `who type chord`, and uses every key: the field behind it hears nothing more. */
+const user = (heard: string[], who: string): KeyHandler => (event, chord) => {
+  heard.push(`${who} ${event.type} ${chord}`);
+  return true;
+};
+
+/** The scene, its field held ready (decision 135, point 5), the canvas using every key it is handed. */
+function readyScene() {
+  const { keyboard, heard, field } = scene();
+  field.dataset.ready = 'true';
+  keyboard.add('canvas', user(heard, 'canvas'));
+  return { keyboard, heard, field };
+}
+
+describe('a field held ready (decision 135, points 5, 9 and 10)', () => {
+  it('keeps what types a text: a character without Ctrl nor Alt, AltGr included, a dead key, F2, a key the input method takes', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = readyScene();
+      const kept = [
+        ...plain('a', { on: field, code: 'KeyA', legacyCode: 65 }), ...plain('A', { on: field, code: 'KeyA', shiftKey: true, legacyCode: 65 }),
+        ...plain('€', { on: field, code: 'KeyE', ctrlKey: true, altKey: true, legacyCode: 69 }), ...plain('Dead', { on: field, code: 'BracketLeft', legacyCode: 221 }),
+        ...plain('F2', { on: field, code: 'F2', legacyCode: 113 }),
+      ];
+      const conversion = taken(family, KEYS.letter, { on: field, first: true });
+      expect([family, heard]).toEqual([family, ['a', 'A', '€', 'Dead', 'F2'].flatMap((key) => [`field keydown ${key}`, `field keyup ${key}`])]);
+      expect([family, [...kept, ...conversion].filter((event) => event.defaultPrevented)]).toEqual([family, []]);
+    }
+  });
+
+  it('leaves the rest to the layers of the map, as if the step had the focus; Shift alone goes on to React Flow', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = readyScene();
+      const below: string[] = [];
+      const listen = (event: KeyboardEvent) => below.push(event.key);
+      document.addEventListener('keydown', listen);
+      onTestFinished(() => {
+        document.removeEventListener('keydown', listen);
+      });
+      const keys = [['Enter', 'Enter', 13], ['Delete', 'Delete', 46], ['Backspace', 'Backspace', 8], ['ArrowLeft', 'ArrowLeft', 37], ['Escape', 'Escape', 27]] as const;
+      for (const [key, code, legacyCode] of keys) plain(key, { on: field, code, legacyCode });
+      for (const [key, code] of [['c', 'KeyC'], ['v', 'KeyV'], ['z', 'KeyW'], ['k', 'KeyK']] as const) plain(key, { on: field, code, ctrlKey: true, legacyCode: 67 });
+      const shift = plain('Shift', { on: field, code: 'ShiftLeft', shiftKey: true, legacyCode: 16 });
+      expect([family, heard]).toEqual([family, [
+        ...['Enter', 'Delete', 'Backspace', 'ArrowLeft', 'Escape', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Z', 'Ctrl+K'].flatMap((chord) => [`canvas keydown ${chord}`, `canvas keyup ${chord}`]),
+        'field keydown Shift', 'field keyup Shift',
+      ]]);
+      expect([family, below, shift.map((event) => event.defaultPrevented)]).toEqual([family, ['Shift'], [false, false]]);
+      // A text typed: the field is the one of always again, and keeps all its keys.
+      delete field.dataset.ready;
+      plain('Enter', { on: field, code: 'Enter', legacyCode: 13 });
+      expect([family, heard.slice(-2)]).toEqual([family, ['field keydown Enter', 'field keyup Enter']]);
+    }
+  });
+
+  it('the Space bar is the one of the map, taken by the input method or not: its press, its repeats and its releases, under any name, never noted', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = readyScene();
+      const played = [takenPress(family, KEYS.space, { on: field, first: true }), takenPress(family, KEYS.space, { on: field }), takenPress(family, KEYS.space, { on: field })];
+      const releases = takenReleases(family, KEYS.space, { on: field });
+      expect([family, heard]).toEqual([family, [...played.map(() => 'canvas keydown Space'), ...releases.map(() => 'canvas keyup Space')]]);
+      // Neither the press nor its repeats are noted: released out of the field, the key is heard all the same.
+      heard.length = 0;
+      takenPress(family, KEYS.space, { on: field, first: true });
+      press(' ', { type: 'keyup', code: 'Space', ...legacy(KEYS.space.legacy) });
+      plain(' ', { on: field, code: 'Space', legacyCode: 32 });
+      expect([family, heard]).toEqual([family, ['canvas keydown Space', 'canvas keyup Space', 'canvas keydown Space', 'canvas keyup Space']]);
+    }
+  });
+
+  it('the guard stays whole elsewhere: Space with Ctrl or Alt in the field held ready, Space taken in a field that is not ready', () => {
+    for (const family of FAMILIES) {
+      const { heard, field } = readyScene();
+      press(family.startsWith('windows') ? 'Process' : ' ', { on: field, code: 'Space', ctrlKey: true, isComposing: false, ...legacy(TAKEN) });
+      press(family.startsWith('windows') ? 'Process' : ' ', { on: field, code: 'Space', altKey: true, isComposing: false, ...legacy(TAKEN) });
+      delete field.dataset.ready;
+      taken(family, KEYS.space, { on: field, first: true });
+      taken(family, KEYS.space, { first: true });
+      expect([family, heard]).toEqual([family, []]);
+    }
   });
 });

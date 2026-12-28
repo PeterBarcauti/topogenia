@@ -5,20 +5,21 @@ import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 
 import { Check, ChevronDown, Globe, Lock, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { coverageLine } from '../features/translations/LanguageCoverage.tsx';
 import { nameIn, ownName } from '../shared/i18n/languageNames.ts';
 import type { OpenProject } from '../shared/state/openProject.ts';
-import { chooseProcessLanguage, coverageOf, processLanguage, shownLanguage, type ProjectLanguages } from '../shared/state/processLanguage.ts';
+import { chooseProcessLanguage, coverageOf, isTranslatedInto, processLanguage, shownLanguage, type ProjectLanguages } from '../shared/state/processLanguage.ts';
 import { useKeyLayer } from '../shared/keyboard/KeyboardContext.tsx';
 import { Icon } from '../shared/ui/Icon.tsx';
 import { useProfile } from './profile/ProfileProvider.tsx';
 
-/** The languages of the list: the language of origin, then those translated, then the others, each run in the order of the configuration. */
+/** The languages of the list: the language of origin, then those translated, were it in its sheets or its notes only, then the others, each run in the order of the configuration. */
 export function languageGroups(configured: readonly string[], languages: ProjectLanguages): { origin: string; translated: string[]; untranslated: string[] } {
   const others = configured.filter((code) => code !== languages.origin);
   return {
     origin: languages.origin,
-    translated: others.filter((code) => (languages.written[code] ?? 0) > 0),
-    untranslated: others.filter((code) => (languages.written[code] ?? 0) === 0),
+    translated: others.filter((code) => isTranslatedInto(languages, code)),
+    untranslated: others.filter((code) => !isTranslatedInto(languages, code)),
   };
 }
 
@@ -67,6 +68,8 @@ interface OptionProps {
 function LanguageOption({ code, shown, languages, onChoose }: OptionProps) {
   const { t, i18n } = useTranslation();
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' }).format(coverageOf(languages, code) / 100);
+  // The share shown is that of the maps: a sheet or a note among the texts, the hover says each part, never what is « to review », the work of the facilitators.
+  const parted = (languages.sheets?.total ?? 0) + (languages.notes?.total ?? 0) > 0;
   return (
     <li role="option" aria-selected={code === shown} tabIndex={-1} className="pl-option" data-testid={`process-language-${code}`}
       onClick={() => { onChoose(code); }}
@@ -83,7 +86,7 @@ function LanguageOption({ code, shown, languages, onChoose }: OptionProps) {
       {code === languages.origin ? (
         <span className="pl-origin">{t('process_language.origin')}</span>
       ) : (
-        <span className="pl-coverage" title={t('process_language.coverage', { percent })}>
+        <span className="pl-coverage" title={parted ? coverageLine({ ...languages, stale: {} }, code, i18n.language, t) : t('process_language.coverage', { percent })}>
           <span className="pl-meter" aria-hidden="true"><span style={{ width: `${String(coverageOf(languages, code))}%` }} /></span>
           <span className="pl-percent">{percent}</span>
         </span>

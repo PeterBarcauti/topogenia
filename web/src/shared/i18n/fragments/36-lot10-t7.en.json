@@ -1,0 +1,14 @@
+{
+  "pptx": {
+    "menu_label": "PowerPoint slides…",
+    "menu_empty": "No step to present.",
+    "title": "Export presentation as PowerPoint",
+    "help": "One editable slide per step of the presentation, then the summary. The classification is on each.",
+    "slides": "Slides: {{total}}",
+    "before_after_in": "With the “Before and after” slide.",
+    "before_after_out": "Without “Before and after”: this map is not a target state.",
+    "export_button": "Export to PowerPoint",
+    "progress": "Slide {{current}} of {{total}}…",
+    "title_again": "{{title}} ({{number}})"
+  }
+}

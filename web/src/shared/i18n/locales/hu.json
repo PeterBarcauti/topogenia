@@ -99,8 +99,8 @@
     "filter_placeholder": "Kód vagy név",
     "filter_count": "{{shown}} / {{total}}",
     "filter_none": "Egy projekt sem egyezik.",
-    "update_line": "Ez a verzió {{date}} napi.",
-    "update_link": "Megnézem, van-e újabb",
+    "update_line": "Ez a verzió {{date}} napján készült.",
+    "update_link": "Nézze meg, van-e újabb",
     "update_close": "Emlékeztető bezárása",
     "button_start_help": "Válasszon kiindulópontot.",
     "start_menu": "Projekt indítása",
@@ -108,6 +108,7 @@
     "start_gallery": "Sablongaléria",
     "start_gallery_help": "Megnyílik a böngészőben.",
     "start_blank": "Üres térkép…",
+    "capture": "Fehértábla fényképe…",
     "new_project_help": "Indulás üres térképpel, mintával vagy sablonnal.",
     "new_project_help_no_sample": "Indulás üres térképpel vagy sablonnal.",
     "new_project_help_no_gallery": "Indulás üres térképpel vagy mintával.",
@@ -154,13 +155,14 @@
     "workday_hours_help": "1 és 24 óra között, alapértelmezés: 7; az átfutási időket munkanapra számítja át.",
     "fte_hours": "Havi óraszám FTE-nként",
     "fte_hours_help": "1 és 744 óra között, alapértelmezés: 151,67; a munkaterhelést teljes munkaidős egyenértékre (FTE) számítja át.",
+    "code_letters": "A kód csak az A-tól Z-ig terjedő betűket tartja meg.",
     "code_proposed": "A név alapján javasolva.",
     "more_options": "További lehetőségek"
   },
   "files": {
     "open": "Fájl megnyitása…",
     "open_title": "Fájl megnyitása",
-    "open_help": "A fájlból új projekt lesz: .pmap fájl (letöltött másolat vagy egy vázlatot elolvasó MI válasza), modellgyűjtemény (.pmaps), Excel- vagy CSV-táblázat, Mermaid-ábra (.mmd, .md) vagy szerkeszthető másolattal exportált SVG-kép.",
+    "open_help": "A fájlból új projekt lesz: .pmap fájl (letöltött másolat vagy egy vázlatot elolvasó MI válasza), modellgyűjtemény (.pmaps), Excel-, CSV- vagy szöveges táblázat (.tsv, .txt), Mermaid-ábra (.mmd, .md) vagy szerkeszthető másolattal exportált SVG-kép.",
     "choose": "Fájl kiválasztása…",
     "or_paste": "Vagy illessze be ide a tartalmát, például egy MI válaszát:",
     "area": "Illessze be vagy húzza ide a .pmap fájl tartalmát",
@@ -181,7 +183,7 @@
     "table": {
       "no_header": "Nem ismerhető fel táblázat: legalább a Lépés és Sáv, vagy az ID és Lépés oszlop kell.",
       "empty": "A táblázatban nincs lépés.",
-      "too_many": "A táblázat több mint {{max}} lépést tartalmaz, amennyit egy fájl elbír.",
+      "too_many": "A táblázat túllépi a {{max}} lépést, amennyit egy fájl elbír.",
       "too_many_lanes": "A táblázatban több mint {{max}} sáv van egy térképhez.",
       "not_xlsx": "Nyisson meg .xlsx formátumban (makrók nélkül) mentett munkafüzetet vagy .csv táblázatot.",
       "default_lane": "Folyamat",
@@ -201,11 +203,17 @@
       "raci_unread": "{{row}}. sor: a(z) „{{text}}” nem olvasható RACI-szerepként (írja például így: „A: Vezetés”), kimaradt.",
       "unknown_duration": "{{row}}. sor: a „{{duration}}” munkaidő olvashatatlan (például 15, 15 perc, 0,5 ó), félre van téve.",
       "duration_bounds_order": "{{row}}. sor: az időtartam határai nincsenek sorrendben (a legrövidebb legfeljebb az időtartam és a leghosszabb), az ellentmondó határ félre van téve.",
-      "no_duration_for_type": "{{row}}. sor: egy kezdés, egy befejezés vagy egy ÉS illetve befogadó VAGY rombusz nem hord munkaidőt, félre van téve."
+      "no_duration_for_type": "{{row}}. sor: egy kezdés, egy befejezés vagy egy ÉS illetve befogadó VAGY rombusz nem hord munkaidőt, félre van téve.",
+      "header_unit": "„{{header}}” oszlop: a mértékegység nélküli számok {{unit}} egységben értendők.",
+      "wait_column": "A(z) „{{header}}” oszlop nincs beolvasva: a várakozás az átfutási idő része.",
+      "lane_missing": "A sáv nélküli lépések (az első: {{row}}. sor) a(z) „{{lane}}” sávba kerültek.",
+      "label_parts": "{{row}}. sor: a feliratok és a következő lépések száma eltér; ellenőrizze a feliratokat.",
+      "no_links_sheet": "Nincs kapcsolatok munkalap: a(z) {{words}} oszlopokat az első sorban keresi.",
+      "links_sheet_unused": "A(z) „{{sheet}}” munkalap nincs beolvasva: egyetlen sor sem köt össze két lépést a táblázatból."
     },
     "mermaid": {
       "not_flowchart": "A Mermaid-ábrának folyamatábrának kell lennie (flowchart vagy graph).",
-      "no_block": "A Markdown-dokumentben nincs folyamatábrát tartalmazó mermaid-blokk.",
+      "no_block": "A Markdown-dokumentumban nincs folyamatábrát tartalmazó mermaid-blokk.",
       "empty": "Az ábrán nincs csomópont.",
       "ignored": "{{line}}. sor: a(z) „{{keyword}}” csak a megjelenést formázza, kimaradt.",
       "unreadable": "{{line}}. sor: az utasítás nem érthető, kimaradt.",
@@ -242,6 +250,7 @@
     "insert_too_large": "Ez a fájl nagyobb {{max}} MB-nál: nem szúrható be.",
     "insert_package": "Ez egy cserecsomag: projektként importálható, nem szúrható be.",
     "insert_dropped": "Kihagyott fordítások (itt nem beállított nyelvek): {{languages}}",
+    "insert_shared_tools": "A fájl több eszköze ugyanazt a nevet kapná ({{name}}: {{tools}}). Megtartják eredeti nevüket.",
     "insert_label": "A lépés neve",
     "insert_lane": "Sáv",
     "insert_after": "Elhelyezés ez után:",
@@ -257,8 +266,8 @@
     "collection_help": "Minden megjelölt folyamathoz létrejön egy projekt. A „Projektek létrehozása” előtt semmi sem íródik.",
     "collection_all": "Összes kijelölése",
     "collection_ticked": "Kijelölve: {{count}} / {{total}}",
-    "collection_points": "Ellenőrzendő pontok: {{count}}",
-    "collection_details": "Leírás és ellenőrzendő pontok",
+    "collection_points": "Ellenőrizendő pontok: {{count}}",
+    "collection_details": "Leírás és ellenőrizendő pontok",
     "collection_code_free": "A(z) {{code}} már foglalt.",
     "collection_invalid": "Nem nyitható meg:",
     "collection_create": "Projektek létrehozása",
@@ -277,7 +286,19 @@
     "target_origin_label": "Eredeti állapot",
     "target_origin_help": "Ez az állapot eredeti mérföldkőként marad meg, az „Előtte és utána” számára.",
     "target_too_large": "Ez a projekt túl nagy ahhoz, hogy megmaradjon az eredeti állapota: a célállapot nem jön létre.",
-    "milestones": "Mérföldkövek…"
+    "milestones": "Mérföldkövek…",
+    "encoding": {
+      "label": "Karakterkódolás",
+      "auto": "{{encoding}} (automatikus)",
+      "help": "Nem UTF-8 fájl: ha a megjelenített szöveg hibás, válassza ki a kódolását."
+    },
+    "language": {
+      "recognized": "A fejlécekből felismert nyelv.",
+      "check": "Ellenőrizendő: több nyelv is lehetséges.",
+      "mixed": "Ellenőrizendő: a táblázat több nyelvet kever.",
+      "declared": "A fájl által megadott nyelv.",
+      "help": "A tartalom nyelve: ez szabja meg a fejlécek olvasását és az alapértelmezett neveket."
+    }
   },
   "package": {
     "export": "Projekt exportálása ({{extension}})…",
@@ -346,7 +367,7 @@
     "xlsx": "Exportálás Excelbe",
     "md": "Exportálás Markdownba (Mermaid)",
     "md_diagram": "Diagram",
-    "report": "A MI által elmesélt jelentés (Markdown)",
+    "report": "Az MI által elmesélt jelentés (Markdown)",
     "running": "Exportálás folyamatban…",
     "done": "Az exportálás kész: a fájl a Letöltések mappában van.",
     "failed": "Az exportálás nem sikerült. Próbálja újra egy kis idő múlva.",
@@ -428,7 +449,7 @@
         "hours_per_month": "óra havonta",
         "fte": "teljes munkaidős egyenérték",
         "hours": "óra",
-        "rated": "értékelt beérkezések: {{rated}}/{{receptions}}",
+        "rated": "megadott beérkezések: {{rated}}/{{receptions}}",
         "lost_one": "óra havonta, {{count}} nyitott probléma",
         "lost_other": "óra havonta, {{count}} nyitott probléma",
         "handoffs": "nyilak, ahol az ügy felelőse megváltozik, a részletekkel együtt",
@@ -469,7 +490,11 @@
     "copied": "A kép átmásolva: illessze be (Ctrl+V) e-mailbe vagy diára.",
     "copy_failed": "A képet nem sikerült átmásolni.",
     "copy_as_png": "Exportálás PNG-ként",
-    "project_pdf": "Projekt exportálása PDF-be…"
+    "project_pdf": "Projekt exportálása PDF-be…",
+    "sheet_map": "Térkép",
+    "done_without_map_sheet": "Az exportálás kész: a fájl a Letöltések mappában van, a(z) „{{sheet}}” munkalap nélkül (a térképet nem sikerült megrajzolni).",
+    "improvement_sheet": "Fejlesztési összefoglaló…",
+    "sheet_notes": "Jegyzetek"
   },
   "classification": {
     "internal": "Belső",
@@ -484,7 +509,7 @@
     "depth": "A térkép szintje: {{level}}. {{max}} szintnél mélyebben a térkép nehezen olvasható.",
     "back_to_start": "Vissza a térkép elejére",
     "controls": "Nagyítás",
-    "zoom_in": "Nagyítás",
+    "zoom_in": "Nagyítás növelése",
     "zoom_out": "Kicsinyítés",
     "minimap": "Minitérkép",
     "lane_headers": "Sávfejlécek",
@@ -608,7 +633,10 @@
       "refused_duplicate": "Ezek a lépések már össze vannak kapcsolva így."
     },
     "flow_name": "Nyíl innen: {{from}}, ide: {{to}}",
-    "flow_name_labelled": "„{{label}}” nyíl innen: {{from}}, ide: {{to}}"
+    "flow_name_labelled": "„{{label}}” nyíl innen: {{from}}, ide: {{to}}",
+    "ime_typing_offer": "A gépelés átalakításon megy át. A „Bevitel átalakítással” funkcióval a kiválasztott lépés neve az első betűtől begépelhető.",
+    "ime_typing_on": "Bekapcsolás",
+    "ime_typing_ready": "Egy begépelt betű az átalakításon keresztül elkezdi a nevét."
   },
   "ribbon": {
     "name": "A térkép menüszalagja",
@@ -644,7 +672,11 @@
     "command": "Parancssor",
     "matrix": "Mátrix",
     "value_stream": "Értékáram",
-    "analysis": "Elemzés"
+    "analysis": "Elemzés",
+    "ime_typing": "Bevitel átalakítással",
+    "ime_typing_help": "Ha a „Bevitel átalakítással” be van kapcsolva, a kiválasztott lépésben begépelt betű az átalakításon keresztül elkezdi a nevét. Ez a beállítás nem kapcsolja be és ki a rendszer beviteli módját.",
+    "notes": "Jegyzetek ({{count}})",
+    "notes_help": "Megjeleníti vagy elrejti a jegyzeteket ezen az eszközön. Semmi sem törlődik."
   },
   "menu": {
     "step": "A lépés menüje",
@@ -737,7 +769,8 @@
       "type": "Típus módosítása"
     },
     "reconnect_source": "Kezdő lépés módosítása…",
-    "reconnect_target": "Érkezési lépés módosítása…"
+    "reconnect_target": "Érkezési lépés módosítása…",
+    "note": "A jegyzet menüje"
   },
   "deletion": {
     "lane_title_one": "A sáv („{{name}}”) {{count}} lépést tartalmaz",
@@ -789,7 +822,17 @@
       "retirer_rangee": "sor eltávolítása",
       "proposition_ia": "MI-javaslat",
       "inserer_fichier": "fájl beszúrása",
-      "changer_extremite_lien": "nyíl végének módosítása"
+      "changer_extremite_lien": "nyíl végének módosítása",
+      "creer_note": "jegyzet hozzáadása",
+      "modifier_note": "jegyzet módosítása",
+      "deplacer_note": "jegyzet áthelyezése",
+      "ordonner_notes": "jegyzetek sorrendje",
+      "supprimer_note": "jegyzet törlése",
+      "ranger_note": "jegyzet elhelyezése az adatlapon",
+      "lever_marque": "az „ellenőrizendő” jelölés eltávolítása",
+      "joindre_image": "kép hozzáadása",
+      "retirer_image": "kép eltávolítása",
+      "remplacer_image": "kép cseréje"
     }
   },
   "command": {
@@ -1131,19 +1174,29 @@
     "rules_count_other": "{{count}} szabály",
     "rules_unsaved_one": "Nincs mentve: {{list}}.",
     "rules_unsaved_other": "Nincs mentve: {{list}}.",
-    "duration_unsaved": "Az időtartam és a határai nincsenek mentve, amíg nincsenek sorrendben."
+    "duration_unsaved": "Az időtartam és a határai nincsenek mentve, amíg nincsenek sorrendben.",
+    "notes_sort": "Rovatokba rendezés (MI)…",
+    "notes_sort_help": "Az MI elolvassa ezeket a jegyzeteket, és javaslatot tesz az adatlap rovataira. Az Ön jóváhagyása nélkül semmi sem módosul.",
+    "notes_sort_empty": "Előbb írjon jegyzeteket.",
+    "translated": {
+      "banner": "Az adatlap megjelenítési nyelve: {{language}}. Az eredeti szöveg ezen a nyelven szerkeszthető: {{origin}}.",
+      "stale": "Átnézendő",
+      "correct": "Fordítás javítása: {{text}}",
+      "confirm": "Fordítás megerősítése: {{text}}",
+      "follows_lane": "A sáv nevét követi, amely a térképen fordítható."
+    }
   },
   "translations": {
     "title": "A projekt fordítása",
-    "help": "A projekt nevei (projekt, átnevezett térképek, sávok, lépések, nyílfeliratok) Excel-munkafüzettel is lefordíthatók: töltse le, töltesse ki, majd töltse vissza. A fordítások akkor jelennek meg, ha az ablak tetején kiválasztja a folyamat nyelvét.",
+    "help": "A projekt szövegei (térképek, adatlapok és jegyzetek) Excel-munkafüzettel is lefordíthatók: töltse le, töltesse ki, majd töltse vissza. A fordítások akkor jelennek meg, ha az ablak tetején kiválasztja a folyamat nyelvét.",
     "step1": "1. A fordítandó szövegek letöltése",
     "scope": "Átadandó szövegek",
     "scope_missing": "Fordítás nélküliek",
     "scope_missing_help": "csak azok a szövegek, amelyekből hiányzik egy fordítás",
     "scope_auto": "Kézi fordítás nélküliek",
-    "scope_auto_help": "a munkafüzettel fordítottak is, újrafordításra",
+    "scope_auto_help": "az automatikus fordítások is, újrafordításra, valamint az átnézendőnek jelöltek",
     "scope_all": "Mind",
-    "scope_all_help": "minden szöveg; visszatöltéskor a kézzel beírt fordítások felülíródnak",
+    "scope_all_help": "minden szöveg a fordításaival együtt; a javított cella a kézzel beírt fordítást is felülírja",
     "glossary": "A projekt szószedete",
     "glossary_help": "Soronként egy kifejezés, például „havi zárás = monthly closing”. A munkafüzet „{{sheet}}” nevű munkalapjára kerül.",
     "glossary_save": "Szószedet mentése",
@@ -1155,7 +1208,7 @@
     "nothing": "Ennél a választásnál nincs mit fordítani.",
     "file_name": "fordítások",
     "step2": "2. Az üres cellák kitöltetése",
-    "step2_help": "Nyissa meg a munkafüzetet az Excelben (OneDrive-ra mentve a Copilothoz), és kérje meg a Copilotot, hogy kövesse a munkafüzet „{{sheet}}” nevű munkalapján lévő utasítást. Copilot nélkül töltse ki kézzel vagy más eszközzel: csak a nyelvi oszlopok üres cellái számítanak.",
+    "step2_help": "Nyissa meg a munkafüzetet az Excelben (OneDrive-ra mentve a Copilothoz), és kérje meg a Copilotot, hogy kövesse a munkafüzet „{{sheet}}” nevű munkalapján lévő utasítást. Copilot nélkül töltse ki kézzel vagy más eszközzel: csak a nyelvi oszlopok számítanak.",
     "copy_instruction": "Utasítás másolása a Copilothoz",
     "instruction_copied": "Utasítás másolva: illessze be a Copilotba.",
     "step3": "3. A lefordított munkafüzet visszatöltése",
@@ -1191,10 +1244,16 @@
       "flow": "Nyíl",
       "summary": "Térkép-összefoglaló",
       "presentation_comment": "Bemutatási megjegyzés",
-      "flow_presentation_comment": "Átadási megjegyzés"
+      "flow_presentation_comment": "Átadási megjegyzés",
+      "sheet": "Adatlap",
+      "operation": "Művelet",
+      "document": "Dokumentum",
+      "pain_point": "Probléma",
+      "note": "Jegyzet",
+      "tool": "Eszköz"
     },
     "instruction_title": "Utasítás a Copilotnak (vagy más MI-nek)",
-    "instruction": "A munkafüzet „{{sheet}}” nevű munkalapján minden sorban az egyik nyelvi oszlopban ({{languages}}) van egy szöveg, a többi nyelvi oszlop pedig üres.\nCsak ezeket az üres cellákat töltsd ki: fordítsd le ugyanannak a sornak a szövegét az oszlop nyelvére.\nMás cellát ne módosíts; ne adj hozzá, ne törölj, ne helyezz át és ne rendezz sorokat; ne nevezd át a munkalapokat.\nEzek vállalati folyamatok nevei: a feliratok legyenek rövidek. Lépések: cselekvés és tárgya („Rendelés jóváhagyása” angolul „Approve the order”). Az Elem, a Kód és a Kontextus oszlop csak a megértést szolgálja.\nLegfeljebb 150 karakter, a projektnél és a térképeknél 200, a nyilaknál 60. Bemutatási megjegyzések: legfeljebb 500 karakter, a sortörések megtartásával.",
+    "instruction": "A munkafüzet „{{sheet}}” nevű munkalapján minden sorban az egyik nyelvi oszlopban ({{languages}}) szerepel az eredeti szöveg.\nTöltsd ki az üres nyelvi cellákat: fordítsd le ugyanannak a sornak az eredeti szövegét az oszlop nyelvére.\nNe módosítsd sem az eredeti szöveget, sem a nyelvi oszlopokon kívüli oszlopokat; ne adj hozzá, ne törölj, ne helyezz át és ne rendezz sorokat; ne nevezd át a munkalapokat.\nEzek vállalati folyamatok nevei: a feliratok legyenek rövidek. Lépések: cselekvés és tárgya („Rendelés jóváhagyása” angolul „Approve the order”). Az Elem, a Kód és a Kontextus oszlop csak a megértést szolgálja.\nLegfeljebb 150 karakter, a projektnél és a térképeknél 200, a nyilaknál 60. Bemutatási megjegyzések: legfeljebb 500 karakter, a sortörések megtartásával.",
     "instruction_glossary": "Tartsd be a projekt szószedetét, amely ezen utasítás után következik.",
     "manual": {
       "title": "„{{name}}” fordításai",
@@ -1203,12 +1262,14 @@
       "field": "Fordítás ({{language}})",
       "save": "Mentés",
       "add": "Nyelv hozzáadása",
-      "add_choose": "Nyelv kiválasztása…"
+      "add_choose": "Nyelv kiválasztása…",
+      "confirm": "Fordítás megerősítése",
+      "stale": "Átnézendő: az eredeti szöveg időközben megváltozott."
     },
     "report_line": "{{reason}}: {{lines}}",
     "workbook_title": "Vagy Excel-munkafüzettel",
     "assistant_title": "Fordítás az asszisztenssel",
-    "assistant_help": "Az asszisztens a teljes folyamatot – az altérképekkel és a projekt nevével együtt – lefordítja a kiválasztott nyelvre. Az eredeti változat ({{origin}}) nem változik, a kézzel beírt fordítások megmaradnak, és mielőtt bármi módosulna, előnézetben ellenőrizheti az eredményt.",
+    "assistant_help": "Az asszisztens a teljes projektet lefordítja a kiválasztott nyelvre: a részletes térképeket, a projekt nevét, az adatlapokat, a problémákat, a jegyzeteket és a bemutatási megjegyzéseket is beleértve. Az eredeti változat ({{origin}}) nem változik, a kézzel beírt fordítás megmarad, és minden lefordított köteg azonnal mentésre kerül: a fordítás leállítható és folytatható. Az eszközök nevét továbbra is kézzel kell lefordítani.",
     "assistant_languages": "A fordítás nyelve",
     "assistant_choose": "Nyelv kiválasztása",
     "assistant_run": "Fordítás: {{language}}",
@@ -1225,7 +1286,112 @@
     "origin_title": "Eredeti nyelv: {{language}}",
     "nothing_changed": "Semmi sem változott: 0 fordítás lett kiírva.",
     "unchanged_one": "1 kiválasztott fordítás már így volt mentve: változatlan.",
-    "unchanged_other": "{{count}} kiválasztott fordítás már így volt mentve: változatlan."
+    "unchanged_other": "{{count}} kiválasztott fordítás már így volt mentve: változatlan.",
+    "run": {
+      "title": "Fordítás erre a nyelvre: {{language}}",
+      "scope_auto": "Az automatikus és az „átnézendő” jelölésű fordításokat is készítse el újra",
+      "scope_auto_hint": "Újra lefordítja a teljes projektet, kivéve a nem „átnézendő” jelölésű, kézzel beírt fordításokat. A leállított fordítás a „Folytatás” gombbal vihető tovább, amíg a böngészőlap nyitva marad.",
+      "preparing": "Kötegek előkészítése…",
+      "phase_sending": "{{batch}} / {{batches}}. köteg: küldés…",
+      "phase_thinking": "{{batch}} / {{batches}}. köteg: az MI fordít…",
+      "phase_writing": "{{batch}} / {{batches}}. köteg: az MI írja a választ…",
+      "phase_correcting": "{{batch}} / {{batches}}. köteg: olvashatatlan válasz, a köteg újrakérése…",
+      "phase_saving": "{{batch}} / {{batches}}. köteg: mentés…",
+      "texts": "{{done}} / {{texts}} szöveg",
+      "stop": "Leállítás",
+      "close_hint": "A panel bezárása vagy a projekt elhagyása az aktuális köteg után leállítja a fordítást.",
+      "stopped": "A fordítás leállt. A már lefordított kötegek mentve vannak; az aktuális köteg a befejezésekor kerül mentésre.",
+      "closed": "A fordítás a panel bezárásakor leállt. A már lefordított kötegek mentve vannak; az aktuális köteg a befejezésekor kerül mentésre.",
+      "interrupted": "A fordítás megszakadt. {{reason}} A már lefordított kötegek megmaradnak.",
+      "limit_calls": "Elérte a futtatás maximális hívásszámát: a már lefordított szövegek mentve vannak, a folytatáshoz indítsa újra.",
+      "limit_time": "Elérte a futtatás maximális időtartamát: a már lefordított szövegek mentve vannak, a folytatáshoz indítsa újra.",
+      "done": "A fordítás elkészült.",
+      "nothing": "Nincs mit lefordítani: a teljes projekt már le van fordítva erre a nyelvre.",
+      "resume": "Folytatás",
+      "finishing": "Az utolsó köteg mentése még tart, vagy a projekt egy másik fordítása fut. A „Folytatás” ezután lesz elérhető.",
+      "written_one": "{{count}} szöveg lefordítva",
+      "written_other": "{{count}} szöveg lefordítva",
+      "kept_one": "{{count}} kézzel beírt fordítás megtartva",
+      "kept_other": "{{count}} kézzel beírt fordítás megtartva",
+      "changed_one": "{{count}} szöveg módosult a fordítás közben",
+      "changed_other": "{{count}} szöveg módosult a fordítás közben",
+      "failed_one": "{{count}} sikertelen szöveg",
+      "failed_other": "{{count}} sikertelen szöveg",
+      "failed_title_one": "Sikertelen szöveg",
+      "failed_title_other": "Sikertelen szövegek ({{count}})",
+      "open": "Megnyitás",
+      "reason_missing": "hiányzik a válaszból",
+      "reason_twice": "kétszer szerepel a fordításban",
+      "reason_empty": "üres fordítás",
+      "reason_too_long": "túl hosszú fordítás",
+      "reason_markup": "HTML-címke a fordításban",
+      "reason_invalid": "nem engedélyezett karakter",
+      "reason_truncated": "félbeszakadt válasz",
+      "tools_by_hand": "Az eszközök nevét továbbra is kézzel kell lefordítani.",
+      "show": "Megjelenítés ezen a nyelven: {{language}}",
+      "paste_batch": "{{number}} / {{count}}. köteg",
+      "paste_again_one": "{{count}} szöveg újramásolandó",
+      "paste_again_other": "{{count}} szöveg újramásolandó",
+      "copy": "Utasítás másolása",
+      "copied": "Utasítás másolva: illessze be a saját MI-jébe, majd a választ ide.",
+      "reply": "Az MI válasza",
+      "read": "Válasz beolvasása",
+      "outcome": "Mentve: {{written}}. Sikertelen: {{faults}}.",
+      "unrecognized_one": "{{count}} kötegen kívüli fordítás mellőzve.",
+      "unrecognized_other": "{{count}} kötegen kívüli fordítás mellőzve.",
+      "again": "Sikertelen szövegek újramásolása",
+      "next": "Következő köteg",
+      "finish": "Befejezés",
+      "batch_gone": "Ebben a kötegben már nincs mit lefordítani.",
+      "invalid_reply": "Olvashatatlan válasz: illessze be az MI teljes válaszát.",
+      "form_refused": "Ez a válasz nem fordítások listája: másolja ki újra az utasítást.",
+      "other_batch": "Másik köteg válasza: semmi sem lett mentve. Illessze be ehhez a köteghez tartozó választ."
+    },
+    "column_field": "Mező",
+    "column_state": "Állapot",
+    "state_review": "Átnézendő: {{languages}}",
+    "fields": {
+      "name": "Név",
+      "label": "Felirat",
+      "description": "Leírás",
+      "actor": "Szereplő",
+      "purpose": "Cél",
+      "tools": "Eszközök",
+      "free_text": "Szabad leírás",
+      "text": "Szöveg",
+      "tool": "Eszköz",
+      "action": "Intézkedés"
+    },
+    "content": "A projekt része",
+    "content_map": "Csak térkép",
+    "content_map_help": "nevek, lépések, nyilak, összefoglalók és bemutatási megjegyzések",
+    "content_sheets": "Adatlapok",
+    "content_sheets_help": "projektleírás, adatlapok, műveletek, dokumentumok, problémák és eszközök",
+    "content_notes": "Jegyzetek",
+    "content_notes_help": "a térképekre helyezett jegyzetek",
+    "content_all": "Mind",
+    "content_all_help": "a teljes projekt",
+    "coverage_title": "Lefordított szövegek",
+    "coverage_language": "Nyelv",
+    "part_map": "Térkép",
+    "part_sheets": "Adatlapok",
+    "part_notes": "Jegyzetek",
+    "to_review": "Átnézendő",
+    "no_text": "nincs szöveg",
+    "corrections_help": "A már megírt fordítás a saját cellájában javítható. A cella kiürítése semmit sem töröl.",
+    "review_help": "Az „Átnézendő” jelölésű és változatlanul visszatöltött fordítás megerősítetté válik: előbb olvassa át újra.",
+    "too_large": "Ez a munkafüzet túl nagy lenne a későbbi visszatöltéshez. Válassza a projekt egy részét, vagy kevesebb nyelvet.",
+    "instruction_given": "A már kitöltött nyelvi cella a jelenlegi fordítás: hagyd változatlanul, vagy javítsd ki, ha hibás.",
+    "instruction_review": "Állapot oszlop: az „Átnézendő” olyan fordítást jelez, amely az eredeti szöveg módosítása előtt készült. Olvasd át és javítsd ki; változatlanul visszatöltve megerősítettnek számít.",
+    "instruction_limits": "Adatlapok és jegyzetek: legfeljebb 6 000 karakter a projektleíráshoz, a szereplőhöz és a célhoz, 30 000 a szabad leíráshoz, 3 000 egy problémához vagy jegyzethez, 1 500 egy művelethez, 750 egy intézkedéshez, 300 egy dokumentumhoz vagy eszközhöz. Eszköznév: nem tartalmazhat vesszőt, pontosvesszőt vagy sortörést.",
+    "untouched_one": "A munkafüzet {{count}} fordítása nem változott: változatlanul maradt.",
+    "untouched_other": "A munkafüzet {{count}} fordítása nem változott: változatlanul maradt.",
+    "confirmed_one": "{{count}} átnézendő fordítás változatlanul visszatöltve: megerősítve.",
+    "confirmed_other": "{{count}} átnézendő fordítás változatlanul visszatöltve: megerősítve.",
+    "row_line": "{{line}}. sor",
+    "more_rows_one": "És még {{count}}: {{lines}}",
+    "more_rows_other": "És még {{count}}: {{lines}}",
+    "tool_name_help": "Az eszköznév nem tartalmazhat vesszőt, pontosvesszőt és sortörést."
   },
   "assistant": {
     "title": "MI-beállítások",
@@ -1343,7 +1509,7 @@
       "count": "{{count}} / {{max}} karakter",
       "send": "Küldés (Enter)",
       "stop": "Leállítás",
-      "intent_remove": "A választott lehetőség eltávolítása",
+      "intent_remove": "A választott gyakorlat eltávolítása",
       "hello": "Mit szeretne tenni ezzel a térképpel?",
       "hello_empty": "Ez a térkép üres: írja le a folyamatot, és javaslatot teszek a térképére.",
       "hello_home": "Írjon le egy folyamatot, vagy csatolja a dokumentumait: javaslatot teszek egy teljes projektre, amelyet a létrehozás előtt átnézhet.",
@@ -1387,6 +1553,9 @@
           "text": "Amit a bemutatás a lépésekről és az átadásokról mond.",
           "example": "Írd meg a térkép és részletes térképei lépéseinek és átadásainak megjegyzéseit.",
           "example_empty": "Írd meg a térkép és részletes térképei lépéseinek és átadásainak megjegyzéseit."
+        },
+        "notes": {
+          "title": "Jegyzetek rendezése"
         }
       },
       "thread": "Beszélgetés az asszisztenssel",
@@ -1445,7 +1614,9 @@
         "report": "Jelentés",
         "summaries": "Összefoglalók",
         "proposal": "Javaslat",
-        "comments": "Bemutatási megjegyzések"
+        "comments": "Bemutatási megjegyzések",
+        "sheet": "Javasolt adatlap",
+        "translations": "Fordítások"
       },
       "pasted": "Beillesztett válasz",
       "copy_reply": "Válasz másolása",
@@ -1466,7 +1637,9 @@
         "form_refused": "A modell módosítást javasolt, ami a facilitátor feladata: fogalmazza át kérdésként vagy elemzési kérésként.",
         "cancelled": "A kérés leállítva.",
         "other": "A kérés nem sikerült: próbálja újra.",
-        "ceiling_refused": "A szolgáltató elutasítja az MI-beállítások válaszkorlátját: a rendszergazdának csökkentenie kell."
+        "ceiling_refused": "A szolgáltató elutasítja az MI-beállítások válaszkorlátját: a rendszergazdának csökkentenie kell.",
+        "sheet_unsaved": "Az adatlap egy bejegyzése nincs mentve: semmi sem kerül elküldésre.",
+        "sheet_lost": "Az adatlap néhány jegyzete nem lett mentve. Nyissa meg újra az adatlapot, és ellenőrizze őket."
       },
       "retry": "Újrapróbálás",
       "copy_paste_done_one": "Utasítás másolva ({{count}} karakter). Illessze be az MI-jébe, majd illessze be alább a válaszát.",
@@ -1502,7 +1675,8 @@
         "flow": "nyíl",
         "map": "részletes térkép",
         "project": "projekt",
-        "summary": "összefoglaló"
+        "summary": "összefoglaló",
+        "note": "jegyzet"
       },
       "change_fields": {
         "name": "név",
@@ -1517,7 +1691,8 @@
         "volume": "beérkező mennyiség",
         "share": "ügyek aránya",
         "headcount": "létszám",
-        "value_class": "érték az ügyfélnek"
+        "value_class": "érték az ügyfélnek",
+        "needs_review": "ellenőrizendő"
       },
       "warnings": {
         "step_kept": "{{code}} részletezett lépés: megmarad a térképével együtt.",
@@ -1568,9 +1743,12 @@
         "comment_mark": "megjegyzés",
         "flow_comment_mark": "átadási megjegyzés",
         "unrecognized_one": "{{count}} fel nem ismert megjegyzés, kihagyva.",
-        "unrecognized_other": "{{count}} fel nem ismert megjegyzés, kihagyva."
+        "unrecognized_other": "{{count}} fel nem ismert megjegyzés, kihagyva.",
+        "contents": "Adatlapok, jegyzetek és egyéb szövegek: {{count}}"
       },
-      "open_pain_point": "Annak az adatlapnak a megnyitása, amelyen „{{label}}” szerepel"
+      "open_pain_point": "Annak az adatlapnak a megnyitása, amelyen „{{label}}” szerepel",
+      "switched_to_copy": "Már nem hívódik meg semmilyen MI: ez a kérés másolás-beillesztésre vált.",
+      "file_read_encoding": "„{{name}}” beolvasva a mezőbe ({{encoding}})."
     },
     "report": {
       "request": "Írd meg ennek a térképnek a jelentését.",
@@ -1618,7 +1796,33 @@
       "done": "Mentett bemutatási megjegyzések: {{n}}"
     },
     "model_hint": "{{help}} A modell azonosítóját írja be, ne a megjelenített nevét.",
-    "people_sent": "Az MI nem kapja meg sem a tagok fiókjait, sem a szerzőket; a projektbe beírt nevek elmennek: intézkedés felelőse, szereplő, az adatlapok piszkozatai és változatai, a dokumentumok elérési útjai (néha egy Windows-fióknév)."
+    "people_sent": "Az MI nem kapja meg sem a tagok fiókjait, sem a szerzőket; a projektbe beírt nevek elmennek: intézkedés felelőse, szereplő, az adatlapok piszkozatai és változatai, a dokumentumok elérési útjai (néha egy Windows-fióknév).",
+    "notes": {
+      "request": "Javasold a lépés adatlapjának rovatait a jegyzetei alapján.",
+      "intro": "Jelölje be az átveendő rovatokat, és szükség esetén javítsa őket.",
+      "step": "Lépés {{code}}: {{label}}",
+      "current": "Jelenlegi: {{value}}",
+      "duration": "Időtartam és határai",
+      "documents": "A jegyzetekben említett dokumentumok, az adatlapon rögzítendők.",
+      "pain_points": "A jegyzetekben említett problémák, az adatlapon rögzítendők.",
+      "uncertainties": "Ellenőrizendő pontok",
+      "dropped_line": "A műveletsor {{rank}}. sora kihagyva",
+      "dropped_field": "Kihagyott rovat: {{field}}",
+      "reason": {
+        "empty": "Nincs szöveg.",
+        "too_long": "Túl hosszú.",
+        "invalid": "Az adatlap által elutasított érték."
+      },
+      "nothing": "Nincs mit rendezni: nincs javasolt rovat.",
+      "notes_stay": "A jegyzetek az adatlapon maradnak. Véglegesítés után vele együtt olvashatók, az olvasók és az exportok számára is.",
+      "remove_notes": "Jegyzetek eltávolítása az adatlapról",
+      "remove_warning": "Ami nincs rendezve, elvész.",
+      "back_to_draft": "Véglegesített adatlap: visszakerül piszkozatba.",
+      "changed": "Az adatlap a beolvasás óta megváltozott: semmi sem kerül beírásra.",
+      "changed_since_copy": "Az adatlap az utasítás másolása óta megváltozott. Kérje újra.",
+      "apply": "Alkalmazás az adatlapra",
+      "applied": "Alkalmazva az adatlapra."
+    }
   },
   "interface_language": {
     "help": "A menük és az üzenetek nyelve, csak az Ön számára. Azt, hogy a térképek milyen nyelven jelenjenek meg, az ablak tetején választhatja ki, ha meg van nyitva egy projekt."
@@ -1638,7 +1842,6 @@
     "untranslated_count_other": "Ezen a térképen még {{count}} szöveg vár fordításra.",
     "show_origin": "Eredeti megjelenítése ({{origin}})",
     "untranslated": "Fordítandó ({{language}})",
-    "request": "Fordítsd le a teljes folyamatot erre a nyelvre: {{language}}.",
     "preview_banner": "A fordítás előnézete ({{language}}): még semmi sincs elmentve. Alkalmazza vagy vesse el az asszisztens paneljén."
   },
   "stream": {
@@ -1652,6 +1855,11 @@
     "unknown": "ismeretlen",
     "units": {
       "per_month": "/hó",
+      "hours_per_month": "óra/hó",
+      "minutes_of": "{{number}} perc",
+      "hours_of": "{{number}} óra",
+      "hours_minutes": "{{hours}} óra {{minutes}}",
+      "minutes_digits": "2",
       "minutes": "perc",
       "hours": "óra",
       "days": "nap",
@@ -1775,7 +1983,7 @@
         "rolled": "A fő útvonalon megadott %C&A értékek szorzata",
         "lost": "A nyitott problémák havi óraszáma"
       },
-      "receptions": "{{rated}}/{{receptions}} beérkezés értékelve",
+      "receptions": "{{rated}}/{{receptions}} beérkezés megadva",
       "pain_points_one": "{{count}} nyitott probléma",
       "pain_points_other": "{{count}} nyitott probléma",
       "basis": "Alap: {{workday}} óra/nap · {{fte_hours}} óra/FTE/hó",
@@ -1805,7 +2013,7 @@
     "noted_title": "A csapat által jelzett problémák",
     "problems_title": "Problémák és eredetük",
     "noted": "A csapat jelezte",
-    "spotted": "A MI vette észre",
+    "spotted": "Az MI vette észre",
     "none": "Nincs.",
     "actions": "Intézkedések",
     "effort_low": "Kis ráfordítás",
@@ -1850,11 +2058,11 @@
     "none_help": "Nincs összefoglaló: Fájl > Térképek összefoglalása",
     "stale_help": "A térkép az összefoglaló óta megváltozott.",
     "stale_short": "A térkép azóta változott",
-    "by_ai": "A MI írta {{date}} napon, megtartás előtt átnézve",
+    "by_ai": "Az MI írta {{date}} napon, megtartás előtt átnézve",
     "by_hand": "Kézzel írva: {{date}}",
     "none": "Ennek a térképnek még nincs összefoglalója.",
-    "ask": "Írás a MI-vel",
-    "ask_again": "Újraírás a MI-vel",
+    "ask": "Írás az MI-vel",
+    "ask_again": "Újraírás az MI-vel",
     "erase": "Törlés",
     "edit": "Szerkesztés",
     "save": "Mentés",
@@ -2084,7 +2292,7 @@
       "closing_pains_one": "{{count}} nyitott probléma.",
       "closing_pains_other": "{{count}} nyitott probléma.",
       "closing_lost": "Elvesztegetett idő: havonta {{lost}}.",
-      "arrow": "majd"
+      "arrow": "felé"
     },
     "dive_passed": "A folyamat túlhaladt ezen a lépésen, miközben a részletes térképe betöltődött.",
     "before_after": {
@@ -2104,6 +2312,7 @@
       "say_gain_share": "{{name}}: {{gain}}, azaz {{share}}.",
       "say_unchanged": "{{name}}: változatlan."
     },
+    "help_unavailable": "A súgó (F1) teljes képernyőn nem nyílik meg: leállítaná a bemutatást.",
     "rules": {
       "region": "A lépésre alkalmazott szabályok",
       "heading": "Szabályok",
@@ -2111,6 +2320,14 @@
       "status_unknown": "Meghatározandó szabály",
       "unknown_help": "Erre a számra az adatlap hivatkozik, de hiányzik a projekt szabálykészletéből.",
       "close": "Szabály összecsukása"
+    },
+    "unread": {
+      "other_one": "{{count}} mondat másik nyelven lesz felolvasva: a szövege nincs lefordítva.",
+      "other_other": "{{count}} mondat másik nyelven lesz felolvasva: a szövegük nincs lefordítva.",
+      "silent_one": "{{count}} mondat nem lesz felolvasva.",
+      "silent_other": "{{count}} mondat nem lesz felolvasva.",
+      "detail": "Egyes mondatok nem lesznek felolvasva: a szövegük két nyelvet kever, egy megjegyzésnek nincs sora a megjelenített nyelven, vagy ezen a számítógépen nincs hang a nyelvükhöz. A felirat látható marad.",
+      "mark": "Ezt a mondatot nem olvassa fel a hang."
     }
   },
   "bpmn": {
@@ -2138,12 +2355,12 @@
       "endEvent": "Záró esemény",
       "intermediateCatchEvent": "Várakozás",
       "manualTask": "Kézi feladat",
-      "userTask": "Felhasználói feladat",
+      "userTask": "Feladat egy eszközzel",
       "serviceTask": "Automatizált feladat",
       "subProcess": "Alfolyamat",
-      "exclusiveGateway": "Kizáró átjáró",
-      "parallelGateway": "Párhuzamos átjáró",
-      "inclusiveGateway": "Megengedő átjáró"
+      "exclusiveGateway": "Kizáró döntés",
+      "parallelGateway": "Párhuzamos ágak",
+      "inclusiveGateway": "Megengedő döntés"
     },
     "doc": {
       "field": "{{label}}: {{value}}",
@@ -2223,7 +2440,10 @@
       "summary": "Térkép-összefoglaló",
       "purpose": "Cél",
       "procedure": "Műveletsor",
-      "free_text": "Szabad leírás"
+      "free_text": "Szabad leírás",
+      "actor": "Szereplő",
+      "note": "Jegyzet",
+      "description": "Projekt leírása"
     },
     "results_one": "{{count}} találat",
     "results_other": "{{count}} találat"
@@ -2267,7 +2487,7 @@
     "page": "{{page}}. oldal / {{total}}",
     "scope_line": "„{{name}}” térkép és szintjei",
     "empty_map": "Lépések nélküli térkép.",
-    "depth_cut": "A(z) {{max}} szint alatti térképek nem szerepelnek ebben a dokumentumban.",
+    "depth_cut": "A(z) {{max}} szintet meghaladó térképek nem szerepelnek ebben a dokumentumban.",
     "sheets_of": "Adatlapok · {{map}}",
     "reading": "Térképek beolvasása: {{count}}",
     "reading_sheets": "Adatlapok beolvasása…",
@@ -2344,9 +2564,12 @@
     "faults_copied": "Lista másolva.",
     "conflict": "A projekt változott az előnézet óta.",
     "remove_title": "Eltávolítja a szabálykészletet?",
-    "remove_text": "A {{count}} szabálya eltűnik; {{cited}} hivatkozott szám a „Meghatározandó szabály” lesz. Az adatlapok megtartják a számokat.",
+    "remove_text": "Az összes szabálya ({{count}}) eltűnik; a hivatkozott számokból ({{cited}}) „Meghatározandó szabály” lesz. Az adatlapok megtartják a számokat.",
     "loaded": "Szabálykészlet betöltve.",
-    "removed_done": "Szabálykészlet eltávolítva."
+    "removed_done": "Szabálykészlet eltávolítva.",
+    "remove_conflict": "A projekt időközben megváltozott. Ellenőrizze a darabszámokat, majd erősítse meg újra.",
+    "nothing": "Semmi sem változik.",
+    "loaded_counts": "{{loaded}} {{counts}}"
   },
   "reconnect": {
     "title_source": "Kezdő lépés",
@@ -2407,6 +2630,11 @@
     "truncated": "A lista 2 000 eltérésnél megszakad. A számlálók teljesek maradnak.",
     "languages": "Eltérő eredeti nyelvek: {{count}} lefordított szöveg nincs összehasonlítva.",
     "contributor": "A mutatott eltérés a jóváhagyott adatlapokat követi: nem az Elemzés panelé.",
+    "count": {
+      "added": "{{number}} Hozzáadás",
+      "changed": "{{number}} Módosítás",
+      "removed": "{{number}} Eltávolítás"
+    },
     "nature": {
       "added": "Hozzáadás",
       "changed": "Módosítás",
@@ -2466,7 +2694,7 @@
       "unchanged": "változatlan",
       "not_comparable": "nem összehasonlítható",
       "unknown": "ismeretlen",
-      "share": "{{share}} az előtte állapothoz képest"
+      "share": "{{share}} az előtte lévő állapothoz képest"
     },
     "limits": "Az összehasonlítás korlátai",
     "limits_text": "Egy újrarajzolt lépés, egy átnevezett dokumentum vagy egy megfordított nyíl eltávolításnak, majd hozzáadásnak látszik.",
@@ -2506,7 +2734,7 @@
     "link_replace_text": "A {{code}} projekt már létezik itt, és nincs ehhez a fájlhoz kötve. Az összekötés a fájl változatával helyettesíti az Önét.",
     "link_replace_button": "Összekötés és csere a fájllal",
     "other_file": "A {{code}} projekt egy másik fájlhoz van kötve: {{file}}.",
-    "in_trash": "Egy {{code}} projekt a Lomtárban van. Állítsa vissza vagy törölje, majd nyissa meg újra a fájlt.",
+    "in_trash": "Egy {{code}} projekt a Lomtárban van. Állítsa vissza vagy törölje véglegesen, majd nyissa meg újra a fájlt.",
     "other_project": "Ez a fájl a {{file_code}} projektet tartalmazza, nem a {{code}} projektet.",
     "differs_title": "A fájl és a projekt eltér",
     "differs_text": "A(z) {{file}} nem ugyanazt tartalmazza, mint a projektje. Semmi sem lett kiírva, és semmi sem lett összekötve.",
@@ -2521,7 +2749,7 @@
       "busy": "A fájlt egy másik program használja. Próbálja meg egy pillanat múlva. Semmi sem lett kiírva.",
       "unreadable": "A fájl jelenleg nem olvasható (szinkronizálás folyamatban?). Semmi sem lett kiírva.",
       "denied": "A fájl használatának engedélye meg lett tagadva. Semmi sem lett kiírva.",
-      "blocked": "A fájlhozzáférés le van tiltva ezen a számítógépen. Használja a „Projekt exportálása ({{extension}})…” parancsot, majd a „Csere csomaggal…” parancsot.",
+      "blocked": "A fájlhozzáférés le van tiltva ezen a számítógépen. Használja a „Csomag exportálása…” parancsot, majd a „Csere csomaggal…” parancsot.",
       "full": "A mappa lemeze megtelt. Semmi sem lett kiírva."
     },
     "form_lost_on_reload": "Egy űrlap még nyitva van: a beírt adatok az újratöltéskor elvesznek.",
@@ -2573,8 +2801,42 @@
       "hint": "A bemutatóhoz választott Windows-hang: {{name}}.",
       "preparing": "A hang előkészítése…",
       "failed": "A hangot nem sikerült előállítani: a videó néma, a felirataival.",
-      "too_long": "Hanggal a videó meghaladná a {{max}} percet: néma marad, a felirataival."
-    }
+      "too_long": "Hanggal a videó meghaladná a {{max}} percet: néma marad, a felirataival.",
+      "preparing_progress": "A hang előkészítése: {{done}} / {{total}}"
+    },
+    "untranslated_one": "{{count}} lépés nincs lefordítva. A videó ezeknél a mondatoknál másik hangon szólalhat meg, vagy néma maradhat.",
+    "untranslated_other": "{{count}} lépés nincs lefordítva. A videó ezeknél a mondatoknál másik hangon szólalhat meg, vagy néma maradhat."
+  },
+  "locale": {
+    "encoding": "windows-1250",
+    "help": "en",
+    "site": "en",
+    "fonts": "none",
+    "headers": {
+      "id": "none",
+      "label": "none",
+      "lane": "none",
+      "next": "none",
+      "connector": "none",
+      "type": "none",
+      "work": "none",
+      "work_min": "none",
+      "work_max": "none",
+      "time": "none",
+      "raci_a": "none",
+      "raci_s": "none",
+      "raci_c": "none",
+      "raci_i": "none",
+      "wait": "none"
+    },
+    "own_scripts": "none",
+    "units": {
+      "minute": "perc",
+      "hour": "ó",
+      "day": "none"
+    },
+    "signoff_order": "drafted|checked|approved|date|milestone",
+    "pdf_fonts": "noto-sans-jp"
   },
   "tour": {
     "menu": "Vezetett bemutató",
@@ -2634,5 +2896,295 @@
         "body": "Kattintson a bal oldali logóra a kezdőlapra való visszatéréshez. Az online súgó, a billentyűparancsok és ez a bemutató a Súgó menüben van."
       }
     }
+  },
+  "assembly": {
+    "list": ", ",
+    "clauses": "; ",
+    "sentences": "{{text}} {{next}}",
+    "aside": "{{main}} ({{note}})",
+    "facts": " · ",
+    "labelled": "{{label}}: {{value}}"
+  },
+  "improvement_sheet": {
+    "blocks": {
+      "theme": "Téma",
+      "situation": "Helyzetfelmérés",
+      "causes": "Okok",
+      "measures": "Intézkedések",
+      "effect": "Hatás",
+      "next": "Folytatás"
+    },
+    "none": "Nincs: fejlesztési javaslat",
+    "photo_side": "„{{label}}” pillanatkép, {{date}}",
+    "no_map_photo": "Az előző állapot térképe pillanatképnél nem érhető el.",
+    "photo_regard": "A pillanatkép a facilitátor szemével készült, a piszkozatokkal együtt.",
+    "reference_refreshed": "A viszonyítási alapot {{date}} napon frissítették a forrásprojektből, úgy, ahogyan a frissítő személy látta; a piszkozatok a forrásprojektben betöltött szerepe szerint számítanak, amelyet a viszonyítási alap nem őriz meg.",
+    "causes_photo_one": "{{count}} nyitott probléma, havi {{hours}} veszteség. A listájuk pillanatképnél nem érhető el.",
+    "causes_photo_other": "{{count}} nyitott probléma, havi {{hours}} veszteség. A listájuk pillanatképnél nem érhető el.",
+    "measures_photo": "Az eltávolított problémák intézkedései pillanatképnél nem érhetők el.",
+    "effect_photo": "A megtakarított órák, a pénzbeli hatás, a lezárt problémák és a lépések száma pillanatképnél nem érhető el.",
+    "removed": "eltávolítva",
+    "detached": "leválasztva",
+    "and_more_one": "és még {{count}}",
+    "and_more_other": "és még {{count}}",
+    "charge": "Munkaterhelés: előtte {{before}}, utána {{after}}",
+    "hours_saved": "Megtakarított órák: havonta {{month}}, évente {{year}}",
+    "hours_saved_at_least": "Megtakarított órák: havonta legalább {{month}}, évente {{year}}",
+    "charge_increase": "Munkaterhelés-növekedés: havonta {{month}}, évente {{year}}",
+    "money_saved": "Megtakarítás: évente {{amount}}, {{rate}} óradíj mellett",
+    "money_saved_at_least": "Megtakarítás: évente legalább {{amount}}, {{rate}} óradíj mellett",
+    "cost_increase": "Költségnövekedés: évente {{amount}}, {{rate}} óradíj mellett",
+    "not_established": {
+      "before": "A megtakarított órák nem állapíthatók meg: az előtte mért munkaterhelés hiányos.",
+      "after": "A megtakarított órák nem állapíthatók meg: az utána mért munkaterhelés hiányos.",
+      "both": "A megtakarított órák nem állapíthatók meg: mindkét munkaterhelés hiányos."
+    },
+    "pain_points": "Lezárt problémák: {{closed}}; újranyitva: {{reopened}}; új: {{added}}; még nyitott: {{open}}",
+    "steps": "Eltávolított lépések: {{removed}}; hozzáadva: {{added}}; módosítva: {{changed}}",
+    "quantitative": "Mennyiségi hatás",
+    "qualitative": "Minőségi hatás",
+    "signoff": {
+      "drafted": "Készítette",
+      "checked": "Ellenőrizte",
+      "approved": "Jóváhagyta",
+      "date": "Dátum: {{date}}",
+      "milestone": "Utolsó mérföldkő: {{name}}"
+    },
+    "title": "Egy fejlesztés összefoglaló lapja",
+    "help": "Egy oldal, amely összefoglalja a fejlesztést: helyzetfelmérés, intézkedések, hatás, folytatás.",
+    "before": "Előző állapot",
+    "milestones": "Mérföldkövek",
+    "none_help": "Előző állapot nélkül az összefoglaló az intézkedéseknél ér véget.",
+    "currency": "Pénznem",
+    "no_currency": "Nincs",
+    "rate": "Óradíj",
+    "rate_help": "Opcionális, csak ebben a böngészőben marad meg. Óradíj nélkül a hatás órában marad.",
+    "rate_unused": "Az óradíj nincs figyelembe véve: nullánál nagyobbnak kell lennie.",
+    "with_signoff": "Aláírási blokkal",
+    "effect_text": "Minőségi hatás (opcionális)",
+    "reading": "Állapotok beolvasása…",
+    "file": "fejlesztési összefoglaló"
+  },
+  "pptx": {
+    "image_alt": "„{{name}}” lépés. {{classification}}",
+    "menu_label": "PowerPoint-diák…",
+    "menu_empty": "Nincs bemutatandó lépés.",
+    "title": "Bemutató exportálása PowerPointba",
+    "help": "A bemutató minden lépéséhez egy szerkeszthető dia tartozik, végül az összesítés. A besorolás mindegyiken szerepel.",
+    "slides": "Diák: {{total}}",
+    "before_after_in": "Az „Előtte és utána” diával együtt.",
+    "before_after_out": "Az „Előtte és utána” dia nélkül: ez a térkép nem célállapot.",
+    "export_button": "Exportálás PowerPointba",
+    "progress": "Dia: {{current}} / {{total}}…",
+    "title_again": "{{title}} ({{number}})"
+  },
+  "nemo": {
+    "credits_made": "Készült a $t(app.name) segítségével.",
+    "credits_voice": "Hang: VOICEVOX Nemo",
+    "reminder": "Ez a hang minden közzétett videóban megköveteli a „VOICEVOX Nemo” megjelölést; a $t(app.name) automatikusan hozzáadja a videó végéhez.",
+    "terms": "Be kell tartania a felhasználási feltételeket, beleértve a gépi tanulási célú felhasználás tilalmát. Ha levágja a záró feliratot vagy önállóan használja fel a hangot, meg kell tartania a „VOICEVOX Nemo” megjelölést. Teljes feltételek: https://voicevox.hiroshiba.jp/nemo/term/"
+  },
+  "capture": {
+    "entry": "Fehértábla fényképéből…",
+    "title": "Projekt létrehozása fehértábla fényképéből",
+    "help": "Másolja ki az utasítást, adja át a tábla fényképével együtt a választott MI-nek, majd illessze be ide a válaszát. A fénykép ehhez az MI-hez kerül, a $t(app.name) alkalmazáson kívülre. A $t(app.name) semmit sem küld az internetre.",
+    "copy": "A táblabeolvasási utasítás másolása",
+    "copied": "Utasítás másolva: illessze be az MI-be a fényképpel együtt.",
+    "copy_refused": "A böngésző megtagadta a hozzáférést a vágólaphoz. Jelölje ki az alábbi utasítást, és másolja ki:",
+    "paste": "Az MI válasza:",
+    "area": "Illessze be ide az MI válaszát",
+    "preview": "Ami létrejön",
+    "preview_counts": "Sávok: {{lanes}} · Lépések: {{steps}} · Nyilak: {{flows}} · Jegyzetek: {{notes}} · Ellenőrizendő: {{review}} · Térképek: {{maps}}",
+    "preview_warning": "Egy fénykép leolvasása tévedhet. A projekt létrehozása előtt olvassa át a szövegeket akkor is, ha egyetlen pont sincs megjelölve.",
+    "not_process": "A válasz szerint ez a tábla nem folyamat: nem jön létre lépés, a leolvasott szövegek a térkép jegyzetei lesznek.",
+    "uncertainties": "Ellenőrizendő pontok, a válaszban jelölve:",
+    "create": "Projekt létrehozása",
+    "refused": "Ez a válasz nem követi az utasítást. Másolja ki újra a fenti utasítást, adja át az MI-nek a fényképpel együtt, majd illessze be az új válaszát. Semmi sem jött létre.",
+    "more_faults": "További hibák: {{count}}",
+    "attach_photo": "Az eredeti fénykép csatolása a térképhez…",
+    "fault": {
+      "no_json": "Ez a szöveg nem tartalmaz fájlt. Másoljon az első { jeltől az utolsó } jelig, vagy kérje újra a választ az MI-től. Semmi sem jött létre.",
+      "truncated": "A válasz félbeszakadt: hiányzik a fájl vége. Kérje meg az MI-t, hogy adja meg újra teljes egészében, majd másoljon az első { jeltől az utolsó } jelig. Semmi sem jött létre.",
+      "syntax": "A válaszban lévő fájl sérült, és nem olvasható. Másoljon az első { jeltől az utolsó } jelig, vagy kérje újra a választ az MI-től. Semmi sem jött létre.",
+      "syntax_line": "A válaszban lévő fájl a(z) {{line}}. sorban sérült, és nem olvasható. Másoljon az első { jeltől az utolsó } jelig, vagy kérje újra a választ az MI-től. Semmi sem jött létre.",
+      "format": "ez nem válasz az utasításra: a várt érték „{{expected}}”",
+      "version": "az utasítás a(z) {{asked}} verziót kéri, a válaszban „{{found}}” szerepel",
+      "unknown": "ismeretlen mező, amelyről az utasítás nem rendelkezik",
+      "missing": "kötelező mező hiányzik",
+      "value": "az egyetlen megengedett érték: {{expected}} (különben távolítsa el a mezőt)",
+      "choice": "nem megengedett érték; lehetséges értékek: {{allowed}}",
+      "not_object": "objektum szükséges",
+      "not_list": "lista szükséges",
+      "not_text": "szöveg szükséges",
+      "not_number": "szám szükséges",
+      "not_integer": "egész szám szükséges",
+      "blank": "üres szöveg",
+      "too_long": "túl hosszú szöveg: {{length}} karakter, legfeljebb {{max}}",
+      "too_few": "túl rövid lista: legalább {{min}} elem",
+      "too_many": "túl hosszú lista: {{count}} elem, legfeljebb {{max}}",
+      "range": "a szám a megengedett határokon kívül esik",
+      "pattern": "ehhez a mezőhöz nem megengedett alak",
+      "markup": "a < jel közvetlenül egy betűhöz vagy a ! / ? jelek egyikéhez tapad: szóköznek kell követnie",
+      "characters": "nem megengedett láthatatlan karakter",
+      "duplicate_id": "a(z) {{id}} azonosító már szerepel a fájlban",
+      "unknown_lane": "a(z) {{id}} sáv nem létezik ezen a térképen",
+      "unknown_step": "a(z) {{id}} lépés nem létezik ezen a térképen",
+      "self_flow": "egy nyíl nem térhet vissza a saját lépéséhez",
+      "duplicate_flow": "ismétlődő nyíl innen: {{source}}, ide: {{target}}",
+      "too_many_notes": "{{count}} jegyzet ezen a térképen, legfeljebb {{max}} lehet: olvassa be a táblát két félben, külön térképen",
+      "no_sheet": "kezdés, befejezés, valamint ÉS vagy megengedő VAGY elágazás nem hordozhat „{{field}}” mezőt",
+      "too_large": "Ez a szöveg túl hosszú ahhoz, hogy az MI válasza legyen. Csak a választ illessze be, az első { jeltől az utolsó } jelig. Semmi sem jött létre.",
+      "too_deep": "A válaszban lévő fájl {{max}} szintnél mélyebben van egymásba ágyazva, ezért nem olvasható. Adja át újra az utasítást és a fényképet az MI-nek, majd illessze be az új válaszát. Semmi sem jött létre.",
+      "nested_maps": "túl sok részletes térképszint: legfeljebb {{max}} egymásba ágyazott térkép lehet",
+      "partial_columns": "egyes lépéseknél meg van adva oszlop, másoknál nincs: vagy minden lépésnél adjon meg oszlopot, vagy egyiknél se",
+      "same_cell": "ugyanaz a mező, mint a(z) {{id}} lépésnél (azonos sáv, azonos oszlop)",
+      "file_steps": "{{count}} lépés a fájlban, legfeljebb {{max}} lehet",
+      "file_notes": "{{count}} jegyzet a fájlban, legfeljebb {{max}} lehet: olvassa be a táblát több részben, külön projektként",
+      "multiple_files": "Ez a szöveg több fájlt tartalmaz. Csak egyetlen fájlt illesszen be, az első { jelétől az utolsó } jeléig. Semmi sem jött létre."
+    },
+    "direct": {
+      "title": "Fénykép küldése a beállított MI-nek",
+      "other_way": "Vagy másolás-beillesztéssel, a választott MI-vel",
+      "help": "Válasszon legfeljebb {{max}} fényképet ugyanarról a tábláról (JPEG, PNG vagy WebP). Minden fényképet ez a számítógép kicsinyít le: csak a lekicsinyített kép távozik, a fájlnév, valamint a fényképen szereplő hely, dátum, eszköz és megjegyzések nélkül. A „Küldés” megnyomásáig semmi sem távozik.",
+      "choose": "Fényképek kiválasztása…",
+      "photo": "{{number}}. fénykép · {{width}} × {{height}} px",
+      "remove": "{{number}}. fénykép eltávolítása",
+      "confirm": "Címzett: {{destination}}. Ami távozik: a táblabeolvasási utasítás és a fenti lekicsinyített képek ({{count}}).",
+      "confirm_server": "Címzett: az Ön szervezetének szervere, majd {{destination}}. Ami távozik: a táblabeolvasási utasítás és a fenti lekicsinyített képek ({{count}}).",
+      "send": "Küldés",
+      "sending": "Küldés ide: {{destination}}.",
+      "sending_server": "Küldés az Ön szervezetének szerverén keresztül ide: {{destination}}.",
+      "stop": "Küldés megszakítása",
+      "received": "Válasz megérkezett: olvassa át alább, mi fog létrejönni.",
+      "refused": "Az MI válasza nem követi az utasítást. Küldje el újra a fényképet, vagy használja a másolás-beillesztést. Semmi sem jött létre.",
+      "low_ceiling": "Az MI-beállításokban megadott válaszfelsőkorlát alacsony: egy nagy tábla félbeszakadhat.",
+      "closed": {
+        "no_provider": "Nincs beállítva MI-szolgáltató: a rendszergazda választja ki az MI-beállításokban. Használja az alábbi másolás-beillesztést.",
+        "no_images": "A beállított MI-szolgáltató nem olvas képeket. Használja az alábbi másolás-beillesztést.",
+        "classification_refused": "Az MI-beállítások nem engedélyezik „{{classification}}” besorolású projekt küldését. Használja az alábbi másolás-beillesztést.",
+        "next": "Használja az alábbi másolás-beillesztést."
+      },
+      "file": {
+        "heic": "„{{name}}” HEIC-fénykép, amelyet a $t(app.name) nem olvas. Exportálja JPEG formátumba, vagy készítsen róla képernyőképet, majd válassza ki azt a fájlt.",
+        "format": "„{{name}}” sem nem JPEG, sem nem PNG, sem nem WebP.",
+        "too_large": "„{{name}}” túl nagy: legfeljebb {{megabytes}} MB, oldalanként {{side}} px és {{megapixels}} millió képpont.",
+        "too_heavy": "„{{name}}” még lekicsinyítve is túl nagy a beállított MI-szolgáltató számára. Vágja körbe, vagy válasszon másik fényképet.",
+        "unreadable": "„{{name}}” nem olvasható képként.",
+        "too_many": "Legfeljebb {{max}} fénykép: a többi nincs figyelembe véve."
+      },
+      "failure": {
+        "cancelled": "Küldés megszakítva. Semmi sem jött létre.",
+        "model_no_images": "A beállított modell nem olvas képeket: válasszon másikat az MI-beállításokban.",
+        "next": "Semmi sem jött létre: próbálja újra, vagy használja az alábbi másolás-beillesztést."
+      }
+    }
+  },
+  "note_export": {
+    "hide": "Jegyzetek elrejtése",
+    "copy_keeps": "A szerkeszthető másolat megtartja a jegyzeteket.",
+    "to_review_one": "{{count}} elem még ellenőrizendő.",
+    "to_review_other": "{{count}} elem még ellenőrizendő.",
+    "to_review_shown_one": "A megjelenített térképen {{count}} elem még ellenőrizendő.",
+    "to_review_shown_other": "A megjelenített térképen {{count}} elem még ellenőrizendő."
+  },
+  "notes": {
+    "add": "Jegyzet hozzáadása…",
+    "edit": "Szerkesztés…",
+    "check": "Megjelölés ellenőrzöttként",
+    "check_all": "Összes megjelölése ellenőrzöttként",
+    "file": "Átemelés az adatlapba",
+    "file_help": "A szöveg bekerül a lépés adatlapjába, a jegyzet pedig lekerül a térképről.",
+    "reanchor": "Csatolás ehhez…",
+    "reanchor_title": "Jegyzet csatolása",
+    "reanchor_to": "Csatolás ehhez",
+    "reanchor_confirm": "Csatolás",
+    "steps": "Lépések",
+    "flows": "Nyilak",
+    "earlier": "Előrébb a sorrendben",
+    "later": "Hátrébb a sorrendben",
+    "delete": "Törlés",
+    "delete_title": "Törli ezt a jegyzetet?",
+    "delete_final": "A törlés végleges.",
+    "title": "Jegyzet",
+    "new_title": "Új jegyzet",
+    "edit_title": "Jegyzet szerkesztése",
+    "text": "A jegyzet szövege",
+    "save": "Mentés",
+    "save_keys": "A Ctrl+Enter ment.",
+    "length_one": "{{shown}} / {{max}} karakter",
+    "length_other": "{{shown}} / {{max}} karakter",
+    "saved_meanwhile": "Időközben mentett szöveg",
+    "card": "Jegyzet ezen: {{object}}: {{text}}",
+    "on_map": "A teljes térkép",
+    "on_flow": "Nyíl: {{source}} → {{target}}",
+    "strip": "A térkép jegyzetei, képei és ellenőrzései",
+    "on_map_list": "A térkép jegyzetei",
+    "hidden_count_one": "{{count}} rejtett jegyzet: megjelenítés",
+    "hidden_count_other": "{{count}} rejtett jegyzet: megjelenítés",
+    "drop_on_map": "Ejtse ide a teljes térképhez való csatoláshoz",
+    "to_check": "Ellenőrizendő",
+    "to_check_count_one": "{{count}} ellenőrizendő elem",
+    "to_check_count_other": "{{count}} ellenőrizendő elem",
+    "carried_one": "A törlés {{count}} jegyzetet is eltávolít.",
+    "carried_other": "A törlés {{count}} jegyzetet is eltávolít.",
+    "carried_with_steps_one": "A lépések törlése {{count}} jegyzetet is eltávolít; az áthelyezésük megtartja.",
+    "carried_with_steps_other": "A lépések törlése {{count}} jegyzetet is eltávolít; az áthelyezésük megtartja őket.",
+    "carried_unread": "A részletes térképek jegyzetei is törlődnének, amelyeket nem lehetett megszámolni.",
+    "at_least": "{{text}} Továbbiak lehetnek a részletes térképeken."
+  },
+  "attachments": {
+    "menu": "Csatolt képek ({{count}})…",
+    "title": "A térképhez csatolt képek",
+    "count_one": "{{count}} csatolt kép",
+    "count_other": "{{count}} csatolt kép",
+    "none": "Ehhez a térképhez nincs kép csatolva.",
+    "kinds": {
+      "photo": "Fénykép",
+      "diagram": "Ábra"
+    },
+    "join": {
+      "photo": "Fénykép csatolása…",
+      "diagram": "Ábra csatolása…"
+    },
+    "file": "Képfájl",
+    "pixels": "{{width}} × {{height}} px",
+    "replace": "Csere…",
+    "replace_named": "„{{name}}” cseréje…",
+    "remove": "Eltávolítás",
+    "remove_named": "„{{name}}” eltávolítása",
+    "remove_title": "Eltávolítja ezt a képet?",
+    "real_size": "Valódi méret"
+  },
+  "left_out": {
+    "compatible_35": "3.5-kompatibilis",
+    "compatible_35_help": "Olyan fájl, amelyet a 3.5-ös verzió megnyit, az általa nem ismert elemek nélkül.",
+    "title": "Nem kerül bele a fájlba:",
+    "sentence": "Kimaradt: {{list}}.",
+    "notes_one": "{{count}} jegyzet",
+    "notes_other": "{{count}} jegyzet",
+    "attachments_one": "{{count}} csatolt kép",
+    "attachments_other": "{{count}} csatolt kép",
+    "review_marks_one": "{{count}} „ellenőrizendő” jelölés",
+    "review_marks_other": "{{count}} „ellenőrizendő” jelölés",
+    "translations_one": "{{count}} fordítás",
+    "translations_other": "{{count}} fordítás",
+    "stale_marks_one": "{{count}} „átnézendő” fordításjelölés",
+    "stale_marks_other": "{{count}} „átnézendő” fordításjelölés",
+    "tools_one": "{{count}} eszköznév",
+    "tools_other": "{{count}} eszköznév",
+    "milestones_one": "{{count}} mérföldkő",
+    "milestones_other": "{{count}} mérföldkő",
+    "duplicate_notes": "A jegyzetek megmaradnak; a csatolt képek az eredeti projektben maradnak.",
+    "duplicate_images_one": "{{count}} csatolt kép nem másolódik át.",
+    "duplicate_images_other": "{{count}} csatolt kép nem másolódik át."
+  },
+  "pmap_copy": {
+    "project": "A projekt összes térképe, az adatlapok nélkül.",
+    "map": "A megnyitott térkép, a részletes térképei és az adatlapjaik.",
+    "save": "Letöltés",
+    "menu_project": "Másolat letöltése (.pmap)…",
+    "menu_map": "A megnyitott térkép mentése (.pmap)…",
+    "short_project": "Letöltés (.pmap)…",
+    "short_map": "Mentés .pmap fájlként…"
   }
 }

@@ -51,7 +51,8 @@ Statut : acceptée le 29/11/2026 (3.5, lot 13, tâche V1). Elle tient deux choix
    révisé :
    - `200` en `audio/wav` avec `X-Speech-Duration-Ms` ;
    - `404 VOIX_INTROUVABLE` pour une voix non installée ;
-   - `503 VOIX_INDISPONIBLE` en mode Serveur, ou quand la synthèse échoue ou dépasse sa borne de 30 secondes ;
+   - `503 VOIX_INDISPONIBLE` en mode Serveur, ou quand la synthèse échoue ou dépasse sa borne (30 secondes plus
+     45 millisecondes par caractère du texte, 120 secondes au plus, depuis le lot 12 de la 3.6) ;
    - les droits sont ceux de la lecture des commentaires de présentation.
 
 ## Voies écartées

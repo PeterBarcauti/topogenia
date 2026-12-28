@@ -18,6 +18,12 @@ public sealed partial class ThirdPartyNoticesTests
     {
         ["Microsoft.Data.SqlClient.SNI.runtime"] = "024-composants-natifs-sql-server.md",
         ["Microsoft.Windows.SDK.NET.Ref"] = "133-voix-de-windows.md",
+        // 3.6, lot 12: the local voice of the desktop packages, two engines that link crates under MPL-2.0, the libraries of
+        // Visual C++, and the ONNX Runtime of VOICEVOX under the terms of VOICEVOX (its core is MIT AND BSD-3-Clause).
+        ["piper-plus-cli.exe"] = "160-licences-de-la-voix-locale.md",
+        ["pocket-tts.exe"] = "160-licences-de-la-voix-locale.md",
+        ["Microsoft.VC143.CRT"] = "160-licences-de-la-voix-locale.md",
+        ["voicevox_onnxruntime.dll"] = "160-licences-de-la-voix-locale.md",
     };
 
     /// <summary>Whether an SPDX expression may ship: one permissive choice of an OR, every part of an AND permissive.</summary>
@@ -199,6 +205,6 @@ public sealed partial class ThirdPartyNoticesTests
             .Select(match => new Row(match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value.Trim(), match.Groups[4].Value.Trim()))
             .ToList();
 
-    [GeneratedRegex(@"^\| (?:NuGet|npm) \| `([^`]+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$")]
+    [GeneratedRegex(@"^\| (?:NuGet|npm|Voix) \| `([^`]+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$")]
     private static partial Regex RowPattern();
 }

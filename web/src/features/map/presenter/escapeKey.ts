@@ -1,5 +1,5 @@
 // escapeKey.ts
-// Échap while something of the stage of a presentation is open (the comment written, the question or the settings of the voice): held from the browser in full screen where it can be (including when full screen is entered after the control opened, F-198), until the key is up; and the mark an Échap that closes something leaves, for the full screen the browser leaves on that same key to keep the presentation (essai J6 of 3.2).
+// Échap while something of the stage of a presentation is open (the comment written, the question or the settings of the voice): held from the browser in full screen where it can be (including when full screen is entered after the control opened, F-198), until the key is up, followed by its physical code under an input method; and the mark an Échap that closes something leaves, for the full screen the browser leaves on that same key to keep the presentation (essai J6 of 3.2).
 
 import { useEffect } from 'react';
 import { useKeyWatch } from '../../../shared/keyboard/KeyboardContext.tsx';
@@ -92,9 +92,15 @@ export function escapeLeftFullScreen(): boolean {
   return left;
 }
 
+/**
+ * Whether the key is Échap: by its physical code when the event carries one, by its name otherwise. Under an input
+ * method Échap goes down as « Process » with the code Escape, and comes up under either name (decision 152, point 4).
+ */
+const isEscape = (event: KeyboardEvent): boolean => (event.code === '' ? event.key === 'Escape' : event.code === 'Escape');
+
 /** Échap seen pressed or released: whether it is down; the mark of the press that closed something lives until its release. */
 function seen(event: KeyboardEvent): void {
-  if (event.key !== 'Escape') return;
+  if (!isEscape(event)) return;
   down = event.type === 'keydown';
   if (fresh()) takenAt = performance.now();
   if (!down) release();

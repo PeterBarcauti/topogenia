@@ -152,8 +152,6 @@ function CommentField({ editor, presentation, stepId, keyed }: { editor: MapEdit
     field.current?.focus();
   };
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // A key of a text being composed (an input method) is the one of its composition: Échap there leaves the composition, not the field.
-    if (event.nativeEvent.isComposing) return;
     if (event.altKey && siblings.length > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       if (!event.repeat) switchSibling(event.key === 'ArrowLeft' ? -1 : 1);

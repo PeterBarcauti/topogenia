@@ -34,6 +34,14 @@ affaibli. Le code de production n'est pas en cause : la 1.x, comme la 2.0, crée
   `SqlServerDropDatabaseOperation` : les tests n'écrivent pas de SQL, spec 3.2), exécutées sur la base par défaut
   du compte ; la suppression vide le pool de **cette** base seulement. Au plus **2** créations ou suppressions à la
   fois dans un processus (sémaphore) ; chacune est rejouée sur une panne passagère.
+- **Interrupteur d'outillage `TOPOGENIA_TEST_ENGINES`** (lot 13 de la 3.6, `Engines` dans
+  `Infrastructure/TestDatabase.cs`) : sans la variable, rien ne change, les deux moteurs tournent. Avec
+  `TOPOGENIA_TEST_ENGINES=sqlite`, SQL Server est laissé de côté pour ce passage : `TestServer.Server`, par où
+  passe le nom de toute base SQL Server des tests, ignore (« skipped ») l'essai qui la demande, avant toute
+  connexion ; aucune base n'est créée ni contactée, et chaque cas SQL Server apparaît dans le compte des ignorés.
+  Les listes de moteurs ne sont pas raccourcies : les gardes qui les comptent
+  (`Every_theory_of_the_persistence_that_takes_an_engine_runs_on_both_engines`) restent vraies. Toute autre valeur
+  est refusée. Ce réglage ne remplace jamais le passage sur les deux moteurs : ce qui est ignoré reste à jouer.
 - **Pannes passagères** (`Infrastructure/TransientFailures.cs`), lues dans toutes les erreurs de toutes les
   `SqlException` de la chaîne : création 1807, -2 (délai), 1205, connexion coupée (233, 10053, 10054, 64, 121) ;
   ouverture juste après la création 4060, -2, connexion coupée ; suppression 3702, 1807, -2, 1205, connexion

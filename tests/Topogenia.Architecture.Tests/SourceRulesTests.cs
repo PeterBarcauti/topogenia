@@ -339,7 +339,33 @@ public sealed partial class SourceRulesTests
     /// </summary>
     [Fact]
     public void Shipped_code_opens_no_outgoing_connection() =>
-        Assert.Empty(SemanticDetectors.Offenders(SemanticSources.Production, ShippedCodeDetectors.OutgoingConnections, AssistantConnectors));
+        Assert.Empty(SemanticDetectors.Offenders(SemanticSources.Production, ShippedCodeDetectors.OutgoingConnections, AssistantConnectors, LoopbackEngine));
+
+    /// <summary>
+    /// 3.6, lot 12: the engine of the French and English local voices is kept loaded as a process of the computer that
+    /// listens on the loopback, and this one file asks it its sentences by HTTP. It is no call to another machine, and
+    /// the rule below holds it to that.
+    /// </summary>
+    private const string LoopbackEngine = "src/Topogenia.LocalVoice/PocketTtsServer.cs";
+
+    /// <summary>
+    /// Every address that file writes is `127.0.0.1` in figures (no name to resolve) with a port; the engine is told to
+    /// listen on that address by a constant; and the client uses no proxy and follows no redirection. The detector is not
+    /// blind to the file: it does read a client there.
+    /// </summary>
+    [Fact]
+    public void The_one_file_that_asks_the_engine_of_the_local_voice_calls_the_loopback_alone()
+    {
+        var text = File.ReadAllText(Path.Combine(RepositoryFiles.Root, LoopbackEngine));
+        var addresses = text.Split("://").Skip(1).Select(rest => rest[..rest.IndexOfAny([':', '/', '\"', ' '])]).Distinct(StringComparer.Ordinal);
+        Assert.Equal(["127.0.0.1"], addresses);
+        Assert.Contains("UseProxy = false", text, StringComparison.Ordinal);
+        Assert.Contains("AllowAutoRedirect = false", text, StringComparison.Ordinal);
+        Assert.Contains("private const string Loopback = \"127.0.0.1\";", text, StringComparison.Ordinal);
+        Assert.Contains("\"serve\", \"--host\", Loopback,", text, StringComparison.Ordinal);
+        Assert.Equal(1, text.Split("--host").Length - 1);
+        Assert.NotEmpty(ShippedCodeDetectors.OutgoingConnections(SemanticSources.Production.Single(file => file.Path == LoopbackEngine)));
+    }
 
     /// <summary>
     /// Spec 3.0 section 6: a client of the SDK of Anthropic or of the AWS SDK, which calls a model, appears only in the

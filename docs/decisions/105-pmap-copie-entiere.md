@@ -57,7 +57,7 @@ commentaires et l'insertion d'une carte comme étape détaillée.
   en 1.5.
 - Un irritant traité ne se retrouve plus rouvert par une copie rouverte, ce qui arrivait avant le 1.5. Ni par une
   proposition de l'assistant ouverte en nouveau projet (ADR 082) : les fiches qu'elle reprend de la carte d'origine sont
-  lues avec l'état de leurs irritants, sans commentaire (audit de la copie 64, `PmapFiles.Carry`, essai
+  lues avec l'état de leurs irritants, et avec les commentaires de présentation depuis la 3.6 (`PmapFiles.Carry`, essai
   `PmapCopyExtrasTests.A_proposal_opened_as_a_new_project_keeps_the_status_of_the_pain_points_its_map_of_origin_dealt_with`).
 
 ## Vérification
@@ -76,3 +76,16 @@ commentaires et l'insertion d'une carte comme étape détaillée.
 - **Rouvrir un irritant traité comme « signalé »** : le projet ouvert montrerait des heures perdues que sa source ne
   compte plus.
 - **Un format de données à part pour le BPMN** : il dupliquerait la lecture des fiches et sa règle des brouillons.
+
+## Révision (3.6, lot 13, ADR 163)
+
+- **Point 3.** La plus ancienne version qui porte le contenu peut être la 1.7, dès qu'il y a une note, une marque « à
+  vérifier » ou une traduction d'un texte que la 3.6 traduit.
+- **Point 5.** Une proposition peut porter ce que la 1.7 ajoute : ses notes, ses marques et ses traductions sont lues et
+  gardées.
+- **Point 6.** La duplication garde aussi les notes avec leurs traductions, les marques « à vérifier » et les traductions
+  de la description. Elle laisse les photos.
+- **La copie est d'un seul instant** (ADR 164) : le projet, les commentaires de ses étapes et ceux de ses flèches se lisent
+  dans le même instantané, pour la copie d'un projet comme pour celle d'une carte. La duplication (point 6) et la
+  proposition ouverte avec sa carte d'origine (Conséquences) lisent leur source de la même façon, avant l'unité de travail
+  qui écrit le nouveau projet.

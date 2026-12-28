@@ -7,6 +7,7 @@ using Topogenia.Application.Presentation;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Trash;
 using Topogenia.Domain.Workspace;
+using Topogenia.Persistence.Attachments;
 using Topogenia.Persistence.Errors;
 using Topogenia.Persistence.Loading;
 using Topogenia.Persistence.Milestones;
@@ -25,8 +26,12 @@ namespace Topogenia.Persistence.Purge;
 ///    <see cref="RecordsPerTransaction"/> per transaction, each written as a removal of a change set
 ///    (<see cref="ChangeSetWriter"/>: version checked, record without version compared, refusal of a guard translated),
 ///    after the log entries of the maps it deletes and the comments of presentation of the steps and of the flows it
-///    deletes (ADR 099), a flow purged with its step as a flow purged alone, the voices of the project purged
-///    whole (ADR 103), and the frozen contents of the milestones it deletes (ADR 127).
+///    deletes (ADR 099), a flow purged with its step as a flow purged alone, the voices and the contents of attachments
+///    of the project purged whole (ADR 103, lot 13), and the frozen contents of the milestones it deletes (ADR 127);
+/// 3. in a purge of batches of a live project, right after the records of a transaction and in it, the contents of
+///    attachments its headers and links cited that no header of the project, live or in the trash, nor any link of a
+///    milestone of the project cites any more (lot 13, review of the migration M1): read in the database under the lock,
+///    so that a content attached again since the plan stays.
 /// Every committed prefix of the plan leaves a consistent database. Only deletes are sent: the histories of the data go
 /// with their object and are never updated (ADR 032), the audit has no foreign key and stays (spec 5.5).
 /// </summary>
@@ -93,8 +98,11 @@ public sealed class TrashPurge : ITrashPurge
                 await DeleteCommentsAsync(context, chunk.OfType<Step>().Select(step => step.Id), token);
                 await DeleteFlowCommentsAsync(context, chunk.OfType<Flow>().Select(flow => flow.Id), token);
                 await DeleteVoicesAsync(context, chunk.OfType<Project>().Select(project => project.Id), token);
+                await DeleteAttachmentContentsAsync(context, chunk.OfType<Project>().Select(project => project.Id), token);
                 await new MilestoneContentStore(session).EraseAsync([.. chunk.OfType<Milestone>().Select(milestone => milestone.Id)], token);
                 await store.SaveAsync(new ChangeSet(chunk.Select(record => new RecordChange(ChangeKind.Removed, record, null)).ToList()), token);
+                if (!plan.PurgesProject)
+                    await DeleteContentsNoLongerCitedAsync(context, projectId, MarksOf(chunk), token);
                 return removed;
             }, cancellationToken);
             transactions++;
@@ -131,6 +139,14 @@ public sealed class TrashPurge : ITrashPurge
 
     private static IEnumerable<Guid> MapsOf(IEnumerable<IRecord> records) => records.OfType<ProcessMap>().Select(map => map.Id);
 
+    /// <summary>The marks of the contents that the headers of attachments and the links of milestones among the records cite, once each.</summary>
+    private static List<string> MarksOf(IEnumerable<IRecord> records)
+    {
+        var list = records.ToList();
+        return [.. list.OfType<MapAttachment>().Select(attachment => attachment.ContentSha256)
+            .Concat(list.OfType<MilestoneAttachment>().Select(link => link.ContentSha256)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    }
+
     /// <summary>The comments of presentation of the steps purged go before them (ADR 099), one statement per packet of identifiers.</summary>
     private static async Task DeleteCommentsAsync(AppDbContext context, IEnumerable<Guid> stepIds, CancellationToken cancellationToken)
     {
@@ -150,5 +166,35 @@ public sealed class TrashPurge : ITrashPurge
     {
         foreach (var chunk in Chunks.Of(projectIds))
             await context.Set<PresentationVoice>().Where(voice => chunk.Contains(voice.ProjectId)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The contents of attachments a project purged whole keeps go before it (lot 13, cadrage 2.10), in the transaction that
+    /// removes it: nothing of the project cites them any more.
+    /// </summary>
+    private static async Task DeleteAttachmentContentsAsync(AppDbContext context, IEnumerable<Guid> projectIds, CancellationToken cancellationToken)
+    {
+        foreach (var chunk in Chunks.Of(projectIds))
+            await context.Set<AttachmentContentRow>().Where(content => chunk.Contains(content.ProjectId)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The contents of the project among <paramref name="marks"/> that no header of attachment of the project (live or in the
+    /// trash) and no link of a milestone of the project cites any more, erased in one statement per packet of marks, in
+    /// the transaction that removed the records citing them and under the lock of the project: the database, not the
+    /// plan read before the lock, says what is still cited (lot 13, review of the migration M1). A content of another
+    /// project under the same mark is never touched.
+    /// </summary>
+    private static async Task DeleteContentsNoLongerCitedAsync(AppDbContext context, Guid projectId, IReadOnlyList<string> marks, CancellationToken cancellationToken)
+    {
+        foreach (var chunk in Chunks.Of(marks))
+        {
+            await context.Set<AttachmentContentRow>()
+                .Where(content => content.ProjectId == projectId && chunk.Contains(content.ContentSha256)
+                    && !context.Set<MapAttachment>().Any(attachment => attachment.ProjectId == projectId && attachment.ContentSha256 == content.ContentSha256)
+                    && !context.Set<MilestoneAttachment>().Any(link => link.ContentSha256 == content.ContentSha256
+                        && context.Set<Milestone>().Any(milestone => milestone.Id == link.MilestoneId && milestone.ProjectId == projectId)))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
     }
 }

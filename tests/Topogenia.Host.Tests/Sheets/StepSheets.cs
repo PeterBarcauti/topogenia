@@ -22,13 +22,13 @@ public static class StepSheets
         return created.Ok().GetProperty("id").GetGuid();
     }
 
-    /// <summary>Makes the contributor the actor of the lane (the first one by default), which gives him the right to fill its sheets.</summary>
-    public static async Task MakeContributorActorAsync(ApiProject project, Guid? laneId = null)
+    /// <summary>Makes the contributor the actor of the lane (the first one by default) of the root map unless another is named, which gives him the right to fill its sheets.</summary>
+    public static async Task MakeContributorActorAsync(ApiProject project, Guid? laneId = null, Guid? mapId = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         var contributor = await ContributorIdAsync(project);
         var lane = laneId ?? project.FirstLaneId;
-        var read = (await project.MapAsync()).GetProperty("lanes").EnumerateArray()
+        var read = (await project.MapAsync(mapId)).GetProperty("lanes").EnumerateArray()
             .Single(candidate => candidate.GetProperty("id").GetGuid() == lane).GetProperty("version").GetInt32();
         using var facilitator = project.Facilitator;
         (await facilitator.PatchAsync($"/api/lanes/{lane}", new { actor_user_id = contributor }, read)).Ok();

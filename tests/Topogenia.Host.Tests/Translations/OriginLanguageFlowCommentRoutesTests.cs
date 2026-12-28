@@ -67,4 +67,41 @@ public sealed class OriginLanguageFlowCommentRoutesTests(ApiHosts hosts) : IClas
         Assert.Contains(("step", second.Id), missing);
         Assert.Equal([("presentation_comment", second.Id), ("flow_presentation_comment", flow)], missing[^2..]);
     }
+
+    /// <summary>
+    /// The comments written by the assistant, on a step and on a flow: the change keeps the former original as a typed
+    /// translation, as the closed core does with its texts, so that a change of the new original no longer deletes it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_former_original_written_by_the_assistant_stays_when_the_new_one_is_changed_after_the_exchange(EngineKind kind)
+    {
+        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
+        using var facilitator = project.Facilitator;
+        var (first, second) = (await project.AddStepAsync(0, "Demander"), await project.AddStepAsync(1, "Valider"));
+        var flow = await project.AddFlowAsync(first.Id, second.Id, "oui");
+        await ProjectTranslations.TranslateAllAsync(facilitator, project.Id, "en");
+        await ProjectTranslations.TranslateAllAsync(facilitator, project.Id, "de");
+        (await facilitator.PostAsync($"/api/maps/{project.RootMapId}/presentation-comments",
+            new { comments = new object[] { new { step_id = first.Id, text = "Le salarié demande." }, new { flow_id = flow, text = "La demande part." } } })).Ok();
+        string[] urls = [$"/api/steps/{first.Id}/presentation-comment", CommentUrl(flow)];
+        foreach (var url in urls)
+        {
+            (await facilitator.PutAsync(url, new { text = "The employee asks.", language = "en" }, 0)).Ok();
+            (await facilitator.PutAsync(url, new { text = "Der Mitarbeiter fragt.", language = "de" }, 0)).Ok();
+        }
+
+        (await ChangeAsync(facilitator, project, "en")).Ok();
+
+        foreach (var url in urls)
+        {
+            var lines = (await facilitator.PutAsync(url, new { text = "The employee asks for leave.", language = "en" }, 1)).Ok().GetProperty("comments").EnumerateArray()
+                .OrderBy(line => line.GetProperty("language").GetString(), StringComparer.Ordinal)
+                .Select(line => $"{line.GetProperty("language").GetString()} {line.GetProperty("source").GetString()} {line.GetProperty("version").GetInt32()}");
+            Assert.Equal(["de manual 1", "en manual 2", "fr manual 2"], lines);
+        }
+
+        // Back to French, nothing lacks: the former original is still there to be the original again.
+        Assert.Equal("fr", (await ChangeAsync(facilitator, project, "fr")).Ok().GetProperty("source_language").GetString());
+    }
 }

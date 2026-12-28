@@ -53,6 +53,7 @@ public sealed partial class ProjectGraph
         Rules();
         Milestones();
         Journal();
+        Reopening();
     }
 
     public int Number { get; }

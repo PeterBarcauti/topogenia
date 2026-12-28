@@ -8,8 +8,9 @@ namespace Topogenia.Application.Milestones;
 
 /// <summary>
 /// The refusal of a milestone whose kept content the formats no longer read (damaged, forged, or written by a version of
-/// the format this one refuses): JALON_ILLISIBLE, a conflict, with the milestone named. The message of PAQUET_INVALIDE
-/// speaks of a file received and of nothing imported, which is false for a comparison or a view of a state.
+/// the format this one refuses), or, at its opening, cites a photo whose bytes its project no longer keeps (3.6):
+/// JALON_ILLISIBLE, a conflict, with the milestone named. The message of PAQUET_INVALIDE speaks of a file received and of
+/// nothing imported, which is false for a comparison or a view of a state.
 /// </summary>
 public static class MilestoneErrors
 {

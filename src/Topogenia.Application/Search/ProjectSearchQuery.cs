@@ -15,17 +15,19 @@ namespace Topogenia.Application.Search;
 /// <summary>
 /// What a result is: a step (name or code), a lane, a document, a tool of a sheet, a pain point (code or description), an
 /// action; since ADR 132 also the label of a flow, the name of a map, its summary, and the purpose, a line of the procedure
-/// and the free text of a sheet.
+/// and the free text of a sheet; since the 3.6 (lot 13, cadrage 3.14) the description of the project, the actor of a sheet
+/// and a note.
 /// </summary>
-public enum SearchKind { Step, Lane, Document, Tool, PainPoint, Action, Flow, Map, Summary, Purpose, Procedure, FreeText }
+public enum SearchKind { Step, Lane, Document, Tool, PainPoint, Action, Flow, Map, Summary, Purpose, Procedure, FreeText, Actor, Note, Description }
 
 /// <summary>
 /// A result: its kind, its step or its lane, the text the words were found in, the language of that text (null for a code),
 /// the marks of the words in it (UTF-16 units; retouch R9b: by place, never overlapping nor touching, one at least) and
 /// the first of them as `start` and `length`, the place a result carried before. A document, a
 /// tool, a text of a sheet, a pain point and an action carry the code and the name of their step; a pain point and an
-/// action, the status of the pain point; a flow, its identifier (ADR 132). A map and its summary carry nothing more: they
-/// lead to the map of their group.
+/// action, the status of the pain point; a flow, its identifier (ADR 132); a note, its identifier and the step or the flow
+/// that bears it (3.6). A map, its summary, the description of the project and a pain point raised on no step carry
+/// nothing more: they lead to the map of their group.
 /// </summary>
 public sealed record SearchHitView(SearchKind Kind, Guid? StepId, Guid? LaneId, string Text, string? Language, int Start, int Length,
     IReadOnlyList<TextMatch> Marks)
@@ -43,8 +45,11 @@ public sealed record SearchHitView(SearchKind Kind, Guid? StepId, Guid? LaneId, 
 
     public PainPointStatus? Status { get; init; }
 
-    /// <summary>The flow a result of the kind <see cref="SearchKind.Flow"/> leads to, null for any other kind (ADR 132).</summary>
+    /// <summary>The flow a result of the kind <see cref="SearchKind.Flow"/> leads to (ADR 132), or that bears the note found; null for any other.</summary>
     public Guid? FlowId { get; init; }
+
+    /// <summary>The note found (3.6), null for any other kind.</summary>
+    public Guid? NoteId { get; init; }
 }
 
 /// <summary>The results of one map, with its level (1 for the root map) and its name.</summary>

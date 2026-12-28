@@ -32,6 +32,12 @@ internal sealed partial class PmapReading
     // The version 1.3 adds the route a user chose for a flow (ADR 091); in a file of an earlier version it is unknown.
     private static readonly string[] FlowProperties13 = [.. FlowProperties12, "route"];
     private static readonly string[] FlowProperties15 = [.. FlowProperties13, CommentField];
+
+    // The version 1.7 adds the mark « to check » and the notes (3.6, lot 13 cadrage 5.2).
+    private static readonly string[] MapProperties17 = [.. MapProperties14, NotesField];
+    private static readonly string[] LaneProperties17 = [.. LaneProperties12, NeedsReviewField];
+    private static readonly string[] StepProperties17 = [.. StepProperties15, NeedsReviewField, NotesField];
+    private static readonly string[] FlowProperties17 = [.. FlowProperties15, NeedsReviewField, NotesField];
     private static readonly string[] RouteProperties = ["from", "to", "via"];
     private static readonly string[] PassageProperties = ["aisle", "column", "lane", "row", "edge"];
     private static readonly IReadOnlyList<string> Sides = Codes.All<FlowSide>();
@@ -50,7 +56,7 @@ internal sealed partial class PmapReading
     /// </summary>
     private PmapMap? Map(JsonElement map, string path, int depth)
     {
-        Properties(map, path, summaries ? MapProperties14 : MapProperties);
+        Properties(map, path, additions ? MapProperties17 : summaries ? MapProperties14 : MapProperties);
         var laneIds = new HashSet<string>(StringComparer.Ordinal);
         var lanes = new List<PmapLane>();
         if (List(map, "lanes", path, required: true) is { } laneList)
@@ -86,7 +92,8 @@ internal sealed partial class PmapReading
         Cells(steps, stepPaths, path);
         Uses(steps, stepPaths);
         var flows = Flows(map, path, stepIds, steps, laneIds);
-        return lanes.Count == 0 ? null : new PmapMap(lanes, steps, flows) { Summary = summaries ? Summary(map, path) : null };
+        var notes = Notes(map, path, header: true);
+        return lanes.Count == 0 ? null : new PmapMap(lanes, steps, flows) { Summary = summaries ? Summary(map, path) : null, Notes = notes };
     }
 
     /// <summary>
@@ -134,7 +141,7 @@ internal sealed partial class PmapReading
             Fault(path, FileErrorCodes.LaneShape);
             return null;
         }
-        Properties(element, path, valueStream ? LaneProperties12 : LaneProperties);
+        Properties(element, path, additions ? LaneProperties17 : valueStream ? LaneProperties12 : LaneProperties);
         var id = Identifier(element, path, LaneKind);
         if (id is not null)
             laneIds.Add(id);
@@ -158,7 +165,8 @@ internal sealed partial class PmapReading
             Fault(Join(path, Headcount.Field), DomainException.InvalidValue(Headcount.Field));
             headcount = null;
         }
-        return id is null || name is null ? null : new PmapLane(id, name, type, parsed, translations) { Headcount = headcount };
+        var mark = Mark(element, path);
+        return id is null || name is null ? null : new PmapLane(id, name, type, parsed, translations) { Headcount = headcount, NeedsReview = mark };
     }
 
     private PmapStep? Step(JsonElement element, string path, HashSet<string> laneIds, HashSet<string> stepIds, int depth)
@@ -168,7 +176,7 @@ internal sealed partial class PmapReading
             Fault(path, FileErrorCodes.StepShape);
             return null;
         }
-        Properties(element, path, extras ? StepProperties15 : summaries ? StepProperties14 : valueStream ? StepProperties12 : StepProperties);
+        Properties(element, path, additions ? StepProperties17 : extras ? StepProperties15 : summaries ? StepProperties14 : valueStream ? StepProperties12 : StepProperties);
         var id = Identifier(element, path, StepKind);
         if (id is not null)
             stepIds.Add(id);
@@ -197,14 +205,16 @@ internal sealed partial class PmapReading
             volume = null;
         }
         var valueClass = ValueClassOf(element, path, noContent, subMap);
+        var mark = Mark(element, path);
+        var notes = Notes(element, path, header: false);
         if (id is null || lane is null || label is null)
             return null;
-        // A sub-map without a step details nothing: it is left out (A-2.17-25).
-        if (subMap is { Steps.Count: 0 })
+        // A sub-map without a step details nothing: it is left out (A-2.17-25), unless it holds notes on its header (1.7).
+        if (subMap is { Steps.Count: 0, Notes.Count: 0 })
             subMap = null;
         return new PmapStep(id, lane, label, type, column, row, automation, raci, subMap, translations, sheet)
         {
-            Volume = volume, ValueClass = valueClass, Comment = comment,
+            Volume = volume, ValueClass = valueClass, Comment = comment, NeedsReview = mark, Notes = notes,
         };
     }
 
@@ -376,7 +386,7 @@ internal sealed partial class PmapReading
             Fault(path, FileErrorCodes.FlowShape);
             return null;
         }
-        Properties(element, path, extras ? FlowProperties15 : routes ? FlowProperties13 : valueStream ? FlowProperties12 : FlowProperties);
+        Properties(element, path, additions ? FlowProperties17 : extras ? FlowProperties15 : routes ? FlowProperties13 : valueStream ? FlowProperties12 : FlowProperties);
         var source = End(element, "source", path, stepIds);
         var target = End(element, "target", path, stepIds);
         var label = Entered(element, "label", path, PmapFormat.FlowLabelMax, required: false);
@@ -384,6 +394,8 @@ internal sealed partial class PmapReading
         var share = Number(element, "share", path);
         var route = routes && !settings.Proposal ? Route(element, path, laneIds, placed) : null;
         var comment = Comment(element, path);
+        var mark = Mark(element, path);
+        var notes = Notes(element, path, header: false);
         if (source is null || target is null)
             return null;
         if (source == target)
@@ -391,7 +403,7 @@ internal sealed partial class PmapReading
             Fault(path, FileErrorCodes.SelfFlow, ("step", source));
             return null;
         }
-        return new PmapFlow(source, target, label, translations) { Share = share, Route = route, Comment = comment };
+        return new PmapFlow(source, target, label, translations) { Share = share, Route = route, Comment = comment, NeedsReview = mark, Notes = notes };
     }
 
     /// <summary>

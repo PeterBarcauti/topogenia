@@ -54,6 +54,44 @@ public sealed class SchemaValidatorStrictTests
         Assert.Equal(":pattern", Errors(schema, Json(text + "\n\n")));
     }
 
+    /// <summary>
+    /// A pattern whose time runs out has said nothing of the text: the document is refused, never let in, and never an
+    /// exception of the engine. Under <c>not</c>, where the schemas write what a text must not hold, a pattern taken as not
+    /// found would let the forbidden text in. The pattern of the test never ends on its text, whatever the machine.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"$ref":"#/$defs/endless"}""")]
+    [InlineData("""{"not":{"$ref":"#/$defs/endless"}}""")]
+    [InlineData("""{"not":{"not":{"$ref":"#/$defs/endless"}}}""")]
+    [InlineData("""{"allOf":[{"type":"string"},{"not":{"$ref":"#/$defs/endless"}}]}""")]
+    public void A_pattern_that_runs_out_of_time_refuses_the_document_under_not_as_well(string rule)
+    {
+        var schema = """{"$defs":{"endless":{"pattern":"^(a+)+$"}},"properties":{"name":""" + rule + "}}";
+        var document = JsonDocument.Parse("""{"name":""" + Json(new string('a', 60) + "!") + "}").RootElement;
+
+        var errors = new SchemaValidator(JsonDocument.Parse(schema).RootElement, TimeSpan.FromMilliseconds(20)).Validate(document);
+
+        Assert.Equal([new SchemaError("", "pattern")], errors);
+    }
+
+    /// <summary>
+    /// The time is that of the whole document: many texts, each read in a small part of it, would otherwise hold the machine
+    /// for as long as their number asks, and no pattern would ever run out of time. Each document has its own: the same
+    /// validator then lets in a short one (tried again, since a machine under load may pause during one of them).
+    /// </summary>
+    [Fact]
+    public void Patterns_that_each_end_in_time_refuse_the_document_when_they_run_out_of_it_together()
+    {
+        const string slow = """{"not":{"pattern":"^[^ ]([\\s\\S]*[^ ])?$"}}""";
+        var schema = """{"allOf":[""" + string.Join(',', Enumerable.Repeat(slow, 1200)) + "]}";
+        var validator = new SchemaValidator(JsonDocument.Parse(schema).RootElement, TimeSpan.FromMilliseconds(250));
+
+        var errors = validator.Validate(JsonDocument.Parse(Json(new string('a', 20_000) + " ")).RootElement);
+
+        Assert.Equal([new SchemaError("", "pattern")], errors);
+        Assert.Contains(Enumerable.Range(0, 50), _ => validator.Validate(JsonDocument.Parse("\" \"").RootElement).Count == 0);
+    }
+
     [Theory]
     [InlineData("1e-30")]
     [InlineData("-1e-30")]
@@ -229,7 +267,8 @@ public sealed class SchemaValidatorStrictTests
 
         Assert.Contains(packages, package => Path.GetFileName(package) == "conges" + PackageFormat.Extension);
         Assert.Contains(packages, package => Path.GetFileName(package) == "leave" + PackageFormat.Extension);
-        Assert.True(packages.Count >= (DemonstrationExports.ArePresent ? 3 : 2), "The exports of the demonstration are not found.");
+        Assert.Contains(packages, package => Path.GetFileName(package) == "kyuka" + PackageFormat.Extension);
+        Assert.True(packages.Count >= (DemonstrationExports.ArePresent ? 4 : 3), "The exports of the demonstration are not found.");
         Assert.Empty(errors);
     }
 }

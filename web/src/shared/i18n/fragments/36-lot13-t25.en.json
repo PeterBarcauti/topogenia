@@ -1,0 +1,17 @@
+{
+  "translations": {
+    "manual": {
+      "confirm": "Confirm the translation",
+      "stale": "To review: the original text has changed since."
+    }
+  },
+  "sheet": {
+    "translated": {
+      "banner": "Sheet shown in {{language}}. Its original text is edited in {{origin}}.",
+      "stale": "To review",
+      "correct": "Correct the translation: {{text}}",
+      "confirm": "Confirm the translation: {{text}}",
+      "follows_lane": "Follows the name of the lane, translated on the map."
+    }
+  }
+}

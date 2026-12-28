@@ -250,3 +250,13 @@ Les essais sont ceux du cadrage du lot 3, écrits d'abord et vus rouges, et en p
 - T17 : un paquet aux bornes est relu ; un paquet 2.4 et le même converti ont la même empreinte de contenu.
 - Témoins de mutation : l'appel de `LiveTexts` retiré de l'écriture (T06), le contrôle du demi-substitut retiré (T04),
   la garde de `Write` retirée (T08).
+
+## Révision (3.6, lot 13, ADR 161, 162 et 163)
+
+- **Formats courants.** Le paquet `.topogenia` est en 2.6, avec son schéma et son maillon de conversion depuis la 2.5 ;
+  le `.pmap` est en 1.7. Chacun n'est écrit que si le contenu l'exige ; sinon le fichier reste dans une version que la
+  3.5 lit.
+- **Point 1.** Les textes à nettoyer sont localisés par le schéma 2.6, pour toute version écrite.
+- **Point 3.** La version d'un contenu figé n'est plus toujours celle du format courant : c'est la plus ancienne, à partir
+  de la 2.5, qui le porte.
+- **Point 5.** Inchangé : l'assistant garde sa documentation du `.pmap` 1.5 et du paquet 2.4.

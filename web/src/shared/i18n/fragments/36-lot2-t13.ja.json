@@ -1,0 +1,22 @@
+{
+  "locale": {
+    "headers": {
+      "id": "none",
+      "label": "業務名",
+      "lane": "係名",
+      "next": "none",
+      "connector": "none",
+      "type": "none",
+      "work": "１回あたり時間（ｈ）|1 回あたりの所要時間",
+      "work_min": "最短の所要時間",
+      "work_max": "最長の所要時間",
+      "time": "none",
+      "raci_a": "none",
+      "raci_s": "none",
+      "raci_c": "none",
+      "raci_i": "none",
+      "wait": "待ち時間"
+    },
+    "own_scripts": "Hiragana|Katakana"
+  }
+}

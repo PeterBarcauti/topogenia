@@ -31,7 +31,7 @@ describe('the folders of web/src (B-8.2-01, spec 3.5)', () => {
     expect(top).toEqual(['api', 'app', 'features', 'shared', 'styles', 'test']);
     expect(readdirSync(join(src, 'features')).sort()).toEqual(['assistant', 'home', 'map', 'milestones', 'project', 'rules', 'sheet', 'tour', 'translations']);
     const map = readdirSync(join(src, 'features/map')).filter((name) => statSync(join(src, 'features/map', name)).isDirectory()).sort();
-    expect(map).toEqual(['bpmn', 'canvas', 'chrome', 'edges', 'export', 'model', 'nodes', 'panels', 'plan', 'presenter', 'search', 'state', 'video']);
+    expect(map).toEqual(['attachments', 'bpmn', 'canvas', 'chrome', 'edges', 'export', 'model', 'nodes', 'notes', 'panels', 'plan', 'pptx', 'presenter', 'search', 'state', 'video']);
     expect(['main.tsx', 'api/generated/schema.ts', 'shared/ui/Dialog.tsx', 'styles/tokens.css'].every((file) => existsSync(join(src, file)))).toBe(true);
   });
 });
@@ -82,6 +82,14 @@ describe('the canvas and its hooks (B-8.1-02 to B-8.1-04, B-8.1-09 to B-8.1-11)'
       .flatMap((file) => [...code(file).matchAll(/useRef(<[^>]*>)?\(([^)]*)\)/g)].map((match) => `${file} ${match[1] ?? ''}(${match[2] ?? ''})`));
     expect(refs.length).toBeGreaterThan(5);
     expect(refs.filter((ref) => !/<HTML\w+Element>\(null\)$|\((true|false)\)$/.test(ref))).toEqual([]);
+  });
+});
+
+describe('the sounds of the page (3.6, lot 12)', () => {
+  it('no sound is played by an audio or video element on a made address: the content security policy allows no media but the files of the product', () => {
+    // An `Audio` on a blob address stays silent under `default-src 'self'`: the local voice was mute at its first trial by ear.
+    const elements = shipped.filter((file) => /new Audio\(|createElement\('(audio|video)'\)|<(audio|video)[\s>]/.test(code(file)));
+    expect(elements).toEqual([]);
   });
 });
 

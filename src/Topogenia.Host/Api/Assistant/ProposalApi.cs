@@ -6,7 +6,6 @@ using Topogenia.Application.Commands;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
 using Topogenia.Application.Queries;
-using Topogenia.Domain.Model;
 using Topogenia.Domain.Raci;
 using Topogenia.Domain.Values;
 
@@ -35,18 +34,26 @@ public sealed record ProposalBody(string? Pmap, string? Language = null, List<Pr
 }
 
 /// <summary>
-/// Reads the `.pmap` of a proposal into the state wanted of the map (FICHIER_INVALIDE with its faults otherwise), then
-/// previews it, or applies it under the structure version of the preview given by If-Match (CONFLIT_VERSION when the
-/// map changed since). The application replies with the map, as every write of the map.
+/// Reads the `.pmap` of a proposal into the state wanted of the map (FICHIER_INVALIDE with its faults otherwise; every
+/// letter of the RACI, whatever the setting, as an opening does, ADR 105 point 7), then previews it, or applies it under
+/// the structure version of the preview given by If-Match (CONFLIT_VERSION when the map changed since). The application
+/// replies with the map, as every write of the map. Each body is read once the right is granted (<see cref="GrantedBody"/>).
 /// </summary>
-public sealed class ProposalApi(QueryRunner queries, CommandRunner commands, IPmapFormat format, LanguageSettings languages, AppSettings settings)
+public sealed class ProposalApi(QueryRunner queries, CommandRunner commands, IPmapFormat format, LanguageSettings languages)
 {
-    public Task<ProposalPreviewView> PreviewAsync(Guid mapId, ProposalBody body, CancellationToken cancellationToken)
+    /// <summary>
+    /// The largest body of a proposal, 16 MiB: its `.pmap` and its comments come from one reply of the assistant, 4 Mi
+    /// characters at most (<see cref="AssistantBounds.ReplyMax"/>), three bytes a character.
+    /// </summary>
+    public const long BodyLimit = 16L * 1024 * 1024;
+
+    public async Task<ProposalPreviewView> PreviewAsync(Guid mapId, HttpRequest request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(body);
-        return queries.RunAsync(new PreviewProposalQuery(mapId, DesiredMaps.Read(format, body.Pmap, languages, RaciRules.Letters(settings)), languages)
+        var body = await GrantedBody.ReadAsync<ProposalBody>(request, queries, typeof(PreviewProposalQuery), AccessTarget.Map(mapId), cancellationToken);
+        var proposed = DesiredMaps.Read(format, body.Pmap, languages, RaciRules.KnownLetters);
+        return await queries.RunAsync(new PreviewProposalQuery(mapId, proposed.Map, languages)
         {
-            Language = body.Language, Comments = CommentsOf(body), FlowComments = FlowCommentsOf(body),
+            Roles = proposed.Roles, Language = body.Language, Comments = CommentsOf(body), FlowComments = FlowCommentsOf(body),
         }, cancellationToken);
     }
 
@@ -56,13 +63,13 @@ public sealed class ProposalApi(QueryRunner queries, CommandRunner commands, IPm
     private static List<FlowCommentTranslation>? FlowCommentsOf(ProposalBody body) =>
         body.FlowComments?.Select(comment => new FlowCommentTranslation(ApiInput.Required(comment.FlowId, "flow_id"), comment.Original, comment.Text)).ToList();
 
-    public async Task<StructureReply> ApplyAsync(Guid mapId, ProposalBody body, string? ifMatch, CancellationToken cancellationToken)
+    public async Task<StructureReply> ApplyAsync(Guid mapId, HttpRequest request, string? ifMatch, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(body);
-        var desired = DesiredMaps.Read(format, body.Pmap, languages, RaciRules.Letters(settings));
-        var outcome = await commands.RunAsync(new ApplyProposalCommand(mapId, desired, ApiInput.Version(ifMatch), languages)
+        var body = await GrantedBody.ReadAsync<ProposalBody>(request, queries, typeof(ApplyProposalCommand), AccessTarget.Map(mapId), cancellationToken);
+        var proposed = DesiredMaps.Read(format, body.Pmap, languages, RaciRules.KnownLetters);
+        var outcome = await commands.RunAsync(new ApplyProposalCommand(mapId, proposed.Map, ApiInput.Version(ifMatch), languages)
         {
-            Language = body.Language, Comments = CommentsOf(body), FlowComments = FlowCommentsOf(body),
+            Roles = proposed.Roles, Language = body.Language, Comments = CommentsOf(body), FlowComments = FlowCommentsOf(body),
         }, cancellationToken);
         return StructureReply.Of(outcome, mapId);
     }

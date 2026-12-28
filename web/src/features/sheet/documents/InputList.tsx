@@ -14,6 +14,8 @@ import { DocumentButtons, DocumentIcon, DocumentName, PainPointLine, useDocument
 import { removeDocument, saveDocument, tickDocument } from './documentWrites.ts';
 import { OtherDocumentsDialog } from './OtherDocumentsDialog.tsx';
 import { UseEditor } from './UseEditor.tsx';
+import { TextMarks } from '../translation/TextMarks.tsx';
+import { useSheetTexts } from '../translation/useSheetTexts.ts';
 
 type ProposedInput = Schema<'ProposedInput'>;
 
@@ -28,6 +30,8 @@ function InputLine({ input, onEdit }: { input: ProposedInput; onEdit: (entry: Do
   const fill = sheet.view.permissions.fill;
   const painPoint = painPointOf(sheet.view, input.use?.pain_point_id ?? null);
   const producer = input.producer;
+  const text = useSheetTexts().document(input.document);
+  const name = text.shown.text;
   const wait = producer === null ? input.document.wait_hours : input.use?.wait_hours ?? null;
   const percent = input.use?.percent_complete_accurate ?? null;
   const classes = ['entry', producer !== null && !input.near ? 'entry--other' : '', producer !== null && input.used ? 'entry--used' : ''].filter((name) => name !== '').join(' ');
@@ -37,18 +41,19 @@ function InputLine({ input, onEdit }: { input: ProposedInput; onEdit: (entry: Do
         {producer !== null && fill ? (
           <label className="entry-check">
             {/* Said unavailable while the host answers, never disabled: a disabled box would lose the focus to the page (neutral audit ERGO-01). */}
-            <input type="checkbox" checked={input.used} aria-disabled={sheet.documentBusy || undefined} aria-label={t('sheet.document.use', { name: input.document.name })}
+            <input type="checkbox" checked={input.used} aria-disabled={sheet.documentBusy || undefined} aria-label={t('sheet.document.use', { name })}
               data-testid={`input-tick-${input.document.id}`}
               onChange={(event) => { if (!sheet.documentBusy) void tickDocument(sheet, input.document.id, event.target.checked, currentUse(input, painPoint)); }} />
             <DocumentIcon document={input.document} />
-            <DocumentName document={input.document} />
+            <DocumentName document={input.document} shown={text.shown} />
           </label>
-        ) : <><DocumentIcon document={input.document} /><DocumentName document={input.document} /></>}
-        {producer !== null && <span className="from" title={producer.label}>{input.near ? producer.code : t('sheet.document.from_elsewhere', { code: producer.code })}</span>}
+        ) : <><DocumentIcon document={input.document} /><DocumentName document={input.document} shown={text.shown} /></>}
+        <TextMarks text={text} label={input.document.name} />
+        {producer !== null && <span className="from" title={sheet.props.labelOf?.(producer.id)?.text ?? producer.label}>{input.near ? producer.code : t('sheet.document.from_elsewhere', { code: producer.code })}</span>}
         <span className="link-btns">
-          <DocumentLocationButtons document={input.document} />
+          <DocumentLocationButtons document={input.document} name={name} />
           {producer === null && fill && (
-            <DocumentButtons name={input.document.name} busy={sheet.documentBusy} testId={`input-${input.document.id}`} onEdit={() => { onEdit(entryOf(input.document)); }}
+            <DocumentButtons name={name} busy={sheet.documentBusy} testId={`input-${input.document.id}`} onEdit={() => { onEdit(entryOf(input.document)); }}
               onRemove={() => void removeDocument(sheet, input.document)} />
           )}
         </span>

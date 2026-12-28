@@ -1,0 +1,20 @@
+{
+  "file": "lineBreak.classes.json",
+  "description": "The classes of characters of the one rule that breaks the lines of a text (decision 147), read by web/src/shared/text/lineBreak.ts and copied by the site, which compares its copy. breakBetweenCharacters: the writings a line may break between two characters of, by Unicode scripts (their extensions) and ranges of code points, the symbols of the ideographic blocks among them, the half-width signs read as letters left out; breakBetweenWords: the writings a line breaks between the words of the segmenter of the browser (a dictionary, no language given); withSpaces: the writings with spaces between their words, by Unicode scripts: a character they share with the writings above (the middle dot of a French word, a combining tilde, a tone letter) is theirs, and a word holding it breaks only at its spaces; noStart: the signs that never start a line, even alone, the hyphen-minus and the slash among them (UAX #14, LB13 and LB21), not even after a piece of a writing without spaces is cut by force, where the sign keeps the character before it; noEnd: the signs that never end one, as surely, the currency signs among them (UAX #14, LB23a); codeHyphen: the hyphen of a code written in Latin letters (VIS-E001): a piece cut by force is never cut beside it (decision 147, point 5); doubled: groups of signs never split when two of a group follow each other, a run of any length kept whole, not even cut by force in a word holding a character of a writing without spaces, where the line passes the width rather than part them; prefix and suffix: the signs bound to the number they precede or follow, never a counter; insideNumber: the signs that bind two digits; closingHalfWide: the full-width closing brackets measured half wide at the end of a line, as the screen trims them. noStart, noEnd, prefix and suffix only take away a place to break beside a character of a writing without spaces, or in a piece holding one cut by force: a text of Latin letters keeps its lines. The classes of the Han and kana family follow the published rules of Japanese composition (W3C, Requirements for Japanese Text Layout; JIS X 4051), the signs of the other families the line-break classes of Unicode (UAX #14) and the requirements of Chinese and Korean layout (W3C), each checked against the screen (line-break: strict); another family adds its classes here, without code. No language is named: a class is a set of characters.",
+  "breakBetweenCharacters": {
+    "scripts": ["Han", "Hiragana", "Katakana", "Hangul", "Bopomofo", "Yi"],
+    "ranges": ["3000-303F", "3250-32FF", "3300-33FF", "FE30-FE4F", "FE58-FE58", "FE5F-FE66", "FE68-FE68", "FE6B-FE6B", "FF00-FFE6", "1F200-1F2FF"]
+  },
+  "breakBetweenWords": {
+    "scripts": ["Thai", "Lao", "Khmer", "Myanmar"]
+  },
+  "withSpaces": ["Latin"],
+  "noStart": "、。，．,.）)〕］]｝}〉》」』】〙〗〟’”»｠〛〞⦆︶︸︺︼︾﹀﹂﹄﹈︑︒︘﹐﹒﹚﹜﹞！？!?：；:;‼⁇⁈⁉‽/·‧︐︓︔︕︖︙﹔﹕﹖﹗៖ー〜～…‥⋯・ゝゞヽヾ々〻〵〼ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ𛄲𛅐𛅑𛅒𛅕𛅤𛅥𛅦𛅧𖿲𖿳゛゜%％‰℃°′″‱¢￠℉﹪‐-゠–｡｣､･ｧｨｩｪｫｬｭｮｯｰ",
+  "noEnd": "（(〔［[｛{〈《「『【〘〖〝‘“«｟｢〚⦅︵︷︹︻︽︿﹁﹃﹇︗﹙﹛﹝¥￥$＄£￡€₩￦",
+  "codeHyphen": "-",
+  "doubled": ["…", "‥", "―", "\u2014", "─", "！？!?‼"],
+  "prefix": "¥￥$＄£€＃#№￡₩￦﹩+−±",
+  "suffix": "%％‰℃°",
+  "insideNumber": ".,，．",
+  "closingHalfWide": "）」』】〕〉》］｝〙〗〟｠〞"
+}

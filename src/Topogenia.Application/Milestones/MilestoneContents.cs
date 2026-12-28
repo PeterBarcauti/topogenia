@@ -1,5 +1,5 @@
 // MilestoneContents.cs
-// The frozen contents of the milestones beside the core (3.5, ADR 120, 127 and 128): one row per document, the store that keeps them, the ports of the milestones and the view of a milestone.
+// The frozen contents of the milestones beside the core (3.5, ADR 120, 127 and 128): one row per document, the store that keeps them and the bytes of the attachments they cite (3.6), the error of a copy that misses one, the ports of the milestones and the view of a milestone.
 
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
@@ -47,7 +47,9 @@ public sealed record MilestoneDocument(Guid MilestoneId, string Entry, string Fo
 /// <summary>
 /// The frozen contents of the milestones, kept beside the core (ADR 127, point 1): never loaded with the workspace, read
 /// for a milestone named or for the export of a project, written and erased in the unit of work of a request, never
-/// updated. The rows of a milestone go after its header and before its removal (the foreign key has no cascade).
+/// updated. The rows of a milestone go after its header and before its removal (the foreign key has no cascade). Since
+/// the 3.6, the bytes of the contents of attachments a milestone cites too, which stay beside the core with it: erased
+/// when the last milestone that cites them goes, copied with the attachments of a target state (lot 13, cadrage 2.10).
 /// </summary>
 public interface IMilestoneContentStore
 {
@@ -65,6 +67,82 @@ public interface IMilestoneContentStore
 
     /// <summary>In the unit of work of the request, before the headers go: every row of the milestones named; none is an error.</summary>
     Task EraseAsync(IReadOnlyCollection<Guid> milestoneIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// In the unit of work of the deletion of a milestone: the bytes of the contents of attachments of the project that it
+    /// alone cited (lot 13, cadrage 2.10), by their marks; a mark the project does not keep is no error. The links of the
+    /// milestone and the headers of the attachments name the contents by mark, without a foreign key: the order is free.
+    /// </summary>
+    Task EraseAttachmentsAsync(Guid projectId, IReadOnlyCollection<string> marks, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// In the unit of work of a target state, after its project is written: the bytes of the contents of attachments the
+    /// target receives, copied from its source by their marks (lot 13, cadrage 2.10). A content the target already keeps is
+    /// left as it is; a content that neither keeps is an <see cref="AttachmentContentMissingException"/>, one whose bytes in
+    /// the source are no longer those of its mark an <see cref="AttachmentContentDamagedException"/>, and the whole unit
+    /// goes back.
+    /// </summary>
+    Task CopyAttachmentsAsync(Guid sourceProjectId, Guid targetProjectId, IReadOnlyCollection<string> marks, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The bytes of the contents of attachments of a project, by their marks, for the package that carries them (format
+    /// 2.6, lot 13): only those the project keeps; a mark it does not keep is left out, and the writer of the package
+    /// refuses to cite a content it was not given.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, byte[]>> ReadAttachmentsAsync(Guid projectId, IReadOnlyCollection<string> marks, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// In the unit of work of an import, after its project is written: the bytes of the contents of attachments its
+    /// package carries (format 2.6, lot 13), by their marks, each one checked by the reader of the package. A content the
+    /// project already keeps is left as it is.
+    /// </summary>
+    Task AddAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The bytes of a content that an attachment cites and that its project no longer keeps (a base restored in part), met by
+/// <see cref="IMilestoneContentStore.CopyAttachmentsAsync"/>: an error of its own, so that a caller tells this loss, which
+/// it can name to the person, from any other fault of the store.
+/// </summary>
+public sealed class AttachmentContentMissingException : InvalidOperationException
+{
+    public AttachmentContentMissingException()
+        : base("A content of an attachment that the source does not keep cannot be copied.")
+    {
+    }
+
+    public AttachmentContentMissingException(string message)
+        : base(message)
+    {
+    }
+
+    public AttachmentContentMissingException(string message, Exception inner)
+        : base(message, inner)
+    {
+    }
+}
+
+/// <summary>
+/// The bytes of a content that an attachment cites and that are no longer those of its mark (a damaged disk, a hand on the
+/// base), met by <see cref="IMilestoneContentStore.CopyAttachmentsAsync"/> before they are copied: the copy would carry
+/// the damage to a project that could then no longer be exported.
+/// </summary>
+public sealed class AttachmentContentDamagedException : InvalidOperationException
+{
+    public AttachmentContentDamagedException()
+        : base("A content of an attachment whose bytes are no longer those of its mark cannot be copied.")
+    {
+    }
+
+    public AttachmentContentDamagedException(string message)
+        : base(message)
+    {
+    }
+
+    public AttachmentContentDamagedException(string message, Exception inner)
+        : base(message, inner)
+    {
+    }
 }
 
 /// <summary>

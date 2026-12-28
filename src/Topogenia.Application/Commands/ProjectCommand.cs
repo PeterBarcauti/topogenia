@@ -3,6 +3,7 @@
 
 using Topogenia.Application.Ports;
 using Topogenia.Domain.Errors;
+using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Commands;
@@ -23,6 +24,17 @@ public abstract class ProjectCommand<TResult>
 
     /// <summary>The object named by the route, whose project is locked and loaded.</summary>
     public AccessTarget Target { get; }
+
+    /// <summary>
+    /// The effective role the user acts with in the project of the target, an administrator as facilitator: given by the
+    /// template once the declared right is granted, on every run of the unit, before the command is asked anything (3.6,
+    /// lot 13: the rights on a note and on a translation depend on the role and on the object, so the domain receives
+    /// the role). Null before the template ran the command: no rule grants anything to it.
+    /// </summary>
+    public MemberRole? Role { get; private set; }
+
+    /// <summary>The template alone says with which role the command acts.</summary>
+    internal void ActAs(MemberRole role) => Role = role;
 
     /// <summary>True for the commands of the trash, which act on a project in the trash (annex A 1, `Droits.cs:20`).</summary>
     public virtual bool TargetsTrash => false;
@@ -50,6 +62,16 @@ public abstract class ProjectCommand<TResult>
 
     /// <summary>The step whose sheet the command fills, for a command that requires the right to fill.</summary>
     public virtual Guid? SheetStepId => null;
+
+    /// <summary>
+    /// The right of the user on the object the command names, for a command whose declared right does not settle it (a note,
+    /// the text of a sheet, the document of another step): refuses ACCES_REFUSE, or INTROUVABLE for an object that is not
+    /// there. The template asks it on the workspace, with the <see cref="Role"/> it acts with, BEFORE the versions: the
+    /// refusal is then the same whatever version is sent, and says nothing of the record. Nothing by default.
+    /// </summary>
+    public virtual void EnsureAccess(ProjectWorkspace workspace, Guid userId)
+    {
+    }
 
     /// <summary>
     /// The map whose view the reply carries and on which the operation is logged, read on the workspace before the domain

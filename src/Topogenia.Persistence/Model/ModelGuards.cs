@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Sheets;
+using Topogenia.Domain.Translations;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 using static Topogenia.Persistence.Model.Guards;
@@ -53,6 +54,8 @@ public static class ModelGuards
         Check<Application.Presentation.PresentationVoice>(TableNames.PresentationVoice, "version",
             Counted(nameof(Application.Presentation.PresentationVoice.Version), 1)),
         .. MilestoneChecks(),
+        .. NoteChecks(),
+        .. AttachmentChecks(),
     ];
 
     private static IEnumerable<CheckGuard> ProjectChecks()
@@ -146,6 +149,8 @@ public static class ModelGuards
             Together(nameof(StepSheetVersion.LeadTime), nameof(StepSheetVersion.LeadTimeUnit)));
         yield return Check<StepSheetVersion>(TableNames.StepSheetVersion, "lead_time_value",
             new Between(nameof(StepSheetVersion.LeadTime), 0, LeadTime.MaxValue));
+        foreach (var guard in DepositChecks())
+            yield return guard;
         yield return ClosedList<Document, DocumentDirection>(TableNames.Document, nameof(Document.Direction));
         yield return Check<Document>(TableNames.Document, "location", Together(nameof(Document.Location), nameof(Document.LocationType)));
         yield return ClosedList<Document, LocationType>(TableNames.Document, nameof(Document.LocationType));
@@ -165,13 +170,11 @@ public static class ModelGuards
 
     private static IEnumerable<CheckGuard> JournalChecks()
     {
-        // The translated field follows the type of object (1.x `db/005`): the name of projects, maps and lanes, the label of steps,
-        // flows and summaries of maps (plan 3.1, lot R).
-        yield return Check<Translation>(TableNames.Translation, "object_field", Any(
-            All(OneOf<TranslationObject>(nameof(Translation.ObjectType), TranslationObject.Project, TranslationObject.Map, TranslationObject.Lane),
-                new EqualsCode(nameof(Translation.Field), Codes.Of(TranslationField.Name))),
-            All(OneOf<TranslationObject>(nameof(Translation.ObjectType), TranslationObject.Step, TranslationObject.Flow, TranslationObject.Summary),
-                new EqualsCode(nameof(Translation.Field), Codes.Of(TranslationField.Label)))));
+        // The translated field follows the type of object (1.x `db/005`, lot 13 cadrage 2.1): exactly the pairs of the domain,
+        // one branch per type of object with the list of its fields.
+        yield return Check<Translation>(TableNames.Translation, "object_field", new AnyOf([.. Enum.GetValues<TranslationObject>().Select(type =>
+            All(new EqualsCode(nameof(Translation.ObjectType), Codes.Of(type)),
+                new InList(nameof(Translation.Field), [.. TranslationRules.FieldsOf(type).Select(field => Codes.Of(field))])))]));
         yield return ClosedList<Translation, TranslationSource>(TableNames.Translation, nameof(Translation.Source));
         yield return ClosedList<MapSummary, SummaryOrigin>(TableNames.MapSummary, nameof(MapSummary.Origin));
         foreach (var guard in SnapshotChecks())
@@ -222,11 +225,72 @@ public static class ModelGuards
             yield return Check<StreamSnapshot>(table, rule, new AtLeast(amount, 0));
     }
 
-    /// <summary>The milestones (ADR 127): a kind of its list, a content of 1 byte to the bound of a whole project.</summary>
+    /// <summary>
+    /// The translations deposited for a validated version (lot 13, cadrage 2.6): a field of the deposit with its rank, -1
+    /// for a field of the sheet, 0 to 49 for the text or the tool of an operation, nothing else; a source of its list.
+    /// </summary>
+    private static IEnumerable<CheckGuard> DepositChecks()
+    {
+        const string table = TableNames.StepSheetVersionTranslation;
+        const string rank = nameof(StepSheetVersionTranslation.OperationRank);
+        const string field = nameof(StepSheetVersionTranslation.Field);
+        // One guard for the field and its rank: a field outside the six would break a guard of the field alone and this one
+        // together, and the engine would name either.
+        yield return Check<StepSheetVersionTranslation>(table, "field_rank", Any(
+            All(OneOf(field, TranslationField.Actor, TranslationField.Purpose, TranslationField.Tools, TranslationField.FreeText),
+                new Between(rank, StepSheetVersionTranslation.NoOperation, StepSheetVersionTranslation.NoOperation)),
+            All(OneOf(field, TranslationField.Text, TranslationField.Tool), new Between(rank, 0, SheetContentReader.ProcedureMax - 1))));
+        yield return ClosedList<StepSheetVersionTranslation, TranslationSource>(table, nameof(StepSheetVersionTranslation.Source));
+    }
+
+    /// <summary>The milestones (ADR 127): a kind of its list, a content of 1 byte to the bound of a whole project; a content cited by its size of an attachment.</summary>
     private static IEnumerable<CheckGuard> MilestoneChecks()
     {
         yield return ClosedList<Milestone, MilestoneKind>(TableNames.Milestone, nameof(Milestone.Kind));
         yield return Check<Milestone>(TableNames.Milestone, "content_bytes", new Between(nameof(Milestone.ContentBytes), 1, Domain.Milestones.MilestoneRules.ContentBytesMax));
+        yield return Check<MilestoneAttachment>(TableNames.MilestoneAttachment, "content_bytes",
+            new Between(nameof(MilestoneAttachment.ContentBytes), 1, Domain.Attachments.AttachmentRules.ContentBytesMax));
+    }
+
+    /// <summary>
+    /// The notes of the maps (lot 13, cadrage 2.7, 2.8): exactly one anchor among the map, the step and the flow; no offset
+    /// for a note of the header (its map); otherwise none, or both axes of -600 to 600 (a NULL passes a CHECK, so the couple
+    /// is named as wholly absent or wholly set); a colour of its list.
+    /// </summary>
+    private static IEnumerable<CheckGuard> NoteChecks()
+    {
+        const string table = TableNames.MapNote;
+        const string map = nameof(MapNote.MapId);
+        const string step = nameof(MapNote.StepId);
+        const string flow = nameof(MapNote.FlowId);
+        yield return Check<MapNote>(table, "anchor", Any(
+            All(new IsNotNull(map), new IsNull(step), new IsNull(flow)),
+            All(new IsNull(map), new IsNotNull(step), new IsNull(flow)),
+            All(new IsNull(map), new IsNull(step), new IsNotNull(flow))));
+        const string x = nameof(MapNote.OffsetX);
+        const string y = nameof(MapNote.OffsetY);
+        yield return Check<MapNote>(table, "offset", Any(
+            All(new IsNull(x), new IsNull(y)),
+            All(new IsNull(map), new IsNotNull(x), new IsNotNull(y),
+                new Between(x, -Domain.Notes.MapNoteRules.OffsetMax, Domain.Notes.MapNoteRules.OffsetMax),
+                new Between(y, -Domain.Notes.MapNoteRules.OffsetMax, Domain.Notes.MapNoteRules.OffsetMax))));
+        yield return ClosedList<MapNote, NoteInkColor>(table, nameof(MapNote.InkColor));
+        yield return Deletion<MapNote>(table);
+    }
+
+    /// <summary>
+    /// The headers of the attachments (lot 13, cadrage 2.10): what it shows and its media type of their lists, a content of
+    /// 1 byte to 10 MiB, a size in pixels of at least 1 on each side.
+    /// </summary>
+    private static IEnumerable<CheckGuard> AttachmentChecks()
+    {
+        const string table = TableNames.MapAttachment;
+        yield return ClosedList<MapAttachment, AttachmentKind>(table, nameof(MapAttachment.Kind));
+        yield return ClosedList<MapAttachment, AttachmentMediaType>(table, nameof(MapAttachment.MediaType));
+        yield return Check<MapAttachment>(table, "content_bytes", new Between(nameof(MapAttachment.ContentBytes), 1, Domain.Attachments.AttachmentRules.ContentBytesMax));
+        yield return Check<MapAttachment>(table, "width_px", Counted(nameof(MapAttachment.WidthPx), 1));
+        yield return Check<MapAttachment>(table, "height_px", Counted(nameof(MapAttachment.HeightPx), 1));
+        yield return Deletion<MapAttachment>(table);
     }
 
     /// <summary>Every modifiable record starts at version 1 and only moves forward (D06).</summary>
@@ -240,6 +304,7 @@ public static class ModelGuards
             (typeof(PainPoint), TableNames.PainPoint), (typeof(Translation), TableNames.Translation), (typeof(MapSummary), TableNames.MapSummary),
             (typeof(StreamSnapshot), TableNames.StreamSnapshot),
             (typeof(Milestone), TableNames.Milestone),
+            (typeof(MapNote), TableNames.MapNote), (typeof(MapAttachment), TableNames.MapAttachment), (typeof(ProjectTool), TableNames.ProjectTool),
         }.Select(item => new CheckGuard(item.Record, $"CK_{item.Table}_version", Counted(nameof(IVersionedRecord.Version), 1)));
 
     /// <summary>

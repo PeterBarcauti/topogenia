@@ -1,5 +1,5 @@
 // PmapBuild.Detail.cs
-// A document built as the detail of a step of a project that exists (3.3, F-208): its maps, lanes, steps, flows, RACI, routes, summaries, translations, sheets and comments, by the same rules as the opening of the file.
+// A document built as the detail of a step of a project that exists (3.3, F-208): its maps, lanes, steps, flows, RACI, routes, summaries, translations, sheets, comments, notes and marks, by the same rules as the opening of the file.
 
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Model;
@@ -28,9 +28,12 @@ public static partial class PmapBuild
     /// Builds the root map of a document as the detail of a live step without one (3.3, F-208): the sub-map takes the label,
     /// the language and the translations of its step, as "Detail" makes it (`SubMapRules.Detail`), and its first lane from
     /// the file; then the rest of the file, as an opening builds it (its sheets as drafts when the document carries them).
-    /// The texts of the file keep its language, their language of origin. The rule set of the file is not taken (the
-    /// project keeps its own, 2.8 of the lot 3) while the sheets keep the numbers they cite. A refusal of a rule is FICHIER_INVALIDE with its
-    /// place in the file. The project must not break any rule of the structure it did not break before
+    /// The texts of the file keep the language it declares, their language of origin; a file that declares none takes the
+    /// language of origin of the map of the step (3.6, decision 149 point 9, `PmapInsertionRules.TextLanguage`), not the
+    /// default language its reader put in its place. Its tools alone are named in the language of the project, which they
+    /// belong to (`WithToolsIn`). The rule set of the file is not taken (the project keeps its own, 2.8 of the lot 3)
+    /// while the sheets keep the numbers they cite. A refusal of a rule is FICHIER_INVALIDE with its place in the file. The
+    /// project must not break any rule of the structure it did not break before
     /// (`ImportedProjects.Violations`, compared, so that an older fault of the project never blocks an insertion).
     /// </summary>
     public static PmapDetailBuilt Detail(OperationContext context, ProjectWorkspace workspace, PmapDocument document, Guid stepId, LanguageSettings languages)
@@ -40,9 +43,13 @@ public static partial class PmapBuild
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(languages);
         var before = ImportedProjects.Violations(workspace).ToHashSet(StringComparer.Ordinal);
-        var builder = new Builder(workspace, context, document.Project.Language, languages);
-        var mapId = builder.Detail(workspace.LiveStep(stepId), document.Map);
+        var step = workspace.LiveStep(stepId);
+        var language = Application.Exchange.PmapInsertionRules.TextLanguage(workspace, step.MapId, document.Project.Language, document.Project.LanguageDeclared);
+        document = WithToolsIn(document, language, workspace);
+        var builder = new Builder(workspace, context, language, languages);
+        var mapId = builder.Detail(step, document.Map);
         builder.Sheets();
+        builder.Tools(document.Project.ToolTranslations);
         var violations = ImportedProjects.Violations(workspace).Where(violation => !before.Contains(violation)).ToList();
         if (violations.Count > 0)
             throw new InvalidOperationException("A checked file built a detail that breaks the rules of the structure: " + string.Join(", ", violations));

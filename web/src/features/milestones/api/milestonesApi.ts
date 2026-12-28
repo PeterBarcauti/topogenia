@@ -98,6 +98,10 @@ export const stateMap = (projectId: string, state: StateRef, parentStep: number 
     path: { id: projectId }, query: { state, ...(parentStep === null ? {} : { parent_step: String(parentStep) }) }, ...cancelled(signal),
   });
 
+/** What a package made with these options would leave out, counted before it is made (3.6, lot 13, cadrage 6.3). */
+export const packageLeftOut = (projectId: string, body: ExportBody, signal: AbortSignal): Promise<Schema<'ExportLeftOutView'>> =>
+  api.post('/api/projects/{id}/export/left-out', { path: { id: projectId }, body, signal });
+
 /** Exports the project as a package (route modified): the archive. */
 export const exportProject = (projectId: string, body: ExportBody): Promise<Blob> =>
   api.post('/api/projects/{id}/export', { path: { id: projectId }, body });

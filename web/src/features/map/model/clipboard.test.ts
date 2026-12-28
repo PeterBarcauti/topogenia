@@ -30,19 +30,19 @@ describe('the block of the clipboard (B-2.7-04 to B-2.7-08)', () => {
 
   it('carries only the flows whose both ends are in it (B-2.7-06)', () => {
     expect(extractBlock(map, ['a', 'b', 'c'], 'copy')?.flows).toEqual([
-      { source: 'c0', target: 'c1', label: 'oui', source_side: 'bottom', target_side: 'top' },
-      { source: 'c1', target: 'c2', label: null, source_side: null, target_side: null },
+      { source: 'a', target: 'b', label: 'oui', source_side: 'bottom', target_side: 'top' },
+      { source: 'b', target: 'c', label: null, source_side: null, target_side: null },
     ]);
   });
 
   it('carries the sides chosen for a flow but not its passage (ADR 091 § 5, audit 3.1.0 2.3)', () => {
     const [flow] = extractBlock(map, ['a', 'b'], 'copy')?.flows ?? [];
-    expect(flow).toEqual({ source: 'c0', target: 'c1', label: 'oui', source_side: 'bottom', target_side: 'top' });
+    expect(flow).toEqual({ source: 'a', target: 'b', label: 'oui', source_side: 'bottom', target_side: 'top' });
     expect(flow).not.toHaveProperty('via');
   });
 
-  it('a copy takes keys of the paste, c0 and the next ones; a cut the identifiers of the steps (B-2.7-07, B-2.7-08)', () => {
-    expect(extractBlock(map, ['b', 'a'], 'copy')?.steps.map((step) => step.key)).toEqual(['c0', 'c1']);
+  it('names each step by its identifier: a cut moves it, a copy takes the translations of its label (B-2.7-07, B-2.7-08)', () => {
+    expect(extractBlock(map, ['b', 'a'], 'copy')?.steps.map((step) => step.key)).toEqual(['a', 'b']);
     expect(extractBlock(map, ['b', 'a'], 'cut')?.steps.map((step) => step.key)).toEqual(['a', 'b']);
     expect(extractBlock(map, ['b', 'a'], 'cut')?.flows).toEqual([{ source: 'a', target: 'b', label: 'oui', source_side: 'bottom', target_side: 'top' }]);
   });
@@ -57,7 +57,7 @@ describe('the block put down (B-2.7-15 to B-2.7-18)', () => {
 
   it('its first step lands in the cell aimed, the rest keeps its shape (B-2.7-15)', () => {
     expect(placeBlock(block, lanes, { laneId: 'A', column: 6, row: 0 })).toEqual([
-      { key: 'c0', laneId: 'A', column: 6, row: 0 }, { key: 'c1', laneId: 'B', column: 7, row: 1 }, { key: 'c2', laneId: 'A', column: 8, row: 0 },
+      { key: 'a', laneId: 'A', column: 6, row: 0 }, { key: 'b', laneId: 'B', column: 7, row: 1 }, { key: 'c', laneId: 'A', column: 8, row: 0 },
     ]);
   });
 

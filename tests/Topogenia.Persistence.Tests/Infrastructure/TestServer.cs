@@ -46,9 +46,19 @@ public static class TestServer
     private static readonly Lazy<Task> cleaned = new(
         () => QuietlyAsync(StaleDatabases.DropAsync, CleaningBound), LazyThreadSafetyMode.ExecutionAndPublication);
 
-    /// <summary>The settings of the instance as given, without base.</summary>
-    public static string Server => Environment.GetEnvironmentVariable("TEST_SQLSERVER_CONNECTION")
-        ?? "Server=.;Integrated Security=True;TrustServerCertificate=True";
+    /// <summary>
+    /// The settings of the instance as given, without base. Every base of SQL Server of the tests is named and reached
+    /// through them: a run that leaves SQL Server aside (<see cref="Engines.SqlServerLeftAside"/>) skips here the test that
+    /// asks for them, before any connection.
+    /// </summary>
+    public static string Server => ServerOf(Engines.SqlServerLeftAside, Environment.GetEnvironmentVariable("TEST_SQLSERVER_CONNECTION"));
+
+    /// <summary>The settings for a run: the test is skipped when SQL Server is left aside, else the given instance or the local one.</summary>
+    public static string ServerOf(bool leftAside, string? given)
+    {
+        Assert.SkipWhen(leftAside, Engines.SkipReason);
+        return given ?? "Server=.;Integrated Security=True;TrustServerCertificate=True";
+    }
 
     /// <summary>The connection to <paramref name="database"/> (or to the default base of the account), with the delays of the tests.</summary>
     public static string ConnectionString(string? database)

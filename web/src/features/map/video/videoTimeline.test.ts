@@ -6,12 +6,14 @@ import { flowOf, laneOf, mapOf, sampleMap, stepOf, streamOf } from '../../../tes
 import { layoutMap } from '../model/mapLayout.ts';
 import { estimateMeasure } from '../model/textSize.ts';
 import { shownTexts } from '../state/shownTexts.ts';
+import { scriptOf } from '../presenter/model/script.ts';
 import {
   boundedMapForVideo,
   buildVideoTimeline,
   buildWebVtt,
   formatVideoDuration,
   frameStateAt,
+  scriptContextOf,
   truncatePainText,
 } from './videoTimeline.ts';
 import { VIDEO_FPS, VIDEO_MAX_DURATION_MS, VIDEO_PAIN_CHAR_LIMIT } from './videoTypes.ts';
@@ -165,5 +167,91 @@ describe('WebVTT escaping, timestamps beyond 60 s, multi-line subtitles and redr
     expect(lastPlan).toBeDefined();
     expect(lastCue.endsWith(`${formatVideoDuration(lastPlan?.endMs ?? 0).padStart(5, '0').slice(-2)}.`)).toBe(false);
     expect(formatVideoDuration(125_000)).toBe('2:05');
+  });
+});
+
+describe('the context the story of a timeline is said in (lot 10)', () => {
+  it('the script context of a timeline is the one its scenes were said with', async () => {
+    const giant = `${'Saisie ressaisie manuellement dans trois outils successifs. '.repeat(10)}Fin.`;
+    const said: Readonly<Record<string, string>> = { fr: 'Le dossier arrive.\nIl est enregistré.', ja: '申請が届きます。\n受付で登録します。', zh: '申请已经收到。\n前台进行登记。' };
+    for (const [language, comment] of Object.entries(said)) {
+      const t = await shownTexts(language);
+      const base = sampleMap();
+      const map = { ...base, steps: base.steps.map((step) => (step.id === 's2' ? { ...step, markers: { ...step.markers, pain_points: [{ pain_point_id: 'pp', code: 'VIS-P01', description: giant }] } } : step)) };
+      const comments = { s1: [{ text: comment, language, source: 'manual' as const, version: 1 }] };
+      const layout = layoutMap(map, language, estimateMeasure);
+      const timeline = buildVideoTimeline({ map, layout, language, t, settings: { resolution: '1080p', speed: 1, stepMessages: true, flowMessages: true }, comments });
+      const context = scriptContextOf(timeline, comments);
+      expect(timeline.scenes.map((plan) => scriptOf(plan.scene, context).lines)).toEqual(timeline.scenes.map((plan) => plan.lines));
+      // The bounded map, its tour, the names of its layout, its texts, its language and the comments read.
+      expect([context.map, context.tour, context.t, context.language, context.comments]).toEqual([timeline.map, timeline.tour, timeline.t, language, comments]);
+      expect(Array.from(context.map.steps.find((step) => step.id === 's2')?.markers.pain_points[0]?.description ?? '').length).toBeLessThanOrEqual(VIDEO_PAIN_CHAR_LIMIT);
+      expect(layout.steps.map((figure) => context.names.step(figure.step.id)?.label)).toEqual(layout.steps.map((figure) => figure.label));
+      expect(timeline.scenes.flatMap((plan) => plan.lines)).toContain(comment.split('\n')[0]);
+    }
+    // Without comments read, the context has none: the sentences of the steps.
+    const t = await shownTexts('fr');
+    const timeline = buildVideoTimeline({ map: sampleMap(), layout: layoutMap(sampleMap(), 'fr', estimateMeasure), language: 'fr', t, settings: { resolution: '1080p', speed: 1, stepMessages: true, flowMessages: true } });
+    expect('comments' in scriptContextOf(timeline)).toBe(false);
+  });
+});
+
+describe('the abridgement of a pain point in the subtitles', () => {
+  it('stops at the end of a sentence, a full-width stop included', () => {
+    const first = '最初の文は制限の半分を超える長さで、ここに書きます';
+    const rest = 'その次の文は続きとして書かれ、さらに長く続くので、制限を大きく超えてしまいます';
+    for (const stop of ['。', '！', '？', '．']) {
+      expect(truncatePainText(`${first}${stop}${rest}`, 40)).toBe(`${first}${stop}…`);
+    }
+    expect(truncatePainText('申请已经收到，负责人检查内容，没有问题就发货。后面还有很长的一句话，会超过限制，所以要被截断，不会再保留任何内容了', 30)).toBe('申请已经收到，负责人检查内容，没有问题就发货。…');
+    expect(truncatePainText('這句話很短。', 40)).toBe('這句話很短。');
+  });
+
+  it('keeps the rule of the other writings: a point inside a number is not a sentence end, nor one too early in the text', () => {
+    const text = `Le coût passe de 3.5 à 4.2 millions pour la ligne ${'longue '.repeat(8)}et se termine.`;
+    expect(truncatePainText(text, 60)).toBe('Le coût passe de 3.5 à 4.2 millions pour la ligne longue…');
+    expect(truncatePainText('漢字。仮名仮名仮名仮名仮名仮名仮名仮名仮名仮名仮名仮名', 20)).toBe('漢字。仮名仮名仮名仮名仮名仮名仮名仮名…');
+  });
+
+  it('does not end a sentence on a point between two digits, whatever the width of the point', () => {
+    const tail = 'であり、この説明は制限を大きく超えるので途中で切られて残りの文は出ない';
+    const rule = '本日確認した歩留まりは';
+    expect(truncatePainText(`${rule}3．5％${tail}`, 24)).toBe('本日確認した歩留まりは3．5％であり、この説明…');
+    expect(truncatePainText(`${rule}３．５％${tail}`, 24)).toBe('本日確認した歩留まりは３．５％であり、この説明…');
+    expect(truncatePainText(`${rule}3.5％${tail}`, 24)).toBe('本日確認した歩留まりは3.5％であり、この説明…');
+    expect(truncatePainText('本日確認した歩留まりは3．5％であり、この説明は制限を大きく超えるので途中で切られて残りの文は出ない', 24)).not.toContain('3．…');
+  });
+
+  it('does not end a sentence on a point before a digit, whatever precedes it', () => {
+    const tail = 'であり、この説明は制限を大きく超えるので途中で切られる';
+    expect(truncatePainText(`提出日は令和５．９．25${tail}`, 14)).toBe('提出日は令和５．９．25で…');
+    expect(truncatePainText(`所要は10．30分${tail}`, 10)).toBe('所要は10．30分…');
+    expect(truncatePainText(`図面の版は昭.39.1.15${tail}`, 24)).toBe('図面の版は昭.39.1.15であり、この説明は…');
+    expect(truncatePainText(`図面の版はVer.1.0${tail}`, 24)).toBe('図面の版はVer.1.0であり、この説明は制限…');
+  });
+
+  it('keeps the end of a sentence after a digit that follows a letter', () => {
+    expect(truncatePainText('本日の歩留まりは3．次の文は制限を大きく超えるので途中で切られて残りの文は出ない', 16)).toBe('本日の歩留まりは3．…');
+  });
+
+  it('ends a sentence on a sign that is not a point, between two digits too', () => {
+    expect(truncatePainText('対象はステップ1と2。3以降は別フローで説明するので制限を超える長い文が続く', 24)).toBe('対象はステップ1と2。…');
+    expect(truncatePainText('本日の歩留まりは3。5であるが次の文は制限を大きく超えるので途中で切られる', 16)).toBe('本日の歩留まりは3。…');
+    expect(truncatePainText('本日は3！5件の長い説明がここに書かれて制限を大きく超える', 8)).toBe('本日は3！…');
+    expect(truncatePainText('本日は3？5件の長い説明がここに書かれて制限を大きく超える', 8)).toBe('本日は3？…');
+  });
+
+  it('does not end a sentence on the number of a list item', () => {
+    const list = '手順を確認し、結果を記録して、次の担当者に渡すところまでをここに書く';
+    expect(truncatePainText(`１．${list}`, 12)).toBe('１．手順を確認し、結果…');
+    expect(truncatePainText(`１．${list}`, 4)).toBe('１．手…');
+    expect(truncatePainText('主な問題点は次のとおり：１．手順を確認していない点が長く続く', 20)).toBe('主な問題点は次のとおり：１．手順を確認…');
+    expect(truncatePainText('まず手順を確認します。２．結果を記録して次へ進みます長い説明の文', 20)).toBe('まず手順を確認します。…');
+    expect(truncatePainText('これは最初の文です。A 3．Bという名前の長い項目の説明をここに書きます', 20)).toBe('これは最初の文です。…');
+  });
+
+  it('keeps for the Latin point the end before a space, after a number too', () => {
+    expect(truncatePainText('Il en reste 3. Suite de la phrase qui est assez longue pour être coupée ici', 24)).toBe('Il en reste 3.…');
+    expect(truncatePainText('Les pièces sont à vérifier avec 1. Étape une puis la suite de la phrase longue', 40)).toBe('Les pièces sont à vérifier avec 1.…');
   });
 });

@@ -2,6 +2,7 @@
 // What the panel « Analysis » tells of a map (Makigami, plan 3.1): the lead time of a case in work, wait after a handoff and other wait, and the places where the team can act with their causes in plain words. Nothing is computed here but the words: the core gives every figure and the order.
 
 import type { Schema } from '../../../api/client.ts';
+import { listed } from '../../../shared/i18n/assembly.ts';
 import { laneName, stepLabel } from './mapLayout.ts';
 import { hasContent, isMacro } from './stepFacts.ts';
 import { leadQuantity, type Quantity, type StreamWriting } from './valueStream.ts';
@@ -132,7 +133,7 @@ function causesOf(map: MapView, step: StepView, place: ActionPlace, writing: Str
   const percent = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 });
   const causes: PlaceCause[] = [];
   if (place.after_handoff) {
-    const from = sendersOf(map, step, new Set(map.value_stream.handoffs.flows)).map(lane).join(', ');
+    const from = listed(sendersOf(map, step, new Set(map.value_stream.handoffs.flows)).map(lane), t);
     causes.push({ kind: 'handoff', text: from === '' ? t('analysis.cause.relay_entry', { to: lane(step.lane_id) }) : t('analysis.cause.relay', { from, to: lane(step.lane_id) }) });
   }
   if (place.handoffs > 0) causes.push({ kind: 'handoff', text: t('analysis.cause.detail_relays', { value: place.handoffs }) });

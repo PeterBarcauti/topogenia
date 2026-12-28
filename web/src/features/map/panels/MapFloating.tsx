@@ -1,9 +1,10 @@
 // MapFloating.tsx
-// The floating element open over the map: the menu of its object or the File menu, the field of the label of a flow, the questions before a deletion, the command bar, the dialogs of the File menu, the stored remainder, the RACI panel and matrix, the translations (B-7-19).
+// The floating element open over the map: the menu of its object or the File menu, the field of the label of a flow, the questions before a deletion, the command bar, the dialogs of the File menu, the stored remainder, the RACI panel and matrix, the translations, the workshop notes and the joined images (B-7-19).
 
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import type { Schema } from '../../../api/client.ts';
 import { menuItemsOf, type MenuLine } from '../../../shared/commands/commands.ts';
 import { Menu, type MenuGroup, type MenuSubmenu } from '../../../shared/ui/Menu.tsx';
 import { DuplicateDialog } from '../../project/files/DuplicateDialog.tsx';
@@ -12,21 +13,24 @@ import { MilestonesDialog } from '../../milestones/list/MilestonesDialog.tsx';
 import { OpenPmapDialog } from '../../project/files/OpenPmapDialog.tsx';
 import { ExportPackageDialog } from '../../project/package/ExportPackageDialog.tsx';
 import { ImportPackageDialog } from '../../project/package/ImportPackageDialog.tsx';
-import { projectOf } from '../state/actions/files.ts';
+import { projectOf, shownProjectOf } from '../state/actions/files.ts';
 import { FLOW_LABEL_MAX } from '../state/actions/flows.ts';
 import { flowTyped, relabelFlowIn } from '../state/actions/rename.ts';
 import { contextOf, type MapContext } from '../state/commands/context.ts';
-import { FILE_MENU, FLOW_MENU, FLOW_MENU_GROUPS, LANE_MENU, LANE_MENU_GROUPS, MAP_COMMANDS, PANE_MENU, SELECTION_MENU, STEP_MENU, STEP_MENU_GROUPS } from '../state/commands/mapCommands.ts';
+import { FILE_MENU, FLOW_MENU, FLOW_MENU_GROUPS, LANE_MENU, LANE_MENU_GROUPS, MAP_COMMANDS, NOTE_MENU, PANE_MENU, SELECTION_MENU, STEP_MENU, STEP_MENU_GROUPS } from '../state/commands/mapCommands.ts';
 import { FILE_SUBMENUS, FILE_TEXTS } from '../state/commands/fileMenu.ts';
 import { STEP_SUBMENUS } from '../state/commands/menuCommands.ts';
-import { runMapCommand, useEditor, useMapState } from '../state/EditorContext.tsx';
+import { runMapCommand, useEditor, useMapLanguage, useMapState } from '../state/EditorContext.tsx';
 import type { MenuTarget } from '../state/floating.ts';
+import { NoteFloating } from '../notes/NoteFloating.tsx';
 import { ArrangementDialog } from './ArrangementDialog.tsx';
 import { CommandBar } from './CommandBar.tsx';
 import { DetailDeleteDialog, LaneDialog, MacroDialog, SelectionDeleteDialog } from './DeletionDialogs.tsx';
+import { ExportImageDialog } from './ExportImageDialog.tsx';
 import { ExportSvgDialog } from './ExportSvgDialog.tsx';
 import { InsertPmapDialog } from './InsertPmapDialog.tsx';
 import { ExportBpmnDialog } from '../bpmn/export/ExportBpmnDialog.tsx';
+import { PptxExportDialog } from '../pptx/PptxExportDialog.tsx';
 import { VideoExportDialog } from '../video/VideoExportDialog.tsx';
 import { RaciMatrixDialog } from './RaciMatrixDialog.tsx';
 import { RaciPanel } from './RaciPanel.tsx';
@@ -36,6 +40,7 @@ import { StreamEntryField } from './StreamEntryField.tsx';
 import { SummaryDialog } from './SummaryDialog.tsx';
 import { ObjectTranslations, ProjectTranslations } from './TranslationDialogs.tsx';
 import { ProjectPdfDialog } from './ProjectPdfDialog.tsx';
+import { ImprovementSheetDialog } from './ImprovementSheetDialog.tsx';
 import { WallPrintDialog } from './WallPrintDialog.tsx';
 
 /** The lines, the groups of choices, the submenus and the name of the menu of each kind of object, and of the File menu (annex B 2.4). */
@@ -45,6 +50,7 @@ const MENUS: Readonly<Record<MenuTarget['kind'], { lines: readonly MenuLine<MapC
   pane: { lines: PANE_MENU, label: 'menu.pane' },
   flow: { lines: FLOW_MENU, label: 'menu.flow', groups: FLOW_MENU_GROUPS },
   lane: { lines: LANE_MENU, label: 'menu.lane', groups: LANE_MENU_GROUPS },
+  note: { lines: NOTE_MENU, label: 'menu.note' },
   file: { lines: FILE_MENU, label: 'menu.file', submenus: FILE_SUBMENUS, texts: FILE_TEXTS },
 };
 
@@ -93,6 +99,11 @@ function FlowLabelInput({ flowId, at, onClose }: { flowId: string; at: { x: numb
   );
 }
 
+/** The export of the project: its file is named in the language shown, whatever languages it carries. */
+function PackageFloating({ map, onClose }: { map: Schema<'MapView'>; onClose: () => void }) {
+  return <ExportPackageDialog project={shownProjectOf(map, useMapLanguage())} onClose={onClose} />;
+}
+
 export function MapFloating() {
   const editor = useEditor();
   const floating = useStore(editor.floating, (state) => state.floating);
@@ -100,7 +111,7 @@ export function MapFloating() {
   const close = useCallback(() => {
     editor.floating.getState().close();
   }, [editor]);
-  if (floating === null || map === null) return null;
+  if (floating === null || map === null || floating.kind === 'remainder') return null;
   switch (floating.kind) {
     case 'menu':
       return <ContextMenu target={floating.target} at={floating.at} onClose={close} />;
@@ -113,13 +124,11 @@ export function MapFloating() {
     case 'reconnect':
       return <ReconnectDialog map={map} flowId={floating.flowId} end={floating.end} onClose={close} />;
     case 'selection-delete':
-      return <SelectionDeleteDialog steps={floating.steps} flows={floating.flows} onClose={close} />;
+      return <SelectionDeleteDialog map={map} steps={floating.steps} flows={floating.flows} onClose={close} />;
     case 'detail-delete':
       return <DetailDeleteDialog map={map} stepId={floating.stepId} onClose={close} />;
     case 'command':
       return <CommandBar onClose={close} />;
-    case 'remainder':
-      return null;
     case 'arrangements':
       return <ArrangementDialog code={floating.code} arrangements={floating.arrangements} auto={floating.auto} onClose={close} />;
     case 'raci':
@@ -137,19 +146,25 @@ export function MapFloating() {
     case 'milestones':
       return <MilestonesDialog map={map} admin={editor.admin} onClose={close} />;
     case 'export-package':
-      return <ExportPackageDialog project={projectOf(map)} onClose={close} />;
+      return <PackageFloating map={map} onClose={close} />;
     case 'insert-pmap':
       return <InsertPmapDialog map={map} stepId={floating.stepId} cell={floating.cell} flowId={floating.flowId} onClose={close} />;
     case 'export-svg':
-      return <ExportSvgDialog projectId={map.project_id} onClose={close} />;
+      return <ExportSvgDialog map={map} onClose={close} />;
+    case 'export-image':
+      return <ExportImageDialog map={map} format={floating.format} onClose={close} />;
     case 'export-bpmn':
       return <ExportBpmnDialog map={map} onClose={close} />;
     case 'export-video':
       return <VideoExportDialog map={map} onClose={close} />;
+    case 'export-pptx':
+      return <PptxExportDialog map={map} onClose={close} />;
     case 'wall-print':
       return <WallPrintDialog map={map} onClose={close} />;
     case 'project-pdf':
       return <ProjectPdfDialog map={map} onClose={close} />;
+    case 'improvement-sheet':
+      return <ImprovementSheetDialog map={map} onClose={close} />;
     case 'summary':
       return <SummaryDialog map={map} onClose={close} />;
     case 'replace':
@@ -164,5 +179,8 @@ export function MapFloating() {
       return <ObjectTranslations map={map} object={floating.object} onClose={close} />;
     case 'stream-entry':
       return <StreamEntryField map={map} entry={floating.entry} at={floating.at} onClose={close} />;
+    // The notes, the joined images and the .pmap copy (3.6): a kind forgotten above is refused by the type of this element.
+    default:
+      return <NoteFloating map={map} floating={floating} onClose={close} />;
   }
 }

@@ -39,10 +39,10 @@ public sealed class StructureRoundTripTests(MigratedDatabases databases) : IClas
         var steps = await scenario.LinkedStepsAsync(3);
 
         // Each step of the block takes the cell of the next one: no order of the statements avoids a duplicate cell.
-        var moved = await scenario.RunAsync((workspace, _) =>
+        var moved = await scenario.RunAsync((workspace, context) =>
         {
             var lane = workspace.FirstLane();
-            StepLayout.MoveGroup(workspace, new GroupMoveRequest(workspace.RootMap.Id, steps.Select((id, i) => new StepPlacement(id, lane, (i + 1) % 3)).ToList()));
+            StepLayout.MoveGroup(workspace, context, new GroupMoveRequest(workspace.RootMap.Id, steps.Select((id, i) => new StepPlacement(id, lane, (i + 1) % 3)).ToList()));
         });
 
         var stored = await scenario.AssertStoredAsync(moved);
@@ -56,10 +56,10 @@ public sealed class StructureRoundTripTests(MigratedDatabases databases) : IClas
         var scenario = await ScenarioAsync(kind);
         var steps = await scenario.LinkedStepsAsync(4);
 
-        var moved = await scenario.RunAsync((workspace, _) =>
+        var moved = await scenario.RunAsync((workspace, context) =>
         {
             var lane = workspace.FirstLane();
-            StepLayout.MoveGroup(workspace, new GroupMoveRequest(workspace.RootMap.Id, steps[..3].Select((id, i) => new StepPlacement(id, lane, i + 1)).ToList()));
+            StepLayout.MoveGroup(workspace, context, new GroupMoveRequest(workspace.RootMap.Id, steps[..3].Select((id, i) => new StepPlacement(id, lane, i + 1)).ToList()));
         });
 
         var stored = await scenario.AssertStoredAsync(moved);

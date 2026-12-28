@@ -1,9 +1,9 @@
 // pdfFonts.ts
-// The faces of Inter for the PDF (AR-52): the TrueType files of the package inter-font, served with the application and read only when a PDF is made.
+// The faces of Inter for the PDF (AR-52): the TrueType files of the package inter-font, served with the application and read only when a PDF is made; the source of the fonts of a PDF, which reads a face of a reduced font only when a document asks it, at the address the build gives it, once a face (ADR 154, point 4).
 
 import boldAddress from 'inter-font/ttf/Inter-Bold.ttf?url';
 import regularAddress from 'inter-font/ttf/Inter-Regular.ttf?url';
-import type { PdfFonts } from './pdf.ts';
+import type { PdfFonts, PdfFontSource } from './pdf.ts';
 
 /** The bytes turned into characters by slices: one call per byte would overflow the stack of the arguments. */
 const SLICE = 0x8000;
@@ -26,4 +26,30 @@ async function read(address: string): Promise<string> {
 export async function pdfFonts(): Promise<PdfFonts> {
   const [regular, bold] = await Promise.all([read(regularAddress), read(boldAddress)]);
   return { regular, bold };
+}
+
+/**
+ * The source of the fonts of a PDF: the faces of Inter, read now; a face of a reduced font read when the document asks it,
+ * at the address of the application the build gives it (`virtual:pdf-fonts`), once a face. A face that cannot be read
+ * fails the PDF, as a face of Inter does.
+ */
+export async function pdfFontSource(): Promise<PdfFontSource> {
+  const inter = await pdfFonts();
+  const asked = new Map<string, Promise<string>>();
+  const reducedFace = (font: string, face: keyof PdfFonts): Promise<string> => {
+    const key = `${font}/${face}`;
+    const known = asked.get(key);
+    if (known !== undefined) return known;
+    const file = (async () => {
+      const { default: faces } = await import('virtual:pdf-fonts');
+      const address = faces[font]?.[face].address;
+      if (address === undefined) throw new Error(`The reduced font ${font} has no ${face} face.`);
+      return read(address);
+    })();
+    asked.set(key, file);
+    // A face that could not be read is read again when asked again.
+    file.catch(() => asked.delete(key));
+    return file;
+  };
+  return { ...inter, reducedFace };
 }

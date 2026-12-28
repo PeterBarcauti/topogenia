@@ -166,6 +166,8 @@ public sealed class DependencyRulesTests
     [InlineData("Topogenia.Persistence.SqlServer", "Topogenia.Persistence")]
     [InlineData("Topogenia.Persistence.Sqlite", "Topogenia.Persistence")]
     [InlineData("Topogenia.Interchange", "Topogenia.Application", "Topogenia.Domain")]
+    // The local voice (3.6, lot 12) knows nothing of the product: no project at all, so that what starts the engines reads no map.
+    [InlineData("Topogenia.LocalVoice")]
     public void Project_references_are_exactly_the_allowed_ones(string project, params string[] allowed)
     {
         if (project == "Topogenia.Domain")

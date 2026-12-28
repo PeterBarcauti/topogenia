@@ -132,6 +132,9 @@ async function compare(page: Page, milestoneId: string): Promise<void> {
   const show = (code: string, nature: 'added' | 'changed') => group.getByRole('button', { name: text('comparison.show', { code, nature: text(`comparison.nature.${nature}`) }), exact: true });
   await expect(show('CONGES-E004', 'added')).toBeVisible();
   await expect(show('CONGES-E002', 'changed')).toBeVisible();
+  // A line frames its step on its side and gives it the focus: the step added is brought into the view of the side after.
+  await show('CONGES-E004', 'added').click();
+  await expect(after.locator('.react-flow__node:focus').getByTestId('step-CONGES-E004')).toBeInViewport({ ratio: 0.9 });
   await headUnderComparison(page);
   await view.getByTestId('comparison-close').click();
   await expect(view).toHaveCount(0);

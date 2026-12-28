@@ -30,7 +30,8 @@ public sealed class AddLaneCommand(AddLaneRequest request) : ProjectCommand<Lane
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class UpdateLaneCommand(UpdateLaneRequest request) : ProjectCommand<LaneResult>(AccessTarget.Lane(request.LaneId))
 {
-    public override WorkspaceContent Content => WorkspaceContent.Members;
+    /// <summary>The actor must be a member; the actor of a sheet that is the name of the lane follows its translations (lot 13, cadrage 2.5).</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Members | WorkspaceContent.Sheets | WorkspaceContent.Translations;
 
     public override string? LogKind => OperationKinds.UpdateLane;
 

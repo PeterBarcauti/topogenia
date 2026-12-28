@@ -70,6 +70,12 @@ public sealed record AssistantContext(
     /// <summary>The steps and the flows of the map open and of its detailed maps with their comment today, for the practice `comments` only (F-130); empty otherwise.</summary>
     public IReadOnlyList<AssistantDraftTarget> CommentTargets { get; init; } = [];
 
+    /// <summary>
+    /// The step whose notes the practice `notes` sorts, checked and read with its sheet and the version of the sheet in the
+    /// same reading as the map sent (ADR 143, points 4 and 5); null for any other practice.
+    /// </summary>
+    public AssistantNotesTarget? NotesTarget { get; init; }
+
     /// <summary>A proposal changes the structure: the facilitator of the project, the administrator acting as one (spec 3.0 section 3.3, revision 4).</summary>
     public bool CanPropose => Role == MemberRole.Facilitator;
 }
@@ -89,6 +95,9 @@ public sealed class AssistantContextQuery(Guid mapId, IPmapFormat format, IPacka
 
     /// <summary>The steps and the flows of the map open and of its detailed maps read with their comments, which the practice `comments` writes (F-130).</summary>
     public bool Drafts { get; init; }
+
+    /// <summary>The step aimed by the practice `notes`: checked, and its sheet read with its version, in this reading (ADR 143, point 5).</summary>
+    public Guid? NotesStep { get; init; }
 
     private IReadOnlyList<Step> treeSteps = [];
     private IReadOnlyList<PresentationComment> treeComments = [];
@@ -119,6 +128,8 @@ public sealed class AssistantContextQuery(Guid mapId, IPmapFormat format, IPacka
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(context);
         var map = workspace.LiveMap(mapId);
+        // The step aimed is checked before anything is written for the model, in the transaction that writes the map sent.
+        var notes = withTexts && NotesStep is { } aimed ? AssistantSheetNotes.Target(workspace, map.Id, aimed, context.Role, context.UserId) : null;
         var project = workspace.Project;
         var objects = Objects(workspace);
         if (withTexts)
@@ -144,7 +155,9 @@ public sealed class AssistantContextQuery(Guid mapId, IPmapFormat format, IPacka
                 // The schema of the assistant carries the structure and the sheets, not what a whole copy adds (1.5, lot 3).
                 schema = format.Write(format.Outline(workspace, viewerOf, null).Document, ProductIdentity.Name, stamp);
             }
-            var outline = WholeTree ? format.OutlineTree(workspace, map.Id) : format.OutlineMap(workspace, map.Id, viewerOf);
+            // The notes to sort are read in the map open (practice-notes.md), in the words they were typed in. The schema does
+            // not depend on the step aimed: it stays the same text for the same state.
+            var outline = WholeTree ? format.OutlineTree(workspace, map.Id) : format.OutlineMap(workspace, map.Id, viewerOf, NotesStep);
             openMap = format.Write(outline.Document, ProductIdentity.Name, stamp);
             var onMap = workspace.StepsOf(map.Id).Select(step => step.Code).ToHashSet(StringComparer.Ordinal);
             selected = selection.Where(onMap.Contains).ToList();
@@ -160,6 +173,7 @@ public sealed class AssistantContextQuery(Guid mapId, IPmapFormat format, IPacka
             TreeFlows = treeFlows,
             TreeFlowComments = treeFlowComments,
             CommentTargets = commentTargets,
+            NotesTarget = notes,
         };
     }
 

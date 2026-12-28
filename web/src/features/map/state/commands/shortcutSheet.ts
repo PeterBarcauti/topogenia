@@ -81,6 +81,7 @@ export const SHORTCUT_SHEET: readonly SheetSection[] = [
       keys('delete'),
       { ids: ['move.Left', 'move.Right', 'move.Up', 'move.Down'], label: 'shortcuts.move_selection' },
       keys('command'),
+      keys('note.add'),
     ],
   },
   { id: 'display', lines: [keys('ribbon'), { ids: ['bpmn'], label: 'bpmn.toolbar' }, keys('assistant')] },

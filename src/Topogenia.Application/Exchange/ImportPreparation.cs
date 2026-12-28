@@ -45,6 +45,24 @@ internal sealed record PreparedImport(Project Project, Guid RootMapId, int Membe
     public IReadOnlyDictionary<Guid, FrozenContent> Milestones { get; init; } = ReadOnlyDictionary<Guid, FrozenContent>.Empty;
 
     /// <summary>
+    /// The bytes of the contents of attachments the package brought (format 2.6, lot 13), by their mark, each one checked
+    /// by its reader: none by default, none for a frozen content, whose contents stay beside its project.
+    /// </summary>
+    public IReadOnlyDictionary<string, byte[]> AttachmentContents { get; init; } = ReadOnlyDictionary<string, byte[]>.Empty;
+
+    /// <summary>
+    /// The contents the records of the import cite, by their headers of attachments and by the links of its milestones:
+    /// the only ones written beside its project.
+    /// </summary>
+    public IReadOnlyDictionary<string, byte[]> CitedContents()
+    {
+        var cited = Changes.Select(change => change.After).OfType<MapAttachment>().Select(attachment => attachment.ContentSha256)
+            .Concat(Changes.Select(change => change.After).OfType<MilestoneAttachment>().Select(link => link.ContentSha256))
+            .ToHashSet(StringComparer.Ordinal);
+        return AttachmentContents.Where(pair => cited.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// The languages of the package that this installation does not configure and that the import leaves out (lot 7,
     /// ADR 129 point 12), each once, in ordinal order: none by default.
     /// </summary>
@@ -81,8 +99,17 @@ internal static class ImportPreparation
     /// keeps the stricter of its classification and that of the replaced project (ADR 123), and its members when the
     /// import brings none (AR-115).
     /// </summary>
-    public static async Task<PreparedImport> PrepareAsync(UserScope scope, IPackageImporter importer, IReadPackage package, string code, bool withMembers,
-        ProjectWorkspace? replaced, CancellationToken cancellationToken)
+    public static Task<PreparedImport> PrepareAsync(UserScope scope, IPackageImporter importer, IReadPackage package, string code, bool withMembers,
+        ProjectWorkspace? replaced, CancellationToken cancellationToken) =>
+        PrepareAsync(scope, importer, package, code, null, withMembers, replaced, cancellationToken);
+
+    /// <summary>
+    /// The import under <paramref name="name"/> instead of the name of the package (a target state, a milestone opened under
+    /// another name), null to keep it: the project takes it before anything is checked, and the translations of the former
+    /// name are left out (`ImportedProjects.ForgetFormerName`, as an opening of a document renamed, A-2.17-39).
+    /// </summary>
+    public static async Task<PreparedImport> PrepareAsync(UserScope scope, IPackageImporter importer, IReadPackage package, string code, string? name,
+        bool withMembers, ProjectWorkspace? replaced, CancellationToken cancellationToken)
     {
         var candidates = await CandidatesAsync(scope, package, cancellationToken);
         var newUsers = new Dictionary<Guid, AppUser>();
@@ -102,6 +129,9 @@ internal static class ImportPreparation
             scope.Languages);
         var voices = PresentationVoiceRules.Imported(rebuilt.Voices, scope.Languages);
         var project = (Project)records[0];
+        var formerName = project.Name;
+        if (name is not null)
+            project = project with { Name = name };
         scope.Languages.Require(project.SourceLanguage, "source_language");
         var classification = replaced is null ? null : ImportedProjects.ClassificationAfter(project, replaced.Project);
         if (classification is not null)
@@ -112,6 +142,7 @@ internal static class ImportPreparation
         foreach (var record in records.Skip(1))
             workspace.Put(record);
         var leftOut = LanguagesLeftOut(workspace, rebuilt, scope.Languages);
+        ImportedProjects.ForgetFormerName(workspace, formerName);
         var ignored = ImportedRecords.IgnoreTranslations(workspace, scope.Languages);
         if (ImportedRecords.Violations(workspace, scope.Languages) is { Count: > 0 } fields)
             throw RefusedDocuments.With(ImportedRecords.Refusal(fields), RefusedDocuments.Of(workspace, scope.Languages, fields, package.ProjectCode));
@@ -137,6 +168,7 @@ internal static class ImportPreparation
             settlement, ignored, comments, flowComments)
         {
             Voices = voices, Classification = classification, Milestones = milestones, IgnoredLanguages = leftOut,
+            AttachmentContents = package.AttachmentContents,
             KeptLocations = replaced is null ? [] : [.. replaced.All<Document>().Select(document => document.Location).OfType<string>()],
             KeptMilestones = replaced is null ? [] : [.. replaced.All<Milestone>().Select(milestone => milestone.ContentSha256)],
             IgnoredComments = rebuilt.Comments.Count + rebuilt.FlowComments.Count - comments.Count - flowComments.Count,
@@ -189,7 +221,8 @@ internal static class ImportPreparation
 
     /// <summary>
     /// The languages that the import leaves out (lot 7, ADR 129 point 12), read before anything is left out: those of the
-    /// translations, of the lines of the comments of the steps and of the flows and of the voices of the package that
+    /// translations, of the translations deposited for a validated version (lot 13), of the lines of the comments of the
+    /// steps and of the flows and of the voices of the package that
     /// <paramref name="languages"/> does not configure, each once, in ordinal order. A translation in the language of origin
     /// of its object is left out too, but names no language: that language is configured, or the package is refused
     /// (`ImportedRecords.Violations`). The rules and the milestones keep every language of the package.
@@ -197,6 +230,7 @@ internal static class ImportPreparation
     private static IReadOnlyList<string> LanguagesLeftOut(ProjectWorkspace workspace, RebuiltPackage rebuilt, LanguageSettings languages) =>
     [
         .. workspace.All<Translation>().Select(translation => translation.Language)
+            .Concat(workspace.All<StepSheetVersionTranslation>().Select(deposit => deposit.Language))
             .Concat(rebuilt.Comments.Select(comment => comment.Language))
             .Concat(rebuilt.FlowComments.Select(comment => comment.Language))
             .Concat(rebuilt.Voices.Select(voice => voice.Language))

@@ -1,5 +1,5 @@
 // tableRead.ts
-// The rows of a table to open as a process (plan 3.1, L5): a CSV of the RFC 4180, its separator read on its first line and its encoding UTF-8 or Windows-1252, or the sheets of a workbook read by exceljs loaded on demand, the values computed and never the formulas; a workbook given to exceljs only within the bounds of a file opened, its size, its archive and its grid (CYB-01).
+// The rows of a table to open as a process (plan 3.1, L5): a CSV of the RFC 4180, its separator read on its first line, its text decoded by the shared function of the files received (ADR 149, point 4), or the sheets of a workbook read by exceljs loaded on demand, the values computed and never the formulas; a workbook given to exceljs only within the bounds of a file opened, its size, its archive and its grid (CYB-01).
 
 import type { Workbook } from 'exceljs';
 import { OPENED_BYTES_MAX } from './collection.ts';
@@ -10,9 +10,9 @@ import { TableError } from './tableImport.ts';
  * largest file the opening reads (`OPENED_BYTES_MAX`, the request of the host `PmapApi.OpeningLimit`); its entries, those of
  * an Office file the host reads for its text (`OfficeLimits.Default.MaxEntries`); its entries inflated, all of them, the most
  * the host inflates for one entry of such a file (`OfficeLimits.Default.Entry`: the page holds every entry at once); the
- * number of its last row, 20 000 rows under a header, the rows of a workbook of translations the host takes
- * (`TranslationImport.MaxRows`) and the lines of a Mermaid diagram opened (`mermaidImport.ts`); the cells of a row, those of
- * the widest sheet the application writes, its RACI matrix: a code, a label and the 200 lanes of a map (format-pmap.md 2.3).
+ * number of its last row, 20 000 rows under a header, the lines of a Mermaid diagram opened (`mermaidImport.ts`); the cells
+ * of a row, those of the widest sheet the application writes, its RACI matrix: a code, a label and the 200 lanes of a map
+ * (format-pmap.md 2.3). A workbook of translations has more rows, those the host takes, given to {@link boundedWorkbook}.
  */
 export const WORKBOOK_BOUNDS = { bytes: OPENED_BYTES_MAX, entries: 10_000, inflated: 64 * 1024 * 1024, rows: 20_000 + 1, cells: 2 + 200 } as const;
 
@@ -76,15 +76,6 @@ export function csvRows(text: string, separator = separatorOf(text)): string[][]
     rows.push(row);
   }
   return withoutEmptyEnd(rows.map((cells) => (cells.some((cell) => cell.trim() !== '') ? cells : [])));
-}
-
-/** The text of a CSV: UTF-8 when its bytes are, its mark of order left out; Windows-1252 otherwise, as Excel writes it in Western Europe. */
-export function decodeCsv(bytes: ArrayBuffer): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes);
-  }
 }
 
 /**
@@ -455,11 +446,16 @@ async function checkedArchive(bytes: Uint8Array<ArrayBuffer>): Promise<{ readonl
   return { loaded: renamed.size === 0 ? bytes.buffer : rebuilt(bytes, entries, renamed), merges };
 }
 
-/** TableError unless each sheet ends within the rows and each of its rows within the cells of the bounds, both read without walking a row. */
-function checkGrid(book: Workbook): void {
+/** Whether a workbook written here could be read back: its size and its entries inflated within the bounds. */
+export function readableBack(bytes: ArrayBuffer): boolean {
+  return bytes.byteLength <= WORKBOOK_BOUNDS.bytes && entriesOf(new DataView(bytes)).reduce((sum, entry) => sum + entry.size, 0) <= WORKBOOK_BOUNDS.inflated;
+}
+
+/** TableError unless each sheet ends within the rows given and each of its rows within the cells of the bounds, both read without walking a row. */
+function checkGrid(book: Workbook, rows: number): void {
   for (const sheet of book.worksheets) {
     const last = sheet.rowCount;
-    if (last > WORKBOOK_BOUNDS.rows) throw unreadable();
+    if (last > rows) throw unreadable();
     for (let number = 1; number <= last; number++) if ((sheet.findRow(number)?.cellCount ?? 0) > WORKBOOK_BOUNDS.cells) throw unreadable();
   }
 }
@@ -473,15 +469,16 @@ export interface BoundedWorkbook {
 /**
  * A workbook (.xlsx) read by exceljs, loaded on demand, once its size, its archive and its grid are within the bounds (CYB-01),
  * the ranges exceljs would develop cell by cell left unread and the merges read here (second reading): TableError
- * `files.open_too_large` for a file too large, `files.unreadable` for an archive or a grid beyond them.
+ * `files.open_too_large` for a file too large, `files.unreadable` for an archive or a grid beyond them. The number of the last
+ * row is the one of the bounds unless the reader of the workbook names its own.
  */
-export async function boundedWorkbook(bytes: ArrayBuffer): Promise<BoundedWorkbook> {
+export async function boundedWorkbook(bytes: ArrayBuffer, rows: number = WORKBOOK_BOUNDS.rows): Promise<BoundedWorkbook> {
   if (bytes.byteLength > WORKBOOK_BOUNDS.bytes) throw new TableError('files.open_too_large', { max: WORKBOOK_BOUNDS.bytes / (1024 * 1024) });
   const { loaded, merges } = await checkedArchive(new Uint8Array(bytes));
   const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(loaded, { ignoreNodes: [...IGNORED_NODES] });
-  checkGrid(book);
+  checkGrid(book, rows);
   return { book, merges };
 }
 

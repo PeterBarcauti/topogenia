@@ -207,6 +207,38 @@ describe('the comments of presentation in the preview (F-146)', () => {
   });
 });
 
+describe('the languages an import leaves out (ADR 129 point 12)', () => {
+  const LEFT_OUT = 'Traductions écartées (langues non configurées ici) : allemand, polonais';
+  const german = { json: preview({ ignored_languages: ['de', 'pl'] }) };
+
+  async function check() {
+    await userEvent.upload(screen.getByTestId('import-package-file'), packageFile());
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le paquet' }));
+    return screen.findByTestId('package-preview');
+  }
+
+  it('are named before a new project is imported, and the import stays open', async () => {
+    openImport({ 'POST /api/projects/import/preview': german });
+    const said = within(await check()).getByTestId('package-preview-languages');
+    expect(said).toHaveTextContent(LEFT_OUT);
+    expect(said).toHaveClass('message-warning');
+    expect(screen.getByRole('button', { name: 'Importer' })).toBeEnabled();
+  });
+
+  it('are named before a project is replaced by a package, and the replacement stays open', async () => {
+    openImport({ 'POST /api/projects/p-vis/import/preview': german }, { id: 'p-vis', code: 'VIS', version: 9, retentionDays: 30 });
+    expect(within(await check()).getByTestId('package-preview-languages')).toHaveTextContent(LEFT_OUT);
+    expect(screen.getByRole('button', { name: 'Remplacer le projet' })).toBeEnabled();
+  });
+
+  it('say nothing when every language is configured, nor from a host that does not name them', () => {
+    const { rerender } = render(<PackagePreview preview={preview({ ignored_languages: [] })} replacing={false} />);
+    expect(screen.queryByTestId('package-preview-languages')).toBeNull();
+    rerender(<PackagePreview preview={preview()} replacing />);
+    expect(screen.queryByTestId('package-preview-languages')).toBeNull();
+  });
+});
+
 describe('the addresses of documents that reach another machine (audit CYB-02)', () => {
   /** A preview that counts the remote addresses of the package, which the contract of the API gains with this change. */
   const withRemote = (count: number): Schema<'ImportPreview'> => {

@@ -5,7 +5,8 @@ import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { flowOf, laneOf, mapOf, stepOf, streamOf } from '../../../../test/maps.ts';
 import type { Schema } from '../../../../api/client.ts';
-import { scenesOf, scriptOf, type Names } from './script.ts';
+import { sceneSentences, scenesOf, scriptOf, type Names, type Scene } from './script.ts';
+import { chunksOf } from './subtitles.ts';
 import { tourOf } from './tour.ts';
 
 const t = i18next.getFixedT('fr');
@@ -100,7 +101,7 @@ describe('what a presentation says (ADR 097)', () => {
   });
 
   it('names no step nor actor: the box lit on the map says them (essai J2)', () => {
-    expect(scripts.map(({ script }) => Object.keys(script))).toEqual(scripts.map(() => ['lines']));
+    expect(scripts.map(({ script }) => Object.keys(script))).toEqual(scripts.map(() => ['lines', 'segments']));
   });
 
   it('says the facts of a task one a sentence: work and lead time, value, documents received and produced, pain points', () => {
@@ -287,5 +288,70 @@ describe('what a presentation says of gateways shown again and of flows lit toge
     };
     const lines = scenesOf(tour).map((scene) => scriptOf(scene, { map, tour, names: namesOf(map), t, language: 'fr', comments }).lines);
     expect([lines[5], lines[9]?.map((line) => line.replaceAll('\u00a0', ' '))]).toEqual([['Le contrôle porte sur le montant.'], ['Le récit suit « oui ».']]);
+  });
+});
+
+describe('the sentences of a scene before they are cut into subtitles (lot 10)', () => {
+  const map = sampleOfSales();
+  const tour = tourOf(map, null);
+  /** A comment of the decision longer than a subtitle, in a writing with spaces and in two writings without them. */
+  const LONG: Readonly<Record<string, string>> = {
+    fr: 'Le contrôle porte sur le montant, le client et la date de livraison, puis la demande part en comptabilité pour être facturée.',
+    ja: '担当者は金額、顧客、納期を確認し、問題がなければ申請を経理部門に回して請求書を発行してもらうという流れで処理を進めます。',
+    zh: '负责人检查金额、客户和交货日期，如果没有问题，就把申请转给会计部门开具发票，然后通知客户并安排后续的发货工作。',
+  };
+  const contextIn = (language: string, text: string) => ({
+    map, tour, names: namesOf(map), t, language,
+    comments: { s3: [{ step_id: 's3', text: `${text}\n\nVoir aussi le dossier.`, language, source: 'manual' as const, version: 1 }] },
+  });
+  const sceneAt = (index: number): Scene => {
+    const scene = scenesOf(tour)[index];
+    if (scene === undefined) throw new Error('No such scene.');
+    return scene;
+  };
+
+  it('says the sentences of a scene before they are cut: a sentence longer than a subtitle stays whole', () => {
+    for (const [language, sentence] of Object.entries(LONG)) {
+      expect([language, chunksOf(sentence).length > 1]).toEqual([language, true]);
+      // The decision: its comment, one line written a sentence, the empty line left out; each sentence whole.
+      expect(sceneSentences(sceneAt(5), contextIn(language, sentence))).toEqual([sentence, 'Voir aussi le dossier.']);
+    }
+    // The other scenes say their sentences as written: the opening, one fact a sentence.
+    expect(sceneSentences(sceneAt(0), contextIn('fr', LONG.fr ?? '')).map((line) => line.replaceAll('\u00a0', ' '))).toEqual([
+      'Le parcours compte 5 étapes.', '2 acteurs y prennent part.', 'Délai de bout en bout : 3,3 jours.', 'Suivons le dossier.',
+    ]);
+  });
+
+  it('scriptOf cuts the sentences of sceneSentences as before', () => {
+    for (const [language, sentence] of Object.entries(LONG)) {
+      const context = contextIn(language, sentence);
+      expect(scenesOf(tour).map((scene) => scriptOf(scene, context).lines)).toEqual(scenesOf(tour).map((scene) => sceneSentences(scene, context).flatMap((line) => chunksOf(line))));
+    }
+    expect(scriptOf(sceneAt(5), contextIn('fr', LONG.fr ?? '')).lines).toEqual([
+      'Le contrôle porte sur le montant, le client et la date de livraison,', 'puis la demande part en comptabilité pour être facturée.', 'Voir aussi le dossier.',
+    ]);
+  });
+
+  it('says nothing for an empty comment, and a line without a final sign whole, cut by scriptOf as before (r1)', () => {
+    /** A line longer than a subtitle that ends without a sign, in the three writings, and the subtitles scriptOf gave it before the lot. */
+    const UNENDED: Readonly<Record<string, readonly [string, readonly string[]]>> = {
+      fr: ['Le contrôle porte sur le montant et le client puis la demande part en comptabilité pour être facturée sans délai', [
+        'Le contrôle porte sur le montant et le client puis la demande part en comptabilité', 'pour être facturée sans délai',
+      ]],
+      ja: ['担当者は金額と顧客と納期を確認してから申請を経理部門に回して請求書を発行してもらう流れで処理を進める', [
+        '担当者は金額と顧客と納期を確認してから申請を経理部門に回して請求書を発行してもらう流', 'れで処理を進める',
+      ]],
+      zh: ['负责人检查金额和客户以及交货日期然后把申请转给会计部门开具发票并通知客户安排后续的发货工作', [
+        '负责人检查金额和客户以及交货日期然后把申请转给会计部门开具发票并通知客户安排后续的发', '货工作',
+      ]],
+    };
+    const only = (language: string, text: string) => ({ ...contextIn(language, ''), comments: { s3: [{ step_id: 's3', text, language, source: 'manual' as const, version: 1 }] } });
+    for (const [language, [line, subtitles]] of Object.entries(UNENDED)) {
+      for (const empty of ['', '  \n\n ']) {
+        expect([language, sceneSentences(sceneAt(5), only(language, empty)), scriptOf(sceneAt(5), only(language, empty)).lines]).toEqual([language, [], []]);
+      }
+      expect([language, sceneSentences(sceneAt(5), only(language, line))]).toEqual([language, [line]]);
+      expect([language, scriptOf(sceneAt(5), only(language, line)).lines]).toEqual([language, subtitles]);
+    }
   });
 });

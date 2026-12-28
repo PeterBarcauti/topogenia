@@ -1,11 +1,12 @@
 // Composer.tsx
-// The field of the request of the panel of the assistant: four lines shown at once, growing with the text up to twelve then scrolling, its icons to join files, copy, paste, read a text file and clear, the chip of the practice chosen, the pills of the files joined, the files dropped or pasted, Enter to send (spec 3.0 section 3.4, wishes of the owner of the product of 30/10/2026, lot 4).
+// The field of the request of the panel of the assistant: four lines shown at once, growing with the text up to twelve then scrolling, its icons to join files, copy, paste, read a text file (its encoding named when it is not UTF-8, ADR 149) and clear, the chip of the practice chosen, the pills of the files joined, the files dropped or pasted, Enter to send (spec 3.0 section 3.4, wishes of the owner of the product of 30/10/2026, lot 4).
 
 import { useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent, type RefObject } from 'react';
 import { ArrowUp, ClipboardPaste, Copy, Eraser, FileText, Square, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore, type StoreApi } from 'zustand';
 import { Icon } from '../../../shared/ui/Icon.tsx';
+import { decodeText, UTF8 } from '../../../shared/text/decodeText.ts';
 import { notify } from '../../../shared/ui/toasts.ts';
 import { AttachButton, CopyPasteHint, FilePills, pastedFiles, useFileDrop, useFileJoin } from './Attachments.tsx';
 import { REQUEST_MAX, type AssistantState } from './assistantStore.ts';
@@ -36,7 +37,7 @@ function useGrowingField(text: string): RefObject<HTMLTextAreaElement | null> {
 
 /** What the icons of the field do: copy its text, paste where the caret is, read a text file there (chosen or dropped). */
 function useFieldTools(store: StoreApi<AssistantState>, field: RefObject<HTMLTextAreaElement | null>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   /** Puts a text where the caret is, in the place of the text chosen, and the caret after it. */
   const put = (text: string) => {
     const element = field.current;
@@ -53,12 +54,12 @@ function useFieldTools(store: StoreApi<AssistantState>, field: RefObject<HTMLTex
   /** Reads a text file (a prompt prepared, chosen or dropped) where the caret is. */
   const readFile = async (file: File) => {
     try {
-      const text = await file.text();
+      // Without a dialog, the encoding is found alone (ADR 149, point 4): UTF-8 read as before, its mark left out; another named.
+      const { text, encoding } = decodeText(await file.arrayBuffer(), i18n.language);
       if (text.length > FILE_MAX) notify(t('assistant.panel.file_too_large', { max: FILE_MAX }), 'error');
       else {
-        // Read as UTF-8 by the browser, which leaves out the mark of the order of bytes a file of Windows may open with.
         put(text);
-        notify(t('assistant.panel.file_read', { name: file.name }), 'success');
+        notify(encoding === UTF8 ? t('assistant.panel.file_read', { name: file.name }) : t('assistant.panel.file_read_encoding', { name: file.name, encoding }), 'success');
       }
     } catch {
       notify(t('assistant.panel.file_unreadable'), 'error');
@@ -127,7 +128,7 @@ export function Composer({ store, disabled = false, placeholder, onClose, descri
     if (!running && draft.trim() !== '') void store.getState().send();
   };
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       send();
     } else if (event.key.toLowerCase() === 'i' && event.ctrlKey && !event.altKey && !event.shiftKey && onClose) {

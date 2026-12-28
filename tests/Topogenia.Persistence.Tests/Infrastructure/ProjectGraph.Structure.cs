@@ -38,7 +38,12 @@ public sealed partial class ProjectGraph
         var types = Enum.GetValues<LaneType>();
         Lanes = types.Select((type, i) => Add(new Lane(Guid.CreateVersion7(), RootMap.Id, ReadableCode('C', i + 1), $"Lane {i + 1}", "fr", type,
             type == LaneType.Person ? Contributor.Id : null, LaneColors.ForIndex(i), i, i == 2 ? Guid.CreateVersion7() : null,
-            At(3), Owner.Id, null, null, null, null, 1) { Headcount = valueStream && type == LaneType.Department ? 3 : null })).ToList();
+            At(3), Owner.Id, null, null, null, null, 1)
+        {
+            Headcount = valueStream && type == LaneType.Department ? 3 : null,
+            // The mark « to check » (lot 13, cadrage 2.9) on the lane of the system.
+            NeedsReview = valueStream && type == LaneType.System,
+        })).ToList();
         var stepTypes = Enum.GetValues<StepType>();
         var statuses = Enum.GetValues<AutomationStatus>();
         Steps = stepTypes.Select((type, i) => Add(new Step(Guid.CreateVersion7(), RootMap.Id, Lanes[i % Lanes.Count].Id, ReadableCode('E', i + 1),
@@ -55,15 +60,21 @@ public sealed partial class ProjectGraph
                 StepType.Wait => ValueClass.Waste,
                 _ => null,
             },
+            // The mark « to check » (lot 13, cadrage 2.9) on the second step.
+            NeedsReview = valueStream && i == 1,
         })).ToList();
         SubMap = Add(new ProcessMap(Guid.CreateVersion7(), Project.Id, Steps[0].Id, Steps[0].Label, "en", At(4), Owner.Id, null, null, null, null, 1));
         SubLane = Add(new Lane(Guid.CreateVersion7(), SubMap.Id, ReadableCode('C', 9), "Detail lane", "en", LaneType.Department, null,
             LaneColors.ForIndex(3), 0, Lanes[1].Id, At(4), Owner.Id, null, null, null, null, 1));
         SubStep = Add(new Step(Guid.CreateVersion7(), SubMap.Id, SubLane.Id, ReadableCode('E', 9), "Detail step", "en", StepType.Task, 0, 0,
             null, AutomationStatus.Manual, null, At(4), Owner.Id, null, null, null, null, 1));
-        DeletedStep = Add(new Step(Guid.CreateVersion7(), RootMap.Id, Lanes[0].Id, ReadableCode('E', 8), "Deleted step", "fr", StepType.Task, 0, 0,
-            null, AutomationStatus.Manual, null, At(4), Owner.Id, At(5), Owner.Id, At(5), Batch.Id, 2));
-        LiveFlow = Add(new Flow(Guid.CreateVersion7(), RootMap.Id, Steps[0].Id, Steps[1].Id, "yes", At(5), Owner.Id, At(6), Contributor.Id, null, null, 2));
+        // Always the last step by identifier: two identifiers of the same millisecond have no order.
+        DeletedStep = Add(new Step(Guid.CreateVersion7(DateTimeOffset.UtcNow.AddSeconds(1)), RootMap.Id, Lanes[0].Id, ReadableCode('E', 8),
+            "Deleted step", "fr", StepType.Task, 0, 0, null, AutomationStatus.Manual, null, At(4), Owner.Id, At(5), Owner.Id, At(5), Batch.Id, 2));
+        LiveFlow = Add(new Flow(Guid.CreateVersion7(), RootMap.Id, Steps[0].Id, Steps[1].Id, "yes", At(5), Owner.Id, At(6), Contributor.Id, null, null, 2)
+        {
+            NeedsReview = valueStream,
+        });
         // The route chosen by the user (ADR 091) with the columns of the value stream: a band on a live flow, an aisle on a deleted one.
         Add(new Flow(Guid.CreateVersion7(), RootMap.Id, Steps[1].Id, Steps[2].Id, null, At(5), Owner.Id, null, null, null, null, 1)
         {

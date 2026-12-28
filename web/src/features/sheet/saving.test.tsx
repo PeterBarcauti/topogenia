@@ -121,25 +121,25 @@ describe('what the panel sends of its form (B-4-20, B-4-24 to B-4-37, B-4-47)', 
     expect(screen.getByTestId('procedure-text-2')).toHaveFocus();
     type('procedure-text-2', 'B');
     type('procedure-nature-2', 'check');
-    type('procedure-tool-1', 'ERP');
+    type('procedure-tool-1', 'Calc');
     fireEvent.click(screen.getByRole('button', { name: 'Monter l’opération 2' }));
     await wait(1200);
     expect(sentBodies(sent)).toEqual([
-      { fields: {}, procedure: [{ text: 'B', tool: null, nature: 'check' }, { text: 'A', tool: 'ERP', nature: null }], free_text: null, rules: [] },
+      { fields: {}, procedure: [{ id: null, text: 'B', tool: null, nature: 'check' }, { id: null, text: 'A', tool: 'Calc', nature: null }], free_text: null, rules: [] },
     ]);
   });
 
   it('the tools completed by a pill, whatever their case, the frequency taken from another step and the duration leave together', async () => {
-    const view = sheetViewOf({ content: contentOf({ tools: 'Tableur' }), suggestions: { frequency: { frequency: 'monthly', step_code: 'VIS-E001' }, tools: ['tableur', 'ERP'] } });
+    const view = sheetViewOf({ content: contentOf({ tools: 'Tableur' }), suggestions: { frequency: { frequency: 'monthly', step_code: 'VIS-E001' }, tools: ['tableur', 'Calc'] } });
     const { sent } = await renderSheet(view, { 'PUT /api/steps/s2/sheet': saved(1) });
     fireEvent.click(screen.getByTestId('sheet-tool-offers'));
     expect(screen.queryByRole('button', { name: 'Ajouter tableur' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter ERP' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter Calc' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reprendre « Mensuelle » (étape VIS-E001)' }));
     type('sheet-duration', '45');
     await wait(1200);
     expect(sentBodies(sent)).toEqual([{
-      fields: { tools: { value: 'Tableur, ERP', number: null }, frequency: { value: 'monthly', number: null }, duration_minutes: { value: null, number: 45 } },
+      fields: { tools: { value: 'Tableur, Calc', number: null }, frequency: { value: 'monthly', number: null }, duration_minutes: { value: null, number: 45 } },
       procedure: [], free_text: null, rules: [],
     }]);
   });

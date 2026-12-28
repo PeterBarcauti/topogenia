@@ -1,0 +1,8 @@
+{
+  "translations": {
+    "run": {
+      "limit_calls": "Maximum number of calls reached for this run: what is already translated is saved; run again to continue.",
+      "limit_time": "Maximum duration reached for this run: what is already translated is saved; run again to continue."
+    }
+  }
+}

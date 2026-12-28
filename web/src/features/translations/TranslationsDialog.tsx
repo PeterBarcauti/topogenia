@@ -1,5 +1,5 @@
 // TranslationsDialog.tsx
-// The translations of a project: by the assistant into one language of the list (ADR 083), or by an Excel workbook in three steps: download the texts of the languages chosen with the glossary, have them completed, bring the workbook back and read the report (annex B 5, ADR 065).
+// The translations of a project: by the assistant into one language of the list (ADR 083), or by an Excel workbook in three steps: download the texts of the part of the project and of the languages chosen with the glossary, have them completed or correct them, bring the workbook back and read the report (annex B 5, ADR 065; lot 13, cadrage 6.2).
 
 import { useRef, useState, type ChangeEvent } from 'react';
 import { ClipboardCopy, FileDown, FileUp } from 'lucide-react';
@@ -7,13 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Dialog } from '../../shared/ui/Dialog.tsx';
 import { WORKBOOK_TYPE } from '../../shared/download.ts';
-import type { ProjectLanguages } from '../../shared/state/processLanguage.ts';
-import type { ScopeCode } from './model/workbookReader.ts';
+import { isTranslatedInto, type ProjectLanguages } from '../../shared/state/processLanguage.ts';
 import { AssistantTranslation, WorkbookLanguages } from './AssistantTranslation.tsx';
-import { GlossaryField, ImportReport, ScopeChoice, StatusLine } from './DialogParts.tsx';
+import { ContentChoice, GlossaryField, ScopeChoice, StatusLine } from './DialogParts.tsx';
+import { ImportReport, RowFaults } from './ImportReport.tsx';
+import { CoverageTable } from './LanguageCoverage.tsx';
 import { OriginLanguageChoice, OriginLanguageConfirm, translatedOf, useCommentGaps, useOriginChange } from './OriginLanguage.tsx';
 import { useGlossary, type Status } from './useGlossary.ts';
-import { useWorkbook } from './useWorkbook.ts';
+import { useWorkbook, type DownloadChoice } from './useWorkbook.ts';
 
 export interface TranslationsDialogProps {
   readonly project: { readonly id: string; readonly code: string };
@@ -24,7 +25,7 @@ export interface TranslationsDialogProps {
   /** The language shown, chosen first; the one asked from the banner of the map, if any. */
   readonly preselected?: string | undefined;
   /** Asks the assistant for the whole process in a language; none hides the choice. */
-  readonly onAssistant?: ((language: string) => void) | undefined;
+  readonly onAssistant?: ((language: string, scope: 'missing' | 'auto') => void) | undefined;
   /** Reads the map again once translations are saved (B-5-24: 1.x `projet.recharger()`). */
   readonly onImported: () => void;
   /** What follows a change of the language of origin (ADR 100); none hides the choice. */
@@ -32,15 +33,15 @@ export interface TranslationsDialogProps {
   readonly onClose: () => void;
 }
 
-/** The languages ticked first for the workbook: those already translated, and the one shown (ADR 083). */
+/** The languages ticked first for the workbook: those already translated, be it on a sheet or a note alone, and the one shown (ADR 083). */
 function firstTargets(languages: readonly string[], coverage: ProjectLanguages, preselected: string | undefined): string[] {
-  return languages.filter((code) => code !== coverage.origin && ((coverage.written[code] ?? 0) > 0 || code === preselected));
+  return languages.filter((code) => code !== coverage.origin && (isTranslatedInto(coverage, code) || code === preselected));
 }
 
 /** A dialog wide: the assistant first, then the workbook in three steps (B-5-02), for who may translate the project (B-5-01). */
 export function TranslationsDialog({ project, languages, coverage, preselected, onAssistant, onImported, onOriginChanged, onClose }: TranslationsDialogProps) {
   const { t } = useTranslation();
-  const [scope, setScope] = useState<ScopeCode>('missing');
+  const [choice, setChoice] = useState<DownloadChoice>({ scope: 'missing', content: 'all' });
   const [status, setStatus] = useState<Status | null>(null);
   // The language asked as the new language of origin, while its confirmation is shown in place of the dialog.
   const [asked, setAsked] = useState<string | null>(null);
@@ -78,16 +79,20 @@ export function TranslationsDialog({ project, languages, coverage, preselected, 
       <section className="translation-step" aria-labelledby="translations-step1">
         <h3 id="translations-step1" className="dialog-subtitle">{t('translations.step1')}</h3>
         <WorkbookLanguages languages={languages} origin={coverage.origin} chosen={targets} disabled={steps.busy} onChange={setTargets} />
-        <ScopeChoice scope={scope} disabled={steps.busy} onChange={setScope} />
+        <CoverageTable coverage={coverage} languages={targets} />
+        <ContentChoice content={choice.content} disabled={steps.busy} onChange={(content) => { setChoice({ ...choice, content }); }} />
+        <ScopeChoice scope={choice.scope} disabled={steps.busy} onChange={(scope) => { setChoice({ ...choice, scope }); }} />
         <GlossaryField glossary={glossary} busy={steps.busy} />
-        <Button testId="translations-download" icon={FileDown} variant="primary" disabled={steps.busy || targets.length === 0} onClick={() => void steps.downloadWorkbook(scope)}>
+        <Button testId="translations-download" icon={FileDown} variant="primary" disabled={steps.busy || targets.length === 0} onClick={() => void steps.downloadWorkbook(choice)}>
           {t('translations.download')}
         </Button>
       </section>
       <section className="translation-step" aria-labelledby="translations-step2">
         <h3 id="translations-step2" className="dialog-subtitle">{t('translations.step2')}</h3>
         <p className="muted">{t('translations.step2_help', { sheet: t('translations.sheet_instruction') })}</p>
-        <Button testId="translations-copy" icon={ClipboardCopy} variant="secondary" onClick={steps.copyInstruction}>{t('translations.copy_instruction')}</Button>
+        <p className="muted">{t('translations.corrections_help')}</p>
+        {choice.scope !== 'missing' && targets.some((code) => (coverage.stale?.[code] ?? 0) > 0) && <p className="muted" data-testid="translations-review-help">{t('translations.review_help')}</p>}
+        <Button testId="translations-copy" icon={ClipboardCopy} variant="secondary" onClick={() => { steps.copyInstruction(choice); }}>{t('translations.copy_instruction')}</Button>
       </section>
       <section className="translation-step" aria-labelledby="translations-step3">
         <h3 id="translations-step3" className="dialog-subtitle">{t('translations.step3')}</h3>
@@ -98,10 +103,8 @@ export function TranslationsDialog({ project, languages, coverage, preselected, 
       </section>
       {onOriginChanged !== undefined && <OriginLanguageChoice languages={languages} coverage={coverage} gaps={gaps} onMake={setAsked} />}
       {status !== null && <StatusLine status={status} />}
-      {steps.rowErrors.length > 0 && (
-        <ul className="file-faults" data-testid="translations-errors">{steps.rowErrors.map((error) => <li key={error}>{error}</li>)}</ul>
-      )}
-      {steps.report !== null && <ImportReport written={steps.report.written} unchanged={steps.report.unchanged} groups={steps.report.groups} />}
+      {steps.rowErrors.length > 0 && <RowFaults faults={steps.rowErrors} />}
+      {steps.report !== null && <ImportReport {...steps.report} />}
     </Dialog>
   );
 }

@@ -15,6 +15,7 @@ import { HelpMenu } from './HelpMenu.tsx';
 import { ProcessLanguageMenu } from './ProcessLanguageMenu.tsx';
 import { useProfile } from './profile/ProfileProvider.tsx';
 import { navigate, paths } from './router.ts';
+import { facts } from '../shared/i18n/assembly.ts';
 
 export function Header() {
   const { t } = useTranslation();
@@ -28,7 +29,7 @@ export function Header() {
   };
   return (
     <header className="app-header" data-testid="app-header">
-      <a className="brand" href={paths.home} title={`${t('app.home')} · ${t('app.name')} ${__APP_VERSION__}`} data-testid="header-brand" onClick={goHome}>
+      <a className="brand" href={paths.home} title={facts([t('app.home'), `${t('app.name')} ${__APP_VERSION__}`], t)} data-testid="header-brand" onClick={goHome}>
         <Logo />
         {t('app.name')}
       </a>

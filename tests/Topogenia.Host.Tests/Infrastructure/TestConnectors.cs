@@ -65,6 +65,47 @@ public sealed class TestConnector(AssistantConnector kind) : IAssistantConnector
             replies.Enqueue(reply);
     }
 
+    private readonly Lock holding = new();
+    private TaskCompletionSource? gate;
+    private TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Holds the next exchanges until <see cref="Open"/>, as a slow provider holds a batch that no stop of the person cuts
+    /// (3.6, lot 13, review L); gives what is done once an exchange waits.
+    /// </summary>
+    public Task Hold()
+    {
+        lock (holding)
+        {
+            gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return entered.Task;
+        }
+    }
+
+    /// <summary>Lets the exchanges held reply, and the next ones reply at once.</summary>
+    public void Open()
+    {
+        TaskCompletionSource? held;
+        lock (holding)
+        {
+            held = gate;
+            gate = null;
+        }
+        held?.TrySetResult();
+    }
+
+    /// <summary>The reply to a batch of a translation by batches (3.6, lot 13) when none is told: each entry translated as `[target] text`.</summary>
+    public static string Translated(AssistantTranslationBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            form = "translations", message = "", cited = Array.Empty<string>(),
+            translations = batch.Entries.Select(entry => new { key = entry.Key, text = $"[{batch.Target}] {entry.Text}" }),
+        });
+    }
+
     public async Task<AssistantExchangeOutcome> ExchangeAsync(AssistantConnection connection, AssistantPrompt prompt, IProgress<AssistantProgress> progress,
         CancellationToken cancellationToken)
     {
@@ -76,6 +117,15 @@ public sealed class TestConnector(AssistantConnector kind) : IAssistantConnector
         lock (prompts)
             prompts.Add(prompt);
         progress.Report(new AssistantProgress(AssistantPhase.Thinking, "Je lis la carte.", 0));
+        TaskCompletionSource? held;
+        lock (holding)
+        {
+            held = gate;
+            if (held is not null)
+                entered.TrySetResult();
+        }
+        if (held is not null)
+            await held.Task;
         if (Delay > TimeSpan.Zero)
         {
             try
@@ -92,7 +142,8 @@ public sealed class TestConnector(AssistantConnector kind) : IAssistantConnector
             return AssistantExchangeOutcome.Failed(AssistantFailures.Refused, 5, null, "invalid x-api-key");
         string text;
         lock (replies)
-            text = replies.Count > 0 ? replies.Dequeue() : """{"form":"answer","message":"OK","cited":[],"questions":[],"findings":[],"pmap":null}""";
+            text = replies.Count > 0 ? replies.Dequeue() : prompt.TranslationBatch is { } batch ? Translated(batch)
+                : """{"form":"answer","message":"OK","cited":[],"questions":[],"findings":[],"pmap":null}""";
         return new AssistantExchangeOutcome(true, connection.Settings.Model, text, new AssistantUsage(1000, 0, 80000, 500), 5, null, null);
     }
 }

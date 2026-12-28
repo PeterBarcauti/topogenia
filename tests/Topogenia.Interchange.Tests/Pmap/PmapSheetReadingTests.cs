@@ -42,8 +42,8 @@ public sealed class PmapSheetReadingTests
         Assert.Equal(ErrorCodes.InvalidValue, Assert.Single(Faults(Steps($$"""{ "procedure": [{{tasks}}] }"""))).Code);
         Assert.Equal(ErrorCodes.InvalidValue, Assert.Single(Faults(Steps("""{ "procedure": [{ "text": "Saisir", "nature": "typing" }] }"""))).Code);
         Assert.Equal(ErrorCodes.InvalidValue, Assert.Single(Faults(Steps("""{ "procedure": [{ "tool": "Tableur" }] }"""))).Code);
-        var read = Read(Steps("""{ "frequency": "weekly", "procedure": [{ "text": "Saisir", "tool": "ERP", "nature": "re_enter" }, { "text": "" }] }""")).Map.Steps[0].Sheet!;
-        Assert.Equal(("weekly", "Saisir", "ERP", "re_enter"), (read.Frequency, read.Procedure.Single().Text, read.Procedure[0].Tool, read.Procedure[0].Nature));
+        var read = Read(Steps("""{ "frequency": "weekly", "procedure": [{ "text": "Saisir", "tool": "Calc", "nature": "re_enter" }, { "text": "" }] }""")).Map.Steps[0].Sheet!;
+        Assert.Equal(("weekly", "Saisir", "Calc", "re_enter"), (read.Frequency, read.Procedure.Single().Text, read.Procedure[0].Tool, read.Procedure[0].Nature));
     }
 
     [Fact]

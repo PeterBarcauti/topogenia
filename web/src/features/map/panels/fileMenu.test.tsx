@@ -5,6 +5,8 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toCanvas } from 'html-to-image';
 import type { Schema } from '../../../api/client.ts';
+import slides from '../../../shared/i18n/fragments/36-lot10-t7.fr.json';
+import copies from '../../../shared/i18n/fragments/36-lot13-t34.fr.json';
 import { i18next, PACKAGE_EXTENSION } from '../../../shared/i18n/i18n.ts';
 import { captureDownloads } from '../../../test/downloads.ts';
 import { memoryStorage, renderMapScreen, sourceOf } from '../../../test/editor.tsx';
@@ -22,10 +24,12 @@ vi.mock('html-to-image', () => ({ toCanvas: vi.fn() }));
 // The faces of Inter read from the package on the disk: jsdom serves no file of the application (the real reading is a journey, AR-52).
 vi.mock('../export/pdfFonts.ts', async () => {
   const { interFonts } = await import('../../../test/pdf.ts');
-  return { pdfFonts: () => Promise.resolve(interFonts()) };
+  return { pdfFonts: () => Promise.resolve(interFonts()), pdfFontSource: async () => (await import('../../../test/pdf.ts')).fontSource() };
 });
 
 beforeEach(async () => {
+  // The texts of the entries of the slides and of the .pmap copies, as the language file will carry them once the fragments of the lots are merged.
+  for (const texts of [slides, copies]) i18next.addResourceBundle('fr', 'translation', texts, true, true);
   await i18next.changeLanguage('fr');
 });
 
@@ -50,6 +54,9 @@ async function fileMenu(map: Schema<'MapView'> = subMap()) {
   open();
   return { notes, open, choose: (id: string) => chooseFileEntry(`file.${id}`) };
 }
+
+/** The dialog of a .pmap copy answered as it opens: nothing ticked, the file asked (3.6: the format of the version 3.5 is on option there). */
+const saveCopy = () => userEvent.click(screen.getByTestId('pmap-copy-confirm'));
 
 describe('the dialogs of the File menu (B-2.4-53, B-2.4-55, ADR 058)', () => {
   it('« Ouvrir un fichier… » opens the dialog of the home page', async () => {
@@ -122,6 +129,7 @@ describe('« Télécharger une copie (.pmap) » (B-2.4-54)', () => {
       const sent = fakeApi({ [`GET /api/projects/${PROJECT_ID}/pmap`]: { text: '{"format":"pmap"}' } });
       const { choose, notes } = await fileMenu();
       await choose('download');
+      await saveCopy();
       await vi.waitFor(() => {
         expect(notes).toEqual([['Copie des cartes téléchargée (sans les fiches) : le fichier .pmap est dans le dossier Téléchargements.', 'success']]);
       });
@@ -132,13 +140,13 @@ describe('« Télécharger une copie (.pmap) » (B-2.4-54)', () => {
     }
   });
 
-  it('a failure is said', async () => {
+  it('a failure is said in the dialog, which stays', async () => {
     fakeApi({ [`GET /api/projects/${PROJECT_ID}/pmap`]: { refused: 403, code: 'ACCES_REFUSE', message: 'Droits insuffisants.' } });
     const { choose, notes } = await fileMenu();
     await choose('download');
-    await vi.waitFor(() => {
-      expect(notes).toEqual([['Droits insuffisants.', 'error']]);
-    });
+    await saveCopy();
+    expect(await screen.findByTestId('pmap-copy-refusal')).toHaveTextContent('Droits insuffisants.');
+    expect(notes).toEqual([]);
   });
 });
 
@@ -149,6 +157,9 @@ describe('« Enregistrer la carte ouverte (.pmap) » (3.3, lot 4, F-208)', () =>
       const sent = fakeApi({ [`GET /api/maps/${MAP_ID}/pmap`]: { text: '{"format":"pmap"}' } });
       const { choose, notes } = await fileMenu();
       await choose('map_pmap');
+      // The entry opens a dialog and says so by its « … »; no title of a dialog carries one.
+      expect(screen.getByRole('dialog', { name: 'Enregistrer la carte ouverte (.pmap)' })).toBeInTheDocument();
+      await saveCopy();
       await vi.waitFor(() => {
         expect(notes).toEqual([['Carte enregistrée avec ses cartes détaillées, ses fiches et ses commentaires : le fichier .pmap est dans le dossier Téléchargements.', 'success']]);
       });
@@ -166,10 +177,9 @@ describe('« Enregistrer la carte ouverte (.pmap) » (3.3, lot 4, F-208)', () =>
       fakeApi({ [`GET /api/maps/${MAP_ID}/pmap`]: { refused: 404, code: 'INTROUVABLE', message: 'Carte introuvable.' } });
       const { choose, notes } = await fileMenu();
       await choose('map_pmap');
-      await vi.waitFor(() => {
-        expect(notes).toEqual([['Carte introuvable.', 'error']]);
-      });
-      expect(downloads.files).toEqual([]);
+      await saveCopy();
+      expect(await screen.findByTestId('pmap-copy-refusal')).toHaveTextContent('Carte introuvable.');
+      expect([downloads.files, notes]).toEqual([[], []]);
     } finally {
       downloads.restore();
     }
@@ -180,7 +190,7 @@ describe('the short labels of the File menu (F-30)', () => {
   it('an entry at a click shows its short label and is named by its whole label; so is an entry of a group', async () => {
     await fileMenu();
     const save = screen.getByTestId('menu-file-file.map_pmap');
-    expect([save.querySelector('.menu-label')?.textContent, save.getAttribute('aria-label')]).toEqual(['Enregistrer en .pmap', 'Enregistrer la carte ouverte (.pmap)']);
+    expect([save.querySelector('.menu-label')?.textContent, save.getAttribute('aria-label')]).toEqual(['Enregistrer en .pmap…', 'Enregistrer la carte ouverte (.pmap)…']);
     await userEvent.click(screen.getByTestId('menu-file-cascade-package'));
     const exported = screen.getByRole('menuitem', { name: `Exporter le projet (${PACKAGE_EXTENSION})…` });
     expect(exported.querySelector('.menu-label')?.textContent).toBe('Exporter un paquet…');
@@ -192,9 +202,9 @@ describe('the exports of the map (B-2.4-56 to B-2.4-58, B-2.14-01)', () => {
     await fileMenu();
     await userEvent.click(screen.getByTestId('menu-file-cascade-export'));
     const entries = within(screen.getByRole('menu', { name: 'Exporter la carte' })).getAllByRole('menuitem');
-    expect(entries.map((entry) => entry.textContent)).toEqual(['PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…', 'Vidéo non prise en charge', 'Imprimer en grand…']);
-    expect(entries.map((entry) => entry.getAttribute('aria-label'))).toEqual(['Exporter en PDF (A3 paysage)', 'Exporter en image PNG', 'Exporter en image SVG…', 'Exporter en Excel', 'Exporter en Markdown (Mermaid)', 'Exporter en BPMN 2.0 (.bpmn)…', null, null]);
-    expect(entries.map((entry) => entry.classList.contains('menu-item--group'))).toEqual([false, false, false, false, false, false, false, true]);
+    expect(entries.map((entry) => entry.textContent)).toEqual(['PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…', 'Vidéo non prise en charge', 'Diapositives PowerPoint…', 'Imprimer en grand…']);
+    expect(entries.map((entry) => entry.getAttribute('aria-label'))).toEqual(['Exporter en PDF (A3 paysage)', 'Exporter en image PNG', 'Exporter en image SVG…', 'Exporter en Excel', 'Exporter en Markdown (Mermaid)', 'Exporter en BPMN 2.0 (.bpmn)…', null, null, null]);
+    expect(entries.map((entry) => entry.classList.contains('menu-item--group'))).toEqual([false, false, false, false, false, false, false, false, true]);
   });
 
   it('« Exporter en PDF (A3 paysage) », « Exporter en image PNG », « Exporter en Excel » and « Exporter en Markdown (Mermaid) » each save their file at once', { timeout: 20_000 }, async () => {

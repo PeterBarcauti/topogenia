@@ -120,7 +120,7 @@ des indicateurs et état cible), 011 et 051 (paquet `.topogenia`), 034 (purge pa
     partent dans la tranche de l'objet qu'ils désignent), jamais sur celui des voix (la seule tranche du projet) : un
     en-tête peut partir dans n'importe quelle tranche. Le cœur expose pour cela, sans aucun type nouveau : (a) les
     en-têtes dans le plan de purge, donc dans chaque tranche qui les supprime ; (b) `ChangeSet.Removed<Milestone>()`,
-    déjà public, pour toute commande ; (c) l'en-tête que rend `MilestoneRules.Delete`.
+    déjà public, pour toute commande.
     **Recommandation pour le lot 2, qui tranche** : le gabarit de commande, avec un crochet `EraseBesideAsync(changes,
     beside)`, vide par défaut, entre la validation de l'espace de travail et l'écriture, qui supprime le contenu de
     chaque `changes.Removed<Milestone>()`. Raisons : droit, verrou, contrôle de version, audit et version de structure
@@ -217,3 +217,9 @@ des indicateurs et état cible), 011 et 051 (paquet `.topogenia`), 034 (purge pa
 ## Révision (28/11/2026, lot 2) : le contenu rangé document par document, le crochet sans `BesidePorts`
 
 L'ADR 127 tranche pour le lot 2 : la table du contenu range **une ligne par document** (identifiant du jalon, nom de l'entrée, version du format, texte exact de l'écriture canonique du document), et non un texte par jalon (conséquences, lot 2 ; ADR 128, point 3) ; la recommandation du point 10 est retenue avec le crochet `EraseBesideAsync(changes, cancellationToken)`, sans `BesidePorts`, la commande qui retire un jalon tenant elle-même le magasin du contenu (ADR 127, point 4).
+
+## Révision (3.6, lot 13, ADR 161)
+
+- Un jalon cite aussi les images du projet, par leur empreinte : l'image n'entre ni dans son contenu figé, ni dans les
+  100 Mio des jalons.
+- Son contenu figé est de la version 2.5 ou 2.6 du format, selon ce qu'il porte.

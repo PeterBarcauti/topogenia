@@ -20,7 +20,7 @@ public sealed class Package24To25 : IPackageConverter
     /// <summary>The format 2.4: its seven entries, which the 2.5 keeps, and its own schema, kept embedded.</summary>
     public PackageDefinition From { get; } = new(Version, PackageFormat.EntriesBefore25, PackageSchema.For(Version));
 
-    public string To => PackageFormat.Version;
+    public string To => Package25To26.Version;
 
     public void Convert(JsonObject manifest, IDictionary<string, JsonObject> content)
     {

@@ -10,18 +10,27 @@ namespace Topogenia.Persistence.Model;
 
 internal sealed class TranslationConfiguration : IEntityTypeConfiguration<Translation>
 {
+    /// <summary>The width of the type of a translated object and of a translated field (lot 13, cadrage 4.1): `description` has 11.</summary>
+    public const int ObjectTypeLength = 20;
+
+    /// <summary>The width of a translated field, shared with the translations deposited for a validated version.</summary>
+    public const int FieldLength = 20;
+
     public void Configure(EntityTypeBuilder<Translation> builder)
     {
         builder.ToTable(TableNames.Translation);
         // Polymorphic reference without foreign key (1.x): the translations of an object deleted logically stay for its restoration.
         builder.KeyGivenByTheApplication(translation => new { translation.ObjectType, translation.ObjectId, translation.Field, translation.Language });
-        builder.Code(translation => translation.ObjectType, 10);
-        builder.Code(translation => translation.Field, 10);
+        builder.Code(translation => translation.ObjectType, ObjectTypeLength);
+        builder.Code(translation => translation.Field, FieldLength);
         builder.Language(translation => translation.Language);
-        builder.Text(translation => translation.Text, 4000);
+        // Unbounded in the database, as the free text of a sheet: the bound of each field is the domain's (lot 13, cadrage 2.3).
+        builder.Text(translation => translation.Text, null);
         builder.Code(translation => translation.Source, 6);
         builder.References<Translation, AppUser>(translation => translation.UpdatedBy);
         builder.Versioned();
+        // The witness « to review » (lot 13, cadrage 2.4): required, false for the rows written before the 3.6 (given by
+        // the migration, without default value).
     }
 }
 

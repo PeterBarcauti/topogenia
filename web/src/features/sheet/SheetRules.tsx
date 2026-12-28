@@ -1,5 +1,5 @@
 // SheetRules.tsx
-// The rules a sheet applies, read against the rule set of the project in the language of the interface: the field to type them or their pills, the definition of the pill opened shown under them, one at a time, closed by Escape with the focus back on the pill; on a rule to define, the facilitator is offered the load of a rules file.
+// The rules a sheet applies, read against the rule set of the project in the language its maps are shown in (3.6, lot 13): the field to type them or their pills, the definition of the pill opened shown under them, one at a time, closed by Escape with the focus back on the pill; on a rule to define, the facilitator is offered the load of a rules file.
 
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,7 @@ const choicesOf = (view: RulesView | null): KnownRule[] =>
 function useSheetRuleSet() {
   const { props } = useSheet();
   const link = props.rules;
-  const { view } = useRules(link?.projectId ?? null);
+  const { view } = useRules(link?.projectId ?? null, props.translation?.language);
   const rules = new Map<string, Rule>((view?.rules ?? []).map((rule) => [rule.id, rule]));
   const choices = choicesOf(view);
   const known = (id: string) => choices.find((rule) => rule.id === id);

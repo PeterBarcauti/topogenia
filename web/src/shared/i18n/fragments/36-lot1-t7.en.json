@@ -1,0 +1,11 @@
+{
+  "ribbon": {
+    "ime_typing": "Conversion input",
+    "ime_typing_help": "When “Conversion input” is on, a letter typed in the selected step starts its name through the conversion. This setting does not turn the system’s input method on or off."
+  },
+  "map": {
+    "ime_typing_offer": "Your typing goes through a conversion. With “Conversion input”, the name of the selected step is typed from the first letter.",
+    "ime_typing_on": "Turn on",
+    "ime_typing_ready": "A letter you type starts its name, through the conversion."
+  }
+}

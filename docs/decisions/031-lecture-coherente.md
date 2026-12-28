@@ -115,3 +115,14 @@ lisait le chargement attendait.
   `COLLATE`, `RECOVERY`, une seconde option après une virgule, une seconde instruction. Mutations : ancienne
   expression (`ALTER DATABASE CURRENT` sous toute forme : les échantillons `TRUSTWORTHY`... passent, rouge),
   expression sans la fin d'instruction (la virgule passe, rouge).
+
+## Révision (3.6, lot 13, ADR 164)
+
+Précise les troisième et cinquième puces de la Décision :
+
+- **Dans une unité de travail**, la lecture n'est stable que pour le projet que l'unité verrouille, et le contrôle de
+  version (ADR 006) ne protège que les lignes que l'unité récrit. Un **autre** projet, lu sans être verrouillé ni récrit,
+  échappe aux deux : en SQL Server, il s'y lirait table par table, donc déchiré, sans aucun refus. Il se lit avant
+  l'unité, en un seul instantané, fermé quand elle s'ouvre.
+- **Hors d'une unité**, une réponse faite de plusieurs lectures (un projet et ses commentaires, une image et ses octets)
+  les prend dans un seul instantané (`IReadSnapshot`), et non plus une par une.

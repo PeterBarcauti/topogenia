@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ControlButton, useStore as useFlowStore } from '@xyflow/react';
 import { Maximize } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { aside } from '../../../shared/i18n/assembly.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { useShortcutLabel } from '../../../shared/ui/useShortcutLabel.ts';
 import { runMapCommand, useEditor } from '../state/EditorContext.tsx';
@@ -49,7 +50,7 @@ export function FitButton() {
   const { t } = useTranslation();
   const shortcut = useShortcutLabel();
   const editor = useEditor();
-  const name = `${t('map.fit')} (${shortcut('Shift+1')})`;
+  const name = aside(t('map.fit'), shortcut('Shift+1'), t);
   return (
     <ControlButton onClick={() => { runMapCommand(editor, 'fit'); }} title={name} aria-label={name} data-testid="map-fit">
       <Icon icon={Maximize} />

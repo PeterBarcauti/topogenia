@@ -59,6 +59,9 @@ limite l'export sur internet, elle ne doit pas interdire de travailler efficacem
    porte l'interrupteur « Détails sur le schéma » (une préférence de la carte, `app.bpmnShowDetails`, oui par défaut),
    l'export et le retour à la carte. Échap n'en sort pas : il ferme d'abord la fiche ou la boîte ouverte, et une seule
    touche ne doit pas fermer deux choses.
+   Révision du 3.6 (F-298) : quand la vue quittée montrait le haut de son dessin, la vue ouverte ne le met jamais plus haut
+   sur son écran (la racine du schéma est plus basse de sa barre) ; l'étape garde sa colonne, la distance est portée par
+   l'ancre (`top`).
 6. **L'export** (menu Fichier, « Exporter en BPMN 2.0 (.bpmn)… », et bouton de la vue) : une boîte avec deux cases,
    « Inclure les sous-processus détaillés » (cochée si la carte en a, chacun sur son propre plan) et « Dessiner les
    documents et les irritants » (comme la vue). Le fichier est nommé par la règle des exports (`CODE_Nom_date.bpmn`),

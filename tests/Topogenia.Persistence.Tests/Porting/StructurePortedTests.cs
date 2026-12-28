@@ -149,10 +149,10 @@ public sealed class StructurePortedTests(MigratedDatabases databases) : IClassFi
         var b = Guid.Empty;
         await scenario.RunAsync((workspace, context) => b = LaneOperations.Add(workspace, context, new AddLaneRequest(workspace.RootMap.Id, "B")).Id);
 
-        var layout = await scenario.RunAsync((workspace, _) =>
+        var layout = await scenario.RunAsync((workspace, context) =>
         {
             var a = workspace.FirstLane();
-            StepLayout.Apply(workspace, new LayoutRequest(workspace.RootMap.Id, [b, a], [new StepPlacement(x, a, 1), new StepPlacement(y, a, 0)]));
+            StepLayout.Apply(workspace, context, new LayoutRequest(workspace.RootMap.Id, [b, a], [new StepPlacement(x, a, 1), new StepPlacement(y, a, 0)]));
         });
 
         var stored = await scenario.AssertStoredAsync(layout);

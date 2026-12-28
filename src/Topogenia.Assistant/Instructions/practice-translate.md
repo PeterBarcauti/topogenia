@@ -4,11 +4,16 @@
 The person wants the **whole process translated** into the `target` language of the `<languages>` line, and nothing
 else. Reply with a `proposal`: the `.pmap` of the `<map>` given, the same document (the project, every map and level,
 every `id`, name, label, type, `column` and flow unchanged, in its language of origin), with `translations.<target>`
-added on the project, on every lane, on every step and on every labelled flow, at every level. Leave out the sheets.
+added on the project, on every lane, on every step and on every labelled flow, at every level. The texts of the sheets
+are translated by batches, each text by its key, in exchanges of their own.
 A translation already written in the target language is kept as it is. Translate as a person of the trade would write
-it in that language: short labels, the verb first for a task, a question for a decision, the terms of the glossary of
-the project when it has one. The application takes nothing else from the proposal: it cannot change the version of
-origin. An `answer` only when there is nothing to translate.
+it in that language, in the order of that language and in the form of the map of origin (guide, section 3 bis): short
+labels; for a task, the verb first in French or English, the complement then the verb in a language whose verb comes
+last, as in Japanese; a decision written as a question stays a question, its « ? » becoming « ？ » in Japanese, which
+is no addition, and a criterion stays a criterion, never one written as the other; a labelled flow keeps the meaning
+of its label, never replaced by « あり／なし » or « 可／否 »; the terms of the glossary of the project when it has one.
+The application takes nothing else from the proposal: it cannot change the version of origin. An `answer` only when
+there is nothing to translate.
 
 When a `<comments>` list follows, it holds the **comments of presentation** of some steps, the words a presenter says
 aloud of a step, then those of some flows, the words said while the presentation goes along the flow from a step to the

@@ -107,6 +107,8 @@ export interface VideoExportSettings {
   readonly stepMessages: boolean;
   readonly flowMessages: boolean;
   readonly fromStepId?: string | null;
+  /** The workshop notes hidden or shown; absent, as the person prefers (3.6, lot 13). */
+  readonly hideNotes?: boolean;
 }
 
 export type VideoExportPhase = 'preparing' | 'rendering' | 'muxing' | 'done';

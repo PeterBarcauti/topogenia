@@ -3,7 +3,7 @@
 
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { nameIn } from '../../../shared/i18n/languageNames.ts';
 import { chooseProcessLanguage, processLanguage } from '../../../shared/state/processLanguage.ts';
 import { memoryStorage, renderMapScreen, showEditor, sourceOf } from '../../../test/editor.tsx';
@@ -353,5 +353,32 @@ describe('another project (ADR 110 point 5)', () => {
     expect(await screen.findByTestId('search-panel')).toBeInTheDocument();
     expect(field().value).toBe('');
     expect(rows()).toHaveLength(0);
+  });
+});
+
+describe('the status after the step of a pain point found, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The step and the status of a pain point found under way, as its row writes them. */
+  async function stepOfHit(): Promise<string | null | undefined> {
+    const point = hit('pain_point', 'Bon incomplet', 4, 10, { step_id: 's3', step_code: 'VIS-E003', step: named('Conforme ?'), status: 'in_progress' });
+    await searching({ json: replyOf(mapHits(MAP_ID, 1, 'Visites', [point])) });
+    type('incomplet');
+    await vi.waitFor(() => {
+      expect(rows()).toHaveLength(1);
+    });
+    return rows()[0]?.querySelector('.search-hit-step')?.textContent;
+  }
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    expect(await stepOfHit()).toBe('VIS-E003 Conforme ? · en cours');
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    expect(await stepOfHit()).toBe('VIS-E003 Conforme ?・対応中');
   });
 });

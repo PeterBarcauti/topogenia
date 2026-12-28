@@ -4,6 +4,7 @@
 using Microsoft.Extensions.Options;
 using Topogenia.Host.Api.Exchange;
 using Topogenia.Host.Api.Health;
+using Topogenia.Host.Api.Presentation;
 using Topogenia.Host.Composition;
 using Topogenia.Host.Desktop;
 using Topogenia.Host.Startup;
@@ -41,6 +42,10 @@ public static class SystemEndpoints
             DesktopWrites.Of(context.RequestServices).Declare(body);
             return TypedResults.NoContent();
         }).WithTags("System");
+        // The local voices the host can read with (3.6, lot 12): an empty list in server mode.
+        routes.MapGet("/api/speech/voices", async (SpeechVoicesApi api, CancellationToken token) => TypedResults.Ok(await api.ReadAsync(token))).WithTags("System");
+        // The voices of the video alone (3.6, lot 12, A3): an empty list in server mode and without the optional pack.
+        routes.MapGet("/api/speech/video-voices", async (VideoVoicesApi api, CancellationToken token) => TypedResults.Ok(await api.ReadAsync(token))).WithTags("System");
         routes.MapPost("/api/desktop/sample-project", async (SampleProjectApi api, CancellationToken token) =>
         {
             var imported = await api.CreateAsync(token);

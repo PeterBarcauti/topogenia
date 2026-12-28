@@ -1,18 +1,20 @@
 // captures.ts
-// The captures of the user manual, in French, or in English with MANUEL_LANG=en (the interface, the sample LEAVE and the texts typed in English): the home page, a new project and a proposal of the assistant on its empty map, the sample project (map, menus, sheet, RACI, the route of a flow, detailed map, value stream, the layer Analyse of the Makigami), the dialogs of the header and of the File menu, a collection of the gallery; the screens of the 3.5 (ends of a flow, guided tour, BPMN documents, video, before and after, milestones and comparison, rules, shared file); a capture that fails is noted and the run goes on.
+// The captures of the user manual, in the language MANUEL_LANG names (the interface, its sample and the texts of its file in texts/): the home page, a new project and a proposal of the assistant on its empty map, the sample project (map, menus, sheet, RACI, the route of a flow, detailed map, value stream, the layer Analyse of the Makigami), the dialogs of the header and of the File menu, a collection of the gallery; the screens of the 3.5 (ends of a flow, guided tour, BPMN documents, before and after, milestones and comparison, rules, shared file); those of the 3.6 (translations, notes, images joined, exports of an annotated map, whiteboard); a capture that fails is noted and the run goes on.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import { basename, join } from 'node:path';
+import type { Locator, Page } from '@playwright/test';
 import type { Api } from '../../e2e/support/api.ts';
 import { fileEntry } from '../../e2e/support/file-menu.ts';
 import { expect, stepOf, test } from '../../e2e/support/journey.ts';
+import { improvementSheet, scenes36 } from './scenes-36.ts';
 import { flowEnds, mapScreens } from './scenes-map.ts';
-import { beforeAfter, milestonesOfSample } from './scenes-milestones.ts';
+import { beforeAfter, milestonesOfSample, projectOf } from './scenes-milestones.ts';
 import { rules } from './scenes-rules.ts';
 import { sharedFile } from './scenes-sharing.ts';
-import { capture, failures, FOLDER, mapIdOf, settled, shot, zoomIn, zoomOut } from './shots.ts';
-import { ANALYSIS, code, FRENCH, label, LANGUAGE, PROPOSAL, PURCHASE_NAME, SAMPLE, TARGET } from './texts.ts';
+import { capture, failures, FOLDER, mapIdOf, restPointer, settled, shot, wholeDialog, zoomIn, zoomOut } from './shots.ts';
+import type { Zone } from './shots.ts';
+import { ANALYSIS, code, compliantFlow, label, LANGUAGE, PROPOSAL, PURCHASE_NAME, SAMPLE, TARGET, TEXTS } from './texts.ts';
 
 /** The code of the small project of purchases: the one the form proposed from its name (capture 02). */
 let purchase = '';
@@ -72,10 +74,7 @@ async function firstProject(page: Page): Promise<void> {
   });
 
   await capture(page, '05-assistant-proposition', async () => {
-    await pasteReply(page, FRENCH
-      ? 'Décris le processus suivant et propose sa carte : un salarié saisit une demande d’achat ; au-delà de 5 000 €, la direction valide la dépense ; l’acheteur passe la commande.'
-      : 'Describe the following process and propose its map: an employee enters a purchase request; above €5,000, management approves the expense; the buyer places the order.',
-      JSON.stringify(PROPOSAL));
+    await pasteReply(page, TEXTS.prompt, JSON.stringify(PROPOSAL));
     await expect(page.getByTestId('assistant-proposal')).toBeVisible();
     await page.getByTestId('assistant-preview').click();
     await expect(page.getByTestId('assistant-changes')).toBeVisible();
@@ -133,7 +132,7 @@ async function sampleMap(page: Page): Promise<void> {
     await page.getByTestId('map-canvas').click({ position: { x: 1300, y: 600 } });
     await page.keyboard.press('Control+k');
     await expect(page.getByTestId('command-bar')).toBeVisible();
-    await page.keyboard.type(FRENCH ? 'E8 > E4 : corrigée' : 'E8 > E4 : corrected');
+    await page.keyboard.type(TEXTS.command_bar);
     await shot(page, '13-barre-de-commande');
     await page.keyboard.press('Escape');
   });
@@ -261,7 +260,7 @@ async function analysis(page: Page): Promise<void> {
     await panel.getByTestId('analysis-tile-handoffs').hover();
     await expect(page.getByTestId('handoff-rank').first()).toBeVisible();
     await shot(page, '37-analyse-relais', undefined, true);
-    await page.mouse.move(700, 12);
+    await restPointer(page);
     await panel.locator('.analysis-place').first().scrollIntoViewIfNeeded();
     await shot(page, '38-analyse-ou-agir', panel);
   });
@@ -322,7 +321,7 @@ async function presentation(page: Page): Promise<void> {
   await expect(stage).toHaveCount(0);
 }
 
-/** The analysis by the assistant, the File menu and its dialogs, the languages (captures 22 to 27, 33 and 44). */
+/** The analysis by the assistant, the File menu and its dialogs, the language of the maps (captures 22 to 24, 27, 33 and 44). */
 async function menusAndSettings(page: Page): Promise<void> {
   await capture(page, '22-assistant-analyse', async () => {
     await page.getByTestId('ribbon-assistant').click();
@@ -367,12 +366,6 @@ async function menusAndSettings(page: Page): Promise<void> {
     await shot(page, '44-imprimer-en-grand');
     await page.keyboard.press('Escape');
   });
-  await capture(page, '26-traductions', async () => {
-    await page.getByTestId('header-translations').click();
-    await expect(page.getByTestId('translations')).toBeVisible();
-    await shot(page, '26-traductions');
-    await page.keyboard.press('Escape');
-  });
 
   await capture(page, '27-langue-processus', async () => {
     await page.getByTestId('process-language').click();
@@ -385,12 +378,13 @@ async function menusAndSettings(page: Page): Promise<void> {
 async function settingsAndAccount(page: Page): Promise<void> {
   await capture(page, '28-parametres-ia', async () => {
     await page.getByTestId('header-assistant').click();
-    await expect(page.getByTestId('assistant-settings')).toBeVisible();
+    const settings = page.getByTestId('assistant-settings');
+    await expect(settings).toBeVisible();
     await page.getByTestId('assistant-connector-bedrock').check();
     await page.getByTestId('assistant-region').fill('eu-central-1');
-    await page.getByTestId('assistant-profile').fill(FRENCH ? 'mon-profil-sso' : 'my-sso-profile');
+    await page.getByTestId('assistant-profile').fill(TEXTS.profile);
     await page.getByTestId('assistant-model').fill('global.anthropic.claude-sonnet-5-5');
-    await shot(page, '28-parametres-ia');
+    await wholeDialog(page, settings, () => shot(page, '28-parametres-ia'));
     await page.keyboard.press('Escape');
   });
 
@@ -402,6 +396,51 @@ async function settingsAndAccount(page: Page): Promise<void> {
     await shot(page, '29-menu-compte', undefined, true);
     await page.keyboard.press('Escape');
   });
+}
+
+/** The zone of a panel down to the end of what it holds: the room added under it to place an element is left out of the image. */
+async function filledZone(panel: Locator): Promise<Zone> {
+  return panel.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const scroller = [node, ...node.querySelectorAll('*')].find((element) => element.scrollHeight > element.clientHeight && /auto|scroll/.test(getComputedStyle(element).overflowY)) ?? node;
+    const bottoms = [...scroller.children].filter((child) => !child.matches('.side-panel-head')).map((child) => child.getBoundingClientRect().bottom);
+    const bottom = Math.min(box.bottom, Math.max(box.top + 200, ...bottoms) + 24);
+    return { x: box.x, y: box.y, width: box.width, height: bottom - box.y };
+  });
+}
+
+type PanelRestore = { paddingBottom: string; scrollTop: number };
+
+/** Places the top of an element right under the sticky head of the panel that scrolls it: no slice of the line before. */
+async function alignUnderHeader(target: Locator): Promise<() => Promise<void>> {
+  await target.scrollIntoViewIfNeeded();
+  const saved = await target.evaluate((element): PanelRestore | null => {
+    let scroller: HTMLElement | null = element.parentElement;
+    while (scroller !== null && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    if (scroller === null) return null;
+    const head = scroller.querySelector('.side-panel-head');
+    const edge = (head ?? scroller).getBoundingClientRect()[head === null ? 'top' : 'bottom'];
+    const need = Math.ceil(element.getBoundingClientRect().top - edge);
+    const savedState: PanelRestore = { paddingBottom: scroller.style.paddingBottom, scrollTop: scroller.scrollTop };
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    if (scroller.scrollTop + need > max) {
+      const extra = scroller.scrollTop + need - max;
+      const current = Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
+      scroller.style.paddingBottom = `${current + extra}px`;
+    }
+    scroller.scrollTop += need;
+    return savedState;
+  });
+  return async () => {
+    if (saved === null) return;
+    await target.evaluate((element, state: PanelRestore) => {
+      let scroller: HTMLElement | null = element.parentElement;
+      while (scroller !== null && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+      if (scroller === null) return;
+      scroller.style.paddingBottom = state.paddingBottom;
+      scroller.scrollTop = state.scrollTop;
+    }, saved);
+  };
 }
 
 /**
@@ -419,8 +458,12 @@ async function targetState(page: Page, api: Api): Promise<void> {
     await layer.click();
     const photo = panel.locator('.snapshot').first();
     await photo.getByRole('button', { name: label('snapshots.compare') }).click();
-    await photo.locator('table').scrollIntoViewIfNeeded();
-    await shot(page, '41-photo-comparee', panel);
+    const restore = await alignUnderHeader(photo);
+    try {
+      await shot(page, '41-photo-comparee', undefined, false, await filledZone(panel));
+    } finally {
+      await restore();
+    }
     await layer.click();
   });
 
@@ -433,20 +476,25 @@ async function targetState(page: Page, api: Api): Promise<void> {
     await dialog.getByRole('button', { name: label('files.target_button') }).click();
     await expect(page).toHaveURL(/\/maps\//);
     await expect(stepOf(page, `${TARGET}-E001`)).toBeVisible();
-    // The process wanted: 97 % of the requests compliant, no longer 90 %: fewer sent back to be corrected.
-    const target = await api.map(mapIdOf(page));
-    const compliant = target.flows.find((flow) => flow.label === (FRENCH ? 'oui' : 'yes'));
-    if (compliant !== undefined) await api.send('PUT', `/api/flows/${compliant.id}/share`, { share: 97 }, compliant.version);
+    // The process wanted: 97 % of the requests compliant, no longer 90 %: fewer sent back to be corrected. The compliant
+    // flow is the one from E003 to E004, its label that of the same flow of the sample, read in the language of the captures.
+    const sample = await api.map((await projectOf(api, SAMPLE)).root_map_id);
+    const compliant = compliantFlow(await api.map(mapIdOf(page)), TARGET, sample, SAMPLE);
+    await api.send('PUT', `/api/flows/${compliant.id}/share`, { share: 97 }, compliant.version);
     await page.reload();
     await layer.click();
     await expect(panel.getByTestId('target-comparison')).toBeVisible();
     await expect(panel.getByTestId('target-before-after')).toBeVisible();
-    await panel.getByTestId('target-state').scrollIntoViewIfNeeded();
-    await shot(page, '43-etat-cible-compare', panel);
+    const restore = await alignUnderHeader(panel.getByTestId('target-state'));
+    try {
+      await shot(page, '43-etat-cible-compare', undefined, false, await filledZone(panel));
+    } finally {
+      await restore();
+    }
   });
 }
 
-/** The dialogs of the home page: the opening of a file in every format it reads, the import of a package, the opening of the collection Purchasing of the gallery in the language of the captures, read (never written) in the site next to the repository (captures 34, 30 and 47). */
+/** The dialogs of the home page: the opening of a file in every format it reads, the opening of the collection Purchasing of the gallery in the language of the captures, read (never written) in the site next to the repository (captures 34 and 47). */
 async function homeDialogs(page: Page): Promise<void> {
   await capture(page, '34-ouvrir-un-fichier', async () => {
     await page.getByTestId('header-brand').click();
@@ -456,19 +504,11 @@ async function homeDialogs(page: Page): Promise<void> {
     await page.keyboard.press('Escape');
   });
 
-  await capture(page, '30-import-paquet', async () => {
-    await page.getByTestId('header-brand').click();
-    await page.getByTestId('home-import-package').click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await shot(page, '30-import-paquet');
-    await page.keyboard.press('Escape');
-  });
-
   await capture(page, '47-ouvrir-une-collection', async () => {
     await page.getByTestId('header-brand').click();
     await page.getByTestId('home-open-pmap').click();
     await expect(page.getByRole('dialog', { name: label('files.open_title') })).toBeVisible();
-    await page.getByTestId('open-pmap-file').setInputFiles({ name: `purchasing.${LANGUAGE}.pmaps`, mimeType: 'application/json', buffer: readFileSync(join(SITE, FRENCH ? 'modeles/achats' : 'en/templates/purchasing', `purchasing.${LANGUAGE}.pmaps`)) });
+    await page.getByTestId('open-pmap-file').setInputFiles({ name: basename(TEXTS.collection), mimeType: 'application/json', buffer: readFileSync(join(SITE, TEXTS.collection)) });
     await expect(page.getByTestId('collection-row-0')).toBeVisible();
     await shot(page, '47-ouvrir-une-collection');
     await page.getByTestId('collection-cancel').click();
@@ -492,12 +532,14 @@ test('the captures of the manual', async ({ page, api, context }) => {
   await menusAndSettings(page);
   await settingsAndAccount(page);
   await homeDialogs(page);
-  // The scenarios that change the projects come last: the target state, its milestones, those of the sample, the rules, the shared file.
+  // The scenarios that change the projects come last: the target state, its milestones, those of the sample, the rules, the shared file; then those of the 3.6, on a fresh sample.
   await targetState(page, api);
   await beforeAfter(page, api);
+  await improvementSheet(page);
   await milestonesOfSample(page, api);
   await rules(page);
   await sharedFile(page, api, purchase);
+  await scenes36(page, api);
 
   writeFileSync(join(FOLDER, 'echecs.txt'), failures.length === 0 ? 'aucun\n' : `${failures.join('\n')}\n`, 'utf8');
   // A capture missing makes the run red: the folders of the manual are then not replaced (harnais, series F).

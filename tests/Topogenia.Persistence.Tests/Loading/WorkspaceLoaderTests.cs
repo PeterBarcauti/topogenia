@@ -24,11 +24,13 @@ public sealed class WorkspaceLoaderTests(MigratedDatabases databases) : IClassFi
     [
         typeof(Project), typeof(ProjectCounter), typeof(DeletionBatch), typeof(ProcessMap), typeof(Lane), typeof(Step), typeof(Flow),
         typeof(StepRaci), typeof(Dissolution), typeof(DissolutionStep), typeof(DissolutionObject),
+        // The notes, the attachments and the contents the milestones cite (3.6, lot 13): their bounds count them whatever is asked.
+        typeof(MapNote), typeof(MapAttachment), typeof(MilestoneAttachment),
     ];
 
     private static readonly Dictionary<WorkspaceContent, Type[]> Groups = new()
     {
-        [WorkspaceContent.Sheets] = [typeof(StepSheet), typeof(SheetOperation), typeof(StepSheetVersion)],
+        [WorkspaceContent.Sheets] = [typeof(StepSheet), typeof(SheetOperation), typeof(StepSheetVersion), typeof(StepSheetVersionTranslation), typeof(ProjectTool)],
         [WorkspaceContent.Documents] = [typeof(Document), typeof(DocumentUse), typeof(PainPoint), typeof(PainPointStatusChange)],
         [WorkspaceContent.Translations] = [typeof(Translation)],
         [WorkspaceContent.Members] = [typeof(ProjectMember), typeof(AppUser)],

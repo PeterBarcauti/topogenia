@@ -12,6 +12,7 @@ import { Button } from '../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { askSummaries, SUMMARY_MAX, writeSummary } from '../state/actions/summaries.ts';
 import { useEditor, useMapState } from '../state/EditorContext.tsx';
+import { factSeparator } from '../../../shared/i18n/assembly.ts';
 
 export interface SummaryDialogProps {
   readonly map: Schema<'MapView'>;
@@ -26,7 +27,7 @@ function Written({ summary, language }: { summary: Schema<'MapSummaryView'>; lan
     <>
       <p className="field-hint" data-testid="summary-written">
         {summary.origin === 'ai' ? t('summary.by_ai', { date }) : t('summary.by_hand', { date })}
-        {summary.origin === 'ai' && summary.model !== null && <span className="summary-model"> · {summary.model}</span>}
+        {summary.origin === 'ai' && summary.model !== null && <span className="summary-model">{factSeparator(t)}{summary.model}</span>}
       </p>
       {summary.stale && <p className="field-hint field-hint--warning" data-testid="summary-stale">{t('summary.stale_help')}</p>}
     </>

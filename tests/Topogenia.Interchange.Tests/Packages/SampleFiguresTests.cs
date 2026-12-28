@@ -22,18 +22,18 @@ namespace Topogenia.Interchange.Tests.Packages;
 /// </summary>
 public sealed class SampleFiguresTests
 {
-    public static TheoryData<bool> Languages => new() { false, true };
+    /// <summary>The languages of the samples, each with its shipped package (<see cref="SampleProjectLanguages"/>).</summary>
+    public static TheoryData<string> Languages => [.. SampleProjectLanguages.All.Select(row => row.Language)];
 
-    public static TheoryData<string> Samples => new() { "conges", "leave" };
-
+    /// <summary>The languages of the samples configured, so that a sample in any of them is admitted with its translations.</summary>
     private static readonly LanguageSettings Settings =
-        new(["fr", "en"], "fr", new Dictionary<string, string> { ["fr"] = "Acteur", ["en"] = "Actor" });
+        new([.. SampleProjectLanguages.All.Select(row => row.Language)], "fr", SampleProjectLanguages.All.ToDictionary(row => row.Language, _ => "-"));
 
     [Theory]
     [MemberData(nameof(Languages))]
-    public void A_case_of_the_sample_holds_ten_minutes_of_work_for_more_than_four_working_days_of_lead_time(bool english)
+    public void A_case_of_the_sample_holds_ten_minutes_of_work_for_more_than_four_working_days_of_lead_time(string language)
     {
-        var sample = new SampleProject(english: english);
+        var sample = new SampleProject(language: language);
         var workspace = sample.Workspace();
 
         var stream = ValueStream.Compute(workspace, workspace.RootMap.Id, step => StreamFacts.Of(workspace, step, MemberRole.Facilitator, sample.Alice));
@@ -58,13 +58,14 @@ public sealed class SampleFiguresTests
     }
 
     [Theory]
-    [MemberData(nameof(Samples))]
-    public void The_shipped_sample_passes_what_the_application_checks_before_it_writes_an_imported_project(string name)
+    [MemberData(nameof(Languages))]
+    public void The_shipped_sample_passes_what_the_application_checks_before_it_writes_an_imported_project(string language)
     {
+        var row = SampleProjectLanguages.Of(language);
         var importer = new PackageImporter();
         var context = new OperationContext(Guid.Parse("00000000-0000-0000-0000-0000000000f6"), SampleProject.At(1000), "fr", AppSettings.Default);
-        var package = File.ReadAllBytes(Path.Combine(RepositoryRoot.Path, "samples", name + PackageFormat.Extension));
-        var records = importer.Build(importer.Read(package), new ImportPlan(context, name == "leave" ? "LEAVE" : "CONGES", _ => null, false));
+        var package = File.ReadAllBytes(Path.Combine(RepositoryRoot.Path, "samples", row.Package + PackageFormat.Extension));
+        var records = importer.Build(importer.Read(package), new ImportPlan(context, row.Code, _ => null, false));
         var workspace = new ProjectWorkspace(((Project)records[0]).Id, records);
         ImportedRecords.IgnoreTranslations(workspace, Settings);
 

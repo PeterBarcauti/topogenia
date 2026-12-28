@@ -1,7 +1,7 @@
 // ManualTranslationsDialog.tsx
-// The manual translations of one name from the interface (B-5-28, spec 10: the 1.x had them only through Excel): the text entered, one field per language of the project and « Add a language » for the others (ADR 083), only the languages changed sent.
+// The manual translations of one name from the interface (B-5-28, spec 10: the 1.x had them only through Excel): the text entered, one field per language of the project and « Add a language » for the others (ADR 083), only the languages changed sent; a translation to review confirmed with its text unchanged, a refusal said over what is typed (3.6, lot 13).
 
-import { useId, useState, type SyntheticEvent } from 'react';
+import { Fragment, useId, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ownName } from '../../shared/i18n/languageNames.ts';
 import { useUnsavedForm } from '../../shared/state/useUnsavedForm.ts';
@@ -15,6 +15,12 @@ export interface TranslatedName {
   readonly sourceLanguage: string;
   readonly translations: Readonly<Record<string, string>>;
   readonly max: number;
+  /** What the title names, for a text too long to name itself (« Finalité »); the text itself without it. */
+  readonly label?: string | undefined;
+  /** The text takes several lines. */
+  readonly multiline?: boolean | undefined;
+  /** The languages whose translation is to review, its original changed since: each is confirmed as it is. */
+  readonly stale?: readonly string[] | undefined;
 }
 
 /**
@@ -35,12 +41,14 @@ export interface ManualTranslationsDialogProps {
    * those the name is already translated into; the others come by « Add a language ». None: every language.
    */
   readonly preferred?: readonly string[] | undefined;
+  /** Why the last send was refused, said in the dialog that stays open; none where the refusal is notified. */
+  readonly refusal?: string | null | undefined;
   /** Sends the changes; true when they are saved, the dialog then closes. */
   readonly onSave: (changes: Record<string, string>) => Promise<boolean>;
   readonly onClose: () => void;
 }
 
-export function ManualTranslationsDialog({ named, languages, preferred, onSave, onClose }: ManualTranslationsDialogProps) {
+export function ManualTranslationsDialog({ named, languages, preferred, refusal = null, onSave, onClose }: ManualTranslationsDialogProps) {
   const { t } = useTranslation();
   const formId = useId();
   const targets = languages.filter((language) => language !== named.sourceLanguage);
@@ -49,18 +57,22 @@ export function ManualTranslationsDialog({ named, languages, preferred, onSave, 
     ? targets
     : targets.filter((language) => preferred.includes(language) || named.translations[language] !== undefined || added.includes(language));
   const addable = targets.filter((language) => !given.includes(language));
-  const [fields, setFields] = useState<Record<string, string>>(() => Object.fromEntries(targets.map((language) => [language, named.translations[language] ?? ''])));
+  // What is typed alone: a language left as it was follows its text when the original is read again under the dialog.
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const changes = changedTranslations(named.translations, fields);
+  const changes = changedTranslations(named.translations, typed);
   const changed = Object.keys(changes).length > 0;
   // A translation typed and not saved is a form not validated, for « Quit » (R12).
   useUnsavedForm(changed);
   // The button that submits is disabled without a change and while saving: the browser then submits nothing, Enter included.
-  const submit = async (event: SyntheticEvent) => {
-    event.preventDefault();
+  const send = async (translations: Record<string, string>) => {
     setSaving(true);
-    if (await onSave(changes)) onClose();
+    if (await onSave(translations)) onClose();
     else setSaving(false);
+  };
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    void send(changes);
   };
   const footer = (
     <>
@@ -69,22 +81,37 @@ export function ManualTranslationsDialog({ named, languages, preferred, onSave, 
     </>
   );
   return (
-    <Dialog title={t('translations.manual.title', { name: named.name })} testId="manual-translations" onClose={onClose} footer={footer}>
-      <form id={formId} className="manual-translations" onSubmit={(event) => void submit(event)}>
+    <Dialog title={t('translations.manual.title', { name: named.label ?? named.name })} testId="manual-translations" onClose={onClose} footer={footer}>
+      <form id={formId} className="manual-translations" onSubmit={submit}>
+        {refusal !== null && <p className="field-error" role="alert" data-testid="manual-translations-refusal">{refusal}</p>}
         <p className="muted">{t('translations.manual.help')}</p>
         <div className="field">
           <span className="field-label">{t('translations.manual.original', { language: ownName(named.sourceLanguage) })}</span>
-          <p className="manual-original" lang={named.sourceLanguage} data-testid="manual-translations-original">{named.name}</p>
+          <p className="manual-original" lang={named.sourceLanguage} dir="auto" data-testid="manual-translations-original">{named.name}</p>
         </div>
         {/* The field of a language just added takes the focus, the list it was chosen in gone with its last language (neutral audit ERGO-01). */}
-        {given.map((language) => (
-          <Field key={language} label={t('translations.manual.field', { language: ownName(language) })} testId={`manual-translations-${language}`}>
-            {(control) => (
-              <input {...control} lang={language} value={fields[language] ?? ''} maxLength={named.max} disabled={saving} autoFocus={language === added.at(-1)}
-                onChange={(event) => { setFields((before) => ({ ...before, [language]: event.target.value })); }} />
-            )}
-          </Field>
-        ))}
+        {given.map((language) => {
+          const text = typed[language] ?? named.translations[language] ?? '';
+          const stale = named.stale?.includes(language) === true;
+          const field = {
+            lang: language, value: text, maxLength: named.max, disabled: saving, autoFocus: language === added.at(-1),
+            onChange: (event: { target: { value: string } }) => { setTyped((before) => ({ ...before, [language]: event.target.value })); },
+          };
+          return (
+            <Fragment key={language}>
+              <Field label={t('translations.manual.field', { language: ownName(language) })} testId={`manual-translations-${language}`} hint={stale ? t('translations.manual.stale') : undefined}>
+                {(control) => (named.multiline === true ? <textarea {...control} {...field} rows={3} dir="auto" /> : <input {...control} {...field} />)}
+              </Field>
+              {/* Confirmed, the text shown leaves whether it changed or not, with what was typed in the other languages. */}
+              {stale && (
+                <button type="button" className="link-button" disabled={saving || text.trim() === ''} data-testid={`manual-translations-confirm-${language}`}
+                  onClick={() => void send({ ...changes, [language]: text.trim() })}>
+                  {t('translations.manual.confirm')}
+                </button>
+              )}
+            </Fragment>
+          );
+        })}
         {addable.length > 0 && (
           <label className="manual-add">
             <span className="field-label">{t('translations.manual.add')}</span>

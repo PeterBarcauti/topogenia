@@ -31,13 +31,47 @@ public interface IPmapDocument
 
     /// <summary>The rules of the rule set the document carries (`.pmap` 1.6), shown by the preview of an insertion: none by default.</summary>
     int RuleCount => 0;
+
+    /// <summary>
+    /// The names that several tools of its sheets would bear once the document, its texts in <paramref name="file"/>, is
+    /// inserted into a project of the language <paramref name="project"/> (3.6, ADR 163 point 5): none by default.
+    /// </summary>
+    IReadOnlyList<SharedToolName> SharedTools(string file, string project) => [];
 }
+
+/// <summary>
+/// A name that several tools of a file would bear in the language of the project it is inserted into: those tools, in the
+/// order of the sheets, stay two tools under the names the file gives them, and the person is told.
+/// </summary>
+public sealed record SharedToolName(string Name, IReadOnlyList<string> Tools);
 
 /// <summary>The maps, lanes, steps, flows and sheets of a document.</summary>
 public sealed record PmapCounts(int Maps, int Lanes, int Steps, int Flows, int Sheets);
 
 /// <summary>A project outlined as a document, and whether its sub-maps went deeper than the level written (A-2.17-47).</summary>
-public sealed record PmapOutlineResult(IPmapDocument Document, bool DepthCut);
+public sealed record PmapOutlineResult(IPmapDocument Document, bool DepthCut)
+{
+    /// <summary>
+    /// The translations of the document that bear the witness « to review » (3.6, lot 13 cadrage 5.2, additif point 8): a
+    /// .pmap carries the text of a translation alone, an opening takes each as confirmed, and the copy says how many.
+    /// </summary>
+    public int StaleMarks { get; init; }
+
+    /// <summary>Those of <see cref="StaleMarks"/> on the translations only the 1.7 carries, which a copy « compatible 3.5 » leaves out.</summary>
+    public int StaleMarksOfAdditions { get; init; }
+
+    /// <summary>The translations into the language of the document too long to take the place of their text, which it does not carry: the copy says how many.</summary>
+    public int TranslationsTooLong { get; init; }
+}
+
+/// <summary>
+/// What a document carries that the format of the 3.5 does not (.pmap 1.7, lot 13 cadrage 5.2): its notes, its marks
+/// « to check » and the translations of the texts the 3.6 translates.
+/// </summary>
+public sealed record PmapAdditionsLeft(int Notes, int Marks, int Translations);
+
+/// <summary>A document as a reader of the 3.5 takes it, and the exact count of what was left out of it for that.</summary>
+public sealed record PmapCompatible(IPmapDocument Document, PmapAdditionsLeft Left);
 
 /// <summary>
 /// The records of a new project built from a document, as changes to write, and what it holds; the lines of the comments
@@ -64,7 +98,15 @@ public sealed record PmapExtras(IReadOnlyList<PresentationComment> StepComments,
 /// and the languages of the translations left out because they are not configured.
 /// </summary>
 public sealed record PmapInsertionFile(IPmapDocument Document, string Language, IReadOnlyDictionary<string, string> NameTranslations, int Depth,
-    IReadOnlyList<string> DroppedLanguages);
+    IReadOnlyList<string> DroppedLanguages)
+{
+    /// <summary>
+    /// Whether the file wrote `project.language` (3.6, decision 149 point 9): without it, <see cref="Language"/> is the default
+    /// language the reader put in its place, and the insertion takes the language of origin of the map the file goes under
+    /// (`PmapInsertionRules.Hosted`).
+    /// </summary>
+    public bool LanguageDeclared { get; init; } = true;
+}
 
 /// <summary>
 /// A template collection read (ADR 114): its name and its description, and each of its processes in the order of the file.
@@ -141,16 +183,18 @@ public interface IPmapFormat
     /// <summary>
     /// The document of one map of a project, as the map open in the panel of the assistant (spec 3.0 section 3.1): the map
     /// named under the project, without its sub-maps (the schema of the project gives them), its sheets as
-    /// <paramref name="viewerOf"/> gives them.
+    /// <paramref name="viewerOf"/> gives them, each in the language of the project when it has a translation into it. The
+    /// sheet of <paramref name="asWritten"/>, the step whose notes are to be sorted, keeps its own words (ADR 143).
     /// </summary>
-    PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf);
+    PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, Guid? asWritten);
 
     /// <summary>
     /// The document of a map and of the maps detailed below it down to the levels of the format, the routes of its flows
     /// kept, its sheets as <paramref name="viewerOf"/> gives them: the copy an image of the map carries to be opened again
-    /// (plan 3.1, L7); what a whole copy carries besides when <paramref name="extras"/> is given (1.5).
+    /// (plan 3.1, L7); what a whole copy carries besides when <paramref name="extras"/> is given (1.5). Not
+    /// <paramref name="reopened"/> (the source of a .bpmn): no text is held to the bound of an opening, as in the print.
     /// </summary>
-    PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras);
+    PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras, bool reopened = true);
 
     /// <summary>
     /// What the view in BPMN 2.0 draws of a map (ADR 106), read without any event: the map alone, without its sub-maps (the
@@ -178,6 +222,12 @@ public interface IPmapFormat
     DesiredMap Desired(IPmapDocument document);
 
     /// <summary>
+    /// The roles of the RACI of a document read, which <see cref="Desired"/> does not carry: the letter of each lane, by the
+    /// identifier of the step then the one of the lane, for the steps of every level that have one.
+    /// </summary>
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Roles(IPmapDocument document);
+
+    /// <summary>
     /// The `.pmap` of a map and of every level below it, without the sheets, with the translations: what a translation
     /// by the assistant returns translated (ADR 083).
     /// </summary>
@@ -185,10 +235,11 @@ public interface IPmapFormat
 
     /// <summary>
     /// A proposal opened as a new project with what its map of origin holds (ADR 082): the map and every map below it read
-    /// with their sheets as <paramref name="viewerOf"/> gives them; each step of the proposal named by one of their codes
-    /// takes its sheet and its translations when the proposal gives none.
+    /// with their sheets as <paramref name="viewerOf"/> gives them and the comments of presentation of
+    /// <paramref name="extras"/>; each step of the proposal named by one of their codes takes what the proposal leaves out or
+    /// cannot say.
     /// </summary>
-    IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf);
+    IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras extras);
 
     /// <summary>
     /// The model of a duplication (A-1.2-21): the document of a project without its sheets (AR-10), every level of its
@@ -196,6 +247,12 @@ public interface IPmapFormat
     /// presentation and the glossary when <paramref name="extras"/> is given (1.5).
     /// </summary>
     PmapOutlineResult Model(ProjectWorkspace workspace, PmapExtras? extras);
+
+    /// <summary>
+    /// The document without what the 1.7 adds (the option « Compatible 3.5 », lot 13 Q4): written, it declares the 1.6 at
+    /// most and a reader of the 3.5 opens it; the count of what it leaves is exact, and zero when nothing is left.
+    /// </summary>
+    PmapCompatible Compatible(IPmapDocument document);
 
     /// <summary>The text of a document, written by <paramref name="generatedBy"/> at <paramref name="generatedAt"/>.</summary>
     string Write(IPmapDocument document, string generatedBy, DateTime generatedAt);

@@ -1,0 +1,14 @@
+{
+  "improvement_sheet": {
+    "signoff": {
+      "drafted": "作成",
+      "checked": "確認",
+      "approved": "承認",
+      "date": "日付：{{date}}",
+      "milestone": "最新のマイルストーン：{{name}}"
+    }
+  },
+  "locale": {
+    "signoff_order": "drafted|checked|approved|date|milestone"
+  }
+}

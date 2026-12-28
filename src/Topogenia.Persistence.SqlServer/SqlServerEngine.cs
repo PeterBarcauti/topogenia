@@ -47,6 +47,28 @@ public sealed class SqlServerEngine : DatabaseEngine
             .AddInterceptors(interceptors)
             .Options;
 
+    /// <summary>
+    /// Reads the file that a connection string asks the server to attach as its base, as it is written there
+    /// (<paramref name="file"/>, null when it names none or is empty). False when the connection string cannot be read:
+    /// whether it attaches a file is then unknown, and the caller must not take it for none.
+    /// </summary>
+    public static bool TryReadAttachedFile(string? connectionString, out string? file)
+    {
+        file = null;
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return true;
+        try
+        {
+            var attached = new SqlConnectionStringBuilder(connectionString).AttachDBFilename;
+            file = string.IsNullOrWhiteSpace(attached) ? null : attached;
+            return true;
+        }
+        catch (Exception error) when (error is ArgumentException or FormatException or KeyNotFoundException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>The connection string as given, or with the given command timeout (the default of the commands of its connections).</summary>
     private string ConnectionString(int? commandTimeoutSeconds) => commandTimeoutSeconds is { } seconds
         ? new SqlConnectionStringBuilder(connectionString) { CommandTimeout = seconds }.ConnectionString

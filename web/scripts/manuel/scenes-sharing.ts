@@ -5,8 +5,10 @@ import type { Page } from '@playwright/test';
 import type { Api } from '../../e2e/support/api.ts';
 import { fileEntry } from '../../e2e/support/file-menu.ts';
 import { expect, openMap, stepOf } from '../../e2e/support/journey.ts';
+import { projectOf } from './scenes-milestones.ts';
+import { shortName } from '../../src/shared/download.ts';
 import { capture, shot } from './shots.ts';
-import { code, FRENCH, PRODUCT, SAMPLE } from './texts.ts';
+import { code, fileOfStatus, label, PRODUCT, SAMPLE, TEXTS } from './texts.ts';
 
 /**
  * The pickers of the system cannot be driven: before any script of the page, both are replaced by functions that give
@@ -58,16 +60,12 @@ async function copyFile(page: Page, from: string, to: string): Promise<void> {
   }, { source: from, target: to });
 }
 
-/** The label of a step of the sample changed on the host, as another tab would. */
-async function relabel(api: Api, mapId: string, stepCode: string, label: string): Promise<void> {
+/** The label of a step of the sample changed on the host, as another tab would; the label it had before. */
+async function relabel(api: Api, mapId: string, stepCode: string, text: string): Promise<string> {
   const step = (await api.map(mapId)).steps.find((candidate) => candidate.code === stepCode);
-  await api.send('PATCH', `/api/steps/${step?.id ?? ''}`, { label }, step?.version);
-}
-
-async function projectOf(api: Api, wanted: string): Promise<{ id: string; root_map_id: string }> {
-  const found = (await api.get<{ id: string; code: string; root_map_id: string }[]>('/api/projects')).find((project) => project.code === wanted);
-  if (found === undefined) throw new Error(`No project ${wanted}.`);
-  return found;
+  if (step === undefined) throw new Error(`No step ${stepCode}.`);
+  await api.send('PATCH', `/api/steps/${step.id}`, { label: text }, step.version);
+  return step.label;
 }
 
 /** The sample saved in a shared file and changed: the button of the home page, the File menu, the bar, the conflict and the reload. */
@@ -75,14 +73,16 @@ async function linkedSample(page: Page, api: Api): Promise<void> {
   const status = page.getByTestId('sharing-status');
   let file = '';
   let sample = { id: '', root_map_id: '' };
+  // The label of the first step of the sample before its change, put back as it was read.
+  let original = '';
   await capture(page, '58-fichier-partage-menu', async () => {
     sample = await projectOf(api, SAMPLE);
     await openMap(page, sample.root_map_id, code(1));
     await page.getByTestId('header-file').click();
     await (await fileEntry(page, 'file.sharing_save_as')).click();
     await expect(status).toBeVisible();
-    // « <file> · enregistré à <time> » (sharing.status_saved): the name the save gave, that of shortName.
-    file = (await page.getByTestId('sharing-status-saved').textContent())?.split(' · ')[0] ?? '';
+    // The name the save gave, that of shortName, read on the model of sharing.status_saved in the language of the captures.
+    file = fileOfStatus(label('sharing.status_saved'), (await page.getByTestId('sharing-status-saved').textContent()) ?? '');
     await page.getByTestId('header-file').click();
     await expect(await fileEntry(page, 'file.sharing_save')).toBeVisible();
     await shot(page, '58-fichier-partage-menu', undefined, true);
@@ -91,7 +91,7 @@ async function linkedSample(page: Page, api: Api): Promise<void> {
 
   // A change after the saving: the bar says the name of the file, the time of its saving and « modifié ».
   await capture(page, '61-fichier-partage-bandeau', async () => {
-    await relabel(api, sample.root_map_id, code(1), FRENCH ? 'Besoin de congés exprimé' : 'Need for leave expressed');
+    original = await relabel(api, sample.root_map_id, code(1), TEXTS.shared_label);
     await page.reload();
     await expect(page.getByTestId('sharing-status-modified')).toBeVisible();
     await shot(page, '61-fichier-partage-bandeau', page.getByTestId('app-header'));
@@ -102,7 +102,8 @@ async function linkedSample(page: Page, api: Api): Promise<void> {
   await capture(page, '62-fichier-partage-conflit', async () => {
     const colleague = 'colleague.bin';
     await writeExportInto(page, sample.id, colleague);
-    await relabel(api, sample.root_map_id, code(1), FRENCH ? 'Besoin de congés' : 'Need for leave');
+    if (original === '') throw new Error(`The label of ${code(1)} was not read before its change.`);
+    await relabel(api, sample.root_map_id, code(1), original);
     await copyFile(page, colleague, file);
     await page.reload();
     await expect(stepOf(page, code(1))).toBeVisible();
@@ -142,7 +143,7 @@ export async function sharedFile(page: Page, api: Api, purchase: string): Promis
 
   await capture(page, '60-fichier-partage-ouvrir', async () => {
     const project = await projectOf(api, purchase);
-    const name = `${purchase}_shared.${PRODUCT}`;
+    const name = `${shortName(purchase, TEXTS.purchase.name)}.${PRODUCT}`;
     await page.goto('/');
     await writeExportInto(page, project.id, name);
     const detail = await api.get<{ version: number }>(`/api/projects/${project.id}`);
@@ -153,6 +154,7 @@ export async function sharedFile(page: Page, api: Api, purchase: string): Promis
     await page.getByTestId('home-open-shared').click();
     const dialog = page.getByTestId('sharing-open');
     await expect(dialog.getByTestId('package-preview')).toContainText(purchase);
+    await expect(dialog).toContainText(name);
     await shot(page, '60-fichier-partage-ouvrir');
     await dialog.getByTestId('sharing-open-cancel').click();
     await expect(dialog).toHaveCount(0);

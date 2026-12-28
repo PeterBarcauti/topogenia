@@ -10,6 +10,7 @@ using Topogenia.Domain.Errors;
 using Topogenia.Domain.Milestones;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Projects;
+using Topogenia.Domain.Translations;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 
@@ -27,16 +28,19 @@ public sealed class FrozenContentFormat : IFrozenContents
     /// <summary>
     /// The documents an export without the people, without the milestones and without baselineProject writes now, by the
     /// very function of the entries of a package: the same removal of the dropped characters, the same refusals. No
-    /// milestone header is read and no bound is held.
+    /// milestone header is read and no bound is held. The notes and the headers of the attachments are among them
+    /// (format 2.6); the bytes of the attachments are not: the content cites them by mark, and the core links the
+    /// milestone to them.
     /// </summary>
     public FrozenContent Freeze(FreezeRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         var options = new PackageOptions(WithoutPeople: true) { Comments = request.Comments, FlowComments = request.FlowComments, Voices = request.Voices };
-        var documents = PackageWriter.Entries(request.Workspace, new Dictionary<Guid, string>(), options)
-            .Select(entry => new PackageText(entry.Path, Encoding.UTF8.GetString(entry.Content)))
-            .ToList();
-        return new FrozenContent(PackageFormat.Version, documents);
+        var built = PackageWriter.Built(request.Workspace, new Dictionary<Guid, string>(), options);
+        var documents = built.Entries.Select(entry => new PackageText(entry.Path, Encoding.UTF8.GetString(entry.Content))).ToList();
+        // The oldest version that holds the content, among those that write milestones (lot 13, cadrage 5.2): 2.5 without
+        // anything the 3.6 adds, so that the project still exports a package the version 3.5 reads; 2.6 otherwise.
+        return new FrozenContent(built.Scope.Carries26 ? PackageFormat.Version : PackageFormat.VersionWithoutNotes, documents);
     }
 
     public ContentMark Mark(FrozenContent content) => ContentMarks.Mark(content);
@@ -59,8 +63,10 @@ public sealed class FrozenContentFormat : IFrozenContents
     /// <see cref="Read"/>, then the rebuild of an import under the code of the content, without members, by the actor and
     /// at the time of the context, under new identifiers; then the checks of an imported project that hold for a content
     /// alone: the fields (<c>ImportedRecords.Violations</c>, frozen versions included), then the structure
-    /// (<c>ImportedProjects.Violations</c>). The language of origin is never checked against the installation, and nothing
-    /// of the receiving project is (code, members). A text of a document or of a frozen version that does not read is the
+    /// (<c>ImportedProjects.Violations</c>). Between the two, as an import, the actor that bears the name of its lane takes
+    /// its translations, which the content does not repeat (<see cref="TranslationRules.FollowEveryLane"/>). The language
+    /// of origin is never checked against the installation, and nothing of the receiving project is (code, members). A text
+    /// of a document or of a frozen version that does not read is the
     /// refusal of the content, never an exception of the engine. Nothing is written.
     /// </summary>
     public ThawedContent Thaw(FrozenContent content, ContentMark mark, OperationContext context)
@@ -82,6 +88,7 @@ public sealed class FrozenContentFormat : IFrozenContents
             var languages = LanguagesOf(read.Entries, ((Project)records[0]).SourceLanguage);
             if (ImportedRecords.Violations(workspace, languages) is { Count: > 0 } fields)
                 throw RefusedDocuments.With(Refusal("values", "fields", fields), RefusedDocuments.Of(workspace, languages, fields, read.ProjectCode));
+            TranslationRules.FollowEveryLane(workspace, context);
             if (ImportedProjects.Violations(workspace) is { Count: > 0 } rules)
                 throw Refusal("structure", "rules", [.. rules.Select(rule => rule.Split(':')[0]).Distinct(StringComparer.Ordinal)]);
             return new ThawedContent(workspace, build.Comments, build.FlowComments, build.Voices);

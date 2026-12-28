@@ -6,6 +6,7 @@ import { Footprints, Map as MapIcon, ShieldCheck, Trash2, Users } from 'lucide-r
 import { useTranslation } from 'react-i18next';
 import { navigate, paths } from '../../app/router.ts';
 import { useLocalizedName } from '../../shared/i18n/localizedName.ts';
+import { nameLanguage, useTextLanguage } from '../../shared/i18n/textLanguage.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Icon } from '../../shared/ui/Icon.tsx';
 import type { ProjectItem } from './focus.ts';
@@ -16,19 +17,20 @@ const follow = (path: string) => (event: MouseEvent<HTMLAnchorElement>) => {
 };
 
 export function ProjectList({ projects, onDelete }: { projects: readonly ProjectItem[]; onDelete: (project: ProjectItem) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const nameOf = useLocalizedName();
+  const tag = useTextLanguage();
   return (
     <ul className="project-list">
       {projects.map((project) => (
         <li key={project.id} className="project" data-testid={`project-${project.code}`}>
           <div className="project-title">
-            <a href={paths.map(project.root_map_id)} data-testid={`project-${project.code}-open`} onClick={follow(paths.map(project.root_map_id))}>
+            <a href={paths.map(project.root_map_id)} lang={tag(nameLanguage(i18n.language, project.source_language, project.name_translations))} data-testid={`project-${project.code}-open`} onClick={follow(paths.map(project.root_map_id))}>
               {nameOf(project)}
             </a>
             <span className="chip-code">{project.code}</span>
           </div>
-          {project.description !== null && project.description !== '' && <p>{project.description}</p>}
+          {project.description !== null && project.description !== '' && <p lang={tag(project.source_language)}>{project.description}</p>}
           <div className="project-meta">
             <span><Icon icon={Footprints} size={13} />{t('home.steps', { count: project.step_count })}</span>
             <span aria-hidden="true">·</span>

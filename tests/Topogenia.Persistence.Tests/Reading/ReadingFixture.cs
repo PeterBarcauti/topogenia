@@ -66,7 +66,7 @@ internal static class Runners
 
     public static UserRunner Users(StoreSession session, CurrentUser? user, IUserDirectory? directory = null, params string[] administrators) =>
         new(new UnitOfWork(session), new AccessReader(session), Ports(session, directory, administrators), new RequestUser(user), new FixedClock(),
-            AppSettings.Default, StoreScenario.Languages, new VersionsRead(), new SignInCache());
+            AppSettings.Default, StoreScenario.Languages, new VersionsRead(), new SignInCache(), new ReadSnapshot(session));
 
     public static CommandRunner Commands(StoreSession session, CurrentUser user) =>
         new(new UnitOfWork(session), new AccessReader(session), new WorkspaceStore(session), new OperationLogStore(session),
@@ -74,7 +74,7 @@ internal static class Runners
 
     public static QueryRunner Queries(StoreSession session, CurrentUser user) =>
         new(new AccessReader(session), new WorkspaceStore(session), new OperationLogStore(session), new MapViewBuilder(AppSettings.Default),
-            new RequestUser(user), Beside(session));
+            new RequestUser(user), Beside(session), new ReadSnapshot(session));
 
     /// <summary>The ports of what is kept beside the closed core, on the session of the request (ADR 099 revised).</summary>
     public static Application.Presentation.BesidePorts Beside(StoreSession session) => new(new PresentationCommentStore(session), new FlowPresentationCommentStore(session));

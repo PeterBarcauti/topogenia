@@ -28,6 +28,12 @@ public sealed record PackageCounts(int Maps, int Lanes, int Steps, int Flows, in
 
     /// <summary>Among <see cref="PresentationComments"/>, those the import leaves out, in a language this installation does not configure (AR-119).</summary>
     public int IgnoredComments { get; init; }
+
+    /// <summary>The notes of its maps (format 2.6): none by default, and none in a package of an earlier format.</summary>
+    public int Notes { get; init; }
+
+    /// <summary>The attachments of its maps, by header (format 2.6): none by default, and none in a package of an earlier format.</summary>
+    public int Attachments { get; init; }
 }
 
 /// <summary>
@@ -62,6 +68,15 @@ public interface IReadPackage
     /// unchanged project. Null when the reader does not compute it (an implementation written before the 3.5).
     /// </summary>
     string? ContentSha256 => null;
+
+    /// <summary>
+    /// The bytes of the contents of attachments the package carries (format 2.6, lot 13), by their mark: each one checked
+    /// by the reader (its name is its SHA-256, its first bytes are those of an image of the type its headers say, with
+    /// their size in bytes and in pixels) and each one cited by a header or by a milestone of the package. Empty for a
+    /// package without attachment, for an earlier format and for the frozen content of a milestone, which cites its
+    /// contents by mark only: their bytes stay beside the core, with the project that keeps the milestone.
+    /// </summary>
+    IReadOnlyDictionary<string, byte[]> AttachmentContents => ReadOnlyDictionary<string, byte[]>.Empty;
 }
 
 /// <summary>

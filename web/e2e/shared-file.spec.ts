@@ -5,6 +5,10 @@ import type { Page } from '@playwright/test';
 import type { Api } from './support/api.ts';
 import { fileEntry } from './support/file-menu.ts';
 import { expect, openMap, stepOf, test } from './support/journey.ts';
+import { MODE } from './support/run.ts';
+
+/** The shared file is neither shown nor used in server mode, which shares a project by its base (ADR 129 point 1). */
+const DESKTOP_ONLY = 'The shared file belongs to the desktop mode only (ADR 129 point 1).';
 
 /**
  * The pickers of the system cannot be driven: before any script of the page, both are replaced by functions that give a
@@ -54,6 +58,7 @@ async function relabel(api: Api, mapId: string, code: string, label: string): Pr
 const status = (page: Page) => page.getByTestId('sharing-status');
 
 test('save as, change, Ctrl+S, nothing to save, a change written elsewhere, the conflict, reload, the root map', async ({ page, api }) => {
+  test.skip(MODE !== 'desktop', DESKTOP_ONLY);
   await replacePickers(page);
   const { id: projectId, mapId } = await api.project('ESSAI', 'Essai');
   const lane = (await api.map(mapId)).lanes[0]?.id ?? '';
@@ -114,6 +119,7 @@ test('save as, change, Ctrl+S, nothing to save, a change written elsewhere, the 
 });
 
 test('open a shared project on a fresh origin and find it linked after a reload of the page', async ({ page, api }) => {
+  test.skip(MODE !== 'desktop', DESKTOP_ONLY);
   await replacePickers(page);
   // The file of a colleague: a project exported, then erased here, so that its code is free on this computer.
   const { id: projectId, mapId } = await api.project('LEAVE', 'Leave');

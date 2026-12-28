@@ -4,7 +4,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { PACKAGE_EXTENSION, i18next } from '../../../shared/i18n/i18n.ts';
+import { PACKAGE_EXTENSION, i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { trackUnsavedForm } from '../../../shared/state/pendingWrites.ts';
 import type { FilePreview } from './model.ts';
@@ -192,11 +192,11 @@ describe('the faults and the refusals', () => {
     });
     expect(said.map(([fault, , nothing]) => [fault, nothing])).toEqual(faults.map((fault) => [fault, true]));
     expect(new Set(said.map(([, text]) => text)).size).toBe(faults.length);
-    // Blocked: the two commands of the File menu, word for word as the menu shows them.
+    // Blocked: the two commands of the File menu, word for word as the menu shows them (the short labels of its submenu).
     act(() => { showSharing({ kind: 'fault', fault: 'blocked' }); });
     expect(screen.getByTestId('sharing-fault-text')).toHaveTextContent(
-      `Utilisez « ${i18next.t('package.export')} », puis « ${i18next.t('menu.file_short.replace')} ».`);
-    expect(i18next.t('package.export')).toBe(`Exporter le projet (${PACKAGE_EXTENSION})…`);
+      `Utilisez « ${i18next.t('menu.file_short.export')} », puis « ${i18next.t('menu.file_short.replace')} ».`);
+    expect(i18next.t('menu.file_short.export')).toBe('Exporter un paquet…');
   });
 
   it('a file not found offers to save it elsewhere or to unlink it; another fault only closes', async () => {
@@ -301,5 +301,21 @@ describe('the keyboard and the gestures running', () => {
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('the refusals in Japanese, the sentences without a space between them (task 2.22)', () => {
+  it('another project, another tab, a refusal of the host, the languages refused: each says that nothing was written', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    shown();
+    act(() => { showSharing({ kind: 'other_project', fileCode: 'ESSAI', code: 'CONGES', offerSaveAs: false }); });
+    expect(screen.getByRole('alert').textContent).toBe('このファイルのプロジェクトは ESSAI であり、CONGES ではありません。何も書き込まれませんでした。');
+    act(() => { showSharing({ kind: 'busy_other_tab' }); });
+    expect(screen.getByRole('alert').textContent).toBe('このプロジェクトの保存は、別のタブで既に進行中です。何も書き込まれませんでした。');
+    act(() => { showSharing({ kind: 'host_refused', message: 'この操作を行う権限がありません。', offerSaveAs: false }); });
+    expect(screen.getByRole('alert').textContent).toBe('この操作を行う権限がありません。何も書き込まれませんでした。');
+    act(() => { showSharing({ kind: 'refuse_languages', languages: ['de', 'pt'], offerSaveAs: false }); });
+    expect(screen.getByRole('alert').textContent).toMatch(/ドイツ語、ポルトガル語 のテキスト/);
   });
 });

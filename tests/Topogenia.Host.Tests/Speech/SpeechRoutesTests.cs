@@ -271,6 +271,69 @@ public sealed class SpeechRoutesTests : IClassFixture<SpeechHost>, IClassFixture
         Assert.Equal(200, (await reader.PostAsync(Route(project.RootMapId), Body())).Status);
     }
 
+    /// <summary>
+    /// The bound of the route grows with the length of the text (3.6, lot 12): a synthesis that takes longer than the
+    /// bound of a short sentence is a voice unavailable for a short sentence, and is read for a long text.
+    /// </summary>
+    [Fact]
+    public async Task A_lengthytext_is_given_more_time_than_a_short_sentence()
+    {
+        Fake.Answer = async (_, token) =>
+        {
+            await Task.Delay(SpeechHost.Bound + TimeSpan.FromSeconds(2), token);
+            return FakeSpeech.OneSecond;
+        };
+        var project = await ApiProject.CreateAsync(Host);
+        using var reader = project.Reader;
+
+        var brief = await reader.PostAsync(Route(project.RootMapId), Body("Bonjour."));
+        var lengthy = await reader.PostAsync(Route(project.RootMapId), Body(new string('a', 1000)));
+        for (var attempt = 0; lengthy.Status == 429 && attempt < 20; attempt++)
+            lengthy = await reader.PostAsync(Route(project.RootMapId), Body(new string('a', 1000)));
+
+        Assert.Empty(brief.Refused(503, "VOIX_INDISPONIBLE").EnumerateObject());
+        Assert.True(lengthy.Status == 200, lengthy.Body);
+    }
+
+    /// <summary>
+    /// The gate held by another reading (3.6, lot 12): a request whose bound passes while it waits read nothing, and is
+    /// answered 429 with the code of the voice unavailable and `reason`: `busy`, never 503: the voice did not fail, the
+    /// page may ask again. The reading that held the gate past its own bound is answered 503. Once it has ended, the next
+    /// sentence is read.
+    /// </summary>
+    [Fact]
+    public async Task A_request_that_only_waited_behind_another_reading_is_answered_busy_not_unavailable()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ending = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Fake.Answer = (_, _) =>
+        {
+            started.TrySetResult();
+            // A reading that ends on its own time, whatever its bound: its engine is slow to stop.
+            return ending.Task;
+        };
+        var project = await ApiProject.CreateAsync(Host);
+        using var reader = project.Reader;
+        using var other = project.Reader;
+
+        var holding = reader.PostAsync(Route(project.RootMapId), Body());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        var waiting = await other.PostAsync(Route(project.RootMapId), Body("Bonjour."));
+        var held = await holding;
+        Fake.Answer = (_, _) => Task.FromResult(FakeSpeech.OneSecond);
+        ending.SetResult(FakeSpeech.OneSecond);
+
+        var details = waiting.Refused(429, "VOIX_INDISPONIBLE");
+        Assert.Equal("busy", details.GetProperty("reason").GetString());
+        Assert.Single(details.EnumerateObject());
+        Assert.Empty(held.Refused(503, "VOIX_INDISPONIBLE").EnumerateObject());
+        Assert.Single(Fake.Calls);
+        var next = await reader.PostAsync(Route(project.RootMapId), Body());
+        for (var attempt = 0; next.Status == 429 && attempt < 20; attempt++)
+            next = await reader.PostAsync(Route(project.RootMapId), Body());
+        Assert.Equal(200, next.Status);
+    }
+
     /// <summary>The checks of every write come first (`RequestGuard`): the anti-CSRF header, the origin, the site of the request.</summary>
     [Fact]
     public async Task The_route_is_a_write_for_the_guard_of_the_requests_and_a_request_it_refuses_reads_nothing()
@@ -375,7 +438,7 @@ public sealed class SpeechRoutesTests : IClassFixture<SpeechHost>, IClassFixture
         var user = new UnaskedUser();
         using var gate = new SpeechGate(SpeechHost.Bound);
         var fake = new FakeSpeech();
-        var handler = new SpeechApi(new UserRunner(null!, null!, null!, user, null!, null!, null!, null!, null!), Options.Create(new ProductOptions { Mode = mode }),
+        var handler = new SpeechApi(new UserRunner(null!, null!, null!, user, null!, null!, null!, null!, null!, null!), Options.Create(new ProductOptions { Mode = mode }),
             NullLogger<SpeechApi>.Instance, withGate ? gate : null, withSynthesis ? fake : null);
 
         var refusal = await Assert.ThrowsAsync<DomainException>(() =>

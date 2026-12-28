@@ -4,7 +4,7 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { MAP_ID, replyOf, sampleMap } from '../../../test/maps.ts';
@@ -83,5 +83,23 @@ describe('the panel of the summary (plan 3.1, lot R)', () => {
     await openPanel(sampleMap({ summary: summary(), rights: { structure: false, role: 'reader' } }));
     expect(screen.getByTestId('summary-text')).toHaveTextContent(SENTENCE);
     for (const action of ['summary-edit', 'summary-erase', 'summary-ask', 'summary-save']) expect(screen.queryByTestId(action)).toBeNull();
+  });
+});
+
+describe('the model after who wrote the summary, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    await openPanel(sampleMap({ summary: summary() }));
+    expect(screen.getByTestId('summary-written').textContent).toBe('Écrit par l’IA le 06/11/2026, relu avant d’être gardé · claude-opus-5-5');
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await openPanel(sampleMap({ summary: summary() }));
+    expect(screen.getByTestId('summary-written').textContent).toBe('2026/11/06 に AI が作成し、保存前に確認済み・claude-opus-5-5');
   });
 });

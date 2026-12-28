@@ -106,3 +106,22 @@ la traduction saisie d'une étape sur la carte détaillée qui porte encore son 
 racine), avec la source reçue ; l'import du classeur l'appelle aussi. Les cartes déjà désaccordées ne sont pas réparées
 d'office : enregistrer de nouveau la même traduction les ramène. Inchangé en 3.5 : `OriginLanguage.Exchange` (voir le
 registre pour une flèche abîmée par une inversion de la 3.4).
+
+## Révision (3.6, lot 13, ADR 161)
+
+- **Points 1, 3 et 4.** Les textes exigés puis échangés sont tous ceux du catalogue de la 3.6 : s'ajoutent la
+  description du projet, les fiches vivantes et leurs opérations, les documents, les irritants, les notes et les noms
+  d'outils. Un acteur qui porte le nom du couloir n'est pas exigé : il prend le nouveau nom du couloir. Les fiches et les
+  opérations citent les nouveaux noms d'outils.
+- **Avant l'échange**, ce que les lecteurs lisent des traductions est déposé pour la dernière version validée de chaque
+  fiche (`SheetDeposit.BeforeOriginChange`).
+- **Trois refus entiers de plus** : `OUTILS_TRADUCTION_DOUBLON` (409) quand deux outils ont la même traduction, avec
+  `first`, `second` et `translation` ; `TEXTE_TROP_LONG` quand une traduction dépasse la borne de son original ;
+  `VALEUR_INVALIDE` quand la traduction d'un outil contient un séparateur d'outils.
+- **Point 6.** Fiches, documents et irritants ne gardent plus leur langue. La gardent : les versions validées, les objets à
+  la corbeille (un nom d'outil, qui est au projet, change toujours), une carte racine au nom propre (point 4), le
+  glossaire et les textes qui ne se traduisent pas (responsable d'une action, emplacement d'un document, codes).
+- **Commentaires de présentation** (`CommentLineRules.OriginChanged`, 25/12/2026) : le nouvel original et l'ancien
+  deviennent tous deux des textes saisis à la main. L'ancien original, s'il venait de l'assistant ou d'un classeur,
+  tombait sinon au premier changement du nouveau, et le retour à l'ancienne langue était alors refusé, faute de ce
+  texte.

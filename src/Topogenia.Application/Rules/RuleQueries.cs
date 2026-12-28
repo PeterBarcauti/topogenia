@@ -59,7 +59,7 @@ public sealed class GetRulesQuery(Guid projectId, string language) : ProjectQuer
 
     /// <summary>
     /// The label of a step in the language asked, as a view of its map shows it (`localizedName` of the interface, over
-    /// the translations the view carries, <see cref="TranslationRules.Of"/>): the label entered when the language is its
+    /// the translations the view carries, <see cref="TranslationRules.Of(ProjectWorkspace, TranslationObject, Guid)"/>): the label entered when the language is its
     /// language of origin, a translation into the language of origin being never shown (<see cref="LocalizedText.TakesTranslationIn"/>);
     /// else its translation into the language asked, the code compared as written; else the label entered.
     /// </summary>

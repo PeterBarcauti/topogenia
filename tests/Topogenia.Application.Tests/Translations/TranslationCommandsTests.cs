@@ -32,7 +32,8 @@ public sealed class TranslationCommandsTests
         Assert.Equal([(TranslationObject.Project, project.ProjectId), (TranslationObject.Lane, project.LaneId), (TranslationObject.Step, step)],
             texts.Select(text => (text.Type, text.Id)));
         Assert.Equal(["access", "load"], project.Database.Calls);
-        Assert.Equal([WorkspaceContent.Translations], project.Database.LoadedContents);
+        // Since the lot 13 the workbook lists the texts of the sheets, of the documents and of the pain points too (13.12): it loads them, in one load.
+        Assert.Equal([WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations], project.Database.LoadedContents);
         Assert.False(new GetTranslationsQuery(project.ProjectId, null, Languages).ReadsMapView);
     }
 

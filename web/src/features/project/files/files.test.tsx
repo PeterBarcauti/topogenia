@@ -51,7 +51,7 @@ describe('open a .pmap (B-1.6-01 to B-1.6-12)', () => {
       expect(field('Code court')).toHaveValue('VIS');
     });
     expect(screen.getByText('visites.pmap')).toBeInTheDocument();
-    expect(screen.getByTestId('open-pmap-file')).toHaveAttribute('accept', '.pmap,.pmaps,application/json,.xlsx,.csv,.mmd,.md,.svg');
+    expect(screen.getByTestId('open-pmap-file')).toHaveAttribute('accept', '.pmap,.pmaps,application/json,.xlsx,.csv,.tsv,.txt,.mmd,.md,.svg');
   });
 
   it('a file dropped on the area fills it too', async () => {

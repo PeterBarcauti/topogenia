@@ -28,7 +28,7 @@ public sealed class PurgedTraceTests
     {
         await using var database = await TestDatabase.MigratedAsync(EngineKind.Sqlite);
         var engine = (SqliteEngine)database.Engine;
-        var graph = await PurgeBench.GraphAsync(database);
+        var graph = await PurgeBench.PurgeableGraphAsync(database);
         string[] texts = [graph.Project.Name, graph.Project.Description!, graph.Code];
         await engine.CloseAsync(Token);
         Assert.All(texts, text => Assert.True(Occurrences(database.Name, text) > 0, text));

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using Topogenia.Application.Assistant;
 using Topogenia.Application.Ports;
@@ -54,6 +55,19 @@ public sealed class AssistantInstructions : IAssistantInstructions
     /// <summary>The common instruction followed by the documentation of the formats: the first block of the system, cached.</summary>
     public static string System { get; } = BuildSystem();
 
+    /// <summary>
+    /// The system text of a batch of a translation by batches (3.6, lot 13, cadrage 6.1): its own instruction alone, without
+    /// the documentation of the formats, which a batch does not use; a model with a short context takes it.
+    /// </summary>
+    public static string BatchSystem { get; } = Resource("Instructions.translate-batch.md");
+
+    /// <summary>The system text of an exchange: the one of a batch of a translation by batches, or the common instruction with the documentation of the formats.</summary>
+    public static string SystemOf(AssistantPrompt prompt)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        return prompt.TranslationBatch is null ? System : BatchSystem;
+    }
+
     /// <summary>The instruction of a practice (a tile of the panel); none when the person writes directly.</summary>
     public static string? PracticeOf(AssistantIntent intent) => intent switch
     {
@@ -65,6 +79,7 @@ public sealed class AssistantInstructions : IAssistantInstructions
         AssistantIntent.Report => Resource("Instructions.practice-report.md"),
         AssistantIntent.Summaries => Resource("Instructions.practice-summaries.md"),
         AssistantIntent.Comments => Resource("Instructions.practice-comments.md"),
+        AssistantIntent.Notes => Resource("Instructions.practice-notes.md"),
         _ => null,
     };
 
@@ -96,29 +111,23 @@ public sealed class AssistantInstructions : IAssistantInstructions
     public static string MessageOf(AssistantPrompt prompt)
     {
         ArgumentNullException.ThrowIfNull(prompt);
+        if (prompt.TranslationBatch is { } batch)
+            return BatchMessageOf(prompt, batch);
         var text = new StringBuilder();
         if (prompt.OpenMap is { } map)
             text.Append("<map name=\"").Append(Attribute(prompt.MapName ?? "")).Append("\" format=\"pmap ").Append(PmapVersion).Append("\">\n").Append(map).Append("\n</map>\n\n");
         else
             text.Append("<map>none: the project does not exist yet</map>\n\n");
         text.Append("<selection>").Append(prompt.Selection.Count == 0 ? "none" : string.Join(", ", prompt.Selection)).Append("</selection>\n\n");
-        if (prompt.Languages is { } languages)
-        {
-            text.Append("<languages");
-            if (languages.Origin is { } origin)
-                text.Append(" origin=\"").Append(Attribute(origin)).Append('"');
-            text.Append(" configured=\"").Append(Attribute(string.Join(", ", languages.Configured))).Append('"');
-            if (languages.Target is { } target)
-                text.Append(" target=\"").Append(Attribute(target)).Append('"');
-            text.Append(" />\n\n");
-        }
+        LanguagesOf(text, prompt.Languages);
         text.Append("<exchange practice=\"").Append(Codes.Of(prompt.Intent)).Append("\" scope=\"").Append(ScopeOf(prompt.Scope))
             .Append("\" allowed_forms=\"").Append(string.Join(", ", prompt.Forms.Select(Codes.Of))).Append("\">\n");
         if (PracticeOf(prompt.Intent) is { } practice)
             text.Append(practice).Append('\n');
         else
             text.Append("No tile was chosen: choose the form of your reply among the allowed forms.\n");
-        if (!prompt.Forms.Contains(AssistantForm.Proposal) && prompt.Intent is not (AssistantIntent.Report or AssistantIntent.Summaries or AssistantIntent.Comments))
+        if (!prompt.Forms.Contains(AssistantForm.Proposal)
+            && prompt.Intent is not (AssistantIntent.Report or AssistantIntent.Summaries or AssistantIntent.Comments or AssistantIntent.Notes))
             text.Append("A proposal is not allowed in this exchange (the person may read the map, not change it): answer, ask or analyse.\n");
         text.Append("</exchange>\n\n");
         if (prompt.Intent == AssistantIntent.Report)
@@ -127,6 +136,8 @@ public sealed class AssistantInstructions : IAssistantInstructions
             text.Append(MapsOf(prompt.SummaryMaps)).Append("\n\n");
         if (prompt.Intent == AssistantIntent.Comments)
             text.Append(DraftsOf(prompt.CommentDrafts)).Append("\n\n");
+        if (prompt.Intent == AssistantIntent.Notes && prompt.NotesOfStep is { } notes)
+            text.Append(NotesOf(notes)).Append("\n\n");
         if (prompt.Intent == AssistantIntent.Translate && prompt.Comments.Count + prompt.FlowComments.Count > 0)
             text.Append(CommentsOf(prompt.Comments, prompt.FlowComments)).Append("\n\n");
         if (prompt.Indicators is { } indicators)
@@ -134,6 +145,59 @@ public sealed class AssistantInstructions : IAssistantInstructions
         text.Append("<request>\n").Append(prompt.Request).Append("\n</request>");
         return text.ToString();
     }
+
+    /// <summary>The line of the languages of an exchange: the language of origin, those configured, the language asked.</summary>
+    private static void LanguagesOf(StringBuilder text, AssistantLanguages? languages)
+    {
+        if (languages is null)
+            return;
+        text.Append("<languages");
+        if (languages.Origin is { } origin)
+            text.Append(" origin=\"").Append(Attribute(origin)).Append('"');
+        text.Append(" configured=\"").Append(Attribute(string.Join(", ", languages.Configured))).Append('"');
+        if (languages.Target is { } target)
+            text.Append(" target=\"").Append(Attribute(target)).Append('"');
+        text.Append(" />\n\n");
+    }
+
+    /// <summary>
+    /// The message of a batch of a translation by batches (3.6, lot 13, cadrage 6.1): the languages, the practice and its
+    /// one form, the batch as one JSON object (its number, the language asked, the glossary, the terms fixed, the entries
+    /// with their keys), the request; no map, no selection, no file.
+    /// </summary>
+    public static string BatchMessageOf(AssistantPrompt prompt, AssistantTranslationBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        ArgumentNullException.ThrowIfNull(batch);
+        var text = new StringBuilder();
+        LanguagesOf(text, prompt.Languages);
+        text.Append("<exchange practice=\"").Append(Codes.Of(prompt.Intent)).Append("\" scope=\"a batch of the texts of the project\" allowed_forms=\"")
+            .Append(string.Join(", ", prompt.Forms.Select(Codes.Of))).Append("\">\nTranslate the entries of the batch below, batch ")
+            .Append(batch.Number.ToString(CultureInfo.InvariantCulture)).Append(" of ").Append(batch.Count.ToString(CultureInfo.InvariantCulture))
+            .Append(", into the target language, following the instruction of a translation by batches.\n</exchange>\n\n");
+        var block = JsonSerializer.Serialize(new
+        {
+            batch = batch.Number, of = batch.Count, target = batch.Target, glossary = batch.Glossary,
+            terms = batch.Terms.Select(term => new { kind = term.Kind, source = term.Source, target = term.Target }),
+            entries = batch.Entries.Select(entry => new BatchEntryJson(entry.Key, entry.Kind, entry.Context, entry.Language, entry.Max, entry.Part, entry.Retry, entry.Text)),
+        }, BatchJson);
+        text.Append("<translation_batch>\n").Append(block).Append("\n</translation_batch>\n\n");
+        text.Append("<request>\n").Append(prompt.Request).Append("\n</request>");
+        return text.ToString();
+    }
+
+    /// <summary>An entry of a batch as the model reads it; the part and the reason of a retry are left out when absent.</summary>
+    private sealed record BatchEntryJson(
+        string Key, string Kind, string Context, string Language, int Max,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Retry,
+        string Text);
+
+    /// <summary>The batch written in snake case, every script as it is, so that the model reads the texts and not their escapes.</summary>
+    private static readonly JsonSerializerOptions BatchJson = new()
+    {
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All), PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+    };
 
     /// <summary>
     /// The maps whose summary is asked (plan 3.1, lot R), one a line: the reference the reply gives back, the name of the
@@ -184,6 +248,17 @@ public sealed class AssistantInstructions : IAssistantInstructions
             today = target.Current, written_by = target.CurrentSource,
         }), CommentsJson);
         return "<comments_to_write>\n" + list + "\n</comments_to_write>";
+    }
+
+    /// <summary>
+    /// The step whose notes are sorted into the sections of its sheet (ADR 143, point 6): one line beside the map, never in
+    /// it, its code and the language of its sheet escaped as every attribute. The notes are not repeated: they go with the
+    /// map, in the free text of the sheet.
+    /// </summary>
+    public static string NotesOf(AssistantNotesOfStep notes)
+    {
+        ArgumentNullException.ThrowIfNull(notes);
+        return $"<notes_of_step step=\"{Attribute(notes.Step)}\" sheet_language=\"{Attribute(notes.SheetLanguage)}\" />";
     }
 
     /// <summary>The JSON of the comments: every letter as it is, the characters of markup and the quotes as their escapes.</summary>
@@ -277,6 +352,13 @@ public sealed class AssistantInstructions : IAssistantInstructions
     /// </summary>
     public static string EffortOf(AssistantIntent intent) => intent == AssistantIntent.Ask ? "medium" : "high";
 
+    /// <summary>The effort of an exchange: medium for a batch of a translation by batches, whose texts ask care more than reasoning; otherwise that of its practice.</summary>
+    public static string EffortOf(AssistantPrompt prompt)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        return prompt.TranslationBatch is null ? EffortOf(prompt.Intent) : "medium";
+    }
+
     /// <summary>
     /// The whole prompt as one text, for the copy and paste: the same parts in the same order, the former turns written as
     /// such, the documents joined as their text (a PDF or an image named, for the person joins it in their AI), and the
@@ -285,6 +367,13 @@ public sealed class AssistantInstructions : IAssistantInstructions
     public string Render(AssistantPrompt prompt)
     {
         ArgumentNullException.ThrowIfNull(prompt);
+        if (prompt.TranslationBatch is not null)
+        {
+            // A batch alone: its instruction, its message, the schema of its one form; no schema of the project, no former exchange, no file.
+            return new StringBuilder(BatchSystem).Append("\n\n# This exchange\n\n").Append(MessageOf(prompt)).Append("\n\n")
+                .Append("# The schema of your reply\n\nReply with one JSON object that follows this JSON Schema, and nothing before or after it:\n\n")
+                .Append(ReplySchema.For(prompt)).ToString();
+        }
         var text = new StringBuilder(System).Append("\n\n");
         if (SchemaOf(prompt) is { } schema)
             text.Append(schema).Append("\n\n");

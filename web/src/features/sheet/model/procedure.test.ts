@@ -1,7 +1,7 @@
 // procedure.test.ts
-// The lines of the procedure: at least one shown, a line inserted, removed, moved by a button or by the handle (annex B 4, AR-89).
+// The lines of the procedure: at least one shown, a line inserted, removed, moved by a button or by the handle (annex B 4, AR-89), the identifiers the host gave to the new ones taken once saved.
 
-import { EMPTY_LINE, insertLine, isBlank, moveLine, removeLine, shownLines } from './procedure.ts';
+import { EMPTY_LINE, insertLine, isBlank, moveLine, removeLine, shownLines, withIdentifiers } from './procedure.ts';
 
 const line = (text: string) => ({ text, tool: '', nature: null });
 const texts = (lines: readonly { text: string }[]) => lines.map((one) => one.text);
@@ -29,7 +29,26 @@ describe('the lines of the procedure (B-4-29, B-4-33, B-4-35, B-4-36, AR-89)', (
   });
 
   it('a line is blank without text, tool nor nature', () => {
-    expect([isBlank(EMPTY_LINE), isBlank(line('a')), isBlank({ text: '', tool: 'ERP', nature: null }), isBlank({ text: '', tool: '', nature: 'check' })])
+    expect([isBlank(EMPTY_LINE), isBlank(line('a')), isBlank({ text: '', tool: 'Calc', nature: null }), isBlank({ text: '', tool: '', nature: 'check' })])
       .toEqual([true, false, false, false]);
+  });
+});
+
+describe('the identifiers the host gave (3.6, lot 13, task 13.25)', () => {
+  const saved = (id: string, text: string) => ({ id, text, tool: null, nature: null });
+  const ids = (lines: readonly { id?: string | null | undefined }[]) => lines.map((one) => one.id ?? null);
+
+  it('a new line takes the one of the operation of its text, two lines of the same text one each', () => {
+    const typed = [{ ...line('Saisir'), id: 'o1' }, line(' Saisir '), line('Saisir')];
+    expect(ids(withIdentifiers(typed, [saved('o1', 'Saisir'), saved('o2', 'Saisir'), saved('o3', 'Saisir')]))).toEqual(['o1', 'o2', 'o3']);
+  });
+
+  it('a line retyped since the send, a blank line and a line whose operation is kept stay as they are, the list itself when nothing changes', () => {
+    const typed = [{ ...line('Saisie'), id: 'o1' }, line('Classer le dossier'), line('')];
+    expect(withIdentifiers(typed, [saved('o1', 'Saisir'), saved('o2', 'Classer')])).toBe(typed);
+  });
+
+  it('a line whose operation the host no longer holds takes the one the host made of its text', () => {
+    expect(ids(withIdentifiers([{ ...line('Saisir'), id: 'gone' }], [saved('o9', 'Saisir')]))).toEqual(['o9']);
   });
 });

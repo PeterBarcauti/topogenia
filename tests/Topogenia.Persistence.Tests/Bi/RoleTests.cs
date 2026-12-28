@@ -33,7 +33,7 @@ public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<Migra
 
     /// <summary>The application appends to them and may purge them, never rewrites them (1.x `DENY UPDATE`).</summary>
     private static readonly string[] DataHistories =
-        [TableNames.StepSheetVersion, TableNames.PainPointStatusHistory, TableNames.AuditEvent, TableNames.MilestoneContent];
+        [TableNames.StepSheetVersion, TableNames.PainPointStatusHistory, TableNames.AuditEvent, TableNames.MilestoneContent, TableNames.StepSheetVersionTranslation];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -79,10 +79,13 @@ public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<Migra
         Assert.Equal(expected.Order(StringComparer.Ordinal), held);
         // 35 tables: the summaries of the maps (plan 3.1, lot R) and the photos of the indicators (Makigami M8) came with the 3.1,
         // the comments of presentation of the steps and of the flows (ADR 099) and the voices of the projects (ADR 103) with the 3.2,
-        // the rule set of a project and its rules (ADR 118 and 125), the milestones and their frozen contents (ADR 120 and 127) with the 3.5.
-        Assert.Equal(35, tables.Count);
+        // the rule set of a project and its rules (ADR 118 and 125), the milestones and their frozen contents (ADR 120 and 127) with the 3.5;
+        // 41 with the 3.6 (lot 13, cadrage 4.1): the notes, the attachments of the maps, their contents, the contents a milestone cites, the
+        // names of tools and the translations deposited for a validated version.
+        Assert.Equal(41, tables.Count);
         Assert.Subset(tables.ToHashSet(StringComparer.Ordinal), new[] { TableNames.ProjectRuleSet, TableNames.ProjectRule, TableNames.Milestone,
-            TableNames.MilestoneContent }.Select(table => $"{SqlServerEngine.Schema}.{table}").ToHashSet(StringComparer.Ordinal));
+            TableNames.MilestoneContent, TableNames.MapNote, TableNames.MapAttachment, TableNames.AttachmentContent, TableNames.MilestoneAttachment,
+            TableNames.ProjectTool, TableNames.StepSheetVersionTranslation }.Select(table => $"{SqlServerEngine.Schema}.{table}").ToHashSet(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -171,16 +174,34 @@ public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<Migra
         context.Entry(frozen).Property(item => item.Content).CurrentValue = "{}\n";
         await AssertDeniedAsync(() => context.SaveChangesAsync(Token));
         context.ChangeTracker.Clear();
+        // A translation deposited for a validated version is appended, purged with its sheet, never rewritten (lot 13, cadrage 2.6 and 4.2).
+        var deposit = await context.Set<StepSheetVersionTranslation>().FirstAsync(item => item.VersionId == graph.Versions[0].Id && item.Stale, Token);
+        context.Entry(deposit).Property(item => item.Stale).CurrentValue = false;
+        await AssertDeniedAsync(() => context.SaveChangesAsync(Token));
+        context.ChangeTracker.Clear();
+        context.Entry(deposit).Property(item => item.Text).CurrentValue = "Rewritten";
+        context.Entry(deposit).State = EntityState.Modified;
+        await AssertDeniedAsync(() => context.SaveChangesAsync(Token));
+        context.ChangeTracker.Clear();
 
         context.Add(new PainPointStatusChange(Guid.CreateVersion7(), graph.PainPoint.Id, PainPointStatus.Dropped, PainPointStatus.Reported, "Reopened",
             graph.Owner.Id, graph.At(20)));
         var appended = new AuditEvent(Guid.CreateVersion7(), graph.At(20), graph.Owner.Id, "project.export", graph.Project.Id, null);
         context.Add(appended);
         context.Add(new MilestoneDocument(graph.Milestone.Id, "notes.json", "2.5", "{}\n"));
+        var kept = graph.Versions.Single(item => item.Id != version.Id);
+        var appendedDeposit = new StepSheetVersionTranslation(kept.Id, TranslationField.Purpose, StepSheetVersionTranslation.NoOperation, "en",
+            "Purpose (en)", TranslationSource.Auto, false);
+        context.Add(appendedDeposit);
+        var deposits = await context.Set<StepSheetVersionTranslation>().Where(item => item.VersionId == version.Id).ToListAsync(Token);
+        context.RemoveRange(deposits);
         context.RemoveRange(change, version, audit, frozen);
         await context.SaveChangesAsync(Token);
         context.ChangeTracker.Clear();
         Assert.False(await context.Set<StepSheetVersion>().AnyAsync(item => item.Id == version.Id, Token));
+        Assert.Equal(appendedDeposit, await context.Set<StepSheetVersionTranslation>().AsNoTracking()
+            .SingleAsync(item => item.VersionId == kept.Id && item.Field == TranslationField.Purpose, Token));
+        Assert.False(await context.Set<StepSheetVersionTranslation>().AnyAsync(item => item.VersionId == version.Id, Token));
         Assert.Equal(graph.MilestoneDocuments.Where(item => item.MilestoneId == graph.Milestone.Id && item.Entry != frozen.Entry).Select(item => item.Entry)
             .Append("notes.json").Order(StringComparer.Ordinal), (await context.Set<MilestoneDocument>().Where(item => item.MilestoneId == graph.Milestone.Id)
             .Select(item => item.Entry).ToListAsync(Token)).Order(StringComparer.Ordinal));

@@ -1,11 +1,12 @@
 // mermaid.test.ts
-// The diagrams written for Mermaid (plan 3.1, L3): texts cut into lines and never cut short, signs escaped, one subgraph per lane, the shapes of the types, the flows and their labels, the steps with a problem coloured; each diagram read by Mermaid itself.
+// The diagrams written for Mermaid (plan 3.1, L3): texts cut into lines by the one rule of the lines (decision 147) and never cut short, signs escaped, one subgraph per lane, the shapes of the types, the flows and their labels, the steps with a problem coloured; each diagram read by Mermaid itself.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import mermaid from 'mermaid';
 import { flowOf, laneOf, mapOf, sampleMap, stepOf } from '../../../test/maps.ts';
-import { arialMeasure, WIDE_CHARACTER } from './arialWidth.ts';
+import { BREAK_WITHOUT_SPACE, graphemesOf, piecesOf } from '../../../shared/text/lineBreak.ts';
+import { arialMeasure } from './arialWidth.ts';
 import { boxText, escaped, flowchartOf, journeyOf, LINE_MAX, lines, mermaidInit, pieOf, quadrantOf, quoted } from './mermaid.ts';
 
 /** Mermaid reads the text: it throws on a fault of syntax. */
@@ -30,6 +31,31 @@ describe('the texts of a diagram (rendu Mermaid : aucun titre coupé)', () => {
     expect(cut.map((line, index) => (index < cut.length - 1 ? line.slice(0, -1) : line)).join('')).toBe(word);
   });
 
+  it('the Mermaid export puts no hyphen in a script without spaces and keeps it in a Latin word', () => {
+    const count = (line: string) => graphemesOf(line.replace(BREAK_WITHOUT_SPACE, '')).length;
+    for (const text of ['申請者は休暇申請書に記入して上長に提出し、承認を受けてから人事部に回付します', '申请人填写休假申请表并提交给上级领导审批后由人事部门统一归档保存', 'ภาษาไทยเป็นภาษาที่สวยงามมากและมีประวัติศาสตร์ยาวนาน']) {
+      const cut = lines(text);
+      expect([text, cut.length > 1, cut.every((line) => count(line) <= LINE_MAX), cut.some((line) => line.endsWith('-'))]).toEqual([text, true, true, false]);
+      // A line broken without a space says so by the zero width space, so that the reading joins it without a space.
+      expect(cut.slice(0, -1).every((line) => line.endsWith(BREAK_WITHOUT_SPACE))).toBe(true);
+      expect(cut.map((line) => line.replace(BREAK_WITHOUT_SPACE, '')).join('')).toBe(text);
+    }
+    expect(lines('Anticonstitutionnellement-et-plus-encore')).toEqual(['Anticonstitutionnelleme-', 'nt-et-plus-encore']);
+    // The boxes of a journey read the same rule: a Thai text breaks between its words, without a hyphen.
+    expect(boxText('ภาษาไทยเป็นภาษาที่สวยงามมากและมีประวัติศาสตร์ยาวนาน')).not.toMatch(/-/u);
+    // Korean breaks between its syllables as the screen does, or at a space, which needs no sign.
+    expect(lines('대한민국의 수도는 서울특별시이고 가장 큰 항구 도시는 부산광역시입니다')).toEqual([`대한민국의 수도는 서울특별시이고 가장 큰 항${BREAK_WITHOUT_SPACE}`, '구 도시는 부산광역시입니다']);
+    expect(lines('우리나라의 수도는 서울특별시이며 인구가 가장 많은 도시입니다')).toEqual(['우리나라의 수도는 서울특별시이며 인구가 가장', '많은 도시입니다']);
+  });
+
+  it('cuts a Latin code wider than a line by force away from its hyphen, the line not full marked for its reading back (decision 147)', () => {
+    // The cut of 3.5 would fall after the hyphen (« …V-- ») or before it (« -WXYZ »): it comes back to the letter before.
+    expect(lines('ABCDEFGHIJKLMNOPQRSTUV-WXYZ')).toEqual([`ABCDEFGHIJKLMNOPQRSTU${BREAK_WITHOUT_SPACE}-`, 'V-WXYZ']);
+    expect(lines('ABCDEFGHIJKLMNOPQRSTUVW-XYZ')).toEqual([`ABCDEFGHIJKLMNOPQRSTUV${BREAK_WITHOUT_SPACE}-`, 'W-XYZ']);
+    // A cut away from the hyphen keeps the full line of 3.5, unmarked.
+    expect(lines('ABCDEFGHIJKLMNOPQRSTUVWX-YZ')).toEqual(['ABCDEFGHIJKLMNOPQRSTUVW-', 'X-YZ']);
+  });
+
   it('writes the signs Mermaid reads as their entity codes, the sign of the codes first', () => {
     expect(escaped('A "B" <C> #1 `d`')).toBe('A #quot;B#quot; #lt;C#gt; #35;1 #96;d#96;');
     expect(quoted(['VIS-E001', 'Saisir'])).toBe('"VIS-E001<br/>Saisir"');
@@ -38,10 +64,14 @@ describe('the texts of a diagram (rendu Mermaid : aucun titre coupé)', () => {
 
 describe('the texts of a journey (rendu Mermaid, retour de l’essai du rapport)', () => {
   const font = { size: 13, weight: 400 };
-  /** The lines a browser makes of a text at 136 px, at its spaces, after a hyphen and between two characters of a wide script. */
+  /** The lines a browser makes of a text at 136 px: where the one rule of the lines breaks it, and after a hyphen. */
   const rows = (text: string) => {
     const out = [''];
-    for (const piece of text.match(new RegExp(`${WIDE_CHARACTER.source}|[^ \\-${WIDE_CHARACTER.source.slice(1, -1)}]+-?|-| `, 'gu')) ?? []) {
+    const parts = piecesOf(text).flatMap(({ text: piece, space }) => {
+      const bits = piece.split(/(?<=-)/u);
+      return bits.map((bit, index) => (space && index === bits.length - 1 ? `${bit} ` : bit));
+    });
+    for (const piece of parts) {
       const line = out[out.length - 1] ?? '';
       if (line === '' || arialMeasure(`${line}${piece}`.trimEnd(), font) <= 136) out[out.length - 1] = `${line}${piece}`;
       else out.push(piece.trimStart());

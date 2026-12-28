@@ -1,13 +1,18 @@
 // svg.ts
-// The image SVG of a map (plan 3.1, L7), and the scene SVG of a presentation stage (ADR 097): the map redrawn from its layout as the canvas shows it in its state of export or under a presentation spotlight, lanes with their margin (or bands alone on stage), flows with their heads and labels, steps with what hangs on them, the value stream under them, the marks of the layer « Analysis » when asked, the line of the classification on static exports; texts, paths and shapes only (no foreignObject, no variable, no script), Inter carried in the image; the copy of the map in its metadata when the person asks for it.
+// The image SVG of a map (plan 3.1, L7), and the scene SVG of a presentation stage (ADR 097): the map redrawn from its layout as the canvas shows it in its state of export or under a presentation spotlight, lanes with their margin (or bands alone on stage), flows with their heads and labels, steps with what hangs on them, the value stream under them, the marks of the layer « Analysis » when asked, the workshop notes when given (3.6, lot 13), the line of the classification on static exports; texts, paths and shapes only (no foreignObject, no variable, no script), Inter carried in the image; the copy of the map in its metadata when the person asks for it.
 
 import { EDGE_LABEL, EDGE_STROKE, HANDOFF_STROKE, LANE_HEADER_WIDTH, LIT_STROKE } from '../model/geometry/constants.ts';
+import type { Rect } from '../model/geometry/grid.ts';
 import { labelWithShare, type FlowFigure, type LaneBand, type MapLayout, type StepFigure } from '../model/mapLayout.ts';
-import { wrapLines, type TextFont } from '../model/textSize.ts';
-import { arialMeasure } from './arialWidth.ts';
-import { esc, headOf, iconOf, lineOf, num, rectOf, SANS } from './svgDraw.ts';
-import { stepOf, streamOf, type StepPen, type SvgPresentation } from './svgSteps.ts';
+import type { NoteFigure, NotesLayout } from '../model/noteLayout.ts';
+import { wrapLines, type TextFont, type TextMeasure } from '../model/textSize.ts';
+import { officeMeasure } from './arialWidth.ts';
+import { esc, headOf, iconOf, interfaceTag, languageTag, lineOf, num, originTag, rectOf, rootAttributes, rootFamily } from './svgDraw.ts';
+import { notesOf, withNotes, type SvgNotes } from './svgNotes.ts';
+import { stepLight, stepOf, streamOf, type StepPen, type SvgLight, type SvgPresentation } from './svgSteps.ts';
 
+export type { SvgLanguages } from './svgDraw.ts';
+export type { NoteLook, SvgNotes } from './svgNotes.ts';
 export type { AnalysisLook, SvgAnalysis, SvgLook, SvgPresentation, SvgSpot } from './svgSteps.ts';
 
 /** What the image is drawn with besides the steps: its title, the line of the classification, the faces of Inter, the copy of the map. */
@@ -24,6 +29,8 @@ export interface SvgOptions extends StepPen {
    * poster, the PDF of the project and the presentation stage are drawn by the browser in Inter: absent, the canvas measure.
    */
   readonly officeMargin?: boolean;
+  /** The workshop notes of the map (3.6, lot 13); without them (hidden, or none), the image is the one of a map without notes. */
+  readonly notes?: SvgNotes | null;
 }
 
 /** The dimensions of a presentation stage SVG and the pixel origin corresponding to map coordinate `(0, 0)`. */
@@ -40,7 +47,7 @@ const DEFAULT_VISITED_FLOW_OPACITY = 0.62;
 const DEFAULT_FADED_FLOW_OPACITY = 0.45;
 const DEFAULT_STAGE_MARGIN = 64;
 
-function flowStateOf(presentation: SvgPresentation, id: string): SpotFlowState {
+function flowStateOf(presentation: SvgLight, id: string): SpotFlowState {
   const { spot } = presentation;
   if (!spot.dim) return 'open';
   if (spot.litFlows.has(id)) return 'lit';
@@ -49,8 +56,26 @@ function flowStateOf(presentation: SvgPresentation, id: string): SpotFlowState {
   return 'faded';
 }
 
+/** What the line of a flow is drawn with. */
+type FlowPen = Pick<SvgOptions, 'look' | 'analysis' | 'presentation'>;
+
+/** The opacity of a flow on a presentation stage; null where it is drawn whole. */
+function flowLight(presentation: SvgLight | null, id: string): number | null {
+  if (presentation === null) return null;
+  const state = flowStateOf(presentation, id);
+  if (state === 'visited') return presentation.visitedOpacity ?? DEFAULT_VISITED_FLOW_OPACITY;
+  return state === 'faded' ? (presentation.fadedFlowOpacity ?? DEFAULT_FADED_FLOW_OPACITY) : null;
+}
+
+/** The opacity of a note on a presentation stage: that of its step or its flow; a note of the map is left aside with the flows while a scene lights a part of it. */
+export function noteLight(presentation: SvgLight | null, { note }: NoteFigure): number | null {
+  if (note.step_id !== null) return stepLight(presentation, note.step_id);
+  if (note.flow_id !== null) return flowLight(presentation, note.flow_id);
+  return presentation?.spot.dim === true ? (presentation.fadedFlowOpacity ?? DEFAULT_FADED_FLOW_OPACITY) : null;
+}
+
 /** A flow and its head: in the colour of the analysis and thicker where the case changes hands, or lit/dimmed on a presentation stage. */
-function flowOf(pen: SvgOptions, figure: FlowFigure): string {
+function flowOf(pen: FlowPen, figure: FlowFigure): string {
   const presentation = pen.presentation ?? null;
   const handoff = pen.analysis?.marks.handoffs.has(figure.route.id) === true ? pen.analysis.look.handoff : null;
   if (presentation === null) {
@@ -61,11 +86,12 @@ function flowOf(pen: SvgOptions, figure: FlowFigure): string {
   const [colour, width] = state === 'lit'
     ? [presentation.accent, LIT_STROKE]
     : handoff === null ? [pen.look.edge, EDGE_STROKE] : [handoff, HANDOFF_STROKE];
-  const opacity = state === 'visited'
-    ? (presentation.visitedOpacity ?? DEFAULT_VISITED_FLOW_OPACITY)
-    : state === 'faded' ? (presentation.fadedFlowOpacity ?? DEFAULT_FADED_FLOW_OPACITY) : null;
+  const opacity = flowLight(presentation, figure.route.id);
   return `<g class="flow"${opacity === null ? '' : ` opacity="${num(opacity)}"`}><path d="${esc(figure.route.path)}" fill="none" stroke="${colour}" stroke-width="${num(width)}"/>${headOf(figure.route, colour)}</g>`;
 }
+
+/** The lines of flows drawn again over the notes that meet them, for the canvas captured (3.6, lot 13). */
+export const flowsOver = (pen: FlowPen, figures: readonly FlowFigure[]): string[] => figures.map((figure) => flowOf(pen, figure));
 
 /** The margin round the map, the space under it and the line of the classification, as the PNG frames it (capture.ts). */
 const MARGIN = 24;
@@ -109,16 +135,18 @@ function laneOf(pen: SvgOptions, band: LaneBand, width: number): string {
   const total = names.length * 17 + 5 + normal(12) + (stream.length > 0 ? 5 + 15 * stream.length : 0);
   let top = band.top + 12 + (band.height - 1 - 24 - total) / 2;
   const left = -LANE_HEADER_WIDTH + 14;
-  names.forEach((line, index) => out.push(lineOf(left, top + index * 17, 17, { font: NAME, fill: ink }, esc(line))));
+  const own = originTag(pen.languages, band.untranslated, band.lane.source_language);
+  const ui = interfaceTag(pen.languages);
+  names.forEach((line, index) => out.push(lineOf(left, top + index * 17, 17, { font: NAME, fill: ink, tag: own }, esc(line))));
   top += names.length * 17 + 5;
-  out.push(lineOf(left, top, normal(12), { font: SMALL, fill: ink }, esc(t(`map.lane_types.${band.lane.type}`))));
+  out.push(lineOf(left, top, normal(12), { font: SMALL, fill: ink, tag: ui }, esc(t(`map.lane_types.${band.lane.type}`))));
   top += normal(12) + 5;
-  stream.forEach((line, index) => out.push(lineOf(left, top + index * 15, 15, { font: line.missing ? { size: 12, weight: 600 } : SMALL, fill: line.missing ? look.warningText : look.textMuted }, esc(line.text))));
+  stream.forEach((line, index) => out.push(lineOf(left, top + index * 15, 15, { font: line.missing ? { size: 12, weight: 600 } : SMALL, fill: line.missing ? look.warningText : look.textMuted, tag: ui }, esc(line.text))));
   return out.join('');
 }
 
 /** A line of the label of a flow, the share of its cases in its weight and colour when the line ends with it. */
-function labelLine(pen: SvgOptions, figure: FlowFigure, line: string): string {
+function labelLine(pen: SvgOptions, figure: FlowFigure, line: string, origin: string): string {
   const share = figure.share;
   const italic = figure.untranslated ? ' font-style="italic"' : '';
   // The lines are wrapped at their spaces and joined by plain ones: the share is found with its spaces made plain (« 15 % »).
@@ -126,16 +154,18 @@ function labelLine(pen: SvgOptions, figure: FlowFigure, line: string): string {
   if (share === null || !line.endsWith(shareText)) return italic === '' ? esc(line) : `<tspan${italic}>${esc(line)}</tspan>`;
   const before = line.slice(0, line.length - shareText.length);
   const weight = share.unknown ? 700 : share.remainder ? 500 : 600;
-  const style = `font-weight="${String(weight)}" fill="${share.unknown ? pen.look.warningText : pen.look.text}"${share.remainder ? ' font-style="italic"' : ''}`;
+  // The share is written by the layout in the language of the interface: it says so when the text it ends differs.
+  const language = pen.languages === undefined ? '' : languageTag(pen.languages, pen.languages.ui, figure.untranslated ? origin : pen.languages.shown);
+  const style = `font-weight="${String(weight)}"${language} fill="${share.unknown ? pen.look.warningText : pen.look.text}"${share.remainder ? ' font-style="italic"' : ''}`;
   return `${before === '' ? '' : `<tspan${italic}>${esc(before)}</tspan>`}<tspan ${style}>${esc(shareText)}</tspan>`;
 }
 
 /** The label of a flow in the box the routing placed: its text wrapped as measured, centred, the icon of its documents and their count after it. */
-function flowLabelOf(pen: SvgOptions, figure: FlowFigure): string {
+function flowLabelOf(pen: SvgOptions, figure: FlowFigure, origin: string): string {
   const box = figure.route.label;
   if (box === null) return '';
   const { look, measure, icons } = pen;
-  const text = labelWithShare(figure.text, figure.share).trim();
+  const text = labelWithShare(figure.text, figure.share, pen.t).trim();
   const documents = figure.documents.length;
   const frame = 2 * EDGE_LABEL.paddingX + 2 * EDGE_LABEL.border;
   const badge = documents === 0 ? 0 : EDGE_LABEL.iconSize + EDGE_LABEL.iconGap + measure(String(documents), EDGE_FONT);
@@ -146,7 +176,7 @@ function flowLabelOf(pen: SvgOptions, figure: FlowFigure): string {
   const start = box.x + (box.width - textWidth - gap - badge) / 2;
   const top = box.y + (box.height - lines.length * EDGE_LABEL.lineHeight) / 2;
   const out = [rectOf(box.x + 0.5, box.y + 0.5, box.width - 1, box.height - 1, 5.5, `fill="${look.surface}" stroke="${look.border}"`)];
-  lines.forEach((line, index) => out.push(lineOf(start + textWidth / 2, top + index * EDGE_LABEL.lineHeight, EDGE_LABEL.lineHeight, { font: EDGE_FONT, fill: look.textMuted, anchor: 'middle' }, labelLine(pen, figure, line))));
+  lines.forEach((line, index) => out.push(lineOf(start + textWidth / 2, top + index * EDGE_LABEL.lineHeight, EDGE_LABEL.lineHeight, { font: EDGE_FONT, fill: look.textMuted, anchor: 'middle', tag: originTag(pen.languages, figure.untranslated, origin) }, labelLine(pen, figure, line, origin))));
   if (documents > 0) {
     const x = start + textWidth + gap;
     const middle = box.y + box.height / 2;
@@ -156,12 +186,12 @@ function flowLabelOf(pen: SvgOptions, figure: FlowFigure): string {
   return out.join('');
 }
 
-function flowLabelGroupOf(pen: SvgOptions, figure: FlowFigure): string[] {
+function flowLabelGroupOf(pen: SvgOptions, figure: FlowFigure, origin: string): string[] {
   if (figure.route.label === null) return [];
   const presentation = pen.presentation ?? null;
   const faded = presentation !== null && flowStateOf(presentation, figure.route.id) === 'faded';
   const opacity = faded ? ` opacity="${num(presentation.fadedFlowOpacity ?? DEFAULT_FADED_FLOW_OPACITY)}"` : '';
-  return [`<g class="flow-label"${opacity}>${flowLabelOf(pen, figure)}</g>`];
+  return [`<g class="flow-label"${opacity}>${flowLabelOf(pen, figure, origin)}</g>`];
 }
 
 function orderedSteps(steps: readonly StepFigure[], presentation: SvgPresentation | null): readonly StepFigure[] {
@@ -173,62 +203,83 @@ function orderedSteps(steps: readonly StepFigure[], presentation: SvgPresentatio
   ];
 }
 
-/** The bounds of the image: the lanes with their margin, as the PNG takes them, the margins round it and the line under it. */
-export function svgSize(layout: MapLayout): { readonly width: number; readonly height: number } {
-  return { width: Math.ceil(layout.width + LANE_HEADER_WIDTH + 2 * MARGIN), height: Math.ceil(layout.height + 2 * MARGIN + EXTRA + CAPTION) };
+/** What the image shows of the map: the lanes with their margin, and the notes past them. */
+const roomOf = (layout: MapLayout, notes: NotesLayout | null | undefined): Rect => withNotes({ x: -LANE_HEADER_WIDTH, y: 0, width: layout.width + LANE_HEADER_WIDTH, height: layout.height }, notes);
+
+/** The bounds of the image: the lanes with their margin and the notes, as the PNG takes them, the margins round them and the line under them. */
+export function svgSize(layout: MapLayout, notes?: NotesLayout | null): { readonly width: number; readonly height: number } {
+  const room = roomOf(layout, notes);
+  return { width: Math.ceil(room.width + 2 * MARGIN), height: Math.ceil(room.height + 2 * MARGIN + EXTRA + CAPTION) };
 }
 
-/** The bounds and pixel origin of a presentation stage: the lanes and their left band, surrounded by `stageMargin`. */
-export function svgStageFrame(layout: MapLayout, stageMargin = DEFAULT_STAGE_MARGIN): SvgStageFrame {
+/** The bounds and pixel origin of a presentation stage: the lanes, their left band and the notes, surrounded by `stageMargin`. */
+export function svgStageFrame(layout: MapLayout, stageMargin = DEFAULT_STAGE_MARGIN, notes?: NotesLayout | null): SvgStageFrame {
   const safeMargin = Number.isFinite(stageMargin) ? Math.max(0, stageMargin) : DEFAULT_STAGE_MARGIN;
+  const room = roomOf(layout, notes);
   return {
-    width: Math.ceil(layout.width + LANE_HEADER_WIDTH + 2 * safeMargin),
-    height: Math.ceil(layout.height + 2 * safeMargin),
-    originX: safeMargin + LANE_HEADER_WIDTH,
-    originY: safeMargin,
+    width: Math.ceil(room.width + 2 * safeMargin),
+    height: Math.ceil(room.height + 2 * safeMargin),
+    originX: safeMargin - room.x,
+    originY: safeMargin - room.y,
   };
 }
 
 /**
  * The pen of the file .svg downloaded (F-92): its texts wrapped by the wider of the measure of the canvas and that of
- * Arial, in its weight. Word and PowerPoint do not read the fonts an SVG carries and write its texts in Arial or Segoe UI,
+ * Arial, in its weight, a wide character at 1.15 em (measure M10). Word and PowerPoint do not read the fonts an SVG carries and write its texts in Arial or Segoe UI,
  * a little wider than Inter: a line measured right in Inter would pass its box there. Every image the browser draws itself
  * in Inter (the poster, the PDF of the project, a presentation stage) keeps the measure of the canvas: its boxes do not
  * grow, and a label the canvas shows whole would end in an ellipsis there.
  */
 function withOfficeMargin(options: SvgOptions): SvgOptions {
   if (options.officeMargin !== true || options.presentation != null) return options;
-  const { measure } = options;
-  return { ...options, measure: (text, font) => Math.max(measure(text, font), arialMeasure(text, font)) };
+  return { ...options, measure: withArial(options.measure) };
 }
 
+/** The wider of a measure and that of Arial: what the texts, and the notes laid out before, of the file downloaded are wrapped by. */
+export const withArial = (measure: TextMeasure): TextMeasure => (text, font) => Math.max(measure(text, font), officeMeasure(text, font));
+
 /**
- * The image SVG of a map from its layout, painted in the order of the canvas: lanes, cartouches of the value stream,
+ * The image SVG of a map from its layout, painted in the order of the canvas: lanes, cartouches of the value stream, notes,
  * flows and their heads, their labels, steps; the line of the classification under it (omitted on a presentation stage).
+ * A note hides nothing of the map: it lies under the flows and the steps; one a person put over a step is painted over the
+ * steps, so that it stays read, and the flows it meets after it.
  */
 export function mapSvg(layout: MapLayout, options: SvgOptions): string {
   const pen = withOfficeMargin(options);
   const { look } = pen;
   const presentation = pen.presentation ?? null;
+  const origins = new Map(layout.steps.map((figure) => [figure.step.id, figure.step.source_language]));
+  const ui = interfaceTag(pen.languages);
+  const notes = pen.notes ?? null;
+  const room = roomOf(layout, notes?.layout);
+  const noted = (over: boolean): string[] => (notes === null ? [] : notesOf(notes, over, pen.languages, (figure) => noteLight(pen.presentation ?? null, figure)));
+  const late = notes?.layout.crossing ?? new Set<string>();
   const frame = presentation === null
-    ? { ...svgSize(layout), originX: MARGIN + LANE_HEADER_WIDTH, originY: MARGIN }
-    : svgStageFrame(layout, presentation.stageMargin);
+    ? { ...svgSize(layout, notes?.layout), originX: MARGIN - room.x, originY: MARGIN - room.y }
+    : svgStageFrame(layout, presentation.stageMargin, notes?.layout);
   const { width, height, originX, originY } = frame;
+  // A route of no finite number (a flow of a step to itself, which the host never keeps) is left out rather than written broken.
+  const flowsOf = (figures: readonly FlowFigure[]): string[] => [
+    ...figures.filter((figure) => !/NaN|Infinity/.test(figure.route.path)).map((figure) => flowOf(pen, figure)),
+    ...figures.flatMap((figure) => flowLabelGroupOf(pen, figure, origins.get(figure.route.sourceId) ?? '')),
+  ];
   const ground = presentation === null ? look.surface : (presentation.background ?? look.surface);
   const body = [
     ...layout.lanes.map((band) => `<g class="lane">${presentation === null ? laneOf(pen, band, layout.width) : stageLaneOf(pen, band, layout.width)}</g>`),
-    ...(pen.stream ? layout.steps.flatMap((figure) => (figure.stream === null ? [] : [`<g class="stream">${streamOf(pen, figure, figure.stream)}</g>`])) : []),
-    // A route of no finite number (a flow of a step to itself, which the host never keeps) is left out rather than written broken.
-    ...layout.flows.filter((figure) => !/NaN|Infinity/.test(figure.route.path)).map((figure) => flowOf(pen, figure)),
-    ...layout.flows.flatMap((figure) => flowLabelGroupOf(pen, figure)),
+    ...(pen.stream ? layout.steps.flatMap((figure) => (figure.stream === null ? [] : [`<g class="stream"${ui}>${streamOf(pen, figure, figure.stream)}</g>`])) : []),
+    ...noted(false),
+    ...flowsOf(layout.flows.filter((figure) => !late.has(figure.route.id))),
     ...orderedSteps(layout.steps, presentation).map((figure) => stepOf(pen, figure)),
+    ...noted(true),
+    ...flowsOf(layout.flows.filter((figure) => late.has(figure.route.id))),
     ...(presentation === null
-      ? [`<g class="caption">${lineOf(-LANE_HEADER_WIDTH, layout.height + EXTRA, CAPTION, { font: { size: 12, weight: 600 }, fill: look.text }, esc(pen.caption))}</g>`]
+      ? [`<g class="caption"${ui}>${lineOf(room.x, room.y + room.height + EXTRA, CAPTION, { font: { size: 12, weight: 600 }, fill: look.text }, esc(pen.caption))}</g>`]
       : []),
   ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}" viewBox="0 0 ${String(width)} ${String(height)}" font-family="${SANS}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}" viewBox="0 0 ${String(width)} ${String(height)}"${rootAttributes(pen.languages)} font-family="${rootFamily(pen.languages)}">`,
     `<title>${esc(pen.title)}</title>`,
     ...(pen.copy === null ? [] : [pen.copy]),
     ...(pen.fonts === null ? [] : [`<defs><style><![CDATA[${pen.fonts.replace(/\]\]>/g, '')}]]></style></defs>`]),

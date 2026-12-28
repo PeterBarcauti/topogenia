@@ -21,6 +21,9 @@ public sealed partial class SourceRulesTests
         // The named lock of the desktop mode: the full path of its data file, the one of the settings of the operator, of
         // which the name of the lock is a hash (ADR 029, ADR 050).
         "src/Topogenia.Host/Desktop/DesktopInstance.cs",
+        // The guard of a trial build: the marker file looked for beside the executable, and the full paths of the folders
+        // of the settings, compared with the folder of the real data and never opened.
+        "src/Topogenia.Host/Desktop/DesktopTrialGuard.cs",
         // The folder of the executable, where the host reads its settings and its pages.
         "src/Topogenia.Host/Composition/HostApplication.cs",
         // The daily log, in the folder of the settings (ADR 045).
@@ -40,6 +43,20 @@ public sealed partial class SourceRulesTests
         "src/Topogenia.Persistence/Schema/MigrationSources.cs",
         // The instructions of the assistant and the documentation of the formats, embedded in the assembly of the connectors (3.0).
         "src/Topogenia.Assistant/AssistantInstructions.cs",
+        // The local voice (3.6, lot 12): the engines and the packs of voices, in the folder of the application and in the
+        // one of the data of the account, never a path entered in a map. Their files are opened to be digested and held
+        // while an engine reads them, the model of the Japanese voice is copied to a folder of the account that this
+        // process makes, holds and removes, where the engine works (review of the code: the pack is never written), the
+        // configuration of the kept engine is written in the temporary folder of the engines and removed, and the engines
+        // are started. The host names those folders with the helpers of paths alone, which ask the disk nothing.
+        // `EngineTemp.cs` (point 7 of the delivery of Nemo): that temporary folder, made by this process under the folder
+        // of the account (`voice-cache\temp`), given to the engines as TEMP and TMP, the folders of ended instances removed.
+        "src/Topogenia.LocalVoice/FileDigests.cs", "src/Topogenia.LocalVoice/PiperWorkCopy.cs", "src/Topogenia.LocalVoice/PiperPlusEngine.cs",
+        "src/Topogenia.LocalVoice/PocketTtsServer.cs", "src/Topogenia.LocalVoice/EngineTemp.cs",
+        "src/Topogenia.LocalVoice/VoiceStore.cs", "src/Topogenia.LocalVoice/WindowsEngineProcesses.cs",
+        // The optional voice of the video (3.6, lot 12, A3): whether its pack stands under a root of the packs, before any
+        // check (`VoiceStore` checks it); its library, loaded by the path of its checked file, is held by `NativeCodeRulesTests`.
+        "src/Topogenia.LocalVoice/VoicevoxNemoSynthesizer.cs",
         // The SQLite file of the desktop mode, its connection, its journal, its backups and the checks of its folder (ADR 035, ADR 041).
         "src/Topogenia.Persistence.Sqlite/SqliteEngine.cs",
         "src/Topogenia.Persistence.Sqlite/Backup/SqliteBackupService.cs", "src/Topogenia.Persistence.Sqlite/Backup/SqliteRestore.cs",
@@ -50,6 +67,9 @@ public sealed partial class SourceRulesTests
         // The check of the place of that data file: its full path, short names expanded, and the folders that the
         // environment of the account names as synchronised; a local drive only, never a share (ADR 035).
         "src/Topogenia.Persistence.Sqlite/Files/DataFilePath.cs",
+        // The places that a trial build never opens: whether a folder of a path is there, asked before its identity is
+        // held missing (a folder that is there and gives no identity is refused).
+        "src/Topogenia.Persistence.Sqlite/Files/ProtectedPlaces.cs",
     ];
 
     /// <summary>

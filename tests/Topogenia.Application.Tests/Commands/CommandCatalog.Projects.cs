@@ -40,6 +40,11 @@ internal static partial class CommandCatalog
         [typeof(DeleteSnapshotCommand)] = "facilitator",
         // The context of an exchange of the panel (3.0, lot 2): any member asks and analyses; a proposal needs the facilitator, checked by the exchange.
         [typeof(AssistantContextQuery)] = "reader",
+        // The translation of the whole project by batches (3.6, lot 13, task 13.23): its texts read and each batch written by a facilitator,
+        // and whether a run of a language is still under way (review L).
+        [typeof(TranslationTextsQuery)] = "facilitator",
+        [typeof(TranslationRunQuery)] = "facilitator",
+        [typeof(WriteTranslationBatchCommand)] = "facilitator",
         // A proposal of the assistant on the map open (3.0, lot 3): its preview and its application change the structure.
         [typeof(PreviewProposalQuery)] = "facilitator",
         [typeof(ApplyProposalCommand)] = "facilitator",

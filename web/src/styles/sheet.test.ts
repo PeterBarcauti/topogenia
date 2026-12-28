@@ -62,6 +62,11 @@ describe('the form (B-4-17, B-4-33, B-4-38, B-4-65, AR-59, AR-89)', () => {
       .toEqual(['3px solid var(--success)', 'var(--success-text)', 'var(--surface)']);
   });
 
+  it('the button that sorts the notes, inactive, looks as a disabled button', () => {
+    expect(rules([['.btn.sheet-notes-sort[aria-disabled="true"]', 'opacity'], ['.btn.sheet-notes-sort[aria-disabled="true"]', 'cursor'], ['.btn.sheet-notes-sort[aria-disabled="true"]', 'background']]))
+      .toEqual(rules([['.btn:disabled', 'opacity'], ['.btn:disabled', 'cursor'], ['.btn:disabled', 'background']]));
+  });
+
   it('an input from elsewhere on the tokens of AR-26, its producer in their ink', () => {
     expect(rules([['.entry--other', 'background'], ['.entry--other .from', 'color']])).toEqual(['var(--other-input-bg)', 'var(--other-input-border)']);
   });

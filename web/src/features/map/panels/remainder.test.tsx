@@ -4,8 +4,8 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
-import { showEditor } from '../../../test/editor.tsx';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
+import { settleTexts, showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { frameOf, PROJECT_ID, replyOf, sampleMap, stepOf } from '../../../test/maps.ts';
 import { EMPTY_RULES, rulesStore } from '../../rules/rulesStore.ts';
@@ -53,14 +53,14 @@ describe('the panel of the remainder (B-2.9-24 to B-2.9-28)', () => {
 
   it('shows the sheet read only: its fields, its procedure and its free text; nothing for an empty sheet', async () => {
     const content: Schema<'SheetContent'> = {
-      actor: 'Assistante', purpose: null, tools: 'ERP', frequency: 'weekly', duration_minutes: 90, procedure: [{ text: 'Saisir', tool: 'ERP', nature: null }], free_text: 'Vérifier le stock.',
+      actor: 'Assistante', purpose: null, tools: 'Calc', frequency: 'weekly', duration_minutes: 90, procedure: [{ text: 'Saisir', tool: 'Calc', nature: null }], free_text: 'Vérifier le stock.',
     };
     const sheet: Schema<'RemainderSheetView'> = { status: 'draft', content, is_draft: true, validated: null, clarification_request: null };
     const { panel } = await openPanel({ dissolution_sheet: sheet });
     const section = within(panel).getByTestId('remainder-sheet');
-    expect([...section.querySelectorAll('dt, dd')].map((item) => item.textContent)).toEqual(['Acteur', 'Assistante', 'Outils', 'ERP', 'Fréquence', 'Hebdomadaire', 'Durée par exécution', '90 minutes']);
+    expect([...section.querySelectorAll('dt, dd')].map((item) => item.textContent)).toEqual(['Acteur', 'Assistante', 'Outils', 'Calc', 'Fréquence', 'Hebdomadaire', 'Durée par exécution', '90 minutes']);
     expect([...section.querySelectorAll('.duration-value')].map((item) => item.textContent)).toEqual(['90 minutes']);
-    expect([within(section).getByRole('listitem').textContent, within(section).getByText('Vérifier le stock.').tagName]).toEqual(['Saisir · ERP', 'P']);
+    expect([within(section).getByRole('listitem').textContent, within(section).getByText('Vérifier le stock.').tagName]).toEqual(['Saisir · Calc', 'P']);
     const empty = { ...sheet, content: { ...sheet.content, actor: null, tools: null, frequency: null, duration_minutes: null, procedure: [], free_text: ' ' } };
     const again = await openPanel({ dissolution_sheet: empty });
     expect(within(again.panel).queryByTestId('remainder-sheet')).toBeNull();
@@ -135,6 +135,15 @@ describe('the deletion and « Terminer » (B-2.9-32, B-2.9-36, B-2.9-37, AR-122)
     expect(callsTo(sent, 'POST', '/api/dissolutions/d1/remove').map((call) => call.body)).toEqual([{ kind: 'document', object_id: 'o' }]);
   });
 
+  it('asks it in Japanese, the sentences without a space between them (task 2.22)', async () => {
+    fakeApi({});
+    const { panel } = await openPanel();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Supprimer « Devis »' }));
+    await loadLanguage('ja');
+    await act(async () => { await i18next.changeLanguage('ja'); });
+    expect(within(screen.getByTestId('remainder-delete-confirm')).getByText('この削除は元に戻せません。VIS-E004 が使用しています。これらの使用も削除されます。')).toBeInTheDocument();
+  });
+
   it('« Terminer » with its help stores the rest and says where it went; « Fermer le cadre » when nothing is left', async () => {
     const arrangements = [
       { kind: 'document', object_id: 'o', name: 'Devis', step_id: 's5', step_code: 'VIS-E005' }, { kind: 'usage', object_id: 'u', name: 'Bon de commande', step_id: null, step_code: 'VIS-E002' },
@@ -198,5 +207,73 @@ describe('the rules of the frozen sheet (lot 4, B2)', () => {
     expect(await within(rules).findByRole('button', { name: 'Règle PRET-001, approuvée' })).toBeInTheDocument();
     expect(within(rules).getByRole('button', { name: 'Règle ASSUR-7, à définir' })).toBeInTheDocument();
     expect(callsTo(sent, 'GET', `/api/projects/${PROJECT_ID}/rules`).map((call) => call.query.get('language'))).toEqual(['fr']);
+  });
+});
+
+describe('the elements, the steps offered and the procedure of the remainder, by the language of the screen (task 2.22, reprise c)', () => {
+  it('join their facts by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const content: Schema<'SheetContent'> = { actor: 'Assistante', purpose: null, tools: 'Calc', frequency: null, duration_minutes: null, procedure: [{ text: 'Saisir', tool: 'Calc', nature: null }], free_text: null };
+    const { panel } = await openPanel({ dissolution_sheet: { status: 'draft', content, is_draft: true, validated: null, clarification_request: null } });
+    expect(within(panel).getByTestId('remainder-document-o')).toHaveTextContent('Devis・作成・VIS-E004 が使用');
+    expect(within(panel).getByTestId('remainder-document-i')).toHaveTextContent('Demande・外部から受領');
+    expect(within(panel).getByTestId('remainder-usage-u')).toHaveTextContent('Bon de commande・VIS-E001 が作成');
+    expect(within(panel).getByTestId('remainder-pain_point-p')).toHaveTextContent('Ressaisie・IRR-001');
+    expect([...within(panel).getByTestId<HTMLSelectElement>('remainder-assign-o').options].slice(1).map((option) => option.textContent))
+      .toEqual(['VIS-E002・Vérifier la demande', 'VIS-E005・Chiffrer', 'VIS-E003・Conforme ?']);
+    expect(within(within(panel).getByTestId('remainder-sheet')).getByRole('listitem').textContent).toBe('Saisir・Calc');
+  });
+});
+
+describe('the steps offered by « Affecter à… » keep the language of the interface, the map shown in Japanese (task 2.22, reprise c r1)', () => {
+  it('a Japanese label after its code, joined by the middle dot between spaces of the French interface: a list of choices follows the interface', async () => {
+    await loadLanguage('ja');
+    const map = framed();
+    const shown = await showEditor({ ...map, steps: map.steps.map((step) => (step.id === 's5' ? { ...step, label: '見積作成', source_language: 'ja' } : step)) });
+    act(() => {
+      shown.editor.store.getState().show({ language: 'ja', origin: 'fr', locked: false });
+    });
+    fireEvent.click(within(shown.canvas).getByTestId('dissolution-label'));
+    await settleTexts();
+    const panel = within(shown.canvas.parentElement as HTMLElement).getByTestId('remainder-panel');
+    expect([...within(panel).getByTestId<HTMLSelectElement>('remainder-assign-o').options].slice(1).map((option) => option.textContent))
+      .toEqual(['VIS-E002 · Vérifier la demande', 'VIS-E005 · 見積作成', 'VIS-E003 · Conforme ?']);
+  });
+});
+
+describe('the lines of the remainder keep the language of the interface, whatever the language the map is shown in (task 2.22, reprise c r1 bis)', () => {
+  /** The panel of the remainder, its elements as given, the interface and the map shown in the languages given. */
+  async function panelIn(screenLanguage: string, shown: string, elements: Partial<Schema<'FrameView'>> = {}): Promise<HTMLElement> {
+    await loadLanguage('ja');
+    await i18next.changeLanguage(screenLanguage);
+    const opened = await showEditor(framed({ dissolution: frameOf(['s5', 's2'], { ...remainder, ...elements }) }));
+    act(() => {
+      opened.editor.store.getState().show({ language: shown, origin: 'fr', locked: false });
+    });
+    fireEvent.click(within(opened.canvas).getByTestId('dissolution-label'));
+    await settleTexts();
+    return within(opened.canvas.parentElement as HTMLElement).getByTestId('remainder-panel');
+  }
+
+  /** The name of an element of the remainder and what is said of it, as written on its line. */
+  const lineOf = (panel: HTMLElement, id: string) => panel.querySelector(`[data-testid="remainder-${id}"] .remainder-name`)?.textContent;
+
+  it('a name and what is said of it: the middle dot between spaces of the French interface after a Japanese name, the map shown in Japanese', async () => {
+    const panel = await panelIn('fr', 'ja', { usages: [{ document_id: 'u', name: '注文書', producer_code: 'VIS-E001' }] });
+    expect(lineOf(panel, 'usage-u')).toBe('注文書 · produit par VIS-E001');
+  });
+
+  it('a name and what is said of it: the Japanese middle dot of the Japanese interface, the map shown in French', async () => {
+    expect(lineOf(await panelIn('ja', 'fr'), 'usage-u')).toBe('Bon de commande・VIS-E001 が作成');
+  });
+
+  it('what is said of a document: the middle dot between spaces of the French interface, the map shown in Japanese', async () => {
+    const panel = await panelIn('fr', 'ja', { documents: [{ id: 'o', name: '見積書', direction: 'output', used_by: ['VIS-E004'] }] });
+    expect(lineOf(panel, 'document-o')).toBe('見積書 · produit · utilisé par VIS-E004');
+  });
+
+  it('what is said of a document: the Japanese middle dot of the Japanese interface, the map shown in French', async () => {
+    expect(lineOf(await panelIn('ja', 'fr'), 'document-o')).toBe('Devis・作成・VIS-E004 が使用');
   });
 });

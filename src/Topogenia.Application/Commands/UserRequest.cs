@@ -35,13 +35,38 @@ public abstract class UserRequest<TResult>
     public virtual bool InUnitOfWork => false;
 
     /// <summary>
+    /// True for a read that puts together the answers of several ports: its right and all it reads are of one consistent
+    /// read (<see cref="IReadSnapshot"/>, ADR 164), never the map of one instant with the comments of the next. It writes
+    /// nothing, so it runs outside a unit of work, and may run again whole when the engine asks for it (a busy base).
+    /// </summary>
+    public virtual bool ReadsInSnapshot => false;
+
+    /// <summary>
     /// True for a request that rewrites its target project outside the command template (the replacement by an import,
     /// ADR 052): the template locks the project (spec 4.7) once the right is granted and before the request reads it, so
     /// that no command of the project interleaves with it. It needs a unit of work.
     /// </summary>
     public virtual bool LocksTarget => false;
 
-    /// <summary>Does the work; inside a unit of work, it runs again whole on a retry.</summary>
+    /// <summary>
+    /// True for a request that writes after it read a project it does not lock: the source of a duplication, of a target
+    /// state, of a reference read again, the map of origin of a proposal, the project of a milestone opened. A lock would
+    /// change that project (its structure version moves on) for a request that only reads it, and inside a unit of SQL
+    /// Server each statement sees the last state committed: read there, the source could come out torn, its steps of one
+    /// instant and its flows of the next. <see cref="PrepareAsync"/> reads it before the unit begins, in one
+    /// <see cref="IReadSnapshot"/>. It needs a unit of work.
+    /// </summary>
+    public virtual bool PreparesInSnapshot => false;
+
+    /// <summary>
+    /// Reads what <see cref="RunAsync"/> writes from, in one consistent read ended before the unit of work begins; its right
+    /// is checked first, on its own scope. It writes nothing, and may run again whole when the engine asks for it (a busy
+    /// base): the request keeps what the last run read. The unit then checks the right again and reads again what it
+    /// decides on (a free code, the source still live): the source may have changed, or gone, since.
+    /// </summary>
+    public virtual Task PrepareAsync(UserScope scope, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>Does the work; inside a unit of work, it runs again whole on a retry, from what was prepared once: it never changes it.</summary>
     public abstract Task<TResult> RunAsync(UserScope scope, CancellationToken cancellationToken);
 }
 

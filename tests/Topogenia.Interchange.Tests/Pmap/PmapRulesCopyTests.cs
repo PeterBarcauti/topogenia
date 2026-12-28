@@ -169,7 +169,7 @@ public sealed class PmapRulesCopyTests
                 "flows": [] } }
             """, Languages, "ACI");
 
-        var carried = Document(Format.Carry(proposal, workspace, workspace.RootMap.Id, _ => Facilitator));
+        var carried = Document(Format.Carry(proposal, workspace, workspace.RootMap.Id, _ => Facilitator, NoExtras));
 
         Assert.Equal(["ACH-001", "ACH-007", "ACH-020"], RuleIds(carried));
         Assert.Equal(["ACH-001", "ACH-007"], Cited(carried, 0));
@@ -232,7 +232,7 @@ public sealed class PmapRulesCopyTests
         var outlines = new[]
         {
             Held(Format.Outline(workspace, _ => Facilitator, null)),
-            Held(Format.OutlineMap(workspace, workspace.RootMap.Id, _ => Facilitator)),
+            Held(Format.OutlineMap(workspace, workspace.RootMap.Id, _ => Facilitator, null)),
             Held(Format.OutlineTree(workspace, workspace.RootMap.Id)),
         };
 

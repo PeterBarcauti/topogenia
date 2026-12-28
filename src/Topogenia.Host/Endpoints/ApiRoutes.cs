@@ -22,6 +22,7 @@ public static class ApiRoutes
         api.MapRuleRoutes();
         api.MapMapRoutes();
         api.MapStepRoutes();
+        api.MapNoteRoutes();
         api.MapSelectionRoutes();
         api.MapSheetRoutes();
         api.MapAdministrationRoutes();

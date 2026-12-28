@@ -9,7 +9,7 @@ import { loadRules, previewRules, readRules, removeRules } from './rulesApi.ts';
 export interface RulesState {
   /** The project read, null before the first reading. */
   readonly projectId: string | null;
-  /** The language the view was asked in (the language of the interface). */
+  /** The language the view was asked in (the one the maps of the project are shown in). */
   readonly language: string | null;
   readonly view: RulesView | null;
   /** The message of the refusal of the last reading, null without one. */

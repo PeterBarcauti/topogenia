@@ -1,0 +1,124 @@
+{
+  "codes": {
+    "sample": "CONGES",
+    "target": "CIBLE",
+    "milestone_project": "AVANT",
+    "rule_prefix": "CONGE"
+  },
+  "collection": "modeles/achats/purchasing.fr.pmaps",
+  "profile": "mon-profil-sso",
+  "browser_locale": "fr-FR",
+  "purchase": {
+    "name": "Demande d’achat",
+    "lanes": {
+      "requester": "Demandeur",
+      "buyer": "Acheteur",
+      "management": "Direction"
+    },
+    "steps": {
+      "need": "Besoin identifié",
+      "enter": "Saisir la demande d’achat",
+      "amount": "Montant > 5 000 € ?",
+      "approve": "Valider la dépense",
+      "order": "Passer la commande",
+      "ordered": "Commande passée"
+    },
+    "flows": {
+      "yes": "oui",
+      "no": "non"
+    }
+  },
+  "prompt": "Décris le processus suivant et propose sa carte : un salarié saisit une demande d’achat ; au-delà de 5 000 €, la direction valide la dépense ; l’acheteur passe la commande.",
+  "analysis": {
+    "request": "Qu’est-ce qui ralentit le traitement d’une demande ?",
+    "message": "Trois points à regarder sur la demande de congés.",
+    "loop": {
+      "title": "Boucle de correction",
+      "detail": "Une demande non conforme repart en saisie, sans délai ni limite de tours.",
+      "suggestion": "Fixer un délai de correction et prévenir le manager au-delà."
+    },
+    "re_entry": {
+      "title": "Solde ressaisi",
+      "detail": "Le solde est lu dans la paie, puis comparé à la main à la demande.",
+      "suggestion": "Afficher le solde dans le formulaire de demande."
+    },
+    "break": {
+      "title": "Rupture de support",
+      "detail": "La demande arrive par le portail, l’avis du manager repart par courriel.",
+      "suggestion": "Répondre dans le portail, là où la demande est saisie."
+    }
+  },
+  "command_bar": "E8 > E4 : corrigée",
+  "document": "Planning des absences",
+  "milestones": {
+    "relabelled": "Lire le solde dans le portail",
+    "added": "Contrôler la paie",
+    "name": "Après l’atelier",
+    "note": "Deux étapes revues avec l’équipe."
+  },
+  "rules": {
+    "files": {
+      "first": "regles-conges.json",
+      "second": "regles-conges-v2.json"
+    },
+    "notice": {
+      "title": "Prévenance de quinze jours",
+      "text": "Une demande de congés est saisie quinze jours au moins avant son premier jour."
+    },
+    "balance": {
+      "title": "Solde lu avant l’avis",
+      "text": "Le manager lit le solde de congés du salarié avant de donner son avis.",
+      "text_v2": "Le manager lit le solde de congés du salarié, et celui de l’équipe, avant de donner son avis."
+    },
+    "summer": {
+      "title": "Congés d’été posés avant le 31 mars",
+      "text": "Les congés d’été sont demandés avant le 31 mars de l’année."
+    },
+    "carry": {
+      "title": "Report des congés non pris",
+      "text": "Cinq jours non pris au 31 mai se reportent sur l’année suivante."
+    }
+  },
+  "shared_label": "Besoin de congés exprimé",
+  "v36": {
+    "second_language": "en",
+    "batch_language": "es",
+    "batch_prefix": "[ES] ",
+    "notes": {
+      "step": "Vérifier si le solde prévisionnel s’affiche dès l’ouverture du formulaire.",
+      "flow": "Relance fréquente en veille de congés annuels.",
+      "map": "[Raturé au tableau] Demander un visa papier pour moins de deux jours"
+    },
+    "sheet": {
+      "translation": "Check leave entitlement and team cover before replying.",
+      "purpose": "Vérifier le solde acquis et la présence dans l’équipe avant de donner un avis.",
+      "tool": "Planning partagé"
+    },
+    "diagram_file": "schema-atelier.png",
+    "improvement_effect": "Moins d’allers-retours par courriel entre le demandeur et le responsable.",
+    "board": {
+      "name": "Prêt de matériel",
+      "code": "PRET",
+      "lanes": {
+        "requester": "Demandeur",
+        "store": "Magasin"
+      },
+      "steps": {
+        "need": "Besoin exprimé",
+        "slip": "Remplir la fiche de prêt",
+        "prepare": "Préparer le matérel",
+        "handed": "Matériel remis"
+      },
+      "flow": "fiche signée",
+      "notes": {
+        "step": "Noter la date de retour prévue",
+        "flow": "Délai d’attente à raccourcir",
+        "map": "[Raturé] Caution en espèces"
+      },
+      "uncertainties": {
+        "word": "Étape e3 : orthographe recopiée telle quelle (« matérel »).",
+        "arrow": "Flèche e3 vers e4 : trait dessiné sans pointe."
+      }
+    }
+  }
+}

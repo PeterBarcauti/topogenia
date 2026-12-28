@@ -18,11 +18,13 @@ namespace Topogenia.Interchange.Tests.Support;
 /// documents and uses, pain points and their history, RACI roles (the hidden S
 /// included), members, manual and automatic translations. And what the package must leave out: a deleted step and lane
 /// with what hangs on them, a closed frame, deletion batches and an operation log entry. Identifiers are predictable;
-/// codes are those of the counters. Written in French (CONGES), with its English translations; or written in English
-/// (LEAVE), the sample of an interface in another language than French, with its French translations
-/// (<see cref="SampleProjectEnglish"/>).
+/// codes are those of the counters. Written in a language of <see cref="SampleProjectLanguages"/> (ADR 145): in French
+/// (CONGES), with its English translations; in English (LEAVE), the sample of an interface in a language without its
+/// own, with its French translations; in Japanese (KYUKA), with its English translations. Each text is written once in
+/// French, the key of every dictionary (<see cref="SampleProjectEnglish"/>, <see cref="SampleProjectJapanese"/>). The
+/// shipped samples translate its contents too (<see cref="WithContentsTranslated"/>).
 /// </summary>
-public sealed class SampleProject
+public sealed partial class SampleProject
 {
     public static readonly DateTime Start = new(2026, 9, 1, 7, 30, 0, DateTimeKind.Utc);
 
@@ -31,16 +33,22 @@ public sealed class SampleProject
 
     private readonly bool valueStream;
 
-    private readonly bool english;
+    /// <summary>The language the sample is written in, and the one of its translations.</summary>
+    private readonly SampleLanguage written;
+    private readonly SampleLanguage second;
+
+    private readonly HashSet<string> french = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The fictional project; without <paramref name="valueStream"/>, none of the entries of the value stream (ADR 085) and
-    /// the work time by default: what a package 2.0 could carry. With <paramref name="english"/>, every text in English.
+    /// the work time by default: what a package 2.0 could carry. Every text is written in <paramref name="language"/>, a
+    /// language of <see cref="SampleProjectLanguages"/>, and translated into its second language.
     /// </summary>
-    public SampleProject(bool valueStream = true, bool english = false)
+    public SampleProject(bool valueStream = true, string language = "fr")
     {
         this.valueStream = valueStream;
-        this.english = english;
+        written = SampleProjectLanguages.Of(language);
+        second = SampleProjectLanguages.Of(written.Second);
         Project = Id();
         Alice = User("EXEMPLE\\alice", "Alice Martin");
         Bruno = User("EXEMPLE\\bruno", "Bruno Lefort");
@@ -70,10 +78,13 @@ public sealed class SampleProject
     public Guid Project { get; }
 
     /// <summary>The code of the project, the start of every code of its objects.</summary>
-    public string Prefix => english ? "LEAVE" : "CONGES";
+    public string Prefix => written.Code;
 
     /// <summary>The language the project is written in.</summary>
-    public string Language => english ? "en" : "fr";
+    public string Language => written.Language;
+
+    /// <summary>Every French text the sample asks of its dictionaries, written or translated, each once.</summary>
+    public IReadOnlyCollection<string> FrenchTexts => french;
 
     public Guid Alice { get; }
 
@@ -150,10 +161,17 @@ public sealed class SampleProject
     private Guid Id() => new($"00000000-0000-0000-0000-{next++:x12}");
 
     /// <summary>A text of the sample, in the language it is written in.</summary>
-    private string T(string french) => english ? SampleProjectEnglish.Of(french) : french;
+    private string T(string text) => Asked(text, written);
 
-    /// <summary>A text of the sample in the language of its translations: English for the French sample, French for the English one.</summary>
-    private string Other(string french) => english ? french : SampleProjectEnglish.Of(french);
+    /// <summary>A text of the sample in the language of its translations, its second language.</summary>
+    private string Other(string text) => Asked(text, second);
+
+    /// <summary>The text of a French text in a language of the samples, the French text kept among those the sample asks.</summary>
+    private string Asked(string text, SampleLanguage language)
+    {
+        french.Add(text);
+        return language.Of(text);
+    }
 
     private Guid User(string login, string name)
     {
@@ -339,8 +357,8 @@ public sealed class SampleProject
             DurationMinMinutes = valueStream ? 1m : null,
             DurationMaxMinutes = valueStream ? 10m : null,
         });
-        records.Add(new SheetOperation(validated, 1, T("Ouvrir la demande"), T("Messagerie"), OperationNature.Check));
-        records.Add(new SheetOperation(validated, 2, T("Consulter le planning"), null, null));
+        records.Add(new SheetOperation(Id(), validated, 1, T("Ouvrir la demande"), T("Messagerie"), OperationNature.Check));
+        records.Add(new SheetOperation(Id(), validated, 2, T("Consulter le planning"), null, null));
         records.Add(new StepSheetVersion(Id(), validated, 2, SheetJson.Freeze(new SheetContent(null, T("Accorder ou refuser"), null, decided, 1.5m,
             [new ProcedureTask(T("Ouvrir la demande"), T("Messagerie"), OperationNature.Check)], null)
             {
@@ -348,13 +366,13 @@ public sealed class SampleProject
                 DurationMinMinutes = valueStream ? 1m : null,
                 DurationMaxMinutes = valueStream ? 5m : null,
             }),
-            decided, 1.5m, Alice, At(74)) { LeadTime = valueStream ? 2m : null, LeadTimeUnit = valueStream ? LeadTimeUnit.Hour : null });
+            decided, 1.5m, Alice, At(74)) { LeadTime = valueStream ? 2m : null, LeadTimeUnit = valueStream ? LeadTimeUnit.Hour : null, SourceLanguage = Language });
         records.Add(new StepSheetVersion(Id(), validated, 1, $"{{\"fields\":{{}},\"procedure\":[{{\"text\":\"{T("Ouvrir")}\"}}],\"filled_count\":1}}",
-            null, null, Denis, At(72)));
+            null, null, Denis, At(72)) { SourceLanguage = Language });
         var review = Id();
         records.Add(new StepSheet(review, Steps["E010"], SheetStatus.NeedsReview, null, T("Décrire la demande"), null, valueStream ? Frequency.PerCase : Frequency.Occasional, 2m, null,
             Language, T("Préciser le délai de prévenance"), At(76), Chloe, null, null, 2));
-        records.Add(new SheetOperation(review, 1, T("Choisir les dates"), T("Formulaire"), OperationNature.ReEnter));
+        records.Add(new SheetOperation(Id(), review, 1, T("Choisir les dates"), T("Formulaire"), OperationNature.ReEnter));
         var form = Id();
         records.Add(new Document(form, Steps["E002"], DocumentDirection.Output, T("Formulaire de demande"), T("https://exemple.invalid/formulaire"),
             LocationType.Url, null, true, Language, At(80), Chloe, At(81), Bruno, 2) { Medium = valueStream ? DocumentMedium.Software : null });
@@ -409,6 +427,7 @@ public sealed class SampleProject
             {
                 LeadTime = lead?.Value,
                 LeadTimeUnit = lead?.Unit,
+                SourceLanguage = Language,
             });
         }
         Sheet("E008", "Reprendre la demande refusée", 5m, new LeadTime(1m, LeadTimeUnit.Day), 77);
@@ -431,7 +450,7 @@ public sealed class SampleProject
     /// </summary>
     private void Translations()
     {
-        var language = english ? "fr" : "en";
+        var language = second.Language;
         void Add(TranslationObject type, Guid id, TranslationField field, string french, TranslationSource source, Guid? author) =>
             records.Add(new Translation(type, id, field, language, Other(french), source, At(90), author));
         Add(TranslationObject.Project, Project, TranslationField.Name, "Demande de congés", TranslationSource.Manual, Alice);
@@ -504,14 +523,20 @@ public sealed class SampleProject
         records.Add(new DeletionBatch(batch, Project, Id(), At(95), Alice, null, null));
         Lane(RootMap, "C07", "Prestataire", LaneType.Department, 5, deletedAt: At(95), batch: batch);
         var deleted = Step("E015", "C07", 6, "Archiver le papier", deletedAt: At(95), batch: batch);
-        records.Add(new Flow(Id(), RootMap, Steps["E004"], deleted, "archive", At(20), Bruno, null, null, At(95), batch, 1));
+        records.Add(new Flow(Id(), RootMap, Steps["E004"], deleted, T("archive"), At(20), Bruno, null, null, At(95), batch, 1));
         records.Add(new StepSheet(Id(), deleted, SheetStatus.Draft, T("Archiviste"), null, null, null, null, null, Language, null, At(18), Bruno, null, null, 1));
         records.Add(new Document(Id(), deleted, DocumentDirection.Output, T("Bordereau d'archive"), null, null, null, false, Language, At(19), Bruno, null, null, 1)
         {
             Medium = valueStream ? DocumentMedium.Paper : null,
         });
-        records.Add(new PainPoint(Id(), Project, deleted, $"{Prefix}-I004", T("Papier égaré"), Language, null, PainPointStatus.Dropped, At(19), Bruno, null, null, 1));
-        records.Add(new Translation(TranslationObject.Step, deleted, TranslationField.Label, english ? "fr" : "en", Other("Archiver le papier"), TranslationSource.Manual, At(90), Bruno));
+        records.Add(new PainPoint(Id(), Project, deleted, $"{Prefix}-I004", T("Papier égaré"), Language, null, PainPointStatus.Dropped, At(19), Bruno, null, null, 1)
+        {
+            // Its action plan, which its step went to the trash with: the summary sheet reads it in the milestone of the sample (3.6, lot 6), where the step still lives.
+            Action = valueStream ? T("Supprimer l'archivage papier") : null,
+            Owner = valueStream ? T("Service RH") : null,
+            DueDate = valueStream ? new DateOnly(2026, 10, 15) : null,
+        });
+        records.Add(new Translation(TranslationObject.Step, deleted, TranslationField.Label, second.Language, Other("Archiver le papier"), TranslationSource.Manual, At(90), Bruno));
         records.Add(new StepRaci(Steps["E004"], Lanes["C07"], RaciRole.C, At(34), Bruno));
         var closedBatch = Id();
         records.Add(new DeletionBatch(closedBatch, Project, null, At(96), Bruno, null, null));

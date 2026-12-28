@@ -141,6 +141,7 @@ const TEXT_PAIRS: [string, string][] = [
   ['danger', 'surface'], ['danger', 'danger-soft'], ['text', 'danger-soft'], ['danger-muted', 'surface'],
   ['success-text', 'surface'], ['success-text', 'success-soft'], ['warning-text', 'warning-soft'], ['warning-text', 'surface'],
   ['initials-fg', 'initials-bg'], ['toast-fg', 'toast-bg'], ['text', 'table-header-bg'], ['text', 'other-input-bg'],
+  ['note-text', 'note-bg'],
   ['other-input-border', 'other-input-bg'], ['text', 'warning-graphic'],
 ];
 
@@ -160,6 +161,7 @@ function textColourRules(css: string, name: string): string[] {
 const GRAPHIC_PAIRS: [string, string][] = [
   ['edge', 'lane-odd'], ['edge', 'lane-even'], ['warning-graphic', 'surface'], ['warning-graphic', 'lane-even'],
   ['field-border', 'surface'], ['accent', 'surface'], ['accent', 'lane-even'],
+  ['note-border', 'note-bg'], ['note-border', 'surface'], ['note-border', 'lane-even'], ['note-border', 'bg-app'],
 ];
 
 /** The 148 named colours of CSS Color 4 (transparent and currentColor are keywords, not named colours). */

@@ -25,9 +25,17 @@ internal static class PurgeBench
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>A complete fictitious project written in one save (<see cref="ProjectGraph"/>).</summary>
-    public static async Task<ProjectGraph> GraphAsync(TestDatabase database)
+    public static Task<ProjectGraph> GraphAsync(TestDatabase database) => WrittenAsync(database, ProjectGraph.New());
+
+    /// <summary>
+    /// A project for a purge of the domain: the whole graph (<see cref="ProjectGraph.New"/>), notes, attachments, contents,
+    /// links of a milestone, deposits and names of tools of the reopening of the core included, which the plan of the
+    /// domain carries since the convergence of lot 13.
+    /// </summary>
+    public static Task<ProjectGraph> PurgeableGraphAsync(TestDatabase database) => WrittenAsync(database, ProjectGraph.New());
+
+    private static async Task<ProjectGraph> WrittenAsync(TestDatabase database, ProjectGraph graph)
     {
-        var graph = ProjectGraph.New();
         await using var context = database.Context();
         context.AddRange(graph.Records);
         await context.SaveChangesAsync(Token);

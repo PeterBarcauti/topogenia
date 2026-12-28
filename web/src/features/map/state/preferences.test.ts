@@ -1,9 +1,9 @@
 // preferences.test.ts
-// The display preferences in the local storage: neutral keys, defaults, the name of the voice of a presentation (UX-MOY-01), a storage that throws, nothing else stored (annex B 7, AR-28, AR-90).
+// The display preferences in the local storage: neutral keys, defaults, the name of the voice of a presentation (UX-MOY-01), the hourly rate and the currency of the summary sheet (§ 2.9 of the lot 6), the setting « Conversion input » and its witness (decision 135, point 2), the workshop notes shown unless hidden (3.6, lot 13), a storage that throws, nothing else stored (annex B 7, AR-28, AR-90).
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { DEFAULT_PREFERENCES, PREFERENCE_KEYS, UPDATE_REMINDER_CLOSED_KEY, VOICE_NAME_KEY, browserStorage, createPreferencesStore, readPreferences, readReminderClosed, writeReminderClosed, type PreferenceStorage } from './preferences.ts';
+import { DEFAULT_PREFERENCES, IMPROVEMENT_CURRENCY_KEY, IMPROVEMENT_RATE_KEY, PREFERENCE_KEYS, UPDATE_REMINDER_CLOSED_KEY, VIDEO_VOICE_NAME_KEY, VOICE_NAME_KEY, browserStorage, createPreferencesStore, readPreferences, readReminderClosed, writeReminderClosed, type PreferenceStorage } from './preferences.ts';
 
 /** A storage held in a map, which records what it is given. */
 function memory(initial: Record<string, string> = {}): PreferenceStorage & { readonly values: Map<string, string> } {
@@ -38,6 +38,7 @@ describe('the keys and defaults (B-7-01 to B-7-03, AR-28, AR-90, AR-91)', () => 
       showAnalysis: 'app.showAnalysis', ribbonCollapsed: 'app.ribbonCollapsed',
       showSummaryOnOpen: 'app.showSummaryOnOpen', presenterSubtitles: 'app.presenterSubtitles', presenterVoice: 'app.presenterVoice', presenterOnlineVoices: 'app.presenterOnlineVoices', presenterVoiceAsked: 'app.presenterVoiceAsked',
       presenterStepMessages: 'app.presenterStepMessages', presenterFlowMessages: 'app.presenterFlowMessages', showBpmnDetails: 'app.bpmnShowDetails',
+      imeTyping: 'app.imeTyping', imeTypingOffered: 'app.imeTypingOffered', hideNotes: 'app.hideNotes',
     });
   });
 
@@ -46,6 +47,7 @@ describe('the keys and defaults (B-7-01 to B-7-03, AR-28, AR-90, AR-91)', () => 
       showCodes: true, alwaysShowPictos: true, showRaci: false, showValueStream: false, showAnalysis: false, ribbonCollapsed: false,
       showSummaryOnOpen: true, presenterSubtitles: true, presenterVoice: false, presenterOnlineVoices: false, presenterVoiceAsked: false,
       presenterStepMessages: true, presenterFlowMessages: true, showBpmnDetails: true,
+      imeTyping: false, imeTypingOffered: false, hideNotes: false,
     });
     expect(readPreferences(memory())).toEqual(DEFAULT_PREFERENCES);
     expect(readPreferences(null)).toEqual(DEFAULT_PREFERENCES);
@@ -57,6 +59,7 @@ describe('the keys and defaults (B-7-01 to B-7-03, AR-28, AR-90, AR-91)', () => 
       showCodes: false, alwaysShowPictos: true, showRaci: true, showValueStream: false, showAnalysis: false, ribbonCollapsed: true,
       showSummaryOnOpen: true, presenterSubtitles: true, presenterVoice: false, presenterOnlineVoices: false, presenterVoiceAsked: false,
       presenterStepMessages: true, presenterFlowMessages: true, showBpmnDetails: true,
+      imeTyping: false, imeTypingOffered: false, hideNotes: false,
     });
   });
 
@@ -111,6 +114,18 @@ describe('the store of the preferences', () => {
     expect([store.getState().showRaci, store.getState().showValueStream, store.getState().showAnalysis]).toEqual([true, false, false]);
   });
 
+  it('keeps the setting « Conversion input » and its witness « already offered » as two switches, off by default, outside the layers (decision 135, point 2)', () => {
+    const storage = memory();
+    const store = createPreferencesStore(storage);
+    store.getState().set('showRaci', true);
+    store.getState().set('imeTypingOffered', true);
+    store.getState().set('imeTyping', true);
+    expect([store.getState().imeTyping, store.getState().imeTypingOffered, store.getState().showRaci]).toEqual([true, true, true]);
+    expect(Object.fromEntries(storage.values)).toEqual({ 'app.showRaci': '1', 'app.imeTypingOffered': '1', 'app.imeTyping': '1' });
+    store.getState().set('imeTyping', false);
+    expect(createPreferencesStore(storage).getState()).toMatchObject({ imeTyping: false, imeTypingOffered: true, showRaci: true });
+  });
+
   it('keeps the voice of a presentation by its name, read again; forgotten, written empty; empty or too long, none (audit 3.2, UX-MOY-01)', () => {
     const storage = memory();
     const store = createPreferencesStore(storage);
@@ -152,15 +167,16 @@ describe('a storage that throws (B-7-04)', () => {
 });
 
 describe('nothing else is stored (B-7-05)', () => {
-  it('the preferences write only their switches, the name of the voice and the day a reminder was closed', () => {
+  it('the preferences write only their switches, the names of the voices, the rate and the currency of the summary sheet and the day a reminder was closed', () => {
     const storage = memory();
     const store = createPreferencesStore(storage);
     const names = ['showCodes', 'alwaysShowPictos', 'showRaci', 'showValueStream', 'showAnalysis', 'ribbonCollapsed',
-      'showSummaryOnOpen', 'presenterSubtitles', 'presenterVoice', 'presenterOnlineVoices', 'presenterVoiceAsked', 'presenterStepMessages', 'presenterFlowMessages', 'showBpmnDetails'] as const;
+      'showSummaryOnOpen', 'presenterSubtitles', 'presenterVoice', 'presenterOnlineVoices', 'presenterVoiceAsked', 'presenterStepMessages', 'presenterFlowMessages', 'showBpmnDetails',
+      'imeTyping', 'imeTypingOffered', 'hideNotes'] as const;
     for (const name of names) store.getState().set(name, !store.getState()[name]);
-    store.getState().setVoiceName('Hortense');
+    store.getState().setVoiceName('Hortense'); store.getState().setVideoVoiceName('VOICEVOX Nemo'); store.getState().setImprovement('45', 'EUR');
     writeReminderClosed('2027-02-20', storage);
-    expect([...storage.values.keys()].sort()).toEqual([...Object.values(PREFERENCE_KEYS), VOICE_NAME_KEY, UPDATE_REMINDER_CLOSED_KEY].sort());
+    expect([...storage.values.keys()].sort()).toEqual([...Object.values(PREFERENCE_KEYS), VOICE_NAME_KEY, VIDEO_VOICE_NAME_KEY, IMPROVEMENT_RATE_KEY, IMPROVEMENT_CURRENCY_KEY, UPDATE_REMINDER_CLOSED_KEY].sort());
   });
 
   it('no other module of the interface uses the storage of the browser but the links of the shared files (ADR 129); the last project opened lives in the profile (AR-49)', () => {
@@ -195,5 +211,27 @@ describe('the day a reminder was closed (ADR 111)', () => {
       writeReminderClosed('2027-02-20', throwing);
       writeReminderClosed('2027-02-20', null);
     }).not.toThrow();
+  });
+});
+
+describe('the rate and the currency of the summary sheet (§ 2.9 of the lot 6)', () => {
+  it('keeps the hourly rate and the currency of the summary sheet, read again; forgotten, written empty; too long or not a currency, none (§ 2.9 of the lot 6)', () => {
+    const storage = memory();
+    const store = createPreferencesStore(storage);
+    expect([IMPROVEMENT_RATE_KEY, IMPROVEMENT_CURRENCY_KEY, store.getState().improvementRate, store.getState().improvementCurrency])
+      .toEqual(['app.improvementRate', 'app.improvementCurrency', null, null]);
+    store.getState().setImprovement('87.65', 'CHF');
+    const again = createPreferencesStore(storage).getState();
+    expect([store.getState().improvementRate, store.getState().improvementCurrency, again.improvementRate, again.improvementCurrency]).toEqual(['87.65', 'CHF', '87.65', 'CHF']);
+    expect([storage.values.get(IMPROVEMENT_RATE_KEY), storage.values.get(IMPROVEMENT_CURRENCY_KEY)]).toEqual(['87.65', 'CHF']);
+    store.getState().setImprovement(null, null);
+    expect([storage.values.get(IMPROVEMENT_RATE_KEY), storage.values.get(IMPROVEMENT_CURRENCY_KEY), createPreferencesStore(storage).getState().improvementCurrency]).toEqual(['', '', null]);
+    // A text stored that is no rate nor currency is none; a storage that throws keeps them for the session.
+    for (const currency of ['chf', 'EURO', 'E1R', ' EUR']) expect(createPreferencesStore(memory({ [IMPROVEMENT_CURRENCY_KEY]: currency })).getState().improvementCurrency).toBeNull();
+    expect(createPreferencesStore(memory({ [IMPROVEMENT_RATE_KEY]: '9'.repeat(33) })).getState().improvementRate).toBeNull();
+    expect(createPreferencesStore(memory({ [IMPROVEMENT_RATE_KEY]: '9'.repeat(32) })).getState().improvementRate).toHaveLength(32);
+    const blocked = createPreferencesStore(throwing);
+    expect(() => { blocked.getState().setImprovement('45', 'EUR'); }).not.toThrow();
+    expect([blocked.getState().improvementRate, blocked.getState().improvementCurrency]).toEqual(['45', 'EUR']);
   });
 });

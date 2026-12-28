@@ -1,13 +1,14 @@
 // pageFlow.ts
-// The blocks of the sheets laid on pages of the size given, pure: lines already measured by an injected measure, several short sheets to a page, a title or a heading never alone at the foot, a sheet that goes on repeating its title « continued », a line cut at the spaces or, for Chinese and Japanese, at a character (ADR 113).
+// The blocks of the sheets laid on pages of the size given, pure: lines already measured by an injected measure, several short sheets to a page, a title or a heading never alone at the foot, a sheet that goes on repeating its title « continued », a line cut by the one rule of the lines (ADR 113, decision 147).
 
+import { breakLines } from '../../../../shared/text/lineBreak.ts';
 import { PDF_MARGIN } from '../pdf.ts';
 import type { Block } from './sheetBlocks.ts';
 
 export type FlowFace = 'regular' | 'bold';
 
-/** The width in millimetres of a text in a face and a size in points: jsPDF for Inter, the canvas for a text Inter cannot write. */
-export type Measure = (text: string, face: FlowFace, size: number) => number;
+/** The width in millimetres of a text in a face and a size in points, in its language: jsPDF for Inter, the canvas for a text Inter cannot write. */
+export type Measure = (text: string, face: FlowFace, size: number, language?: string) => number;
 
 /** The size of the page the lines are laid on, in millimetres: each page is laid out on its own. */
 export interface PageSize {
@@ -20,6 +21,10 @@ export interface FlowSheet {
   readonly title: string;
   readonly continued: string;
   readonly blocks: readonly Block[];
+  /** The language of what the sheet holds, its facts, items and free text: the origin language of its step. The labels and headings are those of the interface (B8). */
+  readonly language?: string;
+  /** The language of the title and of its repetition, which hold the name of the step. */
+  readonly titleLanguage?: string;
 }
 
 /** A line placed: its left and its baseline in millimetres from the top of its page, and how to write it. */
@@ -31,6 +36,8 @@ export interface FlowLine {
   readonly size: number;
   readonly grey: boolean;
   readonly role: 'title' | 'heading' | 'body';
+  /** The language of the text; none for a text of the interface. */
+  readonly language?: string;
 }
 
 export interface FlowOptions {
@@ -53,81 +60,14 @@ export const FLOW_TOP = PDF_MARGIN + 17;
 const LABEL_WIDTH = 38;
 const ITEM_INDENT = 8;
 
-/** Letters of Chinese, Japanese and the full-width forms: a line may be cut after each of them. */
-const CHARACTER_CUT = /[\u2E80-\u9FFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]/u;
-
-/** The signs that never start a line of Chinese or Japanese. */
-const CLOSING = new Set(Array.from('，。、．）」』】〕〉》！？：；'));
-
-interface Token {
-  readonly text: string;
-  readonly gap: boolean;
-}
-
-/** The words of a line, a letter of Chinese or Japanese a word of its own; `gap` says a space came before. */
-function tokensOf(line: string): Token[] {
-  const tokens: Token[] = [];
-  let [word, gap] = ['', false];
-  const flush = () => {
-    if (word !== '') tokens.push({ text: word, gap });
-    [word, gap] = ['', false];
-  };
-  for (const character of line) {
-    if (/\s/u.test(character)) {
-      flush();
-      gap = true;
-    } else if (CHARACTER_CUT.test(character)) {
-      flush();
-      tokens.push({ text: character, gap });
-      gap = false;
-    } else word += character;
-  }
-  flush();
-  return tokens;
-}
-
-/** A word wider than its column, cut at the character where it no longer fits. */
-function cutAtCharacters(word: string, fits: (text: string) => boolean): string[] {
-  const pieces: string[] = [];
-  let piece = '';
-  for (const character of word) {
-    if (piece !== '' && !fits(piece + character)) {
-      pieces.push(piece);
-      piece = '';
-    }
-    piece += character;
-  }
-  return [...pieces, piece];
-}
-
-/** One line of text cut to a width: at its spaces, at a character for a word too wide or a text of Chinese or Japanese. */
-function wrapLine(line: string, fits: (text: string) => boolean): string[] {
-  const lines: string[] = [];
-  let current = '';
-  for (const { text, gap } of tokensOf(line)) {
-    const joined = current === '' ? text : current + (gap ? ' ' : '') + text;
-    if (fits(joined)) {
-      current = joined;
-      continue;
-    }
-    let carried = '';
-    if (current !== '') {
-      const letters = Array.from(current);
-      // A closing sign does not start a line: the letter before it comes down with it.
-      if (!gap && CLOSING.has(text) && letters.length > 1) carried = letters.pop() ?? '';
-      lines.push(letters.join(''));
-    }
-    const pieces = fits(carried + text) ? [carried + text] : cutAtCharacters(carried + text, fits);
-    current = pieces.pop() ?? '';
-    lines.push(...pieces);
-  }
-  return current === '' ? lines : [...lines, current];
-}
-
-/** A text cut to a width in a face and a size; its own lines kept, an empty line between two paragraphs kept as an empty line. */
-export function wrapText(text: string, width: number, measure: Measure, face: FlowFace, size: number): string[] {
-  const fits = (candidate: string) => measure(candidate, face, size) <= width;
-  return text.split(/\r?\n/).flatMap((paragraph) => (paragraph.trim() === '' ? [''] : wrapLine(paragraph, fits)));
+/**
+ * A text cut to a width in a face and a size by the one rule of the lines (decision 147): at its spaces, between two
+ * characters of a writing without spaces where its classes allow it, a piece too wide at a grapheme; its own lines kept,
+ * an empty line between two paragraphs kept as an empty line.
+ */
+export function wrapText(text: string, width: number, measure: Measure, face: FlowFace, size: number, language?: string): string[] {
+  const by = (line: string): number => measure(line, face, size, language);
+  return text.split(/\r?\n/).flatMap((paragraph) => (paragraph.trim() === '' ? [''] : breakLines(paragraph, width, by)));
 }
 
 /** A line to place: how it is written, how far it is set in, the room it takes, and whether it must stay on the page of the line after it. */
@@ -143,6 +83,8 @@ interface Row {
   readonly keep: boolean;
   /** A text on the same baseline, at the left: the name of a fact, the number of an item. */
   readonly lead?: { readonly text: string; readonly face: FlowFace };
+  /** The language of the text of the row, not of its lead. */
+  readonly language?: string;
 }
 
 const BODY = { face: 'regular', size: 10, grey: false, dx: 0, role: 'body', before: 0, advance: 5, keep: false } as const satisfies Omit<Row, 'text'>;
@@ -151,25 +93,31 @@ const HEADING = { ...BODY, face: 'bold', size: 11, role: 'heading', before: 3, a
 const TITLE = { ...BODY, face: 'bold', size: 13, role: 'title', before: 6, advance: 7, keep: true } as const;
 
 /** A text wrapped into rows in a style, set in by `dx`, the first row carrying `lead`. */
-function rowsOf(text: string, style: Omit<Row, 'text'>, width: number, measure: Measure, lead?: Row['lead']): Row[] {
-  return wrapText(text, width - style.dx, measure, style.face, style.size).map((line, index) => ({ ...style, text: line, ...(index === 0 && lead !== undefined ? { lead } : {}) }));
+function rowsOf(text: string, style: Omit<Row, 'text'>, width: number, measure: Measure, lead?: Row['lead'], language?: string): Row[] {
+  const own = language === undefined ? {} : { language };
+  return wrapText(text, width - style.dx, measure, style.face, style.size, language).map((line, index) => ({ ...style, ...own, text: line, ...(index === 0 && lead !== undefined ? { lead } : {}) }));
 }
 
-/** The rows of a block; a fact puts its name on the left and its value in a column, or under it when the name is wide. */
-function blockRows(block: Block, width: number, measure: Measure): Row[] {
-  if (block.kind === 'heading') return rowsOf(block.text, HEADING, width, measure);
+/**
+ * The rows of a block; a fact puts its name on the left and its value in a column, or under it when the name is wide. The
+ * headings, the state and the names of facts are texts of the interface, a heading unless its block names a language (the
+ * title of a rule); the values, the items and the free text are in the language of their block, else of the sheet (B8), a detail in its own when it says one.
+ */
+function blockRows(block: Block, width: number, measure: Measure, sheetLanguage?: string): Row[] {
+  const language = block.language ?? sheetLanguage;
+  if (block.kind === 'heading') return rowsOf(block.text, HEADING, width, measure, undefined, block.language);
   if (block.kind === 'note') return rowsOf(block.text, DETAIL, width, measure);
   if (block.kind === 'fact' && block.label !== undefined) {
     const wide = measure(block.label, 'bold', BODY.size) > LABEL_WIDTH - 2;
-    if (wide) return [...rowsOf(block.label, { ...BODY, face: 'bold', keep: true }, width, measure), ...rowsOf(block.text, { ...BODY, dx: 4 }, width, measure)];
-    return rowsOf(block.text, { ...BODY, dx: LABEL_WIDTH }, width, measure, { text: block.label, face: 'bold' });
+    if (wide) return [...rowsOf(block.label, { ...BODY, face: 'bold', keep: true }, width, measure), ...rowsOf(block.text, { ...BODY, dx: 4 }, width, measure, undefined, language)];
+    return rowsOf(block.text, { ...BODY, dx: LABEL_WIDTH }, width, measure, { text: block.label, face: 'bold' }, language);
   }
   if (block.kind === 'item') {
     const lead = block.number === undefined ? undefined : { text: block.number, face: 'regular' as const };
-    const detail = block.detail === undefined ? [] : rowsOf(block.detail, { ...DETAIL, dx: ITEM_INDENT }, width, measure);
-    return [...rowsOf(block.text, { ...BODY, dx: ITEM_INDENT }, width, measure, lead), ...detail];
+    const detail = block.detail === undefined ? [] : rowsOf(block.detail, { ...DETAIL, dx: ITEM_INDENT }, width, measure, undefined, block.detailLanguage ?? language);
+    return [...rowsOf(block.text, { ...BODY, dx: ITEM_INDENT }, width, measure, lead, language), ...detail];
   }
-  return rowsOf(block.text, BODY, width, measure);
+  return rowsOf(block.text, BODY, width, measure, undefined, language);
 }
 
 /** The room a row and the rows it must stay with take, down to the first that may start a page. */
@@ -200,13 +148,13 @@ export function flowSheets(sheets: readonly FlowSheet[], options: FlowOptions): 
     const y = cursor + row.size * POINT;
     const lines = pages.at(-1) as FlowLine[];
     if (row.lead !== undefined) lines.push({ x: PDF_MARGIN, y, text: row.lead.text, face: row.lead.face, size: row.size, grey: row.grey, role: row.role });
-    if (row.text !== '') lines.push({ x: PDF_MARGIN + row.dx, y, text: row.text, face: row.face, size: row.size, grey: row.grey, role: row.role });
+    if (row.text !== '') lines.push({ x: PDF_MARGIN + row.dx, y, text: row.text, face: row.face, size: row.size, grey: row.grey, role: row.role, ...(row.language === undefined ? {} : { language: row.language }) });
     cursor += row.advance;
   };
   for (const sheet of sheets) {
-    const title = rowsOf(sheet.title, TITLE, width, measure);
-    const again = rowsOf(sheet.continued, TITLE, width, measure);
-    const rows = [...title, ...sheet.blocks.flatMap((block) => blockRows(block, width, measure))];
+    const title = rowsOf(sheet.title, TITLE, width, measure, undefined, sheet.titleLanguage);
+    const again = rowsOf(sheet.continued, TITLE, width, measure, undefined, sheet.titleLanguage);
+    const rows = [...title, ...sheet.blocks.flatMap((block) => blockRows(block, width, measure, sheet.language))];
     rows.forEach((row, index) => {
       if (cursor !== top && cursor + chainHeight(rows, index) > bottom) {
         pages.push([]);

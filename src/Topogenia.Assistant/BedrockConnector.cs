@@ -92,7 +92,8 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
         limit.CancelAfter(AnthropicConnector.ExchangeLimit);
         progress.Report(new AssistantProgress(AssistantPhase.Waiting, null, 0));
         var (first, refused) = await ConverseAsync(settings.AwsProfile, region, model, Request(model, prompt), clock, limit.Token, cancellationToken);
-        if (!refused)
+        // Instructions of their own impose no format: there is none to ask again without.
+        if (!refused || prompt.RawSystem is not null)
             return first;
         var (told, toldRefused) = await ConverseAsync(settings.AwsProfile, region, model, Request(model, prompt, imposed: false), clock, limit.Token, cancellationToken);
         return ProviderErrors.AfterSecondAttempt(first, told, toldRefused);
@@ -148,9 +149,11 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
     public static ConverseRequest Request(string model, AssistantPrompt prompt, bool imposed = true)
     {
         ArgumentNullException.ThrowIfNull(prompt);
+        if (prompt.RawSystem is { } raw)
+            return RawRequest(model, prompt, raw);
         var system = new List<SystemContentBlock>
         {
-            new() { Text = AssistantInstructions.System }, new() { CachePoint = new CachePointBlock { Type = CachePointType.Default } },
+            new() { Text = AssistantInstructions.SystemOf(prompt) }, new() { CachePoint = new CachePointBlock { Type = CachePointType.Default } },
         };
         if (AssistantInstructions.SchemaOf(prompt) is { } schema)
         {
@@ -180,14 +183,31 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
             OutputConfig = imposed
                 ? new OutputConfig
                 {
-                    Effort = AssistantInstructions.EffortOf(prompt.Intent),
+                    Effort = AssistantInstructions.EffortOf(prompt),
                     TextFormat = new OutputFormat
                     {
                         Type = OutputFormatType.Json_schema,
                         Structure = new OutputFormatStructure { JsonSchema = new JsonSchemaDefinition { Name = "reply", Schema = ReplySchema.For(prompt) } },
                     },
                 }
-                : new OutputConfig { Effort = AssistantInstructions.EffortOf(prompt.Intent) },
+                : new OutputConfig { Effort = AssistantInstructions.EffortOf(prompt) },
+        };
+    }
+
+    /// <summary>
+    /// The request of an exchange with instructions of its own (<see cref="AssistantPrompt.RawSystem"/>): they alone as the
+    /// system, followed by a point of cache, the request with its files, a high effort, and no format of the reply.
+    /// </summary>
+    private static ConverseRequest RawRequest(string model, AssistantPrompt prompt, string system)
+    {
+        var documents = 0;
+        return new ConverseRequest
+        {
+            ModelId = model,
+            System = [new SystemContentBlock { Text = system }, new SystemContentBlock { CachePoint = new CachePointBlock { Type = CachePointType.Default } }],
+            Messages = [new Message { Role = ConversationRole.User, Content = Blocks(prompt.Attachments, prompt.Request, true, ref documents) }],
+            InferenceConfig = new InferenceConfiguration { MaxTokens = prompt.MaxOutputTokens },
+            OutputConfig = new OutputConfig { Effort = "high" },
         };
     }
 

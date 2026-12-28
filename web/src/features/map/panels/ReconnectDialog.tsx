@@ -11,6 +11,7 @@ import { Field } from '../../../shared/ui/Field.tsx';
 import { reconnectChoices, type FlowEnd } from '../model/reconnectTargets.ts';
 import { reconnectFlow } from '../state/actions/flows.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 interface ReconnectDialogProps {
   readonly map: Schema<'MapView'>;
@@ -43,7 +44,7 @@ export function ReconnectDialog({ map, flowId, end, onClose }: ReconnectDialogPr
         {(control) => (
           <select {...control} value={to} onChange={(event) => { setTo(event.target.value); }}>
             <option value="">{t('deletion.macro_choose')}</option>
-            {reconnectChoices(map, flowId, end).map((step) => <option key={step.id} value={step.id}>{`${step.code} · ${label(step)}`}</option>)}
+            {reconnectChoices(map, flowId, end).map((step) => <option key={step.id} value={step.id}>{facts([step.code, label(step)], t)}</option>)}
           </select>
         )}
       </Field>

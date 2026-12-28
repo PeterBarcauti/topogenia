@@ -3,7 +3,7 @@
 
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { callsTo } from '../../../test/fakeApi.ts';
 import { renderSheet } from '../../../test/sheetPanel.tsx';
 import { documentOf, inputOf, producerOf, sheetViewOf, documentUseOf } from '../../../test/sheets.ts';
@@ -105,5 +105,18 @@ describe('« Autre… » (B-4-64)', () => {
     await renderSheet(sheetViewOf(), { 'GET /api/steps/s2/documents/available': { json: [{ producer: producerOf('s4', 'VIS-E004', 'Facturer'), documents: [] }] } });
     fireEvent.click(screen.getByRole('button', { name: 'Autre…' }));
     expect(await screen.findByTestId('other-documents-empty')).toHaveTextContent('Aucune autre étape de la carte n’a déclaré de sortie.');
+  });
+});
+
+describe('the step that produces in « Autre… », by the language of the screen (task 2.22, reprise c)', () => {
+  it('joins its code and its label by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const available = [{ producer: producerOf('s3', 'VIS-E003', 'Classer'), documents: [{ document: documentOf('d3', { name: 'Liste des clients' }), used: false }] }];
+    await renderSheet(sheetViewOf(), { 'GET /api/steps/s2/documents/available': { json: available } });
+    fireEvent.click(screen.getByRole('button', { name: 'その他…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'ほかのステップが作成した文書' });
+    const rows = await within(dialog).findAllByRole('row');
+    expect(rows.slice(1).map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent))).toEqual([['VIS-E003・Classer', 'Liste des clients', '']]);
   });
 });

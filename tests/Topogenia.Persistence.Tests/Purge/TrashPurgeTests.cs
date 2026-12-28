@@ -33,7 +33,7 @@ public sealed class TrashPurgeTests(MigratedDatabases databases) : IClassFixture
     public async Task A_trashed_project_past_the_retention_is_purged_whole_in_short_transactions_and_nothing_else(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var (purged, other) = (await PurgeBench.GraphAsync(database), await PurgeBench.GraphAsync(database));
+        var (purged, other) = (await PurgeBench.PurgeableGraphAsync(database), await PurgeBench.PurgeableGraphAsync(database));
         var trashedAt = purged.At(100);
         await PurgeBench.TrashAsync(database, purged, trashedAt);
         var untouched = (await PurgeBench.LoadAsync(database, other.Project.Id))!;
@@ -55,7 +55,7 @@ public sealed class TrashPurgeTests(MigratedDatabases databases) : IClassFixture
     public async Task A_purge_stopped_midway_leaves_a_consistent_project_that_a_new_plan_finishes(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var graph = await PurgeBench.GraphAsync(database);
+        var graph = await PurgeBench.PurgeableGraphAsync(database);
         var trashedAt = graph.At(100);
         await PurgeBench.TrashAsync(database, graph, trashedAt);
         var now = PurgeBench.AfterRetention(trashedAt);

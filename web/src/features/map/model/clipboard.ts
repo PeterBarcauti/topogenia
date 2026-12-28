@@ -13,7 +13,7 @@ export type ClipboardMode = 'copy' | 'cut';
 
 /** A step of the block: its lane, column and row relative to the first step of the block (B-2.7-05). */
 export interface ClipStep {
-  /** A key of the paste for a copy (`c0`, `c1`...), the identifier of the step for a cut (B-2.7-07, B-2.7-08). */
+  /** The identifier of the step: the one a cut moves, the one whose translations a copy takes while it bears the same label (B-2.7-07, B-2.7-08, 3.6). */
   readonly key: string;
   readonly label: string;
   readonly type: Schema<'StepType'>;
@@ -59,21 +59,20 @@ export function extractBlock(map: MapView, ids: readonly string[], mode: Clipboa
   const steps = map.steps.filter((step) => chosen.has(step.id) && ranks.has(step.lane_id)).sort(readingOrder(ranks));
   const first = steps[0];
   if (first === undefined) return null;
-  const keys = new Map(steps.map((step, index) => [step.id, mode === 'cut' ? step.id : `c${String(index)}`]));
-  const keyOf = (id: string): string => keys.get(id) ?? id;
+  const taken = new Set(steps.map((step) => step.id));
   const firstLane = ranks.get(first.lane_id) ?? 0;
   return {
     mode,
     projectId: map.project_id,
     mapId: map.id,
     steps: steps.map((step) => ({
-      key: keyOf(step.id), label: step.label, type: step.type, ...(step.value_class == null ? {} : { valueClass: step.value_class }),
+      key: step.id, label: step.label, type: step.type, ...(step.value_class == null ? {} : { valueClass: step.value_class }),
       lane: (ranks.get(step.lane_id) ?? 0) - firstLane, column: step.column - first.column, row: step.row - first.row,
     })),
     flows: map.flows
-      .filter((flow) => keys.has(flow.source_step_id) && keys.has(flow.target_step_id))
+      .filter((flow) => taken.has(flow.source_step_id) && taken.has(flow.target_step_id))
       .map((flow) => ({
-        source: keyOf(flow.source_step_id), target: keyOf(flow.target_step_id), label: flow.label,
+        source: flow.source_step_id, target: flow.target_step_id, label: flow.label,
         source_side: flow.route?.source_side ?? null, target_side: flow.route?.target_side ?? null,
       })),
   };

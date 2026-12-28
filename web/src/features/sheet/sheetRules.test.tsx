@@ -1,7 +1,7 @@
 // sheetRules.test.tsx
-// The rules of a sheet read against the rule set of the project (lot 4, B3): a pill opens its definition in the sheet, one at a time, Escape closes it and gives the focus back; a rule to define offers the load to the facilitator only; the proposals of the field are the rules of the project; a sheet saved that cites other rules reads the rule set again; a definition goes with its pill taken away; a retired rule is proposed last, said retired.
+// The rules of a sheet read against the rule set of the project (lot 4, B3): a pill opens its definition in the sheet, one at a time, Escape closes it and gives the focus back; a rule to define offers the load to the facilitator only; the proposals of the field are the rules of the project; a sheet saved that cites other rules reads the rule set again; a definition goes with its pill taken away; a retired rule is proposed last, said retired; a number typed through an input method, never cut during a conversion, cited and saved in ASCII (decision 152, point 9 and amendment 1), in the two orders of the end of a composition; while a conversion is open, Enter and Backspace are its own whatever key the browser gives, leaving the field cites nothing of it and its number is cited once at its end, the blur before or after it (a click in the page, the window left), one blur kept however many come, dropped by the focus back, nothing cited of a conversion emptied, the sheet going away cites only what was confirmed, after a blur kept too, what was confirmed before the conversion cited once in every order; a paste cut at every comma; the field of the tools left during a conversion for the field of the rules of the same sheet (1.10 r2); Escape marked while a conversion is open and no proposal is shown, in either field, kept by the guard of the page from the panel (1.10 r2 bis).
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { i18next } from '../../shared/i18n/i18n.ts';
 import { openSheetOf, showEditor } from '../../test/editor.tsx';
@@ -261,6 +261,339 @@ describe('a number typed and not ended when the sheet goes away (cross review 2,
     unmount();
     await waitFor(() => {
       expect(rulesSent(sent)).toEqual([['ASSUR-7']]);
+    });
+  });
+});
+
+/** The legacy key code of an event, declared alone as keyboard.ts reads it (decision 152, point 2): the DOM types mark it deprecated. */
+interface LegacyKeyCode {
+  readonly keyCode: number;
+}
+
+const legacy = (keyCode: number): LegacyKeyCode => ({ keyCode });
+
+// The helpers of the rule number typed through an input method, shared by the describes below, one by gesture.
+const routes = { 'GET /api/projects/p1/rules': { json: VIEW }, 'PUT /api/steps/s2/sheet': { json: sheetViewOf({ status: 'draft', version: 1 }) } };
+const rulesSent = (sent: Awaited<ReturnType<typeof renderSheet>>['sent']) => callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => (call.body as { rules: string[] }).rules);
+const toolsSent = (sent: Awaited<ReturnType<typeof renderSheet>>['sent']) => callsTo(sent, 'PUT', '/api/steps/s2/sheet').map((call) => (call.body as { fields: { tools?: { value: string } } }).fields.tools?.value);
+const field = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Règles appliquées' });
+const tools = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Outils' });
+const pills = () => [...screen.getByTestId('sheet-rules-field').querySelectorAll('.rule-pill')].map((pill) => pill.getAttribute('aria-label'));
+const editable = async () => {
+  const shown = await renderSheet(sheetViewOf({ status: 'draft' }), routes, link(false));
+  await waitFor(() => {
+    expect(rulesStore.getState().view).not.toBeNull();
+  });
+  return shown;
+};
+
+/** The value the browser writes in the field without telling React: a composition that ends before its last input. */
+const written = (text: string) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), text);
+};
+
+type Ending = 'input-then-end' | 'end-then-input';
+
+/**
+ * A composition typed after what the field holds, ended on its last state: the last input before compositionend
+ * (Chromium, Firefox) or after it (WebKit). Gives what the field shows and its pills at each input before the end.
+ */
+function compose(states: readonly string[], ending: Ending): [string, (string | null)[]][] {
+  const held = field().value;
+  const last = `${held}${states.at(-1) ?? ''}`;
+  const seen: [string, (string | null)[]][] = [];
+  fireEvent.compositionStart(field());
+  for (const state of ending === 'input-then-end' ? states : states.slice(0, -1)) {
+    fireEvent.change(field(), { target: { value: `${held}${state}` } });
+    seen.push([field().value, pills()]);
+  }
+  if (ending === 'end-then-input') written(last);
+  fireEvent.compositionEnd(field(), { data: states.at(-1) ?? '' });
+  if (ending === 'end-then-input') fireEvent.change(field(), { target: { value: last } });
+  return seen;
+}
+
+const ENDINGS: readonly Ending[] = ['input-then-end', 'end-then-input'];
+
+/** A key pressed or released in a field (the rules unless told) as a browser gives it, its legacy code included: the guard of the page hears it first, on the window. */
+const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit, target: HTMLElement = field()) => {
+  fireEvent(target, new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init }));
+};
+
+/** A conversion begun after what the field shows: its start, then one input for each state composed. */
+const opened = (states: readonly string[], before = '') => {
+  fireEvent.compositionStart(field());
+  for (const state of states) fireEvent.change(field(), { target: { value: `${before}${state}` } });
+};
+
+/** A field (the rules unless told) takes the focus of its page, as a click in it gives. */
+const focusIn = (target: HTMLElement = field()) => {
+  act(() => {
+    target.focus();
+  });
+};
+
+/** The focus goes elsewhere in the page: the field loses it. */
+const leaveInPage = () => {
+  act(() => {
+    field().blur();
+  });
+};
+
+const NUMBER = ['Ｐ', 'ＰＲＥＴ', 'ＰＲＥＴ－００１'];
+// A click elsewhere in the page: compositionend, then the blur (Chromium); the window left: the blur, the field keeping
+// the focus of its page, then compositionend with no input (Chromium); a blur, then compositionend and a last input;
+// the sheet taken away with no move of the focus: no blur, no compositionend.
+const ORDERS = ['end then blur', 'window: blur then end', 'blur then end then input', 'taken away, no end', 'window, then taken away'] as const;
+const LABELS: Readonly<Record<string, string>> = { 'PRET-001': 'Règle PRET-001, approuvée', 'ASSUR-7': 'Règle ASSUR-7, à définir', 'PRET-002': 'Règle PRET-002, retirée' };
+const labelled = (ids: readonly string[]) => ids.map((id) => LABELS[id] ?? id);
+// What was confirmed before the conversion, the conversion, the numbers cited at its end, the number typed after it:
+// nothing before; a number confirmed, ended by the ideographic comma of the conversion that begins the next one.
+const RUNS = [
+  { before: '', states: NUMBER, cited: ['PRET-001'], next: 'ASSUR-7' },
+  { before: 'PRET-001', states: ['、', '、Ａ', '、ＡＳＳＵＲ－７'], cited: ['PRET-001', 'ASSUR-7'], next: 'PRET-002' },
+] as const;
+const ORDER_RUNS = ORDERS.flatMap((order) => RUNS.map((run) => [order, run.before, run] as const));
+
+describe('a rule number typed through an input method (decision 152, point 9 and amendment 1)', () => {
+  it.each(ENDINGS)('a rule number is not cut during a conversion, and is cited at its end when a comma ends it (%s)', async (ending) => {
+    const { sent } = await editable();
+    const shown = (states: readonly string[]) => (ending === 'input-then-end' ? states : states.slice(0, -1));
+    // Japanese: a number in full width, the ideographic comma, and the next number begun in the same composition.
+    const japanese = ['Ｐ', 'ＰＲＥＴ', 'ＰＲＥＴ－００１', 'ＰＲＥＴ－００１、', 'ＰＲＥＴ－００１、Ａ', 'ＰＲＥＴ－００１、ＡＳＳ'];
+    expect(compose(japanese, ending)).toEqual(shown(japanese).map((state) => [state, []]));
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée'], 'ＡＳＳ']);
+    // Chinese: the full width comma of a pinyin input method ends the number at the end of the composition.
+    const chinese = ['Ｕ', 'ＵＲ－', 'ＵＲ－７', 'ＵＲ－７，'];
+    expect(compose(chinese, ending)).toEqual(shown(chinese).map((state) => [`ＡＳＳ${state}`, ['Règle PRET-001, approuvée']]));
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée', 'Règle ASSUR-7, à définir'], '']);
+    await waitFor(() => {
+      expect(rulesSent(sent).at(-1)).toEqual(['PRET-001', 'ASSUR-7']);
+    }, { timeout: 4000 });
+  });
+
+  it.each(ENDINGS)('a number typed in full width through a conversion is cited and saved in ASCII, by Enter and by leaving the field (%s)', async (ending) => {
+    const { sent } = await editable();
+    // Japanese, Shift held: the composition confirmed, then Enter.
+    compose(['Ｐ', 'ＰＲＥＴ', 'ＰＲＥＴ－００１'], ending);
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée'], '']);
+    // Chinese, in full width: the composition confirmed, then the field left.
+    compose(['Ａ', 'ＡＳＳＵＲ', 'ＡＳＳＵＲ－７'], ending);
+    fireEvent.blur(field());
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée', 'Règle ASSUR-7, à définir'], '']);
+    await waitFor(() => {
+      expect(rulesSent(sent).at(-1)).toEqual(['PRET-001', 'ASSUR-7']);
+    }, { timeout: 4000 });
+  });
+});
+
+describe('a rule number while a conversion is open: leaving the field (decision 152, point 9; 1.10 r1)', () => {
+  it.each(ORDER_RUNS)('a number whose conversion is open when the field is left is cited once, folded, at its end only, before or after the blur (%s; confirmed before it: « %s »)', async (order, _before, { before, states, cited, next }) => {
+    const { sent, unmount } = await editable();
+    fireEvent.change(screen.getByTestId('sheet-purpose'), { target: { value: 'Facturer' } });
+    focusIn();
+    if (before !== '') fireEvent.change(field(), { target: { value: before } });
+    opened(states, before);
+    const last = `${before}${states.at(-1) ?? ''}`;
+    if (order === 'window, then taken away') {
+      fireEvent.blur(field());
+      // Left before its end: nothing cited, not even what was confirmed before it.
+      expect(pills()).toEqual([]);
+    }
+    if (order === 'taken away, no end' || order === 'window, then taken away') {
+      // Never confirmed: the sheet going away cites nothing of it, and what was confirmed before it.
+      unmount();
+      await waitFor(() => {
+        expect(rulesSent(sent)).toEqual([before === '' ? [] : [before]]);
+      });
+      return;
+    }
+    if (order === 'end then blur') {
+      fireEvent.compositionEnd(field(), { data: states.at(-1) ?? '' });
+      leaveInPage();
+    } else {
+      if (order === 'window: blur then end') fireEvent.blur(field());
+      else leaveInPage();
+      // Left before its end: nothing cited of a number not confirmed.
+      expect(pills()).toEqual([]);
+      if (order === 'blur then end then input') written(last);
+      fireEvent.compositionEnd(field(), { data: states.at(-1) ?? '' });
+      if (order === 'blur then end then input') fireEvent.change(field(), { target: { value: last } });
+    }
+    expect([pills(), field().value]).toEqual([labelled(cited), '']);
+    // The field taken back: what is typed is passed at each change again, and cut at its comma.
+    fireEvent.change(field(), { target: { value: `${next},` } });
+    expect(pills()).toEqual(labelled([...cited, next]));
+    await waitFor(() => {
+      expect(rulesSent(sent).at(-1)).toEqual([...cited, next]);
+    }, { timeout: 4000 });
+  });
+
+  it.each(['open', 'after a blur kept'] as const)('the sheet going away during a conversion cites what was confirmed before it, nothing of the conversion (%s)', async (when) => {
+    const { sent, unmount } = await editable();
+    focusIn();
+    fireEvent.change(field(), { target: { value: 'PRET-001' } });
+    opened(['ａ'], 'PRET-001');
+    if (when === 'after a blur kept') fireEvent.blur(field());
+    // Nothing cited before the sheet goes away, the blur kept or not.
+    expect(pills()).toEqual([]);
+    unmount();
+    await waitFor(() => {
+      expect(rulesSent(sent)).toEqual([['PRET-001']]);
+    });
+  });
+});
+
+describe('a rule number while a conversion is open: a blur kept (decision 152, point 9; 1.10 r1)', () => {
+  // What was confirmed before it, if anything: a leaving that one of the blurs would add would cite it.
+  it.each(RUNS)('two blurs before the end of a conversion cite its numbers once (confirmed before it: « $before »)', async ({ before, states, cited }) => {
+    await editable();
+    focusIn();
+    if (before !== '') fireEvent.change(field(), { target: { value: before } });
+    opened(states, before);
+    fireEvent.blur(field());
+    fireEvent.blur(field());
+    expect(pills()).toEqual([]);
+    fireEvent.compositionEnd(field(), { data: states.at(-1) ?? '' });
+    expect([pills(), field().value]).toEqual([labelled(cited), '']);
+  });
+
+  it('the focus back before the end of a conversion drops the blur kept: its number stays typed, cited by the real leaving', async () => {
+    await editable();
+    focusIn();
+    opened(NUMBER);
+    // The window left, then back, the conversion still open.
+    fireEvent.blur(field());
+    fireEvent.focus(field());
+    fireEvent.compositionEnd(field(), { data: 'ＰＲＥＴ－００１' });
+    expect([pills(), field().value]).toEqual([[], 'ＰＲＥＴ－００１']);
+    leaveInPage();
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée'], '']);
+  });
+
+  it('a conversion emptied after a blur kept cites nothing', async () => {
+    await editable();
+    focusIn();
+    // A whole number, cited if it were read.
+    opened(NUMBER);
+    fireEvent.blur(field());
+    // Escape, or Backspace, empties the conversion, which ends empty.
+    fireEvent.change(field(), { target: { value: '' } });
+    fireEvent.compositionEnd(field(), { data: '' });
+    expect([pills(), field().value]).toEqual([[], '']);
+  });
+});
+
+describe('a rule number while a conversion is open: Enter (decision 152, point 9; 1.10 r1)', () => {
+  it.each(['Process 229', 'Enter composing', 'end then Enter 229', 'Enter as it is'] as const)('Enter while a conversion is open confirms it and cites nothing; the next Enter cites the number (%s)', async (browser) => {
+    const { sent } = await editable();
+    focusIn();
+    // What was confirmed before the conversion: the start of the number, typed as it is.
+    fireEvent.change(field(), { target: { value: 'PRET-' } });
+    opened(['０', '００', '００１'], 'PRET-');
+    // Windows: « Process » 229 then the end; a browser that names Enter, isComposing true; WebKit: the end, then Enter 229; Enter as it is.
+    if (browser === 'end then Enter 229') fireEvent.compositionEnd(field(), { data: '００１' });
+    if (browser === 'Process 229') key('keydown', { key: 'Process', code: 'Enter', isComposing: true, ...legacy(229) });
+    if (browser === 'Enter composing') key('keydown', { key: 'Enter', code: 'Enter', isComposing: true, ...legacy(13) });
+    if (browser === 'Enter as it is') key('keydown', { key: 'Enter', code: 'Enter', ...legacy(13) });
+    if (browser === 'end then Enter 229') key('keydown', { key: 'Enter', code: 'Enter', ...legacy(229) });
+    else fireEvent.compositionEnd(field(), { data: '００１' });
+    key('keyup', { key: 'Enter', code: 'Enter', ...legacy(13) });
+    expect([pills(), field().value]).toEqual([[], 'PRET-００１']);
+    key('keydown', { key: 'Enter', code: 'Enter', ...legacy(13) });
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée'], '']);
+    await waitFor(() => {
+      expect(rulesSent(sent).at(-1)).toEqual(['PRET-001']);
+    }, { timeout: 4000 });
+  });
+});
+
+describe('a rule number while a conversion is open: Backspace (decision 152, point 9; 1.10 r1)', () => {
+  it.each([
+    ['Process 229', { key: 'Process', code: 'Backspace', isComposing: true, ...legacy(229) }],
+    ['Backspace composing', { key: 'Backspace', code: 'Backspace', isComposing: true, ...legacy(8) }],
+    ['Backspace as it is', { key: 'Backspace', code: 'Backspace', ...legacy(8) }],
+  ] as const)('Backspace while a conversion is open keeps the number before it; the next Backspace removes it (%s)', async (_browser, press) => {
+    await editable();
+    focusIn();
+    fireEvent.change(field(), { target: { value: 'PRET-001,' } });
+    opened(['ａ']);
+    key('keydown', press);
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée'], 'ａ']);
+    // The conversion emptied by that key ends empty; the key comes up under its name.
+    fireEvent.change(field(), { target: { value: '' } });
+    fireEvent.compositionEnd(field(), { data: '' });
+    key('keyup', { key: 'Backspace', code: 'Backspace', ...legacy(8) });
+    expect(pills()).toEqual(['Règle PRET-001, approuvée']);
+    key('keydown', { key: 'Backspace', code: 'Backspace', ...legacy(8) });
+    expect(pills()).toEqual([]);
+  });
+});
+
+describe('a rule number pasted (decision 152, point 9; 1.10 r1)', () => {
+  it('a paste that mixes the commas cuts at each one, and leaving the field cites the last number', async () => {
+    const user = userEvent.setup();
+    const { sent } = await editable();
+    await user.click(field());
+    await user.paste('PRET-001、ASSUR-7, PRET-002');
+    // The last one stays typed as it came, its space kept as in 3.5.
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée', 'Règle ASSUR-7, à définir'], ' PRET-002']);
+    fireEvent.blur(field());
+    expect([pills(), field().value]).toEqual([['Règle PRET-001, approuvée', 'Règle ASSUR-7, à définir', 'Règle PRET-002, retirée'], '']);
+    await waitFor(() => {
+      expect(rulesSent(sent).at(-1)).toEqual(['PRET-001', 'ASSUR-7', 'PRET-002']);
+    }, { timeout: 4000 });
+  });
+});
+
+describe('from the field of the tools to the field of the rules of the same sheet, a conversion open (decision 152, point 9; 1.10 r2)', () => {
+  const toolPills = () => [...screen.getByTestId('sheet-tools-field').querySelectorAll('.tool-pill')].map((pill) => pill.textContent);
+
+  // A click in the field of the rules: compositionend, then the focus moved (Chromium); the focus moved, then compositionend and its last input (WebKit).
+  it.each(['end then blur', 'blur then end then input'] as const)('the tool confirmed is placed once, nothing of it cited in the rules, whose number typed is cited (%s)', async (order) => {
+    const { sent } = await editable();
+    focusIn(tools());
+    fireEvent.compositionStart(tools());
+    for (const value of ['わ', 'わーど', 'ワード']) fireEvent.change(tools(), { target: { value } });
+    if (order === 'end then blur') fireEvent.compositionEnd(tools(), { data: 'ワード' });
+    focusIn();
+    if (order === 'blur then end then input') {
+      fireEvent.compositionEnd(tools(), { data: 'ワード' });
+      fireEvent.change(tools(), { target: { value: 'ワード' } });
+    }
+    expect([toolPills(), tools().value, pills(), field().value, field()]).toEqual([['ワード'], '', [], '', document.activeElement]);
+    fireEvent.change(field(), { target: { value: 'PRET-001' } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect([toolPills(), pills()]).toEqual([['ワード'], ['Règle PRET-001, approuvée']]);
+    await waitFor(() => {
+      expect([toolsSent(sent).at(-1), rulesSent(sent).at(-1)]).toEqual(['ワード', ['PRET-001']]);
+    }, { timeout: 4000 });
+  });
+});
+
+// Escape marked as composing, or by the code 229 alone; in the rules and in the tools, a text confirmed before the conversion.
+const MARKS = [['isComposing', { isComposing: true, ...legacy(27) }], ['229', legacy(229)]] as const;
+const ESCAPES = (['rules', 'tools'] as const).flatMap((name) => MARKS.map(([mark, init]) => [name, mark, init] as const));
+
+describe('Escape while a conversion is open and no proposal is shown, under the guard of the page (decision 152, point 9; 1.10 r2 bis)', () => {
+  it.each(ESCAPES)('Escape marked in the %s (%s) keeps the sheet and the text; once the conversion is over, Escape closes the sheet and the text is sent', async (name, _mark, marked) => {
+    const { sent, record, unmount } = await editable();
+    const [input, typed]: [HTMLInputElement, string] = name === 'rules' ? [field(), 'ASSUR-7'] : [tools(), 'Visio'];
+    focusIn(input);
+    fireEvent.change(input, { target: { value: typed } });
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: `${typed}わ` } });
+    for (const type of ['keydown', 'keyup'] as const) key(type, { key: 'Escape', code: 'Escape', ...marked }, input);
+    expect([record.events.includes('close'), input.value, screen.queryByRole('listbox'), pills()]).toEqual([false, `${typed}わ`, null, []]);
+    // The input method gives its conversion up: what was typed before it stays.
+    fireEvent.change(input, { target: { value: typed } });
+    fireEvent.compositionEnd(input, { data: '' });
+    key('keydown', { key: 'Escape', code: 'Escape', ...legacy(27) }, input);
+    expect(record.events).toContain('close');
+    unmount();
+    await waitFor(() => {
+      expect(name === 'rules' ? rulesSent(sent).at(-1) : toolsSent(sent).at(-1)).toEqual(name === 'rules' ? [typed] : typed);
     });
   });
 });

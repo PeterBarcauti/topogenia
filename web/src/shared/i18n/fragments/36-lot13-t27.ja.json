@@ -1,0 +1,8 @@
+{
+  "note_export": {
+    "hide": "メモを非表示にする",
+    "copy_keeps": "編集可能なコピーにはメモが残ります。",
+    "to_review_other": "要確認の項目が {{count}} 件残っています。",
+    "to_review_shown_other": "表示中のマップに、要確認の項目が {{count}} 件残っています。"
+  }
+}

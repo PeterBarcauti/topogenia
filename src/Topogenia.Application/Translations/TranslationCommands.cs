@@ -14,10 +14,10 @@ using Topogenia.Domain.Workspace;
 namespace Topogenia.Application.Translations;
 
 /// <summary>
-/// The texts of the workbook of a project: those of the closed core in reading order, then its comments of presentation
-/// (ADR 099 revised), those of the steps, then those of the flows (lot J10).
+/// The texts of the workbook of a project, under its code read with them: those of the closed core in reading order, then
+/// its comments of presentation (ADR 099 revised), those of the steps, then those of the flows (lot J10).
 /// </summary>
-public sealed record WorkbookTexts(IReadOnlyList<TranslatableText> Texts, IReadOnlyList<CommentText> Comments)
+public sealed record WorkbookTexts(string ProjectCode, IReadOnlyList<TranslatableText> Texts, IReadOnlyList<CommentText> Comments)
 {
     /// <summary>The comments of presentation of the flows, in the reading order of the flows.</summary>
     public IReadOnlyList<FlowCommentText> FlowComments { get; init; } = [];
@@ -37,7 +37,7 @@ public sealed class GetTranslationsQuery(Guid projectId, string? scope, Language
     private IReadOnlyList<PresentationComment> comments = [];
     private IReadOnlyList<FlowPresentationComment> flowComments = [];
 
-    public override WorkspaceContent Content => WorkspaceContent.Translations;
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations;
 
     public override async Task ReadBesideAsync(ProjectWorkspace workspace, BesidePorts beside, CancellationToken cancellationToken)
     {
@@ -50,7 +50,7 @@ public sealed class GetTranslationsQuery(Guid projectId, string? scope, Language
     {
         var read = TranslationCatalog.ParseScope(scope);
         var chosen = Targets(targets, languages);
-        return new WorkbookTexts(TranslationCatalog.List(workspace, read, chosen), CommentWorkbook.List(workspace, comments, read, chosen))
+        return new WorkbookTexts(workspace.Project.Code, TranslationCatalog.List(workspace, read, chosen), CommentWorkbook.List(workspace, comments, read, chosen))
         {
             FlowComments = FlowCommentWorkbook.List(workspace, flowComments, read, chosen),
         };
@@ -85,7 +85,7 @@ public sealed class ImportTranslationsCommand(Guid projectId, string? scope, IRe
     private IReadOnlyList<CommentWrite> writes = [];
     private IReadOnlyList<FlowCommentWrite> flowWrites = [];
 
-    public override WorkspaceContent Content => WorkspaceContent.Translations;
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
 

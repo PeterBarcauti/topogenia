@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Field } from '../../shared/ui/Field.tsx';
 import { CLASSIFICATIONS, type Classification } from '../project/classification.ts';
 import { FAMILIES, MODELS, shownConnector, TYPED_BY_IDENTIFIER, type AssistantForm, type AssistantTestOutcome } from './assistantSettings.ts';
+import { factSeparator } from '../../shared/i18n/assembly.ts';
 
 type Change = (change: Partial<AssistantForm>) => void;
 
@@ -28,8 +29,8 @@ export function ConnectorChoice({ connectors, value, onChange }: { connectors: r
           data-testid={`assistant-family-${family.family}`}>
           {family.family !== 'other' && (
             <p className="connector-family-name">
-              <strong>{t(`assistant.families.${family.family}`)}</strong>{' '}
-              <span className="field-hint">· {t(`assistant.family_help.${family.family}`)}</span>
+              <strong>{t(`assistant.families.${family.family}`)}</strong>
+              <span className="field-hint">{factSeparator(t)}{t(`assistant.family_help.${family.family}`)}</span>
             </p>
           )}
           {family.connectors.map((connector) => (
@@ -38,7 +39,7 @@ export function ConnectorChoice({ connectors, value, onChange }: { connectors: r
                 onChange={() => { onChange(connector); }} />
               <span>
                 <strong>{t(`assistant.connectors.${connector}`)}</strong>
-                {value === connector && <span className="field-hint" data-testid="assistant-connector-help"> · {t(`assistant.connector_help.${connector}`)}</span>}
+                {value === connector && <span className="field-hint" data-testid="assistant-connector-help">{factSeparator(t)}{t(`assistant.connector_help.${connector}`)}</span>}
               </span>
             </label>
           ))}

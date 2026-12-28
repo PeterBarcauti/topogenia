@@ -8,7 +8,6 @@ using Topogenia.Application.Audit;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Queries;
 using Topogenia.Domain.Errors;
-using Topogenia.Domain.Model;
 using Topogenia.Domain.Raci;
 using Topogenia.Domain.Values;
 
@@ -30,6 +29,9 @@ public sealed record PreparedExchange(
 /// <summary>The end of an exchange: the reply shown, or the code of its failure and the detail of the provider; its time and cost.</summary>
 public sealed record AssistantExchangeResult(AssistantReplyView? Reply, string? Failure, string? Detail, int DurationMilliseconds, AssistantCostView? Cost);
 
+/// <summary>The whole prompt copied, and the version of the sheet read with it for the practice `notes` (ADR 143, point 5), given back at the paste; null otherwise.</summary>
+public sealed record AssistantCopiedPrompt(string Prompt, int? SheetVersion);
+
 /// <summary>
 /// The panel of the assistant (spec 3.0 sections 3.4 to 7). Any member reads the state of the panel and asks a question
 /// or an analysis; a proposal needs the facilitator; a project yet to create, the administrator. Before anything is sent:
@@ -49,7 +51,6 @@ public sealed class AssistantExchanges(
     ICurrentUser currentUser,
     IAssistantInstructions instructions,
     IDocumentTextReader documents,
-    AppSettings appSettings,
     LanguageSettings languages)
 {
     /// <summary>The state of the panel for a map, read when it opens (`GET /api/maps/{id}/assistant`).</summary>
@@ -86,27 +87,32 @@ public sealed class AssistantExchanges(
 
     /// <summary>
     /// The whole prompt of an exchange as one text, for the copy and paste (`POST /api/maps/{id}/assistant/prompt`): the same
-    /// checks but the connector, the same text that a model would receive.
+    /// checks but the connector, the same text that a model would receive; with the version of the sheet read with it for
+    /// the practice `notes`, which the paste gives back.
     /// </summary>
-    public async Task<string> CopyPromptAsync(Guid? mapId, AssistantAsk ask, CancellationToken cancellationToken)
+    public async Task<AssistantCopiedPrompt> CopyPromptAsync(Guid? mapId, AssistantAsk ask, CancellationToken cancellationToken)
     {
-        var prompt = mapId is { } map
-            ? (await PromptAsync(map, ask, cancellationToken)).Prompt
-            : (await CreationPromptAsync(ask, cancellationToken)).Prompt;
-        return instructions.Render(prompt);
+        var (prompt, context) = mapId is { } map
+            ? await PromptOfMapAsync(map, ask, cancellationToken)
+            : ((await CreationPromptAsync(ask, cancellationToken)).Prompt, null);
+        return new AssistantCopiedPrompt(instructions.Render(prompt), context?.NotesTarget?.Version);
     }
 
     /// <summary>
     /// A reply pasted in the panel by the person, from the AI of its choice (`POST /api/maps/{id}/assistant/replies`): read
-    /// and checked as the reply of a model, its proposal opened by the format; nothing is sent, nothing is audited.
+    /// and checked as the reply of a model, its proposal opened by the format; nothing is sent, nothing is audited. For the
+    /// practice `notes`, the version of the sheet copied with the prompt is required, after the reading that writes it again.
     /// </summary>
     public async Task<AssistantExchangeResult> ReadPastedAsync(Guid? mapId, AssistantAsk ask, string? pasted, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(ask);
         if (pasted is { Length: > AssistantBounds.PastedMax })
             throw DomainException.Invalid(ErrorCodes.TextTooLong, "reply", AssistantBounds.PastedMax);
         var (prompt, context) = mapId is { } map
             ? await PromptOfMapAsync(map, ask, cancellationToken)
             : ((await CreationPromptAsync(ask, cancellationToken)).Prompt, null);
+        if (prompt.Intent == AssistantIntent.Notes && ask.SheetVersion is null)
+            throw DomainException.Invalid(ErrorCodes.RequiredField, AssistantSheetNotes.SheetVersionField);
         var reply = AssistantReplyReader.Read(pasted, out var reason);
         if (reply is null)
             return new AssistantExchangeResult(null, AssistantFailures.InvalidReply, reason, 0, null);
@@ -114,7 +120,7 @@ public sealed class AssistantExchanges(
             return new AssistantExchangeResult(null, AssistantFailures.FormRefused, Codes.Of(reply.Form), 0, null);
         if (NoMapAsked(reply, prompt))
             return new AssistantExchangeResult(null, AssistantFailures.InvalidReply, NothingAskedReason(reply), 0, null);
-        return new AssistantExchangeResult(View(reply, Faults(reply.Pmap), context, prompt, null, 0), null, null, 0, null);
+        return new AssistantExchangeResult(View(reply, Faults(reply.Pmap), context, prompt, null, 0, ask.SheetVersion), null, null, 0, null);
     }
 
     /// <summary>
@@ -173,7 +179,7 @@ public sealed class AssistantExchanges(
                 }
             }
             var cost = Cost(prepared, model, usage);
-            var view = View(reply, faults, prepared.Context, prepared.Prompt, cost, Elapsed(clock));
+            var view = View(reply, faults, prepared.Context, prepared.Prompt, cost, Elapsed(clock), null);
             return await FinishAsync(prepared, new AssistantExchangeResult(view, null, null, Elapsed(clock), cost), reply.Form, usage, corrected);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -200,8 +206,12 @@ public sealed class AssistantExchanges(
         var history = AssistantAskRules.HistoryOf(ask.History);
         var selection = AssistantAskRules.SelectionOf(ask.Selection);
         var translation = intent == AssistantIntent.Translate;
-        var context = await queries.RunAsync(new AssistantContextQuery(mapId, format, packages, selection, withTexts: true) { WholeTree = translation, Drafts = intent == AssistantIntent.Comments },
-            cancellationToken);
+        // The step aimed by the practice `notes` is checked in the reading that writes the map sent, its sheet read with it (ADR 143).
+        var context = await queries.RunAsync(new AssistantContextQuery(mapId, format, packages, selection, withTexts: true)
+            {
+                WholeTree = translation, Drafts = intent == AssistantIntent.Comments, NotesStep = intent == AssistantIntent.Notes ? ask.Step : null,
+            }, cancellationToken);
+        AssistantSheetNotes.EnsureAim(intent, ask);
         // The summaries are written in the structure, as the translations: the facilitator's (plan 3.1, lot R).
         if (intent is AssistantIntent.Create or AssistantIntent.Modify or AssistantIntent.Translate or AssistantIntent.Summaries or AssistantIntent.Comments && !context.CanPropose)
             throw DomainException.Forbidden();
@@ -213,13 +223,15 @@ public sealed class AssistantExchanges(
         var stored = await SettingsAsync(cancellationToken);
         if (!Allowed(stored.Settings, context.Classification))
             throw ClassificationRefused(context.Classification);
-        // The report of a map is open to any member, as an analysis: its one form (plan 3.1, L4).
+        // The report of a map is open to any member, as an analysis: its one form (plan 3.1, L4); the sheet the one of the notes.
         AssistantForm[] forms = intent == AssistantIntent.Report
             ? [AssistantForm.Report]
             : intent == AssistantIntent.Summaries
             ? [AssistantForm.Summaries]
             : intent == AssistantIntent.Comments
             ? [AssistantForm.Comments]
+            : intent == AssistantIntent.Notes
+            ? [AssistantForm.Sheet]
             : translation
             ? [AssistantForm.Proposal, AssistantForm.Answer]
             : context.CanPropose
@@ -238,6 +250,7 @@ public sealed class AssistantExchanges(
             Comments = comments,
             FlowComments = target is null ? [] : AssistantCommentTargets.OfFlows(context.TreeFlows, context.TreeFlowComments, target, comments.Count),
             Indicators = intent is AssistantIntent.Free or AssistantIntent.Analyze or AssistantIntent.Ask or AssistantIntent.Report ? context.Indicators : null,
+            NotesOfStep = context.NotesTarget?.Block,
         };
         EnsureSize(prompt);
         return (user, prompt, context, stored);
@@ -262,9 +275,9 @@ public sealed class AssistantExchanges(
     private async Task<(CurrentUser User, AssistantPrompt Prompt, StoredAssistantSettings Stored)> CreationPromptAsync(AssistantAsk ask, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ask);
-        var user = User();
-        if (!user.IsAdmin)
-            throw DomainException.Forbidden();
+        var user = Administrator();
+        // The right of the administrator first, whatever the body (review 364, M-3): then no practice nor aim of a map.
+        AssistantSheetNotes.RefuseAtHome(ask);
         var request = AssistantAskRules.RequestOf(ask.Request);
         var history = AssistantAskRules.HistoryOf(ask.History);
         var stored = await SettingsAsync(cancellationToken);
@@ -283,6 +296,14 @@ public sealed class AssistantExchanges(
     /// <summary>The former turns, each with the files joined to its request.</summary>
     private static List<AssistantTurn> Joined(IReadOnlyList<AssistantTurn> history, AssistantFiles files) =>
         history.Select((turn, index) => files.Turns.TryGetValue(index, out var joined) ? turn with { Attachments = joined } : turn).ToList();
+
+    /// <summary>
+    /// The right to describe a project yet to create, checked alone: the host reads what the request carries (former turns,
+    /// files) only once it is granted. The exchange checks it again.
+    /// </summary>
+    public void DemandCreation() => Administrator();
+
+    private CurrentUser Administrator() => User() is { IsAdmin: true } user ? user : throw DomainException.Forbidden();
 
     private CurrentUser User() => currentUser.User ?? throw new DomainException(ErrorCodes.NotAuthenticated, RefusalKind.Forbidden);
 
@@ -329,7 +350,7 @@ public sealed class AssistantExchanges(
 
     /// <summary>
     /// IA_CONTENU_TROP_GRAND when the parts of the prompt together exceed its bound, the texts read from the documents
-    /// joined with them (a PDF or an image is bounded by its size).
+    /// joined with them (a PDF or an image is bounded by its size), the step and the language of the block of the notes.
     /// </summary>
     private static void EnsureSize(AssistantPrompt prompt)
     {
@@ -338,19 +359,23 @@ public sealed class AssistantExchanges(
             + AttachmentsOf(prompt).Sum(attachment => (long)(attachment.Text?.Length ?? 0))
             + prompt.Comments.Sum(comment => (long)comment.Reference.Length + comment.Original.Length)
             + prompt.FlowComments.Sum(comment => (long)comment.Reference.Length + comment.Original.Length)
-            + prompt.CommentDrafts.Sum(target => (long)target.Reference.Length + target.Context.Length + (target.Current?.Length ?? 0));
+            + prompt.CommentDrafts.Sum(target => (long)target.Reference.Length + target.Context.Length + (target.Current?.Length ?? 0))
+            + (prompt.NotesOfStep is { } notes ? (long)notes.Step.Length + notes.SheetLanguage.Length : 0);
         if (size > AssistantBounds.PromptMax)
             throw new DomainException(AssistantErrors.ContentTooLarge, RefusalKind.TooLarge, new Dictionary<string, object?> { ["max"] = AssistantBounds.PromptMax });
     }
 
-    /// <summary>The faults of the `.pmap` of a proposal, as the opening of a file reports them; none when it opens, or without a proposal.</summary>
+    /// <summary>
+    /// The faults of the `.pmap` of a proposal, as the opening of a file reports them; none when it opens, or without a proposal.
+    /// Every letter of the RACI is read, whatever the setting, as an opening does (ADR 105, point 7): the map sent holds them.
+    /// </summary>
     private List<FileError> Faults(string? pmap)
     {
         if (pmap is null)
             return [];
         try
         {
-            format.ReadProposal(pmap, languages, RaciRules.Letters(appSettings));
+            format.ReadProposal(pmap, languages, RaciRules.KnownLetters);
             return [];
         }
         catch (DomainException refusal) when (refusal.Code == ErrorCodes.InvalidFile)
@@ -396,16 +421,17 @@ public sealed class AssistantExchanges(
 
     /// <summary>
     /// The reply as the panel shows it: its proposal with what it holds and its faults, the objects of the project it names
-    /// (cited, in question in a finding, or written in its texts), each once.
+    /// (cited, in question in a finding, or written in its texts), each once; the sheet proposed from the notes with the
+    /// sheet read with the prompt and the version copied with it, if any.
     /// </summary>
     private AssistantReplyView View(AssistantReply reply, IReadOnlyList<FileError> faults, AssistantContext? context, AssistantPrompt prompt,
-        AssistantCostView? cost, int duration)
+        AssistantCostView? cost, int duration, int? copied)
     {
         var asked = prompt.SummaryMaps;
         AssistantProposalView? proposal = null;
         if (reply.Pmap is { } pmap)
         {
-            var document = faults.Count == 0 ? format.ReadProposal(pmap, languages, RaciRules.Letters(appSettings)) : null;
+            var document = faults.Count == 0 ? format.ReadProposal(pmap, languages, RaciRules.KnownLetters) : null;
             var counts = document?.Counts ?? new PmapCounts(0, 0, 0, 0, 0);
             proposal = new AssistantProposalView(pmap, document?.ProjectCode, document?.ProjectName ?? "", counts.Maps, counts.Lanes, counts.Steps, counts.Flows,
                 counts.Sheets, document?.Uncertainties ?? [], faults.Select(fault => new AssistantFaultView(fault.Path, fault.Code, "", fault.Values)).ToList());
@@ -440,6 +466,8 @@ public sealed class AssistantExchanges(
             CommentDrafts = drafts,
             UnrecognizedComments = translated is not null && (comments is not null || flowComments is not null)
                 ? AssistantCommentsReader.Unrecognized(translated, prompt.Comments, prompt.FlowComments) + reply.RejectedComments : null,
+            SheetNotes = reply.Form == AssistantForm.Sheet && reply.Sheet is { } sheet && context?.NotesTarget is { } aimed
+                ? AssistantSheetNotes.View(aimed, sheet, copied) : null,
         };
     }
 

@@ -296,7 +296,7 @@ public sealed class DocumentFolderRoutesTests(ApiHosts hosts) : IClassFixture<Ap
         var user = new UnaskedUser();
         var shell = new FolderRecorder();
         var opener = new CheckedFolderOpener(new FixedLook(FolderLook.Folder), shell, FolderOpeningOptions.Default);
-        var handler = new DocumentFolderApi(new QueryRunner(null!, null!, null!, null!, user, null!), Options.Create(new ProductOptions { Mode = mode }),
+        var handler = new DocumentFolderApi(new QueryRunner(null!, null!, null!, null!, user, null!, null!), Options.Create(new ProductOptions { Mode = mode }),
             withOpener ? opener : null);
 
         var refusal = await Assert.ThrowsAsync<DomainException>(() =>

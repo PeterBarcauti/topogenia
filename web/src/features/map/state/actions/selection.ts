@@ -4,6 +4,7 @@
 import { api, type Schema } from '../../../../api/client.ts';
 import { sendPendingWrites } from '../../../../shared/state/pendingWrites.ts';
 import { rulesCitedChanged } from '../../../rules/rulesStore.ts';
+import { notesCarried } from '../../model/notes.ts';
 import { isMacro } from '../../model/stepFacts.ts';
 import type { MapEditor, Write } from '../editor.ts';
 import type { Selection } from '../mapStore.ts';
@@ -32,7 +33,8 @@ export function selectAll(editor: MapEditor): void {
 
 /**
  * Deletes steps and flows: a detailed step alone asks what becomes of its map (B-2.3-39), a selection that holds detailed
- * steps asks to confirm that their maps go too (B-2.3-40), the rest is sent at once (B-2.3-36).
+ * steps asks to confirm that their maps go too (B-2.3-40), one that takes workshop notes away says how many (3.6, cadrage
+ * Q10), the rest is sent at once (B-2.3-36).
  */
 export function deleteChosen(editor: MapEditor, steps: readonly string[], flows: readonly string[]): void {
   const map = editor.store.getState().map;
@@ -40,7 +42,7 @@ export function deleteChosen(editor: MapEditor, steps: readonly string[], flows:
   const macros = map.steps.filter((step) => steps.includes(step.id) && isMacro(step));
   const [macro] = macros;
   if (macro !== undefined && macros.length === 1 && steps.length === 1 && flows.length === 0) editor.floating.getState().open({ kind: 'macro-delete', stepId: macro.id });
-  else if (macros.length > 0) editor.floating.getState().open({ kind: 'selection-delete', steps, flows });
+  else if (macros.length > 0 || notesCarried(map, steps, flows) > 0) editor.floating.getState().open({ kind: 'selection-delete', steps, flows });
   else void deleteSelection(editor, steps, flows);
 }
 
@@ -50,6 +52,11 @@ export async function deleteSelection(editor: MapEditor, steps: readonly string[
     api.post('/api/maps/{id}/deletion', { path: { id: map.id }, body: { steps: [...steps], flows: [...flows], stitch: true, sub_maps: withMaps ? 'delete' : null } }));
   // The steps deleted cited rules perhaps: the rule set shown is read again (cross review 1, defect 1).
   rulesAfterChange(editor);
+}
+
+/** The sheet open read again: a write of the map changed it (a note filed into it, that operation undone or redone). */
+export function readSheetAgain(editor: MapEditor): void {
+  editor.store.setState((state) => ({ sheetReading: state.sheetReading + 1 }));
 }
 
 /** The rule set of the project of the map read again, when it is the one shown (a deletion, an undo, a redo). */

@@ -1,6 +1,7 @@
 // LanguagesTests.cs
 // The languages of the host (ADR 083): the eighteen languages by default with French first chosen, the workbook of the translations on the target languages chosen, its columns the languages of origin and those targets.
 
+using System.Text.Json;
 using Topogenia.Host.Composition;
 using Topogenia.Host.Tests.Infrastructure;
 using Topogenia.Persistence.Tests.Infrastructure;
@@ -15,9 +16,27 @@ public sealed class LanguagesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         var settings = new LanguageOptions().ToSettings();
         Assert.Equal(["cs", "de", "en", "es", "fr", "it", "hu", "nl", "pl", "pt", "ro", "sv", "tr", "el", "ru", "uk", "zh", "ja"], settings.Languages);
         Assert.Equal("fr", settings.DefaultLanguage);
-        Assert.Equal(("Ator 1", "担当 1", "Acteur 1"), (settings.FirstLaneName("pt"), settings.FirstLaneName("ja"), settings.FirstLaneName("fr")));
+        Assert.Equal((NewLaneRenderedForOne("pt"), NewLaneRenderedForOne("ja"), NewLaneRenderedForOne("fr")), (settings.FirstLaneName("pt"), settings.FirstLaneName("ja"), settings.FirstLaneName("fr")));
         // A list configured without a default takes its first language, as before.
         Assert.Equal("de", new LanguageOptions { Supported = ["de", "en"] }.ToSettings().DefaultLanguage);
+    }
+
+    [Fact]
+    public void The_first_lane_of_the_host_is_the_new_lane_of_each_language_file_rendered_for_one()
+    {
+        var settings = new LanguageOptions().ToSettings();
+        Assert.Equal(18, settings.Languages.Count);
+        foreach (var language in settings.Languages)
+        {
+            Assert.Equal(NewLaneRenderedForOne(language), settings.FirstLaneName(language));
+        }
+    }
+
+    /// <summary>The <c>map.new_lane</c> text of the language file rendered for the number 1: the one source of the name of a first lane.</summary>
+    private static string NewLaneRenderedForOne(string language)
+    {
+        using var file = JsonDocument.Parse(RepositoryPaths.Text("web", "src", "shared", "i18n", "locales", $"{language}.json"));
+        return file.RootElement.GetProperty("map").GetProperty("new_lane").GetString()!.Replace("{{n}}", "1", StringComparison.Ordinal);
     }
 
     [Theory]

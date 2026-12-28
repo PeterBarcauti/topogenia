@@ -1,0 +1,14 @@
+{
+  "pptx": {
+    "menu_label": "PowerPoint のスライド…",
+    "menu_empty": "発表するステップがありません。",
+    "title": "発表を PowerPoint でエクスポート",
+    "help": "発表のステップごとに、編集可能なスライドを作成し、最後にまとめを付けます。各スライドに機密区分を表示します。",
+    "slides": "スライド：{{total}} 枚",
+    "before_after_in": "「前後」のスライドを含めます。",
+    "before_after_out": "このマップは目標状態ではないため、「前後」のスライドはありません。",
+    "export_button": "PowerPoint でエクスポート",
+    "progress": "スライド {{current}}／{{total}}…",
+    "title_again": "{{title}}（{{number}}）"
+  }
+}

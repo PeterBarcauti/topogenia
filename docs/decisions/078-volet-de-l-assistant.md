@@ -90,3 +90,5 @@ montrer qu'il travaille, et un échange long ne doit pas être coupé en route.
   (2 400 000 caractères) sont inscrits dans `docs/a-peaufiner.md` (non publié).
 - Un proxy d'entreprise qui met les réponses en tampon retarde l'affichage de la progression, sans couper l'échange
   (guides d'exploitation).
+
+**Prolongée par la décision 142** (06/12/2026, 3.6, lot 5) : l'état du volet (point 1) est relu quand il peut avoir changé, et une demande refusée par `IA_INDISPONIBLE` passe en copier-coller (point 6), la ligne « où partent les données » le disant aussitôt.

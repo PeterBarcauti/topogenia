@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "Calea fișierului de date nu este acceptată ({place}): alegeți un dosar de pe discul computerului.",
   "FICHIER_LIENS_PHYSIQUES": "Fișierul de date are mai multe nume (legături fixe): faceți o copie simplă a lui pe discul computerului.",
   "MIGRATION_SANS_SAUVEGARDE": "Copia de rezervă dinaintea actualizării a eșuat ({failure}): fișierul de date nu a fost actualizat, iar aplicația se oprește. Verificați spațiul liber și drepturile asupra dosarului de copii de rezervă.",
+  "MIGRATION_ECHOUEE": "Actualizarea fișierului de date nu s-a finalizat: nu a fost salvată nicio modificare, iar chiar înainte a fost creată o copie de rezervă în {folder}. Porniți din nou aplicația.",
+  "MIGRATION_EN_COURS": "Actualizarea fișierului de date este în curs: nu închideți aplicația.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Acest fișier de date se află într-un dosar care poate fi citit de celelalte conturi de pe acest computer ({folder}). Actualizarea va crea mai întâi o copie de rezervă, apoi va goli istoricul de anulare (Ctrl+Z); după aceea, o versiune mai veche a aplicației nu va mai putea deschide acest fișier. Actualizați acum?",
+  "MIGRATION_CONFIRMER": "Actualizare",
+  "MIGRATION_ANNULER": "Anulare",
   "MODE_SERVEUR_SQLITE": "Modul Server necesită SQL Server: SQLite este permis doar în modul Desktop.",
   "PARAMETRES_INVALIDES": "Fișierul de setări settings.json nu este valid ({property}): corectați-l sau ștergeți-l.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "Copia de rezervă aleasă nu mai există.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "Fișierul {file} există deja: alegeți alt nume; exportul nu suprascrie niciodată un fișier.",
   "IMPORT_FICHIER_INTROUVABLE": "Fișierul {file} nu a fost găsit.",
   "EXPORT_FAIT": "Proiectul {code} a fost exportat în {file}.",
-  "IMPORT_FAIT": "Pachet importat: proiectul {code} a fost creat."
+  "IMPORT_FAIT": "Pachet importat: proiectul {code} a fost creat.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Această versiune de probă refuză să deschidă dosarul dumneavoastră obișnuit de date: porniți-o numai printr-un lansator de probă, cu un dosar separat. Nimic nu a fost deschis sau modificat."
 }

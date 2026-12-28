@@ -1,6 +1,7 @@
 // ContentEntries.cs
 // sheets.json, documents.json and painpoints.json of the package (spec 7.2): what hangs on the exported steps, the numbers of the rules a sheet cites included (2.5).
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Topogenia.Domain.Model;
@@ -39,6 +40,42 @@ internal static class ContentEntries
     }
 
     /// <summary>
+    /// What places each document in the package, for the identifier local to the package it is given (format 2.6): its
+    /// step, its direction, its creation and its name as it is written, without the dropped characters. Read here, in a
+    /// file admitted to read a document (S-5.4-13).
+    /// </summary>
+    internal static IEnumerable<(Guid Id, string Place, string Tie)> DocumentPlaces(ExportScope scope)
+    {
+        var painPoints = scope.Workspace.All<PainPoint>().ToDictionary(painPoint => painPoint.Id, painPoint => painPoint.Code);
+        var used = scope.Workspace.All<DocumentUse>().Where(use => scope.HasStep(use.StepId)).ToLookup(use => use.DocumentId, use => string.Join('=',
+            scope.StepCode(use.StepId), use.WaitHours?.ToString(CultureInfo.InvariantCulture), use.PercentCompleteAccurate?.ToString(CultureInfo.InvariantCulture),
+            use.PainPointId is { } painPoint ? painPoints.GetValueOrDefault(painPoint) : null, CanonicalJson.Date(use.CreatedAt),
+            scope.Audit(use.CreatedBy, use.UpdatedAt, use.UpdatedBy)));
+        return from document in scope.Workspace.All<Document>()
+            let step = scope.StepCode(document.StepId)
+            where step is not null
+            select (document.Id,
+                "document|" + step + "/" + Codes.Of(document.Direction) + "/" + CanonicalJson.Date(document.CreatedAt) + "/" + TextRules.Clean(document.Name),
+                string.Join('|', Rest(document), scope.Audit(document.CreatedBy, document.UpdatedAt, document.UpdatedBy),
+                    string.Join(';', used[document.Id].Order(StringComparer.Ordinal)), scope.TranslationsMark(TranslationObject.Document, document.Id)));
+    }
+
+    /// <summary>
+    /// What tells apart two documents of the same place: the rest of what is written of each, its audit, its uses, then
+    /// its translations whole (<see cref="DocumentPlaces"/>), so that no identifier of the base decides which one gets
+    /// which identifier local to the package.
+    /// </summary>
+    private static string Rest(Document document) => string.Join("|", TextRules.Clean(document.Location),
+        document.LocationType is { } type ? Codes.Of(type) : "", document.WaitHours?.ToString(CultureInfo.InvariantCulture), document.ShareConfirmed ? "1" : "0",
+        document.Medium is { } medium ? Codes.Of(medium) : "", document.SourceLanguage);
+
+    /// <summary>What orders the translations of an exported document: its step, its creation, its name as it is written; null when it is not exported.</summary>
+    internal static string? DocumentOrder(ExportScope scope, Guid id) =>
+        scope.Workspace.Find<Document>(Domain.Model.Document.KeyOf(id)) is { } document && scope.StepCode(document.StepId) is { } step
+            ? step + "/" + CanonicalJson.Date(document.CreatedAt) + "/" + TextRules.Clean(document.Name)
+            : null;
+
+    /// <summary>
     /// The documents by step, then by creation, then by their canonical text, read on the written nodes (a creation date
     /// written in its fixed form orders as the instant): made again once the live texts are cleaned (constat P0-3C).
     /// </summary>
@@ -68,6 +105,30 @@ internal static class ContentEntries
             foreach (var history in painPoints.OfType<JsonObject>().Select(painPoint => painPoint["history"]).OfType<JsonArray>())
                 Replace(history, OrderedHistory);
         }
+        else
+            NoteEntries.Reorder(path, entry);
+    }
+
+    /// <summary>
+    /// The items that follow one another with the same <paramref name="place"/> put in the order of <paramref name="text"/>,
+    /// then of their canonical text: the order an entry made on a text, made again where only that text decides.
+    /// </summary>
+    internal static void ReorderTies(JsonArray array, Func<JsonNode, string> place, Func<JsonNode, string?> text)
+    {
+        var items = array.OfType<JsonNode>().ToList();
+        var ordered = new List<JsonNode>(items.Count);
+        for (var start = 0; start < items.Count;)
+        {
+            var key = place(items[start]);
+            var end = start + 1;
+            while (end < items.Count && string.Equals(place(items[end]), key, StringComparison.Ordinal))
+                end++;
+            ordered.AddRange(items.GetRange(start, end - start).OrderBy(text, StringComparer.Ordinal).ThenBy(Text, StringComparer.Ordinal));
+            start = end;
+        }
+        array.Clear();
+        foreach (var item in ordered)
+            array.Add(item);
     }
 
     private static void Replace(JsonArray array, Func<IEnumerable<JsonNode>, IEnumerable<JsonNode>> order)
@@ -121,7 +182,12 @@ internal static class ContentEntries
         people.WriteAudit(node, sheet.CreatedAt, sheet.CreatedBy, sheet.UpdatedAt, sheet.UpdatedBy);
         var procedure = workspace.All<SheetOperation>().Where(task => task.SheetId == sheet.Id).OrderBy(task => task.Position).Select(task =>
         {
-            var item = new JsonObject { ["position"] = task.Position, ["text"] = task.Text };
+            var item = new JsonObject();
+            // The identifier of the operation, local to the package (format 2.6): only when a translation names it.
+            if (scope.IsNamed(task.Id))
+                item["id"] = scope.LocalId(task.Id);
+            item["position"] = task.Position;
+            item["text"] = task.Text;
             Optional(item, "tool", task.Tool);
             if (task.Nature is { } nature)
                 item["nature"] = Codes.Of(nature);
@@ -141,22 +207,66 @@ internal static class ContentEntries
             Optional(item, "durationMinutes", version.DurationMinutes);
             WriteLeadTime(item, version.LeadTime, version.LeadTimeUnit);
             people.Write(item, "validatedBy", version.ValidatedBy);
+            Deposit(scope, sheet, version, item);
             return (JsonNode)item;
         });
         node["versions"] = new JsonArray([.. versions]);
         return node;
     }
 
+    /// <summary>
+    /// What the format 2.6 adds to a validated version (lot 13, cadrage 2.6): its language when it is not the one of its
+    /// sheet today, and the translations deposited for it, by field, by rank of the operation in its frozen procedure,
+    /// then by language. An export the version 3.5 reads writes neither and counts the translations.
+    /// </summary>
+    private static void Deposit(ExportScope scope, StepSheet sheet, StepSheetVersion version, JsonObject item)
+    {
+        var deposited = scope.DepositOf(version.Id)
+            .OrderBy(line => line.Field).ThenBy(line => line.OperationRank).ThenBy(line => line.Language, StringComparer.Ordinal).ToList();
+        if (scope.Compatible)
+        {
+            scope.Leave(left => left with { Translations = left.Translations + deposited.Count });
+            return;
+        }
+        if (!string.Equals(version.SourceLanguage, sheet.SourceLanguage, StringComparison.Ordinal))
+        {
+            item[VersionLanguageKey] = version.SourceLanguage;
+            scope.Mark26();
+        }
+        if (deposited.Count == 0)
+            return;
+        scope.Mark26();
+        item[DepositKey] = new JsonArray([.. deposited.Select(line =>
+        {
+            var node = new JsonObject { ["field"] = Codes.Of(line.Field) };
+            if (line.OperationRank != StepSheetVersionTranslation.NoOperation)
+                node["operationRank"] = line.OperationRank;
+            node["language"] = line.Language;
+            node["text"] = line.Text;
+            node["source"] = Codes.Of(line.Source);
+            if (line.Stale)
+                node["stale"] = true;
+            return (JsonNode)node;
+        })]);
+    }
+
+    /// <summary>The key of the language of a validated version (format 2.6), absent when it is the one of its sheet.</summary>
+    public const string VersionLanguageKey = "sourceLanguage";
+
+    /// <summary>The key of the translations deposited for a validated version (format 2.6).</summary>
+    public const string DepositKey = "translations";
+
     private static JsonObject Document(ExportScope scope, People people, IReadOnlyDictionary<Guid, string> painPoints, Document document)
     {
-        var node = new JsonObject
-        {
-            ["step"] = scope.StepCode(document.StepId),
-            ["direction"] = Codes.Of(document.Direction),
-            ["name"] = document.Name,
-            ["shareConfirmed"] = document.ShareConfirmed,
-            ["sourceLanguage"] = document.SourceLanguage,
-        };
+        var node = new JsonObject();
+        // The identifier of the document, local to the package (format 2.6): only when a translation names it.
+        if (scope.IsNamed(document.Id))
+            node["id"] = scope.LocalId(document.Id);
+        node["step"] = scope.StepCode(document.StepId);
+        node["direction"] = Codes.Of(document.Direction);
+        node["name"] = document.Name;
+        node["shareConfirmed"] = document.ShareConfirmed;
+        node["sourceLanguage"] = document.SourceLanguage;
         Optional(node, "location", document.Location);
         if (document.LocationType is { } type)
             node["locationType"] = Codes.Of(type);

@@ -3,8 +3,8 @@
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { i18next } from '../../../shared/i18n/i18n.ts';
-import { showEditor } from '../../../test/editor.tsx';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
+import { settleTexts, showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { replyOf, sampleMap } from '../../../test/maps.ts';
 
@@ -118,5 +118,31 @@ describe('the dialog that moves an end of a flow (ADR 119)', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sent).toEqual([]);
+  });
+});
+
+describe('the steps offered to move an end of a flow, by the language of the screen (task 2.22, reprise c)', () => {
+  it('join the code and the label by the Japanese middle dot without a space in Japanese', async () => {
+    fakeApi({});
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const { dialog } = await dialogOf('f3', 'target');
+    expect(within(dialog).getAllByRole('option').slice(1).map((option) => option.textContent)).toEqual(['VIS-E001・Demande reçue']);
+  });
+});
+
+describe('the steps offered to move an end of a flow keep the language of the interface, the map shown in Japanese (task 2.22, reprise c r1)', () => {
+  it('a Japanese label after its code, joined by the middle dot between spaces of the French interface: a dialog follows the interface', async () => {
+    fakeApi({});
+    await loadLanguage('ja');
+    const base = sampleMap();
+    const shown = await showEditor(sampleMap({ steps: base.steps.map((step) => (step.id === 's1' ? { ...step, label: '依頼受付', source_language: 'ja' } : step)) }));
+    act(() => {
+      shown.editor.store.getState().show({ language: 'ja', origin: 'fr', locked: false });
+      shown.editor.floating.getState().open({ kind: 'reconnect', flowId: 'f3', end: 'target' });
+    });
+    const dialog = await screen.findByRole('dialog');
+    await settleTexts();
+    expect(within(dialog).getAllByRole('option').slice(1).map((option) => option.textContent)).toEqual(['VIS-E001 · 依頼受付']);
   });
 });

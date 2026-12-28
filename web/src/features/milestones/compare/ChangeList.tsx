@@ -4,6 +4,8 @@
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { listed } from '../../../shared/i18n/assembly.ts';
+import { useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import type { ChangeNature, ChangeSide } from '../api/milestonesApi.ts';
 import type { ChangeGroup, ChangeLine } from '../model/differences.ts';
@@ -23,9 +25,9 @@ export function targetOf(line: ChangeLine): ShowTarget | null {
   return written?.step === null || written?.step === undefined ? null : { kind: 'step', number: written.step };
 }
 
-/** The counts of a group in words: « 1 Ajout, 2 Modification ». */
-function countsText(group: ChangeGroup, t: (key: string) => string): string {
-  return group.counts.map((count) => `${String(count.count)} ${t(`comparison.nature.${count.nature}`)}`).join(', ');
+/** The counts of a group in words, each written by its language: « 1 Ajout, 2 Modification », « 追加 1 件、変更 2 件 ». */
+function countsText(group: ChangeGroup, t: (key: string, values?: Record<string, unknown>) => string): string {
+  return listed(group.counts.map((count) => t(`comparison.count.${count.nature}`, { number: count.count })), t);
 }
 
 /** The name of the code of a line: that of its side, and « from … to … » for a flow or a use; the kind of object without a code. */
@@ -34,11 +36,18 @@ function codeName(line: ChangeLine, t: (key: string, options?: Record<string, un
   return line.targetCode === null ? line.code : t('comparison.codes', { from: line.code, to: line.targetCode });
 }
 
+/** The language of origin of each side of the comparison: the one the text of a line is written in (B8). */
+export interface SideLanguages {
+  readonly before: string;
+  readonly after: string;
+}
+
 /** One change: its nature, its code, its text and the fields changed, in words. */
-function Line({ line, onShow }: { line: ChangeLine; onShow: (line: ChangeLine) => void }) {
+function Line({ line, language, onShow }: { line: ChangeLine; language: string; onShow: (line: ChangeLine) => void }) {
   const { t } = useTranslation();
+  const tag = useTextLanguage();
   const nature = t(`comparison.nature.${line.nature}`);
-  const fields = line.change.fields.map((field) => t(`comparison.field.${field}`)).join(', ');
+  const fields = listed(line.change.fields.map((field) => t(`comparison.field.${field}`)), t);
   return (
     <li>
       <button type="button" className={`comparison-line comparison-line--${line.nature}`} data-testid={`comparison-line-${String(line.index)}`}
@@ -50,7 +59,7 @@ function Line({ line, onShow }: { line: ChangeLine; onShow: (line: ChangeLine) =
             {line.targetCode !== null && <><Icon icon={ArrowRight} size={12} />{line.targetCode}</>}
           </span>
         )}
-        <span className="comparison-line-text">{line.text}</span>
+        <span className="comparison-line-text" lang={tag(language)}>{line.text}</span>
         {fields !== '' && <span className="comparison-line-fields">{fields}</span>}
       </button>
     </li>
@@ -58,7 +67,7 @@ function Line({ line, onShow }: { line: ChangeLine; onShow: (line: ChangeLine) =
 }
 
 /** A group of a kind: folded beyond the first one, its lines drawn only while it is open (2 000 lines at most). */
-function Group({ group, first, onShow }: { group: ChangeGroup; first: boolean; onShow: (line: ChangeLine) => void }) {
+function Group({ group, first, languages, onShow }: { group: ChangeGroup; first: boolean; languages: SideLanguages | undefined; onShow: (line: ChangeLine) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(first);
   return (
@@ -68,14 +77,14 @@ function Group({ group, first, onShow }: { group: ChangeGroup; first: boolean; o
         <span>{t(`comparison.object.${group.object}`)}</span>
         <span className="comparison-group-counts" data-testid={`comparison-counts-${group.object}`}>{countsText(group, t)}</span>
       </summary>
-      {open && <ul className="comparison-lines">{group.lines.map((line) => <Line key={line.index} line={line} onShow={onShow} />)}</ul>}
+      {open && <ul className="comparison-lines">{group.lines.map((line) => <Line key={line.index} line={line} language={languages?.[line.side] ?? ''} onShow={onShow} />)}</ul>}
     </details>
   );
 }
 
-/** The groups of the list, in the order of the host. */
-export function ChangeList({ groups, onShow }: { groups: readonly ChangeGroup[]; onShow: (line: ChangeLine) => void }) {
-  return <div className="comparison-list" data-testid="comparison-list">{groups.map((group, index) => <Group key={group.object} group={group} first={index === 0} onShow={onShow} />)}</div>;
+/** The groups of the list, in the order of the host; the text of a line declares the language of origin of its side, when it is given. */
+export function ChangeList({ groups, languages, onShow }: { groups: readonly ChangeGroup[]; languages?: SideLanguages; onShow: (line: ChangeLine) => void }) {
+  return <div className="comparison-list" data-testid="comparison-list">{groups.map((group, index) => <Group key={group.object} group={group} first={index === 0} languages={languages} onShow={onShow} />)}</div>;
 }
 
 /** The natures in the order the legend gives them. */

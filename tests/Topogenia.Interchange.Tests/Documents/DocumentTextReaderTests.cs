@@ -35,6 +35,87 @@ public sealed class DocumentTextReaderTests
     public void The_level_of_a_heading_comes_from_its_style_in_the_language_of_word(string style, string expected) =>
         Assert.Equal(expected, Read(AttachmentKind.Word, Word(Paragraph("Étape", $"""<w:pStyle w:val="{style}"/>"""))));
 
+    /// <summary>A Word file with a styles part: each style as (identifier, invariant name), the part under the name given.</summary>
+    private static byte[] StyledWord(string body, (string Id, string Name)[] styles, string stylesPart = "word/styles.xml", bool related = false)
+    {
+        var parts = new List<(string, string)>
+        {
+            ("_rels/.rels", Relations(("rId1", "officeDocument", "word/document.xml"))),
+            ("word/document.xml", $"""<w:document xmlns:w="{W}"><w:body>{body}</w:body></w:document>"""),
+            (stylesPart, $"""<w:styles xmlns:w="{W}">"""
+                + string.Concat(styles.Select(style => $"""<w:style w:type="paragraph" w:styleId="{style.Id}"><w:name w:val="{style.Name}"/><w:basedOn w:val="a"/></w:style>"""))
+                + "</w:styles>"),
+        };
+        if (related)
+            parts.Add(("word/_rels/document.xml.rels", Relations(("rId9", "styles", stylesPart["word/".Length..]))));
+        return Archive([.. parts]);
+    }
+
+    private static string Styled(string text, string style) => Paragraph(text, $"""<w:pStyle w:val="{style}"/>""");
+
+    [Fact]
+    public void A_heading_is_recognised_by_the_invariant_name_of_its_style_whatever_its_identifier()
+    {
+        // The identifiers a Word in another script writes (numbers, letters): only the names `heading N` and `Title` tell.
+        var styles = new[] { ("1", "heading 1"), ("2", "Heading 2"), ("x7", "HEADING 3"), ("a5", "Title"), ("a6", "Normal"), ("a7", "Body Text") };
+        var body = Styled("Un", "1") + Styled("Deux", "2") + Styled("Trois", "x7") + Styled("Titre", "a5") + Styled("Texte", "a6") + Styled("Corps", "a7") + Styled("Libre", "absent");
+
+        Assert.Equal("# Un\n## Deux\n### Trois\n# Titre\nTexte\nCorps\nLibre", Read(AttachmentKind.Word, StyledWord(body, styles)));
+    }
+
+    [Fact]
+    public void A_heading_is_recognised_by_its_name_in_a_styles_part_the_relations_name()
+    {
+        var content = StyledWord(Styled("Etape", "9"), [("9", "heading 4")], "word/styles2.xml", related: true);
+
+        Assert.Equal("#### Etape", Read(AttachmentKind.Word, content));
+    }
+
+    [Fact]
+    public void A_title_style_named_Title_is_a_title()
+    {
+        Assert.Equal("# Fin", Read(AttachmentKind.Word, StyledWord(Styled("Fin", "a5"), [("a5", "Title")])));
+        Assert.Equal("Fin", Read(AttachmentKind.Word, StyledWord(Styled("Fin", "a5"), [("a5", "Subtitle")])));
+    }
+
+    [Fact]
+    public void A_broken_styles_part_leaves_the_identifiers_to_tell_the_headings()
+    {
+        var content = Archive(
+            ("_rels/.rels", Relations(("rId1", "officeDocument", "word/document.xml"))),
+            ("word/document.xml", $"""<w:document xmlns:w="{W}"><w:body>{Styled("Etape", "Heading2")}{Styled("Autre", "1")}</w:body></w:document>"""),
+            ("word/styles.xml", "<w:styles"));
+
+        Assert.Equal("## Etape\nAutre", Read(AttachmentKind.Word, content));
+    }
+
+    // The reading before the names: the identifier alone, with the expressions of the 3.5.0.
+    private static string? ReadByIdentifier(string style, string text) =>
+        System.Text.RegularExpressions.Regex.IsMatch(style, @"^(?:Heading|Titre|berschrift|Titolo|T.?tulo|Kop|Nag.?wek)\s*([1-6])$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+            ? new string('#', int.Parse(System.Text.RegularExpressions.Regex.Match(style, @"[1-6]$").Value, System.Globalization.CultureInfo.InvariantCulture)) + " " + text
+            : System.Text.RegularExpressions.Regex.IsMatch(style, "^(?:Title|Titre|Titel|Titolo|T.?tulo|Tytu.?)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+                ? "# " + text
+                : text;
+
+    [Fact]
+    public void The_headings_of_a_French_or_English_document_are_read_as_today()
+    {
+        // Identifier and name coincide in these languages: with the styles part, without it, or with names that tell nothing, the reading is the one by identifier.
+        (string Id, string Name)[] styles =
+        [
+            ("Titre1", "heading 1"), ("Titre2", "heading 2"), ("Titre", "Title"), ("Heading3", "heading 3"), ("Heading6", "heading 6"),
+            ("Title", "Title"), ("berschrift2", "heading 2"), ("Ttulo4", "heading 4"), ("Normal", "Normal"), ("Heading7", "heading 7"), ("Titre 1", "Titre 1"),
+        ];
+        var ids = styles.Select(style => style.Id).Append("Corps").Append("Kop1").Append("Nag\u0142wek5").ToArray();
+        var body = string.Concat(ids.Select((id, index) => Styled($"Ligne {index}", id)));
+        var expected = string.Join('\n', ids.Select((id, index) => ReadByIdentifier(id, $"Ligne {index}")));
+
+        Assert.Equal(expected, Read(AttachmentKind.Word, StyledWord(body, styles)));
+        Assert.Equal(expected, Read(AttachmentKind.Word, Word(body)));
+        Assert.Equal(expected, Read(AttachmentKind.Word, StyledWord(body, [])));
+        Assert.Contains("# Ligne 0\n## Ligne 1\n# Ligne 2\n### Ligne 3", expected, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_main_part_is_the_one_the_relations_of_the_root_name()
     {

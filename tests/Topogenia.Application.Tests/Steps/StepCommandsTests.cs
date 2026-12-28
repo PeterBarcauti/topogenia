@@ -127,6 +127,44 @@ public sealed class StepCommandsTests
         Assert.Equal(2, project.LiveFlows().Count);
     }
 
+    /// <summary>The mark « to check » asks to check the label: it goes with it to the first half of the flow cut, never to the second one, and an undo gives it back.</summary>
+    [Theory]
+    [InlineData(InsertPosition.Before)]
+    [InlineData(InsertPosition.After)]
+    public async Task The_half_that_keeps_the_label_of_a_flow_to_check_keeps_its_mark(InsertPosition position)
+    {
+        var project = new TestProject();
+        var (a, b) = (project.Step(0), project.Step(1));
+        var cut = project.Flow(a, b, "oui");
+        project.Database.Add(project.FlowOf(cut) with { NeedsReview = true });
+        List<(string? Label, bool Marked)> Live() => [.. project.Database.All<Flow>().Where(flow => flow.DeletedAt is null).OrderBy(flow => flow.SourceStepId == a ? 0 : 1)
+            .Select(flow => (flow.Label, flow.NeedsReview))];
+
+        await project.Runner.RunAsync(new InsertStepCommand(new InsertStepRequest(position == InsertPosition.Before ? b : a, position, "Vérifier")), Token);
+
+        Assert.Equal([("oui", true), (null, false)], Live());
+        await project.UndoAsync();
+        Assert.Equal([("oui", true)], Live());
+        await project.RedoAsync();
+        Assert.Equal([("oui", true), (null, false)], Live());
+    }
+
+    [Fact]
+    public async Task An_insertion_that_cuts_no_flow_or_one_without_the_mark_gives_no_mark()
+    {
+        var project = new TestProject();
+        var (a, b, c) = (project.Step(0), project.Step(1), project.Step(2));
+        var marked = project.Flow(a, b, "oui");
+        project.Database.Add(project.FlowOf(marked) with { NeedsReview = true });
+        project.Flow(b, c, "signé");
+
+        await project.Runner.RunAsync(new InsertStepCommand(new InsertStepRequest(b, InsertPosition.Parallel, "Vérifier")), Token);
+        await project.Runner.RunAsync(new InsertStepCommand(new InsertStepRequest(b, InsertPosition.After, "Classer")), Token);
+
+        Assert.Equal(marked, Assert.Single(project.Database.All<Flow>(), flow => flow.DeletedAt is null && flow.NeedsReview).Id);
+        Assert.Equal(5, project.LiveFlows().Count);
+    }
+
     [Fact]
     public async Task An_insertion_below_the_last_lane_is_refused_on_the_position_and_nothing_is_written()
     {

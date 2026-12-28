@@ -1,7 +1,7 @@
 // toolCommands.ts
-// The commands of the level, the tools, the shapes of the next steps, the links, the command bar and the display: radio choices and switches of the ribbon, the RACI matrix, the value stream layer (annex B 2.1, 2.5, 2.11, spec 14.5, AR-90, AR-155).
+// The commands of the level, the tools, the shapes of the next steps, the links, the command bar and the display: radio choices and switches of the ribbon, the RACI matrix, the value stream layer, the setting « Conversion input » (annex B 2.1, 2.5, 2.11, spec 14.5, AR-90, AR-155, decision 135).
 
-import { CornerLeftUp, GitBranchPlus, Hand, Hash, MousePointer2, PanelTopClose, Shapes, Spline, SquareTerminal, Table2, UsersRound } from 'lucide-react';
+import { CornerLeftUp, GitBranchPlus, Hand, Hash, Languages, MousePointer2, PanelTopClose, Shapes, Spline, SquareTerminal, Table2, UsersRound } from 'lucide-react';
 import type { Schema } from '../../../../api/client.ts';
 import { paths } from '../../../../app/router.ts';
 import type { Command } from '../../../../shared/commands/commands.ts';
@@ -98,4 +98,9 @@ export const TOOL_COMMANDS: readonly Command<MapContext>[] = [
     },
   },
   { ...toggle('ribbon', 'ribbon.fold', PanelTopClose, 'ribbonCollapsed', ['Ctrl+F1']), checked: undefined },
+  /**
+   * The setting « Conversion input », for every role and in the BPMN view: it follows the person, not the map (decision
+   * 135, point 3). Its tooltip says, under its name, that it does not turn the input method of the system on or off.
+   */
+  { ...toggle('ime-typing', 'ribbon.ime_typing', Languages, 'imeTyping'), title: 'ribbon.ime_typing_help' },
 ];

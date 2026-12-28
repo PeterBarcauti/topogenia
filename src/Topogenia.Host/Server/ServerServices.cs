@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
 using Topogenia.Application.Ports;
 using Topogenia.Host.Composition;
+using Topogenia.Host.Desktop;
 using Topogenia.Host.Logging;
 using Topogenia.Host.Security;
 using Topogenia.Host.Users;
@@ -31,6 +32,13 @@ public static class ServerServices
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(options);
+        // A trial build never writes its log nor its keys where the person keeps real data: checked first, before either
+        // gets its folder; nothing for the published version.
+        if (DesktopTrialGuard.IsOn)
+        {
+            DesktopTrialGuard.EnsureServerIsolated(builder.Environment.ContentRootPath, LogsFolder(options, builder.Environment.ContentRootPath),
+                KeysFolder(options, builder.Environment.ContentRootPath), ProductOptions.Of(builder.Configuration).Database.ConnectionString);
+        }
         builder.Logging.AddDailyLogFile(LogsFolder(options, builder.Environment.ContentRootPath));
         var services = builder.Services;
         // Resolved after the check of the settings (ServerSettings), which refuses a delay out of its bounds.

@@ -2,6 +2,7 @@
 // Lays a map out for the stage of a presentation (F-125): no value-stream cartouches under the steps or on the lanes, while keeping the case share on the exit arrows of gateways (« oui · 85 % ») and sizing their label boxes to fit.
 
 import type { Schema } from '../../../../api/client.ts';
+import type { Translate } from '../../../../shared/i18n/i18n.ts';
 import { chosenRouteOf } from '../../model/flowRoutes.ts';
 import { bandOf, UNDER_STEP } from '../../model/geometry/constants.ts';
 import type { RoutingFlow } from '../../model/geometry/routing/model.ts';
@@ -22,7 +23,7 @@ function raciTopOf(frequency: boolean, labelHeight: number | undefined): number 
  * Lays out the map for a presentation: `valueStream` stays false so no cartouche hangs under any step, yet gateway exits
  * whose share is known by the core carry their share text and a label box wide enough for both label and share (F-125).
  */
-export function layoutPresentedMap(map: MapView, language: string, measure: TextMeasure, rows: LaneRows = {}): MapLayout {
+export function layoutPresentedMap(map: MapView, language: string, measure: TextMeasure, t: Translate, rows: LaneRows = {}): MapLayout {
   const base = layoutMap(map, language, measure, null, rows);
   const shares = new Map<string, FlowShareText>();
   for (const flow of map.flows) {
@@ -46,7 +47,7 @@ export function layoutPresentedMap(map: MapView, language: string, measure: Text
       id: flow.id,
       sourceId: flow.source_step_id,
       targetId: flow.target_step_id,
-      label: edgeLabelSize(labelWithShare(text, share), flow.documents.length, measure),
+      label: edgeLabelSize(labelWithShare(text, share, t), flow.documents.length, measure),
       ...(route === undefined ? {} : { route }),
     });
   }
@@ -71,6 +72,7 @@ export function layoutPresentedMap(map: MapView, language: string, measure: Text
         text: previous?.text ?? '',
         untranslated: previous?.untranslated ?? false,
         documents: previous?.documents ?? [],
+        documentNames: previous?.documentNames ?? [],
         share: shares.get(route.id) ?? null,
       };
     }),

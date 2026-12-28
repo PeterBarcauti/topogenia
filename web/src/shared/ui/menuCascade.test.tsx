@@ -216,3 +216,28 @@ describe('a submenu that names its icon and the look of its choices (F-28)', () 
       .toEqual([[true, true, 'Type : A'], [true, true, 'Type : B']]);
   });
 });
+
+describe('a greyed entry and its reason (audit of 10.7, MIN-3)', () => {
+  it('a greyed entry that gives a reason is described by it, in a text a screen reader reads, not by its title alone; at any level; the name, the text and the look of every entry unchanged', async () => {
+    const items = [
+      item('open', 'Ouvrir', { title: 'Ouvre un fichier.' }), item('pdf', 'Exporter en PDF', { separatorBefore: true }), item('png', 'Exporter en PNG'),
+      item('gone', 'Perdu', { disabled: true, title: 'Aucune étape à présenter.' }), item('copy', 'Copier le projet'), item('later', 'Plus tard', { disabled: true, title: 'Bientôt.' }),
+      item('props', 'Propriétés', { separatorBefore: true, disabled: true }),
+    ];
+    open(items);
+    await userEvent.click(row('Exporter la carte'));
+    const described = [screen.getByRole('menuitem', { name: 'Perdu' }), row('Plus tard')].map((entry) => {
+      const reason = document.getElementById(entry.getAttribute('aria-describedby') ?? '');
+      // The reason is hidden: drawn nowhere, so the menu keeps its look and its width; a screen reader reads it as the description.
+      expect(reason).not.toBeNull();
+      expect(reason).not.toBeVisible();
+      return [entry.textContent, entry.getAttribute('title'), reason?.textContent, entry.getAttribute('aria-describedby')];
+    });
+    expect(described.map((each) => each.slice(0, 3))).toEqual([['Perdu', 'Aucune étape à présenter.', 'Aucune étape à présenter.'], ['Plus tard', 'Bientôt.', 'Bientôt.']]);
+    expect(described[0]?.[3]).not.toBe(described[1]?.[3]);
+    expect(screen.getByRole('menuitem', { name: 'Perdu' })).toHaveAccessibleDescription('Aucune étape à présenter.');
+    // An enabled entry keeps its title alone, as before; a greyed one without a reason has neither.
+    expect([row('Ouvrir').getAttribute('aria-describedby'), row('Ouvrir').getAttribute('title')]).toEqual([null, 'Ouvre un fichier.']);
+    expect([row('Propriétés').getAttribute('aria-describedby'), row('Propriétés').getAttribute('title')]).toEqual([null, null]);
+  });
+});

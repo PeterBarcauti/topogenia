@@ -39,16 +39,28 @@ describe('one place for each rule (annex B 8.1)', () => {
     expect(where(/translations\[[^\]]+\]\s*\?\?\s*[\w.]+\.(name|label)\b/)).toEqual(['shared/i18n/localizedName.ts 1']);
   });
 
-  it('the pattern and the filter of a project code are written once, for the four forms that take one (B-8.1-24)', () => {
+  it('the pattern and the filter of a project code are written once, and the nine fields of a code take one hook (B-8.1-24, decision 153)', () => {
     expect(where(/\[A-Z\]\{3,6\}/)).toEqual(['features/project/files/pmapText.ts 1']);
     expect(where(/\[\^A-Z\]/)).toEqual(['features/project/files/pmapText.ts 1']);
-    for (const form of ['features/project/files/DuplicateDialog.tsx', 'features/project/files/OpenPmapDialog.tsx', 'features/project/package/ImportPackageDialog.tsx']) {
-      expect([form, /import \{ PROJECT_CODE, (headerOf, )?typedCode \}/.test(code(form))]).toEqual([form, true]);
+    // The nine fields of a project code follow the composition and filter through one hook (decision 153, points 3 and 6), which takes the filter from pmapText.ts.
+    const fields = ['features/project/NewProjectScreen.tsx', 'features/project/files/DuplicateDialog.tsx', 'features/project/files/OpenPmapDialog.tsx', 'features/project/files/TargetStateDialog.tsx',
+      'features/milestones/list/OpenMilestoneDialog.tsx', 'features/project/package/ImportPackageDialog.tsx', 'features/project/files/CollectionDialog.tsx', 'features/home/DeleteProjectDialog.tsx', 'features/project/files/CaptureDialog.tsx'];
+    for (const form of fields) {
+      expect([form, /import \{ useCodeTyping \} from '(\.\.?\/)+([a-z]+\/)*useCodeTyping\.ts'/.test(code(form)), /\buseCodeTyping\(/.test(code(form))]).toEqual([form, true, true]);
     }
-    // The new project filters its code through the hook of the proposed code (lot 3 of the 3.4), which takes the filter from the same place.
+    expect(where(/\buseCodeTyping\(/).length).toBe(fields.length + 1);
+    expect(/import \{ [^}]*\bcodeLetters\b[^}]* \} from '\.\/pmapText\.ts'/.test(code('features/project/files/useCodeTyping.ts'))).toBe(true);
+    // The forms that check a code take the pattern from the same place; the new project filters its code through the hook of the proposed code too (lot 3 of the 3.4).
+    for (const form of ['features/project/files/DuplicateDialog.tsx', 'features/project/files/OpenPmapDialog.tsx', 'features/project/package/ImportPackageDialog.tsx']) {
+      expect([form, /import \{ PROJECT_CODE\b[^}]*\} from '[./]+(files\/)?pmapText\.ts'/.test(code(form))]).toEqual([form, true]);
+    }
     expect(/import \{ PROJECT_CODE \} from '\.\/files\/pmapText\.ts'/.test(code('features/project/NewProjectScreen.tsx'))).toBe(true);
     expect(/import \{ useCodeProposal \} from '\.\/useCodeProposal\.ts'/.test(code('features/project/NewProjectScreen.tsx'))).toBe(true);
     expect(/import \{ typedCode \} from '\.\/files\/pmapText\.ts'/.test(code('features/project/useCodeProposal.ts'))).toBe(true);
+  });
+
+  it('the gap of the full width forms (U+FF01, or its offset U+FEE0) is written once, in the fold of the full width forms (decision 153; lot 1, question J)', () => {
+    expect(where(/\\u\{?(ff01|fee0)\}?|\b0x(ff01|fee0)\b|\b(65281|65248)\b/i)).toEqual(['shared/text/fullWidth.ts 2']);
   });
 
   it('a date is written in the language of the interface, its day by formatDate alone; no locale tag in the code (B-8.1-25)', () => {

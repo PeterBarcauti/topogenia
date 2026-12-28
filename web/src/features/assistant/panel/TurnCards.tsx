@@ -1,19 +1,22 @@
 // TurnCards.tsx
-// The cards of the thread of the assistant: the request of the person, the model at work, the reply in its form with its cost, the failure, the prompt copied for the copy and paste (spec 3.0 section 3.4).
+// The cards of the thread of the assistant: the request of the person, the model at work, the reply in its form with its cost, the failure, the prompt copied for the copy and paste and why when no model is called any more (spec 3.0 section 3.4; ADR 142).
 
 import { useState } from 'react';
-import { Check, ClipboardCopy, Copy, Flag, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react';
+import { Check, ClipboardCopy, Copy, RotateCcw, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { notify } from '../../../shared/ui/toasts.ts';
-import type { CopiedTurn, FailureTurn, ProgressTurn, ReplyTurn, RequestTurn } from './assistantStore.ts';
+import type { CopiedTurn, FailureTurn, Intent, ProgressTurn, ReplyTurn, RequestTurn } from './assistantStore.ts';
 import { FilePills } from './Attachments.tsx';
+import { ReportLink } from './ReportLink.tsx';
 import { Findings, Proposal, Questions, Report, TextWithCodes } from './ReplyParts.tsx';
 import { CommentsReply } from './CommentsReply.tsx';
+import { SheetNotesReply } from './SheetNotesReply.tsx';
 import { SummariesReply } from './SummariesReply.tsx';
 import { copyText } from '../../../shared/ui/clipboard.ts';
 import type { ThreadContext } from './threadContext.ts';
+import { factSeparator } from '../../../shared/i18n/assembly.ts';
 
 export function RequestCard({ turn }: { turn: RequestTurn }) {
   const { t } = useTranslation();
@@ -61,27 +64,8 @@ function CostLine({ turn }: { turn: ReplyTurn }) {
       {t('assistant.panel.cost', {
         input: cost.input_tokens + cost.cache_read_tokens + cost.cache_write_tokens, cached: cost.cache_read_tokens, output: cost.output_tokens, model: cost.model,
       })}
-      {dollars !== null && <strong> · ≈ {dollars}</strong>}
+      {dollars !== null && <strong>{factSeparator(t)}≈ {dollars}</strong>}
     </p>
-  );
-}
-
-/**
- * The address of the publisher, at the domain of the product: the reports of the replies of a model go there (Microsoft
- * Store policy 11.16, ADR 088). Built from the name of the product, which lives in the translation files only (D13).
- */
-export function reportAddress(product: string): string {
-  return `peter.barcauti@${product.toLowerCase()}.com`;
-}
-
-/** A reply of a model reported by a mail to the publisher: the subject only, nothing of the reply joined (the person quotes what they choose). */
-function ReportLink() {
-  const { t } = useTranslation();
-  const address = reportAddress(t('app.name'));
-  const label = t('assistant.panel.report', { address });
-  return (
-    <a className="reply-report" data-testid="assistant-reply-report" href={`mailto:${address}?subject=${encodeURIComponent(t('assistant.panel.report_subject'))}`}
-      title={label} aria-label={label}><Icon icon={Flag} size={14} /></a>
   );
 }
 
@@ -111,15 +95,30 @@ export function ReplyCard({ turn, context }: { turn: ReplyTurn; context: ThreadC
       {reply.form === 'report' && <Report reply={reply} context={context} />}
       {reply.form === 'summaries' && <SummariesReply reply={reply} context={context} turnId={turn.id} />}
       {reply.form === 'comments' && <CommentsReply reply={reply} context={context} turnId={turn.id} />}
+      {reply.form === 'sheet' && <SheetNotesReply reply={reply} context={context} turnId={turn.id} />}
       <CostLine turn={turn} />
     </article>
   );
 }
 
+/** The practices whose reply has one form, whoever asks (`AssistantExchanges.PromptAsync`): another one is refused to a facilitator too. */
+const ONE_FORM: ReadonlySet<Intent> = new Set(['report', 'summaries', 'comments', 'notes']);
+
+/**
+ * The code whose words the card says. A reply refused for its form is « for the facilitator » only when the role is the
+ * reason: a change proposed, on a request that takes one from a facilitator, to a person who may not change the map. In
+ * every other case it did not have the form expected.
+ */
+function wordsOf(turn: FailureTurn, context: ThreadContext): string {
+  if (turn.failure !== 'form_refused') return turn.failure;
+  const forRole = turn.detail === 'proposal' && !ONE_FORM.has(turn.intent) && context.status?.can_propose === false;
+  return forRole ? 'form_refused' : 'invalid_reply';
+}
+
 export function FailureCard({ turn, context }: { turn: FailureTurn; context: ThreadContext }) {
   const { t } = useTranslation();
   const running = useStore(context.store, (state) => state.running);
-  const text = turn.message ?? t(`assistant.panel.failures.${turn.failure}`, { defaultValue: t('assistant.panel.failures.other') });
+  const text = turn.message ?? t(`assistant.panel.failures.${wordsOf(turn, context)}`, { defaultValue: t('assistant.panel.failures.other') });
   const retry = turn.retry;
   return (
     <div className={`turn-failure${turn.failure === 'cancelled' ? ' is-quiet' : ''}`} data-testid="assistant-failure" data-failure={turn.failure} role="alert">
@@ -135,7 +134,10 @@ export function FailureCard({ turn, context }: { turn: FailureTurn; context: Thr
   );
 }
 
-/** The prompt copied for the AI of the person: the way to copy it again and to paste its reply here. */
+/**
+ * The prompt copied for the AI of the person: the way to copy it again and to paste its reply here; above it, for a
+ * request that went by copy and paste because no model is called any more, the short line that says why (ADR 142 point 3).
+ */
 export function CopiedCard({ turn, context }: { turn: CopiedTurn; context: ThreadContext }) {
   const { t } = useTranslation();
   const [pasted, setPasted] = useState('');
@@ -145,22 +147,27 @@ export function CopiedCard({ turn, context }: { turn: CopiedTurn; context: Threa
     notify(t(done ? 'assistant.panel.prompt_copied' : 'assistant.panel.copy_refused'), done ? 'success' : 'error');
   };
   return (
-    <div className="turn-copied" data-testid="assistant-copied">
-      <p>
-        <Icon icon={turn.copied ? Check : ClipboardCopy} size={15} />
-        <span>{t(turn.copied ? 'assistant.panel.copy_paste_done' : 'assistant.panel.copy_paste_manual', { count: turn.prompt.length })}</span>
-      </p>
-      <div className="reply-actions">
-        <button type="button" className="reply-action" data-testid="assistant-copy-prompt" onClick={() => void again()}><Icon icon={Copy} size={14} />{t('assistant.panel.copy_prompt')}</button>
+    <>
+      {turn.switched && (
+        <p className="assistant-destination" data-testid="assistant-switched"><Icon icon={ShieldCheck} size={14} />{t('assistant.panel.switched_to_copy')}</p>
+      )}
+      <div className="turn-copied" data-testid="assistant-copied">
+        <p>
+          <Icon icon={turn.copied ? Check : ClipboardCopy} size={15} />
+          <span>{t(turn.copied ? 'assistant.panel.copy_paste_done' : 'assistant.panel.copy_paste_manual', { count: turn.prompt.length })}</span>
+        </p>
+        <div className="reply-actions">
+          <button type="button" className="reply-action" data-testid="assistant-copy-prompt" onClick={() => void again()}><Icon icon={Copy} size={14} />{t('assistant.panel.copy_prompt')}</button>
+        </div>
+        <textarea className="copied-reply" data-testid="assistant-pasted" rows={5} value={pasted} placeholder={t('assistant.panel.paste_reply_here')}
+          aria-label={t('assistant.panel.paste_reply_here')} onChange={(event) => { setPasted(event.target.value); }} />
+        <div className="reply-actions">
+          <button type="button" className="reply-action is-primary" data-testid="assistant-read-pasted" disabled={running || pasted.trim() === ''}
+            onClick={() => void context.store.getState().paste(turn.id, pasted)}>
+            <Icon icon={Check} size={14} />{t('assistant.panel.read_reply')}
+          </button>
+        </div>
       </div>
-      <textarea className="copied-reply" data-testid="assistant-pasted" rows={5} value={pasted} placeholder={t('assistant.panel.paste_reply_here')}
-        aria-label={t('assistant.panel.paste_reply_here')} onChange={(event) => { setPasted(event.target.value); }} />
-      <div className="reply-actions">
-        <button type="button" className="reply-action is-primary" data-testid="assistant-read-pasted" disabled={running || pasted.trim() === ''}
-          onClick={() => void context.store.getState().paste(turn.id, pasted)}>
-          <Icon icon={Check} size={14} />{t('assistant.panel.read_reply')}
-        </button>
-      </div>
-    </div>
+    </>
   );
 }

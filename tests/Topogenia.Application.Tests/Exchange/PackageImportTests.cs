@@ -58,10 +58,13 @@ public sealed partial class PackageImportTests
         /// <summary>The addresses of the documents the package carries, each one an output of its first step (audit CYB-02).</summary>
         public IReadOnlyList<string> Locations { get; init; } = [];
 
+        /// <summary>The languages of the translations deposited the package carries for the one validated version of a sheet of its first step (lot 13).</summary>
+        public IReadOnlyList<string> Deposits { get; init; } = [];
+
         public IReadPackage Read(byte[] content)
         {
             Reads++;
-            return new FakeRead(code, true, [Author, Member], [new PackageMember(Member, "Marc Membre")], new PackageCounts(1, 1, 2, 0, 0, 0, 0, 0),
+            return new FakeRead(code, true, [Author, Member], [new PackageMember(Member, "Marc Membre")], new PackageCounts(1, 1, 2, 0, 0, 0, 0, Deposits.Count),
                 Baseline);
         }
 
@@ -83,6 +86,7 @@ public sealed partial class PackageImportTests
             records.AddRange(Locations.Select((location, index) => DocumentLocation.Parse(location) is { } parsed
                 ? new Document(context.NewId(), first, DocumentDirection.Output, $"Document {index + 1}", parsed.Address, parsed.Type, null, false, "fr", at, author, null, null, 1)
                 : throw new ArgumentException("A document of the package has an address.", nameof(Locations))));
+            records.AddRange(DepositsOf(context.NewId(), context.NewId(), context.NewId(), first, at, author, Deposits));
             if (plan.WithMembers && plan.User(Member) is { } member)
                 records.Add(new ProjectMember(project.Id, member, MemberRole.Contributor, false, false, 0, at, author, null, null));
             if (FlowComments.Count > 0)

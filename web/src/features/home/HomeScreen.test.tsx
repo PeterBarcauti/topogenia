@@ -91,6 +91,14 @@ describe('the projects (B-1.3-05 to B-1.3-14)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ouvrir un fichier…' }));
     expect(screen.getByRole('dialog', { name: 'Ouvrir un fichier' })).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('open-pmap-cancel'));
+    // The photo of a whiteboard, in sight on the page and in the menu of « Nouveau projet » (3.6).
+    await userEvent.click(screen.getByRole('button', { name: 'Photo d’un tableau…' }));
+    expect(await screen.findByRole('dialog', { name: 'Créer un projet depuis la photo d’un tableau' })).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('capture-cancel'));
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau projet' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Depuis la photo d’un tableau…' }));
+    expect(await screen.findByTestId('capture')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('capture-cancel'));
     await userEvent.click(screen.getByTestId('home-import-package'));
     expect(screen.getByTestId('import-package')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('import-package-cancel'));
@@ -102,7 +110,7 @@ describe('the projects (B-1.3-05 to B-1.3-14)', () => {
   it('none of these buttons for the others', async () => {
     start({ 'GET /api/projects': { json: [] } });
     await screen.findByTestId('home-empty');
-    for (const id of ['home-open-pmap', 'home-import-package', 'home-new-project']) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    for (const id of ['home-capture', 'home-open-pmap', 'home-import-package', 'home-new-project']) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
   });
 
   it('each project: name in the language shown, link to its root map, code, description, counts and role', async () => {

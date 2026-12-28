@@ -17,7 +17,7 @@ using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Tests.Exchange;
 
-public sealed class PmapExchangeTests
+public sealed partial class PmapExchangeTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -29,7 +29,7 @@ public sealed class PmapExchangeTests
     }
 
     /// <summary>A format that records what it was asked: it reads any text as <see cref="File"/> and builds a project of one record.</summary>
-    private sealed class RecordingFormat : IPmapFormat
+    private sealed partial class RecordingFormat : IPmapFormat
     {
         public Document File { get; set; } = new("VIS", "Visites", ["À vérifier"]);
 
@@ -77,10 +77,16 @@ public sealed class PmapExchangeTests
         {
             OutlinedWith = (workspace, viewerOf);
             ExtrasGiven = extras;
-            return new PmapOutlineResult(new Document(workspace.Project.Code, workspace.Project.Name, []), DepthCut: true);
+            return new PmapOutlineResult(new Document(workspace.Project.Code, workspace.Project.Name, []), DepthCut: true)
+            {
+                StaleMarks = Stale.All, StaleMarksOfAdditions = Stale.OfAdditions,
+            };
         }
 
-        public PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf) =>
+        /// <summary>The witnesses « to review » the outline of a project says it does not carry.</summary>
+        public (int All, int OfAdditions) Stale { get; set; }
+
+        public PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, Guid? asWritten) =>
             new(new Document(workspace.Project.Code, workspace.Project.Name, []), DepthCut: false);
 
         public PmapOutlineResult OutlineTree(ProjectWorkspace workspace, Guid mapId) =>
@@ -88,7 +94,7 @@ public sealed class PmapExchangeTests
 
         public (ProjectWorkspace Workspace, Guid MapId, Func<Step, SheetViewer> ViewerOf)? BranchOf { get; private set; }
 
-        public PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras)
+        public PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras, bool reopened)
         {
             workspace.LiveMap(mapId);
             BranchOf = (workspace, mapId, viewerOf);
@@ -116,7 +122,9 @@ public sealed class PmapExchangeTests
 
         public Domain.Proposals.DesiredMap Desired(IPmapDocument document) => new([], [], []);
 
-        public IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf) => proposal;
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Roles(IPmapDocument document) => new Dictionary<string, IReadOnlyDictionary<string, string>>();
+
+        public IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras extras) => proposal;
 
         public ProjectWorkspace? ModelOf { get; private set; }
 
@@ -321,7 +329,7 @@ public sealed class PmapExchangeTests
         var (fixture, format) = Arrange();
         fixture.ActingAs(who == "reader" ? fixture.Project.Reader : fixture.Project.Facilitator);
         var step = fixture.Project.Step(0);
-        var export = new PmapCopyExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments);
+        var export = new PmapCopyExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot);
 
         var copy = await export.RunAsync(fixture.Project.ProjectId, withSheets: true, Token);
 
@@ -338,7 +346,7 @@ public sealed class PmapExchangeTests
     {
         var (fixture, format) = Arrange();
         fixture.ActingAs(fixture.Project.Reader);
-        var export = new PmapCopyExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments);
+        var export = new PmapCopyExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot);
 
         await export.RunAsync(fixture.Project.ProjectId, withSheets: false, Token);
 
@@ -355,7 +363,7 @@ public sealed class PmapExchangeTests
         fixture.ActingAs(who == "reader" ? fixture.Project.Reader : fixture.Project.Facilitator);
         var map = fixture.Project.RootMapId;
         var step = fixture.Project.Step(0);
-        var export = new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments);
+        var export = new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot);
 
         var copy = await export.RunAsync(map, MapCopyPurpose.Copy, Token);
 
@@ -372,7 +380,7 @@ public sealed class PmapExchangeTests
     public async Task The_copy_of_a_map_is_refused_to_a_stranger_and_for_a_map_unknown_and_writes_no_event()
     {
         var (fixture, format) = Arrange();
-        var export = new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments);
+        var export = new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot);
         fixture.ActingAs(fixture.Project.Stranger);
 
         var stranger = await Assert.ThrowsAnyAsync<DomainException>(() => export.RunAsync(fixture.Project.RootMapId, MapCopyPurpose.Copy, Token));
@@ -395,7 +403,7 @@ public sealed class PmapExchangeTests
         var (fixture, format) = Arrange();
         fixture.ActingAs(fixture.Project.Reader);
         var map = fixture.Project.RootMapId;
-        var export = new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments);
+        var export = new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot);
 
         var viewed = await export.RunAsync(map, MapCopyPurpose.View, Token);
         Assert.Empty(Events(fixture, AuditKinds.ProjectExported));
@@ -429,10 +437,10 @@ public sealed class PmapExchangeTests
         var (step, flow) = Said(fixture);
         fixture.ActingAs(fixture.Project.Admin);
 
-        await new PmapCopyExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments)
+        await new PmapCopyExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot)
             .RunAsync(fixture.Project.ProjectId, withSheets: true, Token);
         var copied = format.ExtrasGiven!;
-        await new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments)
+        await new MapPmapExport(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot)
             .RunAsync(fixture.Project.RootMapId, MapCopyPurpose.Copy, Token);
         var branch = format.ExtrasGiven!;
         await fixture.Runner.RunAsync(new DuplicateProjectCommand(format, fixture.Project.ProjectId, "COPIE", null), Token);
@@ -470,7 +478,7 @@ public sealed class PmapExchangeTests
     }
 
     private static MapPmapExport Export(UsersFixture fixture, RecordingFormat format) =>
-        new(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments);
+        new(fixture.Queries, format, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock, fixture.Comments, fixture.FlowComments, fixture.Snapshot);
 
     /// <summary>A sheet of the step with the purpose <paramref name="draft"/> in its draft, validated before with <paramref name="validated"/> unless null.</summary>
     private static void Sheet(TestProject project, Guid stepId, string? validated, string draft)
@@ -480,7 +488,7 @@ public sealed class PmapExchangeTests
             project.Facilitator.Id, null, null, 1));
         if (validated is not null)
             project.Database.Add(new StepSheetVersion(project.NextId(), sheetId, 1, SheetJson.Freeze(new SheetContent(null, validated, null, null, null, [], null)),
-                null, null, project.Facilitator.Id, TestProject.Now));
+                null, null, project.Facilitator.Id, TestProject.Now) { SourceLanguage = "fr" });
     }
 
     /// <summary>The purpose of the sheet of a step as the viewer the copy for a pdf handed to the format sees it, null without content.</summary>

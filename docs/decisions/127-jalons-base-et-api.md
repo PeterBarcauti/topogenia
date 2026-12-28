@@ -355,3 +355,18 @@ moteur, écrite par le chef d'orchestre.
   `Describe` sans jalon pour les trois rôles.
 - Un essai par consommateur du drapeau (ADR 120, point 9) : poser, renommer, supprimer, lister, comparer, exporter,
   les deux purges, créer un état cible.
+
+## Révision (3.6, lot 13, ADR 161)
+
+- **Point 1.** Deux tables de plus : les images que cite un jalon (`milestone_attachment`) et leur contenu
+  (`attachment_content`).
+- **Point 4.** Un contenu est effacé quand plus rien ne le cite, ni pièce jointe ni jalon.
+- **Point 7.** Un jalon dont une image manque en base, ou n'y est plus celle de son empreinte, se compare encore. Son
+  ouverture en nouveau projet est refusée (409 `JALON_ILLISIBLE`), et rien n'est écrit.
+- **Point 10.** L'export, l'import et l'ouverture portent les images citées.
+- **Contexte et point 9, l'état cible (ADR 164).** Le projet source se lit en un seul instantané, avant l'unité de
+  travail. L'écriture de la copie, celle des octets de ses images et le jalon d'origine restent dans l'unité.
+- **Point 10, ouvrir un jalon (ADR 164).** L'en-tête du jalon et son contenu figé se lisent en un seul instantané, avant
+  l'unité ; l'import et la copie des octets des images citées se font dans l'unité. Le jalon a pu être supprimé
+  entre-temps : si une image manque alors, tout est défait (409 `CONFLIT_INTEGRITE`) ; sinon il s'ouvre tel que lu.
+  `JALON_ILLISIBLE` (point 7) reste le refus d'un jalon toujours là dont une image manque ou est abîmée.

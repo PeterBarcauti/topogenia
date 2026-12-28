@@ -35,6 +35,20 @@ describe('the action plan of the workbook (Makigami M7)', () => {
     expect(sheet?.rows[0]).toEqual(['Leave request', 'PRJ-E001', 'Extract', '', 'PRJ-I001', 'Saisie en double', '', '', '', 'adopté', '']);
   });
 
+  it('writes the description and the action in the language shown when they are translated, else as they were written, never how they were translated (13.28)', () => {
+    const told = (text: string) => ({ text, automatic: true, stale: true });
+    const lines = [
+      line({ language: 'fr', translations: { description: { ja: told('二重入力') }, action: { ja: told('抽出を読む') } } }),
+      line({ language: 'fr', translations: { description: { ja: told('二重入力') }, action: { ja: told(' ') } } }),
+      line({ language: 'fr' }),
+    ];
+    const rows = actionPlanSheet({ lines, open_lost_hours_per_month: 6 }, 'ja', t)?.rows;
+    expect(rows?.map((row) => row.slice(5, 8))).toEqual([
+      ['二重入力', '抽出を読む', 'Service paie'], ['二重入力', 'Lire l’extraction', 'Service paie'], ['Saisie en double', 'Lire l’extraction', 'Service paie'],
+    ]);
+    expect(actionPlanSheet({ lines, open_lost_hours_per_month: 6 }, 'fr', t)?.rows[0]?.slice(5, 7)).toEqual(['Saisie en double', 'Lire l’extraction']);
+  });
+
   it('gives no sheet when the plan holds no pain point', () => {
     expect(actionPlanSheet({ lines: [], open_lost_hours_per_month: 0 }, 'fr', t)).toBeNull();
   });

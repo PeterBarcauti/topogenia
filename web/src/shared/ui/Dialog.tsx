@@ -1,7 +1,7 @@
 // Dialog.tsx
-// A modal dialog: title, focus kept inside (its trap of Tab lent to the other modal views, past its hidden controls) and given back (to the group of its element when that element is gone), Escape closes, even with the focus fallen on the page, the shortcuts below are silent while it is open (B-2.5-03).
+// A modal dialog: title, focus kept inside (its trap of Tab lent to the other modal views, past its hidden controls) and given back (to the group of its element when that element is gone), Escape closes, even with the focus fallen on the page, the shortcuts below are silent while it is open (B-2.5-03); in the middle of the window, or next to what it is about (3.6).
 
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useKeyLayer } from '../keyboard/KeyboardContext.tsx';
@@ -18,6 +18,10 @@ export interface DialogProps {
   /** The buttons at the bottom of the dialog. */
   readonly footer?: ReactNode;
   readonly wide?: boolean;
+  /** A point of the window it stands at, over a page left clear (the note it reads or edits); the middle of the window without it. */
+  readonly at?: { readonly x: number; readonly y: number } | undefined;
+  /** What a press outside it does, for a dialog that holds nothing typed; nothing without it. */
+  readonly onPressOutside?: (() => void) | undefined;
 }
 
 /** What Tab walks in a modal element: the focusable elements, and the title of a folding group; read through {@link tabbablesOf}. */
@@ -89,7 +93,7 @@ function keyFromPage(box: HTMLElement | null, onClose: () => void, ...[event, ch
   return true;
 }
 
-export function Dialog({ title, testId, onClose, children, footer, wide = false }: DialogProps) {
+export function Dialog({ title, testId, onClose, children, footer, wide = false, at, onPressOutside }: DialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -111,8 +115,12 @@ export function Dialog({ title, testId, onClose, children, footer, wide = false 
     } else if (event.key === 'Tab') trapTab(event);
   };
   return (
-    <div className="overlay" data-testid={`${testId}-overlay`}>
-      <div ref={box} className={wide ? 'dialog dialog--wide' : 'dialog'} role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown}>
+    <div className={at === undefined ? 'overlay' : 'overlay overlay--clear'} data-testid={`${testId}-overlay`}
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) onPressOutside?.();
+      }}>
+      <div ref={box} className={wide ? 'dialog dialog--wide' : at === undefined ? 'dialog' : 'dialog dialog--placed'} role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid={testId} onKeyDown={onKeyDown}
+        style={at === undefined ? undefined : { '--dialog-x': `${String(at.x)}px`, '--dialog-y': `${String(at.y)}px` } as CSSProperties}>
         <header className="dialog-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="icon-button" aria-label={t('app.close')} title={t('app.close')} data-testid={`${testId}-close`} onClick={onClose}>

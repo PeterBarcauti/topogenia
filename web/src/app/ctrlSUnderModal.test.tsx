@@ -46,7 +46,7 @@ async function linkedAndModified(home: Screens['home']) {
     code: 'CONGES', projectId: GUID_A, handle, fileName: handle.name, contentSha256: 'a'.repeat(64), structureVersion: 3,
     exchangedAt: '2026-11-28T09:00:00.000Z', stamp: { lastModified: 1, size: 1 },
   }));
-  fakeApi({ [`GET /api/projects/${GUID_A}`]: { json: { id: GUID_A, code: 'CONGES', name: 'Conges', version: 1, structure_version: 4 } } });
+  fakeApi({ [`GET /api/projects/${GUID_A}`]: { json: { id: GUID_A, code: 'CONGES', name: 'Conges', source_language: 'fr', name_translations: {}, version: 1, structure_version: 4 } } });
   render(<StrictMode><App source={fakeSource([profileOf({ desktop: true })]).source} screens={{ ...SCREENS, home }} /></StrictMode>);
   act(() => {
     openProject.setState({ project: {

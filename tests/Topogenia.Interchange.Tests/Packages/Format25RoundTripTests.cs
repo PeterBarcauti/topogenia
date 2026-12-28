@@ -187,7 +187,7 @@ public sealed class Format25RoundTripTests(ITestOutputHelper output)
         var (sample, beside, byName) = Rich();
         var logins = withoutPeople ? new Dictionary<Guid, string>() : sample.Logins;
         var first = Write(sample, beside, withoutPeople);
-        Assert.Equal(PackageFormat.Version, VersionOf(first.Content));
+        Assert.Equal(PackageFormat.VersionWithoutNotes, VersionOf(first.Content));
         var read = new PackageImporter().Read(first.Content);
         Assert.Equal((2, 3, first.ContentSha256), (read.Counts.Rules, read.Counts.Milestones, read.ContentSha256));
 
@@ -336,7 +336,7 @@ public sealed class Format25RoundTripTests(ITestOutputHelper output)
     public void Every_sample_of_the_repository_is_read_and_converted()
     {
         var found = RepositoryPackages().ToList();
-        string[] samples = ["conges.topogenia", "leave.topogenia"];
+        string[] samples = ["conges.topogenia", "kyuka.topogenia", "leave.topogenia"];
         Assert.Equal(DemonstrationExports.ArePresent ? [DemonstrationExports.Name, .. samples] : samples, found.Select(Path.GetFileName).Order(StringComparer.Ordinal));
         var nobody = new SampleProject();
         foreach (var file in found)
@@ -387,7 +387,7 @@ public sealed class Format25RoundTripTests(ITestOutputHelper output)
         var package = Write(workspace, sample.Logins, Beside.None, withoutPeople: false).Content;
         Assert.DoesNotContain(PackageFormat.Rules, new PackageFiles(package).Paths);
         // The numbers the sheet cites stay, and the package that carries them is read and rebuilt as the core admits it.
-        Assert.Equal(PackageFormat.Version, VersionOf(package));
+        Assert.Equal(PackageFormat.VersionWithoutNotes, VersionOf(package));
         var (again, _) = Imported(package, sample);
         AssertAdmitted(again);
         Assert.Null(RuleSetRules.Of(again));
@@ -439,7 +439,7 @@ public sealed class Format25RoundTripTests(ITestOutputHelper output)
         var written = Write(sample, beside);
 
         var read = new PackageImporter().Read(written.Content);
-        Assert.Equal((2000, 30, PackageFormat.Version), (read.Counts.Rules, read.Counts.Milestones, VersionOf(written.Content)));
+        Assert.Equal((2000, 30, PackageFormat.VersionWithoutNotes), (read.Counts.Rules, read.Counts.Milestones, VersionOf(written.Content)));
         var (again, besideAgain) = Imported(written.Content, sample);
         AssertAdmitted(again);
         Assert.Equal(50, RuleIdList.Split(again.All<StepSheet>().Single(sheet => sheet.RuleIds is not null).RuleIds).Count);
@@ -558,7 +558,7 @@ public sealed class Format25RoundTripTests(ITestOutputHelper output)
                 step["label"] = "‮" + step["label"]!.GetValue<string>();
                 var documents = milestone["content"]!.AsObject()
                     .Select(pair => new PackageText(pair.Key + ".json", Encoding.UTF8.GetString(CanonicalJson.Write(pair.Value!)))).ToList();
-                milestone["contentSha256"] = Frozen.Mark(new FrozenContent(PackageFormat.Version, documents)).Sha256;
+                milestone["contentSha256"] = Frozen.Mark(new FrozenContent(PackageFormat.VersionWithoutNotes, documents)).Sha256;
             });
 
         var refusal = Assert.Throws<DomainException>(() => new PackageImporter().Read(forge.Bytes()));

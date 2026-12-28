@@ -7,7 +7,7 @@ import { i18next } from '../../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../../shared/keyboard/KeyboardContext.tsx';
 import { captureDownloads } from '../../test/downloads.ts';
 import { callsTo, fakeApi, type FakeRoutes } from '../../test/fakeApi.ts';
-import { detailOf, flowCommentOf, opened, PROJECT, STEP, textsOf } from '../../test/translations.ts';
+import { detailOf, flowCommentOf, loadWorkbookTexts, opened, PROJECT, STEP, textsOf } from '../../test/translations.ts';
 import { TranslationsDialog } from './TranslationsDialog.tsx';
 
 const LIST_PATH = `/api/projects/${PROJECT}/translations`;
@@ -18,8 +18,8 @@ const SLOW = { timeout: 5_000 };
 
 /** The names of the three choices of the scope, as a screen reader reads them. */
 const MISSING = 'Sans traduction · seulement les textes à qui il manque une traduction';
-const AUTO = 'Sans traduction manuelle · aussi ceux traduits par un classeur, pour les refaire';
-const ALL = 'Tout · tous les textes ; au retour, les traductions saisies à la main sont écrasées';
+const AUTO = 'Sans traduction manuelle · aussi les traductions automatiques, à refaire, et celles à revoir';
+const ALL = 'Tout · tous les textes avec leurs traductions ; une cellule corrigée remplace même une traduction saisie à la main';
 const GLOSSARY = `PUT /api/projects/${PROJECT}/translation-glossary`;
 
 function openDialog(routes: FakeRoutes, glossary: string | null = null) {
@@ -28,9 +28,7 @@ function openDialog(routes: FakeRoutes, glossary: string | null = null) {
   return sent;
 }
 
-beforeEach(async () => {
-  await i18next.changeLanguage('fr');
-});
+beforeEach(loadWorkbookTexts);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -199,7 +197,7 @@ describe('the instruction for Copilot (B-5-15)', () => {
 describe('the assistant and the languages of the workbook (ADR 083)', () => {
   const coverage = { origin: 'fr', total: 4, written: { fr: 4, en: 2 } };
 
-  function openWith(props: { preselected?: string; onAssistant?: (language: string) => void }) {
+  function openWith(props: { preselected?: string; onAssistant?: (language: string, scope: 'missing' | 'auto') => void }) {
     const sent = fakeApi({ [`GET /api/projects/${PROJECT}`]: detailOf(null), [LIST]: { json: textsOf() } });
     render(<KeyboardProvider><TranslationsDialog project={{ id: PROJECT, code: 'VIS' }} languages={['fr', 'en', 'pt']} coverage={coverage} onImported={vi.fn()} onClose={vi.fn()} {...props} /></KeyboardProvider>);
     return sent;
@@ -216,7 +214,11 @@ describe('the assistant and the languages of the workbook (ADR 083)', () => {
     await userEvent.click(screen.getByTestId('translations-assistant-pt'));
     expect(screen.getByTestId('translations-assistant-pt')).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Traduire en Português' }));
-    expect(onAssistant).toHaveBeenCalledWith('pt');
+    expect(onAssistant).toHaveBeenCalledWith('pt', 'missing');
+    // Ticked, the automatic translations and those to review are written again (lot 13); a translation typed by hand never is.
+    await userEvent.click(screen.getByTestId('translations-assistant-again'));
+    await userEvent.click(screen.getByRole('button', { name: 'Traduire en Português' }));
+    expect(onAssistant).toHaveBeenLastCalledWith('pt', 'auto');
   });
 
   it('without the assistant, the dialog keeps the workbook alone', () => {
@@ -244,3 +246,15 @@ describe('the assistant and the languages of the workbook (ADR 083)', () => {
     expect(screen.getByRole('button', { name: 'Télécharger le classeur' })).toBeDisabled();
   });
 });
+
+describe('the scopes of the download, by the language of the screen (task 2.22, reprise c)', () => {
+  it('join the name of a scope and its help by the Japanese middle dot without a space in Japanese', async () => {
+    await i18next.changeLanguage('ja');
+    openDialog({ [LIST]: { json: textsOf() } });
+    expect(screen.getByRole('radio', { name: 'すべて・プロジェクト全体' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '未翻訳・翻訳が欠けているテキストのみ' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '手動の翻訳以外・やり直す自動の翻訳と「要見直し」の翻訳も含みます' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'すべて・すべてのテキストと現在の翻訳。修正したセルは、手動で入力した翻訳も上書きします' })).toBeInTheDocument();
+  });
+});
+

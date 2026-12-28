@@ -1,5 +1,5 @@
 // MilestoneDoubles.cs
-// The doubles of the milestones (3.5, ADR 127 and 128): the store of the frozen contents on the in-memory database, rolled back with its unit, and the formats of a frozen content on a snapshot of the records it froze.
+// The doubles of the milestones (3.5, ADR 127 and 128): the store of the frozen contents on the in-memory database, rolled back with its unit, the calls on the bytes of the attachments kept (3.6), and the formats of a frozen content on a snapshot of the records it froze.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -32,6 +32,12 @@ public sealed class InMemoryMilestoneContentStore(InMemoryDatabase database) : I
 
     /// <summary>The number of reads of contents (one per call).</summary>
     public int Reads { get; private set; }
+
+    /// <summary>The project and the marks of each call of <see cref="EraseAttachmentsAsync"/>, in the order of the calls.</summary>
+    public List<(Guid ProjectId, IReadOnlyCollection<string> Marks)> AttachmentErasures { get; } = [];
+
+    /// <summary>The source, the target and the marks of each call of <see cref="CopyAttachmentsAsync"/>, in the order of the calls.</summary>
+    public List<(Guid SourceProjectId, Guid TargetProjectId, IReadOnlyCollection<string> Marks)> AttachmentCopies { get; } = [];
 
     public Task<FrozenContent?> ReadAsync(Guid milestoneId, CancellationToken cancellationToken)
     {
@@ -73,6 +79,64 @@ public sealed class InMemoryMilestoneContentStore(InMemoryDatabase database) : I
         foreach (var key in database.MilestoneDocuments.Keys.Where(key => milestoneIds.Contains(key.MilestoneId)).ToList())
             database.PutMilestoneDocument(key.MilestoneId, key.Entry, null);
         Erasures.Add([.. milestoneIds]);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The bytes of the attachments live in no in-memory table: the call is kept, written in a unit only (3.6).</summary>
+    public Task EraseAttachmentsAsync(Guid projectId, IReadOnlyCollection<string> marks, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        EnsureWrite();
+        AttachmentErasures.Add((projectId, [.. marks]));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The call is kept, written in a unit only (3.6); the bytes the source keeps in <see cref="AttachmentBytes"/> are copied,
+    /// one that neither the source nor the target keeps, and one whose bytes are not those of its mark, are the errors of the
+    /// persistence.
+    /// </summary>
+    public Task CopyAttachmentsAsync(Guid sourceProjectId, Guid targetProjectId, IReadOnlyCollection<string> marks, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        EnsureWrite();
+        AttachmentCopies.Add((sourceProjectId, targetProjectId, [.. marks]));
+        foreach (var mark in marks)
+        {
+            if (AttachmentBytes.ContainsKey((targetProjectId, mark)))
+                continue;
+            if (!AttachmentBytes.TryGetValue((sourceProjectId, mark), out var bytes))
+                throw new AttachmentContentMissingException();
+            if (!string.Equals(MarkOf(bytes), mark, StringComparison.Ordinal))
+                throw new AttachmentContentDamagedException();
+            AttachmentBytes.Add((targetProjectId, mark), bytes);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The mark of a content of an attachment: the SHA-256 of its bytes, in lower case.</summary>
+    public static string MarkOf(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
+
+    /// <summary>
+    /// The bytes of the contents of attachments, by project and by mark (lot 13): kept by the double itself, outside the
+    /// in-memory tables, and therefore not rolled back with a unit. A test puts those of its project here.
+    /// </summary>
+    public Dictionary<(Guid ProjectId, string Mark), byte[]> AttachmentBytes { get; } = [];
+
+    public Task<IReadOnlyDictionary<string, byte[]>> ReadAttachmentsAsync(Guid projectId, IReadOnlyCollection<string> marks, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        IReadOnlyDictionary<string, byte[]> found = marks.Distinct(StringComparer.Ordinal).Where(mark => AttachmentBytes.ContainsKey((projectId, mark)))
+            .ToDictionary(mark => mark, mark => AttachmentBytes[(projectId, mark)], StringComparer.Ordinal);
+        return Task.FromResult(found);
+    }
+
+    public Task AddAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        EnsureWrite();
+        foreach (var (mark, bytes) in contents)
+            AttachmentBytes.TryAdd((projectId, mark), bytes);
         return Task.CompletedTask;
     }
 

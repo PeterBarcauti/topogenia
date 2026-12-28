@@ -1,5 +1,5 @@
 // contrast.test.ts
-// The texts of the box of a pain point in a sheet on its tinted ground, the levels of classification on the card of a project: 4.5:1 at least, colours read from the tokens (NF08, WCAG 1.4.3, S-NF-10, F-39).
+// The texts of the box of a pain point in a sheet on its tinted ground, the levels of classification on the card of a project, the workshop notes: 4.5:1 at least, 3:1 for the border of a note, colours read from the tokens (NF08, WCAG 1.4.3, S-NF-10, F-39).
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,6 +48,27 @@ describe('the box of a pain point in a sheet (S-NF-10, WCAG 1.4.3)', () => {
   });
 });
 
+describe('the workshop notes: one colour of their own, readable on a light ground and on a dark one (3.6, cadrage 2.8, AA)', () => {
+  const [paper, ink, line] = ['--note-bg', '--note-text', '--note-border'].map((name) => colourOf(`var(${name})`)) as [string, string, string];
+
+  it('the card is opaque, in its own paper and ink: its text keeps 4.5:1 whatever is under it', () => {
+    for (const card of ['.note-card', '.note-body', '.note-map-target.is-aimed'])
+      expect([card, rule(card, 'background'), rule(card, 'color')]).toEqual([card, 'var(--note-bg)', 'var(--note-text)']);
+    expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    expect([rule('.note-card', 'opacity'), rule('.note-layer', 'opacity')]).toEqual([undefined, undefined]);
+  });
+
+  it('its border and its line stand out at 3:1 on the paper, on each ground of the map and on black, the one dark ground of the product', () => {
+    expect([rule('.note-card', 'border'), rule('.note-link line', 'stroke')]).toEqual(['1px solid var(--note-border)', 'var(--note-border)']);
+    const grounds = [paper, ...['--surface', '--lane-odd', '--lane-even', '--bg-app', '--presenter-black'].map((name) => colourOf(`var(${name})`))];
+    expect(grounds.filter((ground) => contrastRatio(line, ground) < 3)).toEqual([]);
+  });
+
+  it('no lane, no state and no layer has its paper', () => {
+    expect([...tokens].filter(([name, value]) => !name.startsWith('--note-') && value.toUpperCase() === paper.toUpperCase())).toEqual([]);
+  });
+});
+
 describe('the level of classification on the card of a project at home (F-39)', () => {
   const ground = () => colourOf(rule('.project', 'background'));
   const levels = ['confidential', 'strictly_confidential'] as const;
@@ -61,5 +82,22 @@ describe('the level of classification on the card of a project at home (F-39)', 
   it('both reach 4.5:1 on the card', () => {
     const ratios = levels.map((level) => [level, Math.round(contrastRatio(colourOf(rule(`.project-meta .classification--${level}`, 'color')), ground()) * 100) / 100] as const);
     expect(ratios.filter(([, ratio]) => ratio < MIN_TEXT_CONTRAST)).toEqual([]);
+  });
+});
+
+describe('the workshop notes, on the canvas and in the exports (3.6, lot 13)', () => {
+  const [ground, border, text] = ['--note-bg', '--note-border', '--note-text'].map((name) => `var(${name})`);
+
+  it('the text of a note reaches 4.5:1 on its ground', () => {
+    expect(contrastRatio(colourOf(text), colourOf(ground))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
+  it('its border, which alone tells a note from a lane, reaches 3:1 on every ground it stands on (WCAG 1.4.11)', () => {
+    const grounds = [ground, 'var(--surface)', 'var(--lane-even)', 'var(--bg-app)'];
+    expect(grounds.filter((each) => contrastRatio(colourOf(border), colourOf(each)) < 3)).toEqual([]);
+  });
+
+  it('each is a plain value, which an export writes as it is', () => {
+    expect(['--note-bg', '--note-border', '--note-text'].filter((name) => !/^#[0-9A-F]{6}$/i.test(tokens.get(name) ?? ''))).toEqual([]);
   });
 });

@@ -1,0 +1,13 @@
+{
+  "assembly": {
+    "list": ", ",
+    "clauses": "; ",
+    "sentences": "{{text}} {{next}}",
+    "aside": "{{main}} ({{note}})",
+    "facts": " · ",
+    "labelled": "{{label}}: {{value}}"
+  },
+  "rules": {
+    "loaded_counts": "{{loaded}} {{counts}}"
+  }
+}

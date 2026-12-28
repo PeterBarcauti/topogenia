@@ -5,8 +5,10 @@ import { useState } from 'react';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api, type Schema } from '../../api/client.ts';
+import { aside, facts } from '../../shared/i18n/assembly.ts';
 import { messageOf } from '../../shared/i18n/errorMessage.ts';
 import { formatDate } from '../../shared/i18n/formatDate.ts';
+import { useTextLanguage } from '../../shared/i18n/textLanguage.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Confirm } from '../../shared/ui/Confirm.tsx';
 import { Icon } from '../../shared/ui/Icon.tsx';
@@ -25,6 +27,7 @@ export function TrashSection({ trash, isAdmin, onChange }: TrashSectionProps) {
   const { t, i18n } = useTranslation();
   const [toErase, setToErase] = useState<TrashItem | null>(null);
   const date = (iso: string) => formatDate(iso, i18n.language);
+  const tag = useTextLanguage();
 
   const act = async (action: () => Promise<unknown>, done: string) => {
     try {
@@ -40,16 +43,16 @@ export function TrashSection({ trash, isAdmin, onChange }: TrashSectionProps) {
   return (
     <section className="trash" aria-labelledby="trash-title" data-testid="trash">
       <div className="trash-head">
-        <h2 id="trash-title"><Icon icon={Trash2} size={15} />{t('home.trash')} ({trash.projects.length})</h2>
+        <h2 id="trash-title"><Icon icon={Trash2} size={15} />{aside(t('home.trash'), String(trash.projects.length), t)}</h2>
         <p>{t('home.trash_help')}</p>
       </div>
       <ul className="trash-list">
         {trash.projects.map((item) => (
           <li key={item.id} className="trash-row" data-testid={`trash-${item.code}`}>
             <span className="grow">
-              <b>{item.name}<span className="chip-code">{item.code}</span></b>
+              <b lang={tag(item.source_language)}>{item.name}<span className="chip-code">{item.code}</span></b>
               <small>
-                {t('home.steps', { count: item.step_count })} · {t('home.trash_line', { on: date(item.deleted_at), by: item.deleted_by ?? t('home.someone'), purge: date(item.purge_at) })}
+                {facts([t('home.steps', { count: item.step_count }), t('home.trash_line', { on: date(item.deleted_at), by: item.deleted_by ?? t('home.someone'), purge: date(item.purge_at) })], t)}
               </small>
             </span>
             <Button testId={`trash-${item.code}-restore`} icon={RotateCcw} variant="secondary"

@@ -1,5 +1,5 @@
 // PreviewCollectionQueryTests.cs
-// The preview of a template collection (ADR 114 points 4 and 6): a free code proposed for each process, the codes already proposed counted, nothing written, the administrator alone, the content bounded before it is read.
+// The preview of a template collection (ADR 114 points 4 and 6; decision 137): a free code proposed for each process, PROC for a name in another script, the codes already proposed counted, nothing written, the administrator alone, the content bounded before it is read.
 
 using Topogenia.Application.Exchange;
 using Topogenia.Application.Ports;
@@ -54,19 +54,23 @@ public sealed class PreviewCollectionQueryTests
 
         public PmapOutlineResult Outline(ProjectWorkspace workspace, Func<Step, SheetViewer>? viewerOf, PmapExtras? extras) => throw Unexpected();
 
-        public PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf) => throw Unexpected();
+        public PmapCompatible Compatible(IPmapDocument document) => throw Unexpected();
+
+        public PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, Guid? asWritten) => throw Unexpected();
 
         public PmapOutlineResult OutlineView(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf) => throw Unexpected();
 
         public PmapOutlineResult OutlinePrint(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf) => throw Unexpected();
 
-        public PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras) => throw Unexpected();
+        public PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras, bool reopened) => throw Unexpected();
 
         public Domain.Proposals.DesiredMap Desired(IPmapDocument document) => throw Unexpected();
 
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Roles(IPmapDocument document) => throw Unexpected();
+
         public PmapOutlineResult OutlineTree(ProjectWorkspace workspace, Guid mapId) => throw Unexpected();
 
-        public IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf) => throw Unexpected();
+        public IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras extras) => throw Unexpected();
 
         public PmapOutlineResult Model(ProjectWorkspace workspace, PmapExtras? extras) => throw Unexpected();
 
@@ -162,6 +166,26 @@ public sealed class PreviewCollectionQueryTests
         // A name that gives no code has none; the person types one.
         Assert.Equal(("RH", (string?)null), (processes[2].Name, processes[2].ProposedCode));
         Assert.NotNull(processes[2].Counts);
+    }
+
+    /// <summary>
+    /// Decision 137, points 3 and 4: the processes named in another script, without a code of their file, receive PROC then
+    /// PROCA, the code proposed higher in the list counted (ADR 114 point 6), whatever the language of their texts; a Latin
+    /// name too short still gets none. PROC held in the trash, the series starts at PROCA.
+    /// </summary>
+    [Fact]
+    public async Task Two_processes_named_in_another_script_without_code_receive_PROC_then_PROCA()
+    {
+        var format = new CollectionFormat(Valid(0, null, "発注"), Valid(1, null, "采购流程", "en"), Valid(2, null, "RH"), Valid(3, null, "Закупки"));
+
+        var processes = await PreviewAsync(Administrator(false), format);
+
+        Assert.Equal(["PROC", "PROCA", null, "PROCB"], processes.Select(process => process.ProposedCode));
+        Assert.All(processes, process => Assert.Null(process.FileCode));
+        Assert.Equal(["発注", "采购流程", "RH", "Закупки"], processes.Select(process => process.Name));
+
+        var shifted = await PreviewAsync(Administrator(true, "PROC"), new CollectionFormat(Valid(0, null, "IT資産管理"), Valid(1, null, "5S活動")));
+        Assert.Equal(["PROCA", "PROCB"], shifted.Select(process => process.ProposedCode));
     }
 
     [Fact]

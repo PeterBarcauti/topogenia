@@ -1,5 +1,5 @@
 // BodySizeLimitTests.cs
-// The limit of 1 MB of a body at its bound, with its length announced and sent in chunks without it: the last byte allowed is read, one more is refused 413 (spec 5.4, A-4-23).
+// The limit of 1 MB of a body at its bound, with its length announced and sent in chunks without it: the last byte allowed is read, one more is refused 413 (spec 5.4, A-4-23); a heavy body refused before its end closes its connection (3.6, lot 13).
 
 using System.Net.Http.Headers;
 using System.Text;
@@ -72,6 +72,42 @@ public sealed class BodySizeLimitTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         Assert.Equal(1, details.GetProperty("max").GetInt32());
         Assert.Equal("MB", details.GetProperty("unit").GetString());
         Assert.Equal(name, await DisplayNameAsync(reader));
+    }
+
+    /// <summary>What the reply says of its connection: `close`, or null when it says nothing.</summary>
+    private static string? ConnectionOf(ApiResponse reply, int status)
+    {
+        Assert.True(reply.Status == status, $"{reply.Status} {reply.Body}");
+        return reply.Headers.GetValueOrDefault("Connection");
+    }
+
+    /// <summary>
+    /// A heavy body refused before its end (the right, the object, the limit) would be received and thrown away to find the
+    /// next request of the connection: the reply says that the connection closes. A body read whole and refused for what it
+    /// holds, a light body, a request without any keep theirs (independent review of the zone 3, m-Z3-1).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task A_heavy_body_refused_before_its_end_closes_the_connection_and_no_other_refusal_does(EngineKind kind, bool announced)
+    {
+        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
+        using var reader = project.Host.Unbuffered(Logins.Reader);
+        using var facilitator = project.Host.Unbuffered(Logins.Facilitator);
+        async Task<ApiResponse> JoinAsync(ApiClient client, Guid map, int size, bool length)
+        {
+            using var content = Content(new byte[size], length);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            return await client.SendContentAsync(HttpMethod.Post, $"/api/maps/{map}/attachments", content, null);
+        }
+
+        Assert.Equal("close", ConnectionOf(await JoinAsync(reader, project.RootMapId, 2 * OneMegabyte, announced), 403));
+        Assert.Equal("close", ConnectionOf(await JoinAsync(facilitator, Guid.NewGuid(), 2 * OneMegabyte, announced), 404));
+        Assert.Equal("close", ConnectionOf(await JoinAsync(facilitator, project.RootMapId, 12 * OneMegabyte, announced), 413));
+        Assert.Equal("close", ConnectionOf(await ChangeProfileAsync(reader, ProfileOf("Trop long", OneMegabyte + 1), announced), 413));
+
+        Assert.Null(ConnectionOf(await JoinAsync(facilitator, project.RootMapId, 2 * OneMegabyte, announced), 400));
+        Assert.Null(ConnectionOf(await JoinAsync(reader, project.RootMapId, 1024, length: true), 403));
+        Assert.Null(ConnectionOf(await reader.GetAsync($"/api/maps/{Guid.NewGuid()}"), 404));
     }
 
     private static readonly ErrorResponses Responses = new(ErrorMessages.Embedded());

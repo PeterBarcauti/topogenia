@@ -46,10 +46,10 @@ describe('a line of the procedure (B-4-29 to B-4-32, B-4-34, B-4-38)', () => {
 
   it('a tool and a nature typed change their line', () => {
     const { changes } = showProcedure([line('Saisir')]);
-    fireEvent.change(screen.getByTestId('procedure-tool-1'), { target: { value: 'ERP' } });
+    fireEvent.change(screen.getByTestId('procedure-tool-1'), { target: { value: 'Calc' } });
     fireEvent.change(screen.getByTestId('procedure-nature-1'), { target: { value: 'check' } });
     fireEvent.change(screen.getByTestId('procedure-nature-1'), { target: { value: '' } });
-    expect(changes).toEqual([[line('Saisir', { tool: 'ERP' })], [line('Saisir', { tool: 'ERP', nature: 'check' })], [line('Saisir', { tool: 'ERP' })]]);
+    expect(changes).toEqual([[line('Saisir', { tool: 'Calc' })], [line('Saisir', { tool: 'Calc', nature: 'check' })], [line('Saisir', { tool: 'Calc' })]]);
   });
 });
 

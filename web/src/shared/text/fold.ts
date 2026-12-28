@@ -1,5 +1,5 @@
 // fold.ts
-// The fold of a text for a search, the same rule as the host's SearchText.cs (ADR 110 point 3), held equal by the table of cases web/src/test/oracle/search-fold.json: accents, capitals and ligatures do not matter, the place found is given in the text of origin; the words of a query cut as the host cuts them (R9).
+// The fold of a text for a search, the same rule as the host's SearchText.cs (ADR 110 points 3 and 8), held equal by the table of cases web/src/test/oracle/search-fold.json: accents, capitals, ligatures, widths and the two syllabaries do not matter, the place found is given in the text of origin; the words of a query cut as the host cuts them (R9), a word of one character of the writings without spaces kept.
 
 /** The place of a word found in a text of origin, in UTF-16 units. */
 export interface TextPlace {
@@ -7,10 +7,11 @@ export interface TextPlace {
   readonly length: number;
 }
 
-/** The letters the decomposition leaves whole and the fold spells otherwise (after the lower case). */
-const REPLACED: ReadonlyMap<number, string> = new Map([
+/** The letters the decomposition leaves whole and the fold spells otherwise (after the lower case); the Latin ones in capitals too, which the search never meets and the name of a file reads (download.ts, ADR 148 point 5). */
+export const REPLACED: ReadonlyMap<number, string> = new Map([
   [0x00df, 'ss'], [0x0153, 'oe'], [0x00e6, 'ae'], [0x00f8, 'o'], [0x0142, 'l'], [0x0111, 'd'], [0x0131, 'i'], [0x03c2, 'σ'],
   [0x2018, "'"], [0x2019, "'"], [0x2013, '-'], [0x2014, '-'],
+  [0x1e9e, 'SS'], [0x0152, 'OE'], [0x00c6, 'AE'], [0x00d8, 'O'], [0x0141, 'L'], [0x0110, 'D'],
 ]);
 
 const SPACE = /^\p{White_Space}$/u;
@@ -19,7 +20,13 @@ const MARK = /^\p{M}$/u;
 /** A mark of the accents the fold removes: U+0300 to U+036F only (the dakuten U+3099 is kept: が is not か). */
 const isRemovedMark = (code: number): boolean => code >= 0x0300 && code <= 0x036f;
 
-/** The folded form of one character: nothing for a mark removed. */
+/** The distance from a katakana to its hiragana (ADR 110 point 8). */
+const KANA_SHIFT = 0x60;
+
+/** The katakana U+30A1 to U+30F6 and their iteration mark U+30FD, shifted to their hiragana; never ー nor ・, which stay what they are. */
+const isShiftedKana = (code: number): boolean => (code >= 0x30a1 && code <= 0x30f6) || code === 0x30fd;
+
+/** The folded form of one character: nothing for a mark removed; each part of the decomposition shifted, so that half-width katakana meet the hiragana too. */
 function foldedOf(character: string): string {
   let folded = '';
   for (const part of character.normalize('NFKD')) {
@@ -27,6 +34,7 @@ function foldedOf(character: string): string {
       const code = lower.codePointAt(0) ?? 0;
       if (isRemovedMark(code)) continue;
       if (SPACE.test(lower)) folded += ' ';
+      else if (isShiftedKana(code)) folded += String.fromCodePoint(code - KANA_SHIFT);
       else folded += REPLACED.get(code) ?? lower;
     }
   }
@@ -113,10 +121,27 @@ const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const charactersIn = (part: string): number => Array.from(GRAPHEMES.segment(part)).length;
 
 /**
+ * The closed list of ranges of the ideographic and syllabic writings, which write their words without spaces (ADR 110
+ * point 8), the same in SearchText.cs: the kana, the ideographic closing mark and zero, the ideograms of the basic plane
+ * and of planes 2 and 3. Outside them stay the signs that make no word alone: the voiced marks, ー, ・, the iteration marks.
+ */
+const WHOLE_WORD_RANGES: readonly (readonly [number, number])[] = [
+  [0x3041, 0x3096], [0x30a1, 0x30fa], [0x31f0, 0x31ff],
+  [0x3006, 0x3007], [0x3400, 0x4dbf], [0x4e00, 0x9fff], [0xf900, 0xfaff], [0x20000, 0x3ffff],
+];
+
+/** Whether a word of one character is a word whole: the first code point of its fold, read as a code point and never as a UTF-16 unit, is in the list. */
+const isWholeWord = (folded: string): boolean => {
+  const code = folded.codePointAt(0) ?? -1;
+  return WHOLE_WORD_RANGES.some(([low, high]) => code >= low && code <= high);
+};
+
+/**
  * The words of a query, folded (retouch R9, the rule of `SearchTerms` on the host, held equal by the queries of the shared
  * table): the text cut at its spaces (every white space of Unicode), each part folded as a word, a word repeated kept
- * once; a word of one character is dropped when a longer word is there, kept when all are of one character. Null when
- * no word is left, which finds nothing.
+ * once; a word of one character is dropped when a longer word is there, kept when all are of one character, and kept
+ * when the first code point of its fold is in the list of the writings without spaces (ADR 110 point 8). Null when no
+ * word is left, which finds nothing.
  */
 export function foldedTerms(query: string): readonly string[] | null {
   const words: { readonly folded: string; readonly characters: number }[] = [];
@@ -126,7 +151,7 @@ export function foldedTerms(query: string): readonly string[] | null {
   }
   if (words.length === 0) return null;
   const longer = words.some((word) => word.characters >= 2);
-  return words.filter((word) => !longer || word.characters >= 2).map((word) => word.folded);
+  return words.filter((word) => !longer || word.characters >= 2 || isWholeWord(word.folded)).map((word) => word.folded);
 }
 
 /** Whether a text holds each word of a query, in any order, all in this one text. */

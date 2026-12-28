@@ -1,5 +1,5 @@
 // AssistantExchangeConnectorTests.cs
-// The exchanges of the panel by each connector, on HTTP of the tests: the request in the order of the cache with the schema of the reply, the stream of the API of Anthropic read with its progress, Converse of Bedrock, the refusals and the cut replies; the instructions and the documentation embedded (spec 3.0 sections 5, 7, 8).
+// The exchanges of the panel by each connector, on HTTP of the tests: the request in the order of the cache with the schema of the reply, the stream of the API of Anthropic read with its progress, Converse of Bedrock, the refusals and the cut replies; the instructions and the documentation embedded, the block of the notes of a step (spec 3.0 sections 5, 7, 8).
 
 using System.Net;
 using System.Text;
@@ -181,6 +181,7 @@ public sealed class AssistantExchangeConnectorTests
         {
             AssistantIntent.Report => [AssistantForm.Report],
             AssistantIntent.Summaries => [AssistantForm.Summaries],
+            AssistantIntent.Notes => [AssistantForm.Sheet],
             AssistantIntent.Translate => [AssistantForm.Proposal, AssistantForm.Answer],
             _ => [AssistantForm.Answer, AssistantForm.Questions, AssistantForm.Findings],
         },
@@ -192,6 +193,7 @@ public sealed class AssistantExchangeConnectorTests
     [Theory]
     [InlineData(AssistantIntent.Report, false, "form,message,cited,report")]
     [InlineData(AssistantIntent.Summaries, false, "form,message,cited,summaries")]
+    [InlineData(AssistantIntent.Notes, false, "form,message,cited,sheet")]
     [InlineData(AssistantIntent.Translate, true, "form,message,cited,pmap,comments")]
     [InlineData(AssistantIntent.Translate, false, "form,message,cited,pmap")]
     [InlineData(AssistantIntent.Analyze, false, "form,message,cited,questions,findings")]
@@ -351,7 +353,8 @@ public sealed class AssistantExchangeConnectorTests
             .Prepend(AssistantInstructions.Resource("Instructions.common.md")).ToList();
         var versions = instructions.SelectMany(text => System.Text.RegularExpressions.Regex.Matches(text, @"\.pmap`? (\d+\.\d+)").Select(match => match.Groups[1].Value)).Distinct().ToList();
         Assert.Equal([Interchange.Pmap.PmapFormat.VersionWithoutRules], versions);
-        Assert.Contains("`summaries`", instructions[0], StringComparison.Ordinal);
+        Assert.All(ReplySchema.Forms, form => Assert.Contains($"`{form}`", instructions[0], StringComparison.Ordinal));
+        Assert.Contains("`sheet`", instructions[0], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -388,5 +391,42 @@ public sealed class AssistantExchangeConnectorTests
         Assert.Contains("</exchange>\n\n<pain_points>\nFAC-I001 | step FAC-E002 | 6.5 h/month | reported | Facture ressaisie\nFAC-I002 | step none | hours unknown | in_progress | Relances\n</pain_points>\n\n<request>", message, StringComparison.Ordinal);
         Assert.Contains("none: the sheets of the map hold no pain point", AssistantInstructions.PainPointsOf([]), StringComparison.Ordinal);
         Assert.DoesNotContain("<pain_points>", AssistantInstructions.MessageOf(Prompt(AssistantIntent.Analyze) with { PainPoints = points }), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The notes of a step (decision 143, point 6): the step and the language of its sheet in one line beside the map,
+    /// after the exchange, its values escaped as every attribute; a data, whatever the language; no other genre has it.
+    /// </summary>
+    [Theory]
+    [InlineData("FAC-E004", "fr", "FAC-E004", "fr")]
+    [InlineData("FAC-E004", "ja", "FAC-E004", "ja")]
+    [InlineData("FAC-E004", "zh", "FAC-E004", "zh")]
+    [InlineData("A&B\"<C>", "x\"y", "A&amp;B&quot;&lt;C>", "x&quot;y")]
+    public void The_block_of_the_notes_follows_the_exchange_with_its_attributes_escaped_and_no_other_genre_has_it(string step, string language, string writtenStep,
+        string writtenLanguage)
+    {
+        var notes = new AssistantNotesOfStep(step, language);
+        var prompt = Prompt(AssistantIntent.Notes) with { Forms = [AssistantForm.Sheet], NotesOfStep = notes };
+        var message = AssistantInstructions.MessageOf(prompt);
+        Assert.Contains("<exchange practice=\"notes\"", message, StringComparison.Ordinal);
+        Assert.Contains("allowed_forms=\"sheet\"", message, StringComparison.Ordinal);
+        Assert.Contains(AssistantInstructions.PracticeOf(AssistantIntent.Notes)!, message, StringComparison.Ordinal);
+        Assert.Contains($"</exchange>\n\n<notes_of_step step=\"{writtenStep}\" sheet_language=\"{writtenLanguage}\" />\n\n<request>", message, StringComparison.Ordinal);
+        Assert.Equal(1, message.Split("<notes_of_step step=").Length - 1);
+        // The prompt copied carries the same message, then the schema of the sheet alone.
+        var rendered = new AssistantInstructions().Render(prompt);
+        Assert.Contains(message, rendered, StringComparison.Ordinal);
+        Assert.EndsWith(ReplySchema.For([AssistantForm.Sheet], false), rendered, StringComparison.Ordinal);
+        Assert.All(Enum.GetValues<AssistantIntent>().Where(intent => intent != AssistantIntent.Notes), intent =>
+            Assert.DoesNotContain("<notes_of_step", AssistantInstructions.MessageOf(Prompt(intent) with { NotesOfStep = notes }), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void No_proposal_sentence_leaves_with_the_notes()
+    {
+        // The notes go to their sheet by the route of the sheet, never by a proposal: the sentence that tells a reader no proposal has no place there.
+        var notes = AssistantInstructions.MessageOf(Prompt(AssistantIntent.Notes) with { Forms = [AssistantForm.Sheet], NotesOfStep = new AssistantNotesOfStep("FAC-E004", "fr") });
+        Assert.DoesNotContain("A proposal is not allowed", notes, StringComparison.Ordinal);
+        Assert.Contains("A proposal is not allowed", AssistantInstructions.MessageOf(Prompt(AssistantIntent.Analyze, proposal: false)), StringComparison.Ordinal);
     }
 }

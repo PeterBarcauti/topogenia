@@ -81,3 +81,8 @@ changent pas.
 - Interface : `searchWidened.test.tsx` (une flèche trouvée choisit la flèche, sur cette carte et à l'arrivée sur une
   autre ; un nom de carte ouvre la carte ; les pictogrammes et les noms des sortes), `arrival.test.ts`.
 - Témoin de mutation : le regard forcé à voir le brouillon dans la lecture des fiches de la recherche, vu rouge puis remis.
+
+## Révision (3.6, lot 13, ADR 161)
+
+- **Point 1.** Les textes d'une fiche sont annoncés dans la langue du contenu lu : celle de la version validée pour qui
+  lit une version, et non celle de la fiche vivante.

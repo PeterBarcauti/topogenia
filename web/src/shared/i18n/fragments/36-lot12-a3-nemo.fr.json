@@ -1,0 +1,8 @@
+{
+  "nemo": {
+    "credits_made": "Réalisé avec $t(app.name).",
+    "credits_voice": "Voix : VOICEVOX Nemo",
+    "reminder": "Cette voix demande la mention « VOICEVOX Nemo » dans toute vidéo publiée ; $t(app.name) l’ajoute automatiquement à la fin de la vidéo.",
+    "terms": "Vous devez respecter les conditions d’utilisation, notamment aucun usage en apprentissage automatique. Si vous recoupez le générique de fin ou réutilisez l’audio seul, vous devez conserver la mention « VOICEVOX Nemo ». Conditions complètes : https://voicevox.hiroshiba.jp/nemo/term/"
+  }
+}

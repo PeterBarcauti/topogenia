@@ -11,6 +11,7 @@ import { Icon } from '../../shared/ui/Icon.tsx';
 import { matchingRules } from './model/rules.ts';
 import type { RuleSetHead, RulesView, RuleStep } from './model/rulesTypes.ts';
 import { CitedWithoutRule, RulesList } from './RulesList.tsx';
+import { factSeparator } from '../../shared/i18n/assembly.ts';
 
 export interface RulesPanelProps {
   /** The rule set read for the language of the interface; null while it is read. */
@@ -36,8 +37,8 @@ function RulesHead({ head }: { head: RuleSetHead }) {
       <p>{t('rules.file', { name: head.source_name ?? t('rules.file_unnamed') })}</p>
       <p className="field-hint">
         {t('rules.loaded_at', { date: formatDate(head.loaded_at, i18n.language) })}
-        {head.generated_at !== null && <> · {t('rules.generated_at', { value: head.generated_at })}</>}
-        {' · '}{t('rules.count', { count: head.count })}
+        {head.generated_at !== null && <>{factSeparator(t)}{t('rules.generated_at', { value: head.generated_at })}</>}
+        {factSeparator(t)}{t('rules.count', { count: head.count })}
       </p>
     </div>
   );

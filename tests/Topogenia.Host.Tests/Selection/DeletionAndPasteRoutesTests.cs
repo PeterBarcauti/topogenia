@@ -1,6 +1,7 @@
 // DeletionAndPasteRoutesTests.cs
 // The deletion of a selection and the paste of a copy through the whole host on both databases (annex A 1.3-14 to 19, A 2.8).
 
+using System.Text.Json;
 using Topogenia.Host.Tests.Infrastructure;
 using Topogenia.Persistence.Tests.Infrastructure;
 using static Topogenia.Host.Tests.Selection.MapDrawing;
@@ -184,5 +185,55 @@ public sealed class DeletionAndPasteRoutesTests(ApiHosts hosts) : IClassFixture<
         Assert.Equal("position", Field(await facilitator.PostAsync(url, new { steps = copy, anchor = new { step_id = row[0], position = "inside" } }), 400, "VALEUR_INVALIDE"));
         Assert.Equal("step_id", Field(await facilitator.PostAsync(url, new { steps = copy, anchor = new { position = "after" } }), 400, "CHAMP_OBLIGATOIRE"));
         Assert.Equal([row[0]], StepIds(await project.MapAsync()));
+    }
+
+    /// <summary>
+    /// What the page sends for « copy, paste » and « duplicate » of a detail inserted from an English file into a French
+    /// project: each step named by its own identifier. The copies say the same words in the same languages as what was
+    /// copied, on the map it was copied from and on another one, undone and brought back whole.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_copy_says_the_words_of_what_was_copied_in_each_of_its_languages(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        using var facilitator = project.Facilitator;
+        const string Content = """
+            { "format": "topogenia", "version": "1.7", "project": { "name": "Letters", "language": "en" }, "map": {
+              "lanes": [ { "id": "l1", "name": "Post room" } ],
+              "steps": [ { "id": "s1", "lane": "l1", "label": "Weigh the letter", "column": 0, "translations": { "fr": "Peser le pli" } }, { "id": "s2", "lane": "l1", "label": "Send it", "column": 1 } ],
+              "flows": [ { "source": "s1", "target": "s2", "label": "ready", "translations": { "fr": "prêt" } } ] } }
+            """;
+        var insert = $"/api/maps/{project.RootMapId}/insert-pmap";
+        var version = (await facilitator.PostAsync($"{insert}/preview", new { content = Content })).Ok().GetProperty("structure_version").GetInt32();
+        var detail = (await facilitator.PostAsync(insert, new { content = Content, lane_id = project.FirstLaneId, column = 1, row = 0, with_sheets = false }, version)).Ok().GetProperty("ids")[0].GetGuid();
+        var map = await project.MapAsync(detail);
+        var copied = map.GetProperty("steps").EnumerateArray().OrderBy(step => step.GetProperty("column").GetInt32()).ToList();
+        string[] words = ["Weigh the letter en {\"fr\":\"Peser le pli\"}", "Send it en {}", "ready {\"fr\":\"prêt\"}"];
+        Assert.Equal(words, Words(map, [.. copied.Select(step => step.GetProperty("id").GetGuid())]));
+
+        foreach (var (target, lane) in new[] { (detail, copied[0].GetProperty("lane_id").GetGuid()), (project.RootMapId, project.FirstLaneId) })
+        {
+            var keys = copied.Select(step => step.GetProperty("id").GetGuid()).ToList();
+            var pasted = (await facilitator.PostAsync($"/api/maps/{target}/paste", new
+            {
+                steps = copied.Select((step, rank) => new { key = keys[rank], label = step.GetProperty("label").GetString(), type = "task", lane_id = lane, column = 5 + rank, row = 0 }),
+                flows = new[] { new { source = keys[0], target = keys[1], label = "ready" } },
+            })).Ok();
+            var copies = Ids(pasted);
+            Assert.Equal(words, Words(pasted.GetProperty("map"), copies));
+            var undone = (await facilitator.PostAsync($"/api/maps/{target}/undo")).Ok();
+            Assert.DoesNotContain(copies[0], StepIds(undone.GetProperty("map")));
+            Assert.Equal(words, Words((await facilitator.PostAsync($"/api/maps/{target}/redo")).Ok().GetProperty("map"), copies));
+        }
+
+        // The labels of two steps and of the flow between them, with the language and the translations of each.
+        static IEnumerable<string> Words(JsonElement map, IReadOnlyList<Guid> steps) =>
+        [
+            .. steps.Select(id => map.GetProperty("steps").EnumerateArray().Single(step => step.GetProperty("id").GetGuid() == id))
+                .Select(step => $"{step.GetProperty("label")} {step.GetProperty("source_language")} {step.GetProperty("translations").GetRawText()}"),
+            .. map.GetProperty("flows").EnumerateArray().Where(flow => flow.GetProperty("source_step_id").GetGuid() == steps[0])
+                .Select(flow => $"{flow.GetProperty("label")} {flow.GetProperty("translations").GetRawText()}"),
+        ];
     }
 }

@@ -4,7 +4,8 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
+import { formatDay } from '../../../shared/i18n/formatDate.ts';
 import { memoryComments, memoryVoices, showEditorWith } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { flowOf, laneOf, mapOf, PROJECT_ID, sampleMap, stepOf } from '../../../test/maps.ts';
@@ -222,5 +223,27 @@ describe('PresenterRules Before/After side filtering (MQ3) and unknown rule popo
     const view = sampleRulesView('live-step-uuid', 'PRJ-E004');
     expect(citedRulesForStep(view, { id: 'ephemeral-uuid', code: 'PRJ-E004' }, false)).toEqual([]);
     expect(citedRulesForStep(view, { id: 'ephemeral-uuid', code: 'PRJ-E004' }, true).map((r) => r.id)).toEqual(['PRET-001', 'pret-001', 'ASSUR-7']);
+  });
+});
+
+describe('PresenterRules in the language the map is shown in', () => {
+  it('unfolds a rule in the language the map is shown in, the interface staying in French: its state, its facts, its example', async () => {
+    await loadLanguage('ja');
+    const map = sampleMap();
+    const firstTask = map.steps.find((step) => step.type === 'task');
+    if (firstTask === undefined) throw new Error('Expected a task in sampleMap');
+    fakeApi({ [`GET /api/projects/${PROJECT_ID}/rules`]: { json: sampleRulesView(firstTask.id, firstTask.code, 'ja') } });
+    const { editor } = await showEditorWith({ comments: memoryComments().source, voices: memoryVoices().source }, map);
+    act(() => { editor.store.getState().show({ language: 'ja', origin: 'fr', locked: false }); });
+    act(() => { editor.presenter.getState().start(firstTask.id); });
+    key('Space');
+    key('ArrowRight');
+    fireEvent.click(await screen.findByTestId('presenter-rule-pill-PRET-001'));
+    const ja = i18next.getFixedT('ja');
+    const card = await screen.findByTestId('presenter-rule-definition');
+    await waitFor(() => { expect(screen.getByTestId('rule-status')).toHaveTextContent(ja('rules.status.approved')); });
+    const words = ['rules.example', 'rules.address'].map((name) => ja(name));
+    for (const word of [...words, ja('rules.version', { version: 2 }), formatDay('2026-11-25', 'ja')]) expect(card).toHaveTextContent(word);
+    expect(card).not.toHaveTextContent(i18next.getFixedT('fr')('rules.status.approved'));
   });
 });

@@ -3,6 +3,7 @@
 
 import { useState, type CSSProperties, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { labelled } from '../../../shared/i18n/assembly.ts';
 import type { MapEditor } from '../state/editor.ts';
 import { moveWritten } from './comments.ts';
 import type { Presentation } from './usePresentation.ts';
@@ -66,7 +67,7 @@ export function PresenterChapters({ editor, presentation, stop }: { editor: MapE
     const activeEntry = activeIndex === null ? undefined : entries[activeIndex];
     const barLabel = activeEntry === undefined
       ? t('presenter.bar.chapters')
-      : `${t('presenter.bar.chapters')} : ${activeEntry.label}`;
+      : labelled(t('presenter.bar.chapters'), activeEntry.label, t);
     return (
       <button type="button" className="presenter-chapters is-track" title={activeEntry?.label ?? t('presenter.bar.chapters')}
         aria-label={barLabel} data-testid="presenter-chapters-track"

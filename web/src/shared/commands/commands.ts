@@ -26,6 +26,10 @@ export interface Command<Context> {
   readonly labelValues?: (context: Context) => Readonly<Record<string, string | number>>;
   /** The colour a choice shows in a dot before its label (the colour of a lane, B-2.4-48). */
   readonly swatch?: string;
+  /** The i18n key of the sentence of help its tooltip gives (what a setting does and does not do, decision 135). */
+  readonly title?: string;
+  /** The i18n key of the reason the command is greyed (« No step to present »): the title of its item while it is disabled, and only then (lot 10, 10.7). */
+  readonly disabledHint?: string;
 }
 
 /** A command as a menu or a toolbar shows it: label key, icon, shortcut shown, and whether it can be chosen. */
@@ -42,7 +46,10 @@ export interface CommandItem {
   readonly swatch?: string;
   /** A thin line before the item: it opens another group of its menu (B-2.4-08). */
   readonly separatorBefore?: boolean;
-  /** The i18n key of the tooltip of the entry (where the online help opens, in which language). */
+  /**
+   * The i18n key of the help in the tooltip of the entry: the whole tooltip of a line of a menu, which shows its name
+   * (where the online help opens, in which language); under the name on a button of a toolbar, which shows its icon.
+   */
   readonly title?: string;
   /**
    * Two lines shown instead of the label, already translated: a name, and its help under it (a status of a pain point,
@@ -89,10 +96,16 @@ function commandById<Context>(commands: readonly Command<Context>[], id: string)
   return command;
 }
 
+/** The help of the item: the reason of a command greyed when it gives one, else its own help. */
+function titleOf<Context>(command: Command<Context>, context: Context): string | undefined {
+  return command.disabledHint !== undefined && !command.enabled(context) ? command.disabledHint : command.title;
+}
+
 function itemOf<Context>(command: Command<Context>, context: Context): CommandItem {
   return {
     id: command.id, label: command.label, icon: command.icon, shortcut: command.shortcuts?.[0], disabled: !command.enabled(context),
     checked: command.checked?.(context), labelValues: command.labelValues?.(context), ...(command.danger === true ? { danger: true } : {}), ...(command.swatch === undefined ? {} : { swatch: command.swatch }),
+    ...(titleOf(command, context) === undefined ? {} : { title: titleOf(command, context) }),
   };
 }
 

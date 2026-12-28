@@ -114,7 +114,7 @@ function lane(lines: Lines, depth: number, item: BpmnLane): void {
   });
 }
 
-function annotation(lines: Lines, depth: number, item: BpmnAnnotation): void {
+function annotation(lines: Lines, depth: number, item: Pick<BpmnAnnotation, 'id' | 'text'>): void {
   lines.element(depth, 'bpmn:textAnnotation', [['id', item.id]], () => { lines.text(depth + 1, 'bpmn:text', [], item.text); });
 }
 
@@ -126,9 +126,10 @@ function processContent(lines: Lines, depth: number, process: BpmnProcess): void
     [['id', reference.id], ['name', reference.name], [reference.store ? 'dataStoreRef' : 'dataObjectRef', reference.dataId]]); });
   process.nodes.forEach((item) => { node(lines, depth, item); });
   process.flows.forEach((flow) => { sequenceFlow(lines, depth, flow); });
-  process.annotations.forEach((item) => { annotation(lines, depth, item); });
-  process.annotations.forEach((item) => { lines.element(depth, 'bpmn:association',
-    [['id', item.associationId], ['sourceRef', item.nodeId], ['targetRef', item.id], ['associationDirection', 'None']]); });
+  [...process.annotations, ...process.notes].forEach((item) => { annotation(lines, depth, item); });
+  const links = [...process.annotations.map((item) => ({ id: item.associationId, source: item.nodeId, target: item.id })),
+    ...process.notes.flatMap((note) => (note.link === null ? [] : [{ id: note.link.associationId, source: note.link.elementId, target: note.id }]))];
+  links.forEach((link) => { lines.element(depth, 'bpmn:association', [['id', link.id], ['sourceRef', link.source], ['targetRef', link.target], ['associationDirection', 'None']]); });
 }
 
 function diagram(lines: Lines, depth: number, item: BpmnDiagram): void {

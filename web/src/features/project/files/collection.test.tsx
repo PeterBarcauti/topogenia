@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { memoryStorage, renderMapScreen, sourceOf } from '../../../test/editor.tsx';
 import { callsTo, fakeApi, heldReply } from '../../../test/fakeApi.ts';
@@ -423,5 +423,61 @@ describe('the dialog after the creation, and an envelope refused (ADR 114)', () 
     expect(error).toHaveTextContent('processes Champ obligatoire.');
     expect(screen.getByRole('button', { name: 'Créer les projets' })).toBeDisabled();
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe('the names of a line for a screen reader, by the language of the screen (task 2.22, reprise b)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The names of the field of a code, of the button that opens a map created and of the one that tries a refused line again, in a language. */
+  async function namesIn(language: string): Promise<(string | null)[]> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    fakeApi({
+      [PREVIEW]: { json: collection([process(0, { name: 'Achats' }), process(1, { name: 'Réception' })]) },
+      [IMPORT]: [created('ACHA'), { refused: 409, code: 'PROJET_CODE_EXISTANT', message: 'Un projet a déjà ce code.' }],
+    });
+    const { unmount } = render(<KeyboardProvider><CollectionDialog content={ENVELOPE} onClose={vi.fn()} /></KeyboardProvider>);
+    const field = (await screen.findByTestId('collection-code-input-0')).getAttribute('aria-label');
+    await userEvent.click(screen.getByTestId('collection-create'));
+    const open = (await screen.findByTestId('collection-open-0')).getAttribute('aria-label');
+    const retry = screen.getByTestId('collection-retry-1').getAttribute('aria-label');
+    unmount();
+    return [field, open, retry];
+  }
+
+  it('writes the name of the process after « : » without a space before it in English, after a space in French as the 3.5 did', async () => {
+    expect(await namesIn('fr')).toEqual(['Code court (Achats)', 'Ouvrir la carte : Achats', 'Réessayer : Réception']);
+    expect(await namesIn('en')).toEqual(['Short code (Achats)', 'Open the map: Achats', 'Try again: Réception']);
+  });
+
+  it('writes it after the full-width colon and between full-width parentheses without a space in Japanese, in the English form in Chinese', async () => {
+    expect(await namesIn('ja')).toEqual(['短縮コード（Achats）', 'マップを開く：Achats', '再試行：Réception']);
+    expect(await namesIn('zh')).toEqual(['简码 (Achats)', '打开流程图: Achats', '重试: Réception']);
+  });
+});
+
+describe('what a line holds, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The line under the name of a process: its language, its counts and its points to check, in a language. */
+  async function summaryIn(language: string): Promise<string | null | undefined> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    fakeApi({ [PREVIEW]: { json: collection([process(0, { name: 'Achats' })]) } });
+    openCollection();
+    return (await screen.findByTestId('collection-code-input-0')).closest('li')?.querySelector('p.muted')?.textContent;
+  }
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    expect(await summaryIn('fr')).toBe('fr · Étapes : 9 · Couloirs : 3 · Liens : 8 · Cartes : 2 · Points à vérifier : 1');
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    expect(await summaryIn('ja')).toBe('fr・ステップ：9・レーン：3・矢印：8・マップ：2・確認事項：1 件');
   });
 });

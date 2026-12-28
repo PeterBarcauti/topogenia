@@ -1,0 +1,16 @@
+{
+  "files": {
+    "encoding": {
+      "label": "Encoding",
+      "auto": "{{encoding}} (automatic)",
+      "help": "Not a UTF-8 file: if the text shown is wrong, choose its encoding."
+    },
+    "language": {
+      "recognized": "Recognised from the headers.",
+      "check": "To check: several languages are possible.",
+      "mixed": "To check: the table mixes languages.",
+      "declared": "Language declared by the file.",
+      "help": "Language of the content: it sets how headers are read and the default names."
+    }
+  }
+}

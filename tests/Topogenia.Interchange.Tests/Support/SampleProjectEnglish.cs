@@ -4,12 +4,13 @@
 namespace Topogenia.Interchange.Tests.Support;
 
 /// <summary>
-/// Each French text of <see cref="SampleProject"/> and its English. One dictionary for both samples: the English one is
-/// written with these texts, the French one is translated with them; a text missing here fails the sample at once.
+/// Each French text of <see cref="SampleProject"/> and its English. One dictionary for the samples: the English one is
+/// written with these texts, the French and the Japanese ones are translated with them; a text missing here fails the
+/// sample at once. Its French keys are exposed, so that a test holds each dictionary to the texts of the sample.
 /// </summary>
 public static class SampleProjectEnglish
 {
-    private static readonly Dictionary<string, string> Texts = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, string> Texts = new(StringComparer.Ordinal)
     {
         // The project, its maps, its lanes.
         ["Demande de congés"] = "Leave request",
@@ -87,10 +88,11 @@ public static class SampleProjectEnglish
         ["Chiffré en atelier"] = "Costed in a workshop",
         ["Aucun outil unique pour les absences"] = "No single tool for absences",
         ["Papier égaré"] = "Lost paper",
+        ["Supprimer l'archivage papier"] = "Stop paper archiving",
     };
 
     /// <summary>The texts added with Makigami (F-110): the photo of the indicators and the sheets that give each task its duration.</summary>
-    private static readonly Dictionary<string, string> Makigami = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, string> Makigami = new(StringComparer.Ordinal)
     {
         ["Avant l'atelier"] = "Before the workshop",
         ["Reprendre la demande refusée"] = "Rework the refused request",

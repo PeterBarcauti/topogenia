@@ -1,5 +1,5 @@
 // translations.test.tsx
-// The translations over the map: the button of the header with its dialog (B-5-01), the map read again after an import (B-5-24), the language of origin changed from the dialog (ADR 100), « Traduire… » in the menus of a step, a flow and a lane (B-5-28).
+// The translations over the map: the button of the header with its dialog (B-5-01), the map read again after an import (B-5-24), the language of origin changed from the dialog (ADR 100), « Traduire… » in the menus of a step, a flow and a lane (B-5-28), a translation to review confirmed from there (3.6, lot 13).
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,6 +10,7 @@ import { processLanguage } from '../../../shared/state/processLanguage.ts';
 import { memoryStorage, renderMapScreen } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { MAP_ID, PROJECT_ID, replyOf, sampleMap } from '../../../test/maps.ts';
+import { inFrench } from '../../../test/translatedSheet.tsx';
 import { bytesOf, detailOf, french, opened, textsOf } from '../../../test/translations.ts';
 import { buildWorkbook } from '../../translations/model/workbook.ts';
 import { createMapEditor } from '../state/editor.ts';
@@ -159,6 +160,52 @@ describe('« Traduire… » in the menus (B-5-28, spec 10)', () => {
     });
   });
 
+});
+
+describe('« Traduire… » on a name changed since its translation (3.6, lot 13)', () => {
+  /** The map of the sample whose names translated into English are to review. */
+  const toReview = (): Schema<'MapView'> => {
+    const map = sampleMap();
+    return {
+      ...map, steps: map.steps.map((step) => (step.id === 's2' ? { ...step, stale: ['en'] } : step)),
+      flows: map.flows.map((flow) => (flow.id === 'f3' ? { ...flow, stale: ['en'] } : flow)),
+      lanes: map.lanes.map((lane) => (lane.id === 'l1' ? { ...lane, stale: ['en'] } : lane)),
+    };
+  };
+
+  it('a step, a flow and a lane say the language to review and confirm it with its text unchanged', async () => {
+    await inFrench();
+    const reply = { json: replyOf(toReview()) };
+    const sent = fakeApi({ 'PUT /api/steps/s2/translations': reply, 'PUT /api/flows/f3/translations': reply, 'PATCH /api/lanes/l1': reply });
+    const { canvas } = await showWith(['fr', 'en', 'es'], toReview());
+    const opened: readonly [open: () => void, item: string, method: string, path: string, text: string][] = [
+      [() => rightClick(within(canvas).getByTestId('rf__node-s2')), 'menu-step-step.translate', 'PUT', '/api/steps/s2/translations', 'Check the request'],
+      [() => rightClick(within(canvas).getByTestId('rf__edge-f3')), 'menu-flow-flow.translate', 'PUT', '/api/flows/f3/translations', 'yes'],
+      [() => fireEvent.contextMenu(screen.getByTestId('lane-head-VIS-C01'), { clientX: 50, clientY: 50 }), 'menu-lane-lane.translate', 'PATCH', '/api/lanes/l1', 'Visits'],
+    ];
+    for (const [open, item, method, path, text] of opened) {
+      open();
+      await userEvent.click(screen.getByTestId(item));
+      const dialog = within(screen.getByRole('dialog'));
+      expect(dialog.getByText('À revoir : le texte d’origine a changé depuis.')).toBeInTheDocument();
+      expect(dialog.getByLabelText('Traduction (English)')).toHaveValue(text);
+      // Nothing changed: « Enregistrer » has nothing to send, the confirmation sends the text as it is.
+      expect(dialog.getByTestId('manual-translations-save')).toBeDisabled();
+      await userEvent.click(dialog.getByRole('button', { name: 'Confirmer la traduction' }));
+      await vi.waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      expect(callsTo(sent, method, path).map((call) => [call.body, call.headers.get('If-Match')])).toEqual([[{ translations: { en: text } }, '"1"']]);
+    }
+  });
+
+  it('a name that is not to review offers no confirmation', async () => {
+    const { canvas } = await showWith(['fr', 'en']);
+    rightClick(within(canvas).getByTestId('rf__node-s2'));
+    await userEvent.click(screen.getByTestId('menu-step-step.translate'));
+    expect(screen.getByLabelText('Traduction (English)')).toHaveValue('Check the request');
+    expect(screen.queryByTestId('manual-translations-confirm-en')).toBeNull();
+  });
 });
 
 describe('« Traduire… » refused or not offered (B-5-28, spec 10)', () => {

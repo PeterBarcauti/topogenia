@@ -29,14 +29,23 @@ public sealed partial class RouteTableTests(ApiHosts hosts) : IClassFixture<ApiH
         "GET /api/projects/{id}/rules", "POST /api/projects/{id}/rules/preview", "PUT /api/projects/{id}/rules", "DELETE /api/projects/{id}/rules",
         "PUT /api/projects/{id}/origin-language",
         "GET /api/projects/{id}/presentation-voices", "PUT /api/projects/{id}/presentation-voices/{language}",
-        "POST /api/projects/{id}/export",
+        // The export, and what it would leave out, counted before the person confirms (3.6, lot 13, Q4).
+        "POST /api/projects/{id}/export", "POST /api/projects/{id}/export/left-out",
         // The search of a word in the whole project (3.4, lot 2, ADR 110): the word in the body, never in the address.
         "POST /api/projects/{id}/search",
         "POST /api/projects/import/preview", "POST /api/projects/import", "POST /api/projects/{id}/import/preview", "POST /api/projects/{id}/import",
-        "GET /api/projects/{id}/pmap", "POST /api/projects/import-pmap", "POST /api/projects/{id}/duplicate",
+        "GET /api/projects/{id}/pmap", "GET /api/projects/{id}/pmap/left-out", "POST /api/projects/import-pmap", "POST /api/projects/{id}/duplicate",
         // The preview of a template collection (3.4, lot 6, ADR 114): read only, the administrator alone.
         "POST /api/projects/import-collection/preview",
         "GET /api/projects/{id}/translations", "PUT /api/projects/{id}/translations",
+        // The translations of one text entered by hand (3.6, lot 13, Q6), whatever bears it: a sheet, a line, a tool, a note...
+        "PUT /api/projects/{id}/translations/{type}/{objectId}",
+        // The notes and the images of a map, and its marks « to check » (3.6, lot 13, cadrage 2.7 to 2.10).
+        "GET /api/maps/{id}/notes", "POST /api/maps/{id}/notes", "PATCH /api/notes/{id}", "DELETE /api/notes/{id}", "PUT /api/notes/{id}/rank",
+        "DELETE /api/notes/{id}/review-mark", "POST /api/notes/{id}/file-into-sheet",
+        "GET /api/maps/{id}/attachments", "POST /api/maps/{id}/attachments", "GET /api/attachments/{id}/content", "PUT /api/attachments/{id}/content",
+        "DELETE /api/attachments/{id}",
+        "DELETE /api/lanes/{id}/review-mark", "DELETE /api/steps/{id}/review-mark", "DELETE /api/flows/{id}/review-mark", "DELETE /api/maps/{id}/review-marks",
         "GET /api/projects/{id}/snapshots", "POST /api/projects/{id}/snapshots", "DELETE /api/projects/{id}/snapshots/{snapshotId}",
         "POST /api/projects/{id}/target", "POST /api/projects/{id}/baseline",
         // The milestones of a project and the comparison of two of its states (3.5, ADR 127, contract D section 2).
@@ -68,10 +77,20 @@ public sealed partial class RouteTableTests(ApiHosts hosts) : IClassFixture<ApiH
         "GET /api/health", "POST /api/desktop/quit", "POST /api/desktop/sample-project", "GET /api/admin/audit",
         // What a page of the desktop mode still has to send, waited for by « Quit » of the icon near the clock (3.4, lot 7, ADR 115).
         "POST /api/desktop/writes",
+        // The local voices the host can read with (3.6, lot 12): an empty list in server mode.
+        "GET /api/speech/voices",
+        // The voices of the video alone (3.6, lot 12, A3): an empty list in server mode and without the optional pack.
+        "GET /api/speech/video-voices",
         "GET /api/admin/assistant", "PUT /api/admin/assistant", "POST /api/admin/assistant/test",
         "GET /api/maps/{id}/assistant", "POST /api/maps/{id}/assistant/exchanges", "POST /api/maps/{id}/assistant/prompt", "POST /api/maps/{id}/assistant/replies",
         "POST /api/assistant/exchanges", "POST /api/assistant/prompt", "POST /api/assistant/replies",
+        // The direct way of the capture of a whiteboard (3.6, lot 13): its state, and the photos sent to the model of the settings.
+        "GET /api/assistant/capture", "POST /api/assistant/capture",
         "POST /api/maps/{id}/assistant/preview", "POST /api/maps/{id}/assistant/apply",
+        // A translation of the whole project by batches (3.6, lot 13, cadrage 6.1): the run by a model in a stream, whether one is
+        // under way (review L), the batches planned, the batch copied and the reply pasted without a model.
+        "POST /api/maps/{id}/assistant/translations", "GET /api/maps/{id}/assistant/translations/run", "POST /api/maps/{id}/assistant/translations/plan",
+        "POST /api/maps/{id}/assistant/translations/prompt", "POST /api/maps/{id}/assistant/translations/replies",
         // A .pmap file inserted as a detailed step, or replacing the detail of a step (3.3, F-208, ADR 108).
         "POST /api/maps/{id}/insert-pmap/preview", "POST /api/maps/{id}/insert-pmap", "POST /api/steps/{id}/replace-pmap",
     ];

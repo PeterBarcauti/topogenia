@@ -1,5 +1,5 @@
 // MilestoneDeletionStoreTests.cs
-// The deletion of a milestone through the real command template on both engines (3.5, ADR 127, point 4): its content erased by the hook before its header goes, and without the hook the foreign key refuses the deletion and nothing is written.
+// The deletion of a milestone through the real command template on both engines (3.5, ADR 127, point 4): its content erased by the hook before its header goes, and without the hook the foreign key refuses the deletion and nothing is written; its links and the bytes of the attachments it alone cited go with it (3.6).
 
 using Microsoft.EntityFrameworkCore;
 using Topogenia.Application.Audit;
@@ -13,6 +13,7 @@ using Topogenia.Domain.Milestones;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
+using Topogenia.Persistence.Attachments;
 using Topogenia.Persistence.Loading;
 using Topogenia.Persistence.Milestones;
 using Topogenia.Persistence.Presentation;
@@ -30,7 +31,7 @@ internal sealed class DeleteMilestoneWithoutHook(Guid projectId, Guid milestoneI
 
     public override Guid? MapOf(ProjectWorkspace workspace) => null;
 
-    public override Guid Execute(ProjectWorkspace workspace, OperationContext context) => MilestoneRules.Delete(workspace, milestoneId).Id;
+    public override Guid Execute(ProjectWorkspace workspace, OperationContext context) => MilestoneRules.DeleteWithContents(workspace, milestoneId, out _).Id;
 }
 
 /// <summary>The formats are never asked by a deletion: any call is a fault of the test.</summary>
@@ -100,9 +101,45 @@ public sealed class MilestoneDeletionStoreTests(MigratedDatabases databases) : I
         Assert.True(await HeaderExistsAsync(scenario, kept.Id));
         Assert.NotNull(await MilestoneBench.ReadAsync(scenario.Database, kept.Id));
         await using var context = scenario.Database.Context();
-        var audit = await context.Set<AuditEvent>().AsNoTracking().SingleAsync(item => item.Kind == AuditKinds.MilestoneDeleted, Token);
+        // The databases of the class are shared: the other deletions of milestones write their own event, in their project.
+        var audit = await context.Set<AuditEvent>().AsNoTracking().SingleAsync(item => item.Kind == AuditKinds.MilestoneDeleted && item.ProjectId == scenario.ProjectId, Token);
         Assert.Contains(milestone.Id.ToString(), audit.Details!, StringComparison.Ordinal);
         Assert.DoesNotContain(milestone.Name, audit.Details!, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Review of thread B, M4, points 2 and 4 (3.6): the milestone goes with its links under the lock of the command, and
+    /// the bytes of the content it alone cited are erased beside the core in the same unit; a content an attachment of the
+    /// map or another milestone still cites stays, and the link of the other milestone with it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Deleting_a_milestone_erases_the_contents_of_attachments_it_alone_cited(EngineKind kind)
+    {
+        var scenario = await StoreScenario.CreateAsync(await databases.OfAsync(kind));
+        var milestone = await MilestoneAsync(scenario);
+        var kept = await MilestoneAsync(scenario);
+        var (alone, onTheMap, inAnother) = (new string('d', 64), new string('e', 64), new string('f', 64));
+        var map = (await scenario.LoadAsync(WorkspaceContent.None)).All<ProcessMap>().First();
+        await using (var context = scenario.Database.Context())
+        {
+            context.AddRange(new[] { alone, onTheMap, inAnother }.Select(mark => new AttachmentContentRow(scenario.ProjectId, mark, [1, 2, 3])));
+            context.Add(new MapAttachment(Guid.CreateVersion7(), scenario.ProjectId, map.Id, AttachmentKind.Photo, "board.png", AttachmentMediaType.Png, onTheMap, 3,
+                10, 10, FixedClock.Time, scenario.Actor.Id, null, null, null, null, 1));
+            context.AddRange(new MilestoneAttachment(milestone.Id, alone, 3), new MilestoneAttachment(milestone.Id, onTheMap, 3),
+                new MilestoneAttachment(milestone.Id, inAnother, 3), new MilestoneAttachment(kept.Id, inAnother, 3));
+            await context.SaveChangesAsync(Token);
+        }
+
+        await RunAsync(scenario, ports => DeleteMilestoneCommand.WithVersion(ports, scenario.ProjectId, milestone.Id, milestone.Version));
+
+        await using var reader = scenario.Database.Context();
+        Assert.False(await HeaderExistsAsync(scenario, milestone.Id));
+        Assert.Equal(new[] { inAnother }, await reader.Set<MilestoneAttachment>().AsNoTracking().Where(link => link.MilestoneId == milestone.Id || link.MilestoneId == kept.Id)
+            .Select(link => link.ContentSha256).ToListAsync(Token));
+        var contents = await reader.Set<AttachmentContentRow>().AsNoTracking().Where(row => row.ProjectId == scenario.ProjectId)
+            .Select(row => row.ContentSha256).ToListAsync(Token);
+        Assert.Equal(new[] { onTheMap, inAnother }, contents.Order(StringComparer.Ordinal));
     }
 
     /// <summary>The foreign key without cascade makes a command that forgets the hook fail loudly: nothing is written.</summary>

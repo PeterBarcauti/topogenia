@@ -113,3 +113,12 @@ rétablissement, qui écrit une entrée plus récente, déplaçait alors l'opér
 elle n'était plus la prochaine rétablie. La place d'une chaîne est donc la séquence de sa racine
 (`OperationChain.Place`), et `Chains`, `Undoable` et `Redoable` ordonnent par cette place. Test :
 `Topogenia.Application.Tests.OperationLog.UndoRedoTests.A_redo_undone_again_keeps_its_place_and_is_the_next_one_redone`.
+
+## Révision (24/12/2026) : le droit sur l'objet avant la version (3.6, relecture indépendante des routes)
+
+L'ordre fixe contrôlait `If-Match` avant le domaine, et le droit propre à un objet (la note d'un autre, le texte d'une fiche
+qu'on ne remplit pas) n'était demandé que par le domaine. Un contributeur recevait donc `CONFLIT_VERSION`, avec l'auteur et la
+date du dernier changement, là où il devait recevoir `ACCES_REFUSE` : de quoi apprendre qu'un brouillon privé existe, et sa
+version. Le gabarit appelle désormais `ProjectCommand.EnsureAccess` après le droit de remplir et avant toute version. Une
+commande ouverte sous l'animateur qui contrôle une version doit le définir, ou agir sur la fiche même que la personne remplit :
+`ObjectRightOrderTests` le vérifie sur toutes les commandes, `ObjectRightBeforeVersionTests` route par route.

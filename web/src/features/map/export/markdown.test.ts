@@ -2,7 +2,7 @@
 // The export of a map in Markdown (plan 3.1, L3): title, breadcrumb, classification and date, the diagram in a Mermaid block, then the tables of the workbook in the language shown, their pipes escaped and their numbers written as the language writes them.
 
 import mermaid from 'mermaid';
-import { i18next, PRODUCT_NAME, type Translate } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage, PRODUCT_NAME, type Translate } from '../../../shared/i18n/i18n.ts';
 import { sampleMap } from '../../../test/maps.ts';
 import { mapMarkdown, mermaidBlock, tableOf } from './markdown.ts';
 import { workbookSheets } from './workbook.ts';
@@ -60,3 +60,13 @@ describe('the summary of the map under the title (plan 3.1, lot R)', () => {
       expect(mapMarkdown(map, 'fr', t, facts, look).split('\n').slice(0, 3)).toEqual(['# VIS - Visites', '', '> Visites > Facturer']);
   });
 });
+
+describe('the classification and the date under the title, by the language of the texts (task 2.22, reprise c)', () => {
+  it('joins them by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    const japanese = { ...facts, classification: '機密区分：社内限り', date: '2026年11月5日 22:30' };
+    const text = mapMarkdown(sampleMap(), 'ja', i18next.getFixedT('ja'), japanese, look);
+    expect(text.split('\n').find((line) => line.startsWith('> 機密区分'))).toBe('> 機密区分：社内限り・2026年11月5日 22:30');
+  });
+});
+

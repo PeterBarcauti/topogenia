@@ -2,7 +2,8 @@
 // What the panel of the value stream shows (spec 3.0 section 15.3, ADR 086): the summary in tiles, the base of the computation, the main path a row a step, the completeness check grouped by code with the object of each mention; the mentions written whole for the workbook and the PDF. Nothing is computed here: the core gives every figure.
 
 import type { Schema } from '../../../api/client.ts';
-import { stepLabel } from './mapLayout.ts';
+import { nameLanguage } from '../../../shared/i18n/textLanguage.ts';
+import { laneName, stepLabel } from './mapLayout.ts';
 import { casesText, fteText, hoursText, leadQuantity, percentText, workQuantity, type Quantity, type StreamWriting } from './valueStream.ts';
 
 type MapView = Schema<'MapView'>;
@@ -34,10 +35,12 @@ export interface PathFigure {
   readonly rows: readonly PathRow[];
 }
 
-/** The object of a mention: its code (the code of the project for the root map), its code and label, where it leads. */
+/** The object of a mention: its code (the code of the project for the root map), its code and name, the language of that name, where it leads. */
 export interface CheckSubject {
   readonly code: string;
   readonly name: string;
+  /** The language the name is written in: the language shown for a step or a lane translated into it, else the language it was entered in. */
+  readonly language?: string | null;
   readonly mapId: string;
   readonly stepId: string | null;
   readonly laneId: string | null;
@@ -87,7 +90,7 @@ function tilesOf(map: MapView, writing: StreamWriting): StreamTile[] {
     { key: 'expected_lead', value: totals.expected_lead_hours === null ? DASH : joined(leadQuantity(totals.expected_lead_hours, writing)), note: null },
     { key: 'work_per_case', value: totals.work_per_case_minutes === null ? DASH : joined(workQuantity(totals.work_per_case_minutes, writing)), note: null },
     {
-      key: 'charge', value: minimum(`${hoursText(totals.charge_hours, language)} ${t('stream.units.hours')}${perMonth}`, totals.charge_complete),
+      key: 'charge', value: minimum(`${hoursText(totals.charge_hours, language)} ${t('stream.units.hours_per_month')}`, totals.charge_complete),
       note: minimum(t('stream.lane.fte', { fte: fteText(totals.fte, language) }), totals.charge_complete),
     },
     {
@@ -95,7 +98,7 @@ function tilesOf(map: MapView, writing: StreamWriting): StreamTile[] {
       note: t('stream.panel.receptions', { rated: totals.rated_receptions, receptions: totals.receptions }),
     },
     {
-      key: 'lost', value: `${hoursText(totals.lost_hours_per_month, language)} ${t('stream.units.hours')}${perMonth}`,
+      key: 'lost', value: `${hoursText(totals.lost_hours_per_month, language)} ${t('stream.units.hours_per_month')}`,
       note: t('stream.panel.pain_points', { count: totals.open_pain_points }),
     },
   ];
@@ -121,30 +124,39 @@ function pathOf(map: MapView, shown: string, writing: StreamWriting): PathFigure
   };
 }
 
-/** The object of each mention: a step or a lane by its code and label, a detailed map by the step it details (spec 14.5). */
-function subjectOf(map: MapView, issue: Schema<'StreamIssue'>): CheckSubject {
+/**
+ * The object of each mention (spec 14.5): a step or a lane of this map by its code and its name in the language shown, the language of
+ * that name with it; any other object (a detailed map, a step the map does not hold) by the label the host gives, as entered.
+ */
+function subjectOf(map: MapView, shown: string, issue: Schema<'StreamIssue'>): CheckSubject {
   const [stepId, laneId] = [issue.step_id ?? null, issue.lane_id ?? null];
   const subject = map.stream_subjects[stepId ?? laneId ?? issue.map_id];
   const code = subject?.code ?? '';
-  return { code, name: subject === undefined ? '' : `${subject.code} ${subject.label}`, mapId: issue.map_id, stepId, laneId };
+  const where = { mapId: issue.map_id, stepId, laneId };
+  const step = stepId === null ? undefined : map.steps.find((candidate) => candidate.id === stepId);
+  const lane = laneId === null ? undefined : map.lanes.find((candidate) => candidate.id === laneId);
+  if (subject === undefined) return { code, name: '', ...where };
+  if (step !== undefined) return { code, name: `${code} ${stepLabel(step, shown)}`, language: nameLanguage(shown, step.source_language, step.translations), ...where };
+  if (lane !== undefined) return { code, name: `${code} ${laneName(lane, shown)}`, language: nameLanguage(shown, lane.source_language, lane.translations), ...where };
+  return { code, name: `${code} ${subject.label}`, language: subject.source_language, ...where };
 }
 
 /** The mentions of the check grouped by code, in the order of the check: the warnings first, then the reading order (spec 14.4). */
-export function checkGroupsOf(map: MapView, writing: StreamWriting): CheckGroup[] {
+export function checkGroupsOf(map: MapView, shown: string, writing: StreamWriting): CheckGroup[] {
   const groups = new Map<string, { severity: Schema<'StreamSeverity'>; subjects: CheckSubject[] }>();
   for (const issue of map.value_stream.issues) {
     const group = groups.get(issue.code) ?? { severity: issue.severity, subjects: [] };
-    group.subjects.push(subjectOf(map, issue));
+    group.subjects.push(subjectOf(map, shown, issue));
     groups.set(issue.code, group);
   }
   return [...groups].map(([code, group]) => ({ code, severity: group.severity, label: writing.t(`stream.issues.${code}`), subjects: group.subjects }));
 }
 
 /** Each mention of the check written whole, « object : label », for the workbook and the PDF (spec 3.0 section 15.4). */
-export function checkLinesOf(map: MapView, writing: StreamWriting): CheckLine[] {
+export function checkLinesOf(map: MapView, shown: string, writing: StreamWriting): CheckLine[] {
   return map.value_stream.issues.map((issue) => ({
     code: issue.code, severity: issue.severity,
-    text: writing.t('stream.check.mention', { object: subjectOf(map, issue).name, message: writing.t(`stream.issues.${issue.code}`) }),
+    text: writing.t('stream.check.mention', { object: subjectOf(map, shown, issue).name, message: writing.t(`stream.issues.${issue.code}`) }),
   }));
 }
 
@@ -159,7 +171,7 @@ export function streamPanelOf(map: MapView, shown: string, writing: StreamWritin
     // The settings as entered, two decimals at most (spec 14.2, S6), not rounded as a computed figure.
     basis: t('stream.panel.basis', { workday: settingText(work.workday_hours, language), fte_hours: settingText(work.fte_hours_per_month, language) }),
     path: pathOf(map, shown, writing),
-    checks: checkGroupsOf(map, writing),
+    checks: checkGroupsOf(map, shown, writing),
     warnings: map.value_stream.issues.filter((issue) => issue.severity === 'warning').length,
   };
 }

@@ -227,7 +227,7 @@
 .reconnect-frame.is-allowed { outline: 2px dashed var(--accent); background: var(--accent-soft); }
 .reconnect-frame.is-refused { outline: 2px dashed var(--text-muted); opacity: 0.5; }
 .reconnect-frame.is-aimed { outline-style: solid; box-shadow: 0 0 0 4px var(--accent-ring); }
-.reconnect-reason { position: absolute; left: 0; top: 0; margin-top: 6px; padding: 2px 6px; max-width: 220px; font-size: var(--font-size-small); color: var(--text); background: var(--surface);
+.reconnect-reason { position: absolute; left: 0; top: 0; margin-top: 6px; padding: 2px 6px; width: max-content; max-width: 220px; font-size: var(--font-size-small); color: var(--text); background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-small); box-shadow: var(--shadow-menu); pointer-events: none; white-space: normal; }
 .route-end:focus-visible, .route-segment:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -381,6 +381,10 @@
 .map-canvas.is-exporting .react-flow__nodesselection, .map-canvas.is-exporting .react-flow__selection, .map-canvas.is-exporting .react-flow__node-frame { display: none; }
 .map-canvas.is-exporting .lane-body-margin { visibility: visible; }
 .map-canvas.is-exporting .is-left-out, .map-canvas.is-exporting .is-name-left-out .lane-body-margin { visibility: hidden; }
+/* the workshop notes of the image captured: over the lanes and under the flows, as the value stream; those put over a step above it */
+.export-notes { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.export-notes--under { z-index: -1; }
+.export-notes--over { z-index: 1; }
 .export-caption { position: absolute; left: 0; top: 0; margin: 0; line-height: 24px; font-size: var(--font-size-small); font-weight: 600; color: var(--text); white-space: nowrap; }
 
 /* the value stream layer (spec 14.5, ADR 085): a cartouche of four cases under each step with content, under the flows; the computed values in the accent, a value of a draft underlined dotted; the entry and the exit of the events; the share of the exits; the block under the lanes */
@@ -518,6 +522,8 @@
 .wall-paper legend { width: 100%; margin-bottom: 6px; padding: 0; }
 .project-pdf-boxes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .project-pdf-boxes .field-hint { margin: 2px 0 0 24px; }
+/* the summary sheet of an improvement (§ 2.9 of the lot 6): the currency and the hourly rate side by side, the rate the narrower */
+.improvement-sheet-money { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 12px; align-items: start; }
 /* The panel « Rechercher » (ADR 110 point 5): the field with its count and its arrows on one line; the results of each map
    under its name, each a button of the width of the panel, the word marked, the current one outlined in the accent. */
 .search-bar { display: flex; align-items: center; gap: 4px; }
@@ -536,7 +542,6 @@
 .search-hit-kind { flex: none; display: inline-flex; color: var(--text-muted); }
 .search-hit-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .search-hit mark { padding: 0 1px; border-radius: 2px; background: var(--warning-soft); color: inherit; font-weight: 600; }
-.search-hit-language { flex: none; padding: 0 4px; border-radius: var(--radius-small); background: var(--hover); color: var(--text-muted); font-size: var(--font-size-code); }
 .search-hit-step { padding-left: 20px; font-size: var(--font-size-micro); color: var(--text-muted); }
 .search-hit-step code { font-family: var(--font-mono); font-size: var(--font-size-code); }
 /* The panel « Plan d'actions » (ADR 112 point 5): the total and the counts at its head, the sort and the three filters on

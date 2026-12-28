@@ -3,7 +3,7 @@
 
 import { render, screen } from '@testing-library/react';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { fakeApi } from '../../../test/fakeApi.ts';
 import { milestonesOf } from '../../../test/milestones.ts';
@@ -42,5 +42,20 @@ describe('what « without the people » leaves (CONF-02)', () => {
     render(<PackagePreview preview={preview(true)} replacing />);
     expect(screen.queryByTestId('package-preview-no-people')).toBeNull();
     expect(screen.queryByText(KEPT, { exact: false })).toBeNull();
+  });
+});
+
+describe('what « without the people » leaves, in Japanese (task 2.22)', () => {
+  it('joins its sentences without a space, under the box and in the preview', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const kept = i18next.t('package.people_kept');
+    fakeApi({ 'GET /api/projects/p-conges/milestones': { json: milestonesOf({ milestones: [], count: 0, content_bytes: 0 }) } });
+    const { unmount } = render(<KeyboardProvider><ExportPackageDialog project={{ id: 'p-conges', code: 'CONGES', name: 'Congés' }} onClose={vi.fn()} /></KeyboardProvider>);
+    expect(kept.endsWith('はそのまま残ります。')).toBe(true);
+    expect(screen.getByText(`${kept}チームと作成者を残す場合は、チェックを外してください。`)).toBeVisible();
+    unmount();
+    render(<PackagePreview preview={preview(false)} replacing={false} />);
+    expect(screen.getByTestId('package-preview-no-people').textContent).toBe(`このパッケージは、人の情報を含めずにエクスポートされています。${kept}`);
   });
 });

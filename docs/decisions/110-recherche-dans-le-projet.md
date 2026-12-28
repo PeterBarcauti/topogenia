@@ -1,11 +1,15 @@
 <!-- 110-recherche-dans-le-projet.md -->
-<!-- Search in the project (3.4, lot 2): one read query on the host that walks the whole project under the rights of the sheets, a fold rule shared with the interface by a common table of cases, a side panel opened by Ctrl+F, a filter of the project list on the home page -->
+<!-- Search in the project (3.4, lot 2; revised in 3.6, lot 2): one read query on the host that walks the whole project under the rights of the sheets, a fold rule shared with the interface by a common table of cases, a side panel opened by Ctrl+F, a filter of the project list on the home page; since 3.6, a single-character word of the ideographic and syllabic writings kept by a closed list of ranges, hiragana and katakana equal in the fold, and the case of the comparisons of the sheet without the language of the browser (F-284) -->
 
 # 110 - Recherche dans le projet
 
 Statut : acceptée le 21/11/2026 (3.4, lot 2). S'appuie sur les ADR 083 (langues), 106 (vue BPMN : le modèle de la
 lecture sans événement) et 046 (journal des requêtes, limites de taille). Demande du porteur du projet : retrouver un
-outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à une.
+outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à une. **Revue en place le 07/12/2026** au
+lot 2 de la 3.6 (tâche 2.1), avant le code, sur le plan de la 3.6, gardé hors du dépôt (III.L, lignes 2404-2445 ;
+F-284, lignes 966-967) : un mot d'un seul caractère des écritures idéographiques et syllabiques gardé, l'hiragana et
+le katakana égaux dans le repli (point 8) ; la casse des comparaisons de la fiche sans la langue du navigateur
+(point 9). Le reste de la décision ne change pas.
 
 ## Contexte
 
@@ -21,6 +25,16 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
   n'ont que leur texte, dans la langue de saisie.
 - Aucune recherche d'un mot sans accent ni majuscule n'existait : seuls un repli de nom de fichier et un repli d'en-têtes
   de tableau, deux objets différents, non repris.
+- **Relevé pour la revue de la 3.6.** Un mot d'un seul caractère est écarté dès qu'un mot plus long l'accompagne
+  (`fold.ts:128-129`, `SearchText.cs:85-86`) : la règle sert les langues à espaces, mais dans une écriture
+  idéographique un caractère seul est souvent un mot entier (un exemple : `承認　印` ne cherche que `承認`). L'hiragana
+  et le katakana ne s'équivalent pas (`ばらつき` ne trouve pas `バラツキ`) ; la demi-chasse est déjà repliée. La
+  proposition des règles d'une fiche, son champ des outils et ses outils suggérés mettent le texte en minuscules dans
+  la langue du navigateur (`toLocaleLowerCase()`, `web/src/features/sheet/model/ruleIds.ts:96`, `:99`, `:100`,
+  `tools.ts:20`, `:35`, `draft.ts:148`, `:149`) : dans un navigateur en turc, `pri` ne trouve plus `PRIM-1` (registre,
+  F-284).
+- **La pratique du marché.** Les options de recherche de Word en japonais confondent au choix l'hiragana et le
+  katakana, la pleine et la demi-chasse ; Excel a une case pour distinguer les deux largeurs.
 
 ## Décision
 
@@ -58,7 +72,8 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
    les deux lisent `web\src\test\oracle\search-fold.json` (texte, mot, trouvé ou non, place attendue). Le repli se fait
    caractère par caractère (par `Rune`), chaque caractère replié gardant sa place d'origine : décomposition NFKD ; retrait
    des seules marques U+0300 à U+036F (accents latins, grecs, cyrilliques ; le dakuten japonais U+3099 est gardé : が
-   n'est pas か) ; minuscules invariantes ; puis ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d, ı→i, ς→σ, ’ et ‘ → ', U+2013 et U+2014 → -,
+   n'est pas か) ; depuis la revue de la 3.6, le katakana décalé vers l'hiragana (point 8) ; minuscules invariantes ;
+   puis ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d, ı→i, ς→σ, ’ et ‘ → ', U+2013 et U+2014 → -,
    toute espace (y compris insécable, idéographique, tabulation) → espace simple, sans fusion de plusieurs espaces. Le mot
    cherché est replié et coupé de ses espaces de bord ; la comparaison est ordinale sur les textes repliés (« fact »
    trouve « Facture », comme Ctrl+F d'un navigateur). **Précisions que la table fixe** : (a) on rend la première
@@ -74,7 +89,8 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
    ci-dessus, et tous dans **le même texte** (un nom, un code, un document, un outil, une description), jamais répartis
    entre le nom et le code d'une étape, entre une étape et son document ou entre deux outils ; un mot répété (replié) ne
    compte qu'une fois ; un mot d'un seul caractère (compté comme une personne le lit) est ignoré s'il reste un mot plus
-   long, gardé si tous n'ont qu'un caractère ; chaque mot est marqué à sa première place, les marques qui se recouvrent ou
+   long, gardé si tous n'ont qu'un caractère, et, depuis la revue de la 3.6, gardé aussi quand il est d'une écriture
+   idéographique ou syllabique (point 8) ; chaque mot est marqué à sa première place, les marques qui se recouvrent ou
    se touchent fusionnées (« site sit » marque « Site » une fois). Une requête d'un mot rend exactement ce qu'elle rendait.
    **Chaque mot marqué (retouche R9b, 21/11/2026)** : l'hôte reste la **seule source des marques**. Chaque résultat
    porte la liste `marks` (`[{start, length}]`, schéma `TextMatch`, unités UTF-16), triée, sans recouvrement ni contact,
@@ -146,6 +162,42 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
    Échap vide le champ. La liste est déjà lue par la page : rien ne part à l'hôte. Le projet mis en avant et la corbeille
    ne changent pas.
 
+8. **Les écritures idéographiques et syllabiques (revue de la 3.6, lot 2).** Deux règles sur l'écriture, jamais sur une
+   langue, écrites à l'identique dans `SearchText.cs` et `fold.ts`, et tenues égales par la table commune.
+   - **Un mot d'un seul caractère est gardé**, même à côté d'un mot plus long, quand le premier point de code de son
+     repli est dans une liste fermée de plages : les kana U+3041 à U+3096, U+30A1 à U+30FA, U+31F0 à U+31FF ; les
+     idéogrammes U+3006 et U+3007 (`〆`, `〇`), U+3400 à U+4DBF, U+4E00 à U+9FFF, U+F900 à U+FAFF, U+20000 à U+3FFFF
+     (les plans 2 et 3, réservés aux idéogrammes). Le caractère se compte comme avant, sur la partie tapée. Le test se
+     fait par point de code (`Rune`), jamais par unité UTF-16.
+   - Hors de la liste restent les signes qui ne font pas un mot seuls. Par exemple : les marques sonores U+3099 à
+     U+309C, `ー`, `・`, les signes d'itération `々`, `ゝ`, `ゞ`. Un mot fait d'une marque ne se trouve jamais. Un
+     idéogramme seul n'est pas un mot plus long : il ne fait pas écarter un mot latin d'un caractère (un exemple :
+     `印 a` garde ses deux mots).
+   - **L'hiragana et le katakana s'équivalent dans le repli.** Le katakana U+30A1 à U+30F6 et U+30FD est décalé vers
+     l'hiragana, sur chaque partie de la décomposition de compatibilité, donc après elle : le katakana de demi-chasse
+     rejoint ainsi l'hiragana (un exemple : `ｶﾞ` trouve `が`). Hors de ces plages, le signe d'allongement `ー` et le
+     point médian `・` ne sont jamais décalés. Le décalage ne change aucune longueur : les places rendues restent
+     justes.
+   - Rien n'est recomposé et les marques sonores sont gardées. Un exemple : `ヾ` se replie en `ゝ` suivi de U+3099, la
+     forme décomposée de `ゞ`. `ヾ` et `ゞ` se trouvent l'un l'autre, sans trouver `ヽ` ni `ゝ` ni être trouvés par eux, comme
+     `か` ne trouve pas `が` (point 3, c).
+   - La liste ne passe ni par la propriété Unicode `Script`, que .NET n'a pas (`\p{Script=Han}` est refusé par
+     `Regex`), ni par les blocs nommés de .NET, bornés au plan de base.
+   - L'équivalence est faite d'office, sans case à cocher, comme la recherche ignore déjà les accents et la casse.
+   - La table commune (`search-fold.json`) reçoit les cas du plan (lignes 2439-2442) : `ｶﾞ` et `が`, `ヴ` et `ゔ`, `ヵ`,
+     `ヶ`, `ヽ` et `ゝ`, `ヾ` et `ゞ`, `ー`, `・`, `ばらつき` qui trouve `バラツキ` ; et dans ses requêtes, les seconds mots
+     gardés (`承認　印`, `承認　か`, `承認　ｶ`, `承認 𠀀`, `承認 葛` suivi du sélecteur de variante U+E0100, `承認 〆`) et
+     écartés (`承認 a`, `承認 1`, `承認 ・`, `承認 ゛`), et `印 a`. Ce sont des exemples ; la règle est la liste de
+     plages. **Aucun cas existant de la table ne change.**
+   - La recherche de l'aide (lot 8) prend la même liste pour garder un mot d'un seul caractère ; son repli reste le
+     sien.
+
+9. **La casse sans la langue du navigateur (3.6, lot 2, F-284).** Le repli du point 3 met en minuscules invariantes.
+   Les comparaisons de la fiche suivent la même règle : la proposition des règles par leur numéro et leur titre, le
+   champ des outils et les outils suggérés déjà cités emploient `toLowerCase()`, jamais `toLocaleLowerCase()`, qui
+   dépend de la langue du navigateur. Ce qui s'affiche dans une langue garde la sienne (la légende du RACI,
+   `RaciMatrixDialog.tsx:19` ; les noms des langues, `languageNames.ts:4`).
+
 ## Écarté
 
 - **Chercher dans le navigateur sur la copie `view` de chaque carte** : une lecture du projet par carte, et tout le
@@ -158,6 +210,17 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
 - **Un cache de l'hôte** : à invalider à chaque écriture de chaque utilisateur.
 - **Un limiteur de débit** : une décision d'exploitation (F-151), laissée ouverte.
 - **Un raccourci global pour Ctrl+F** : il fermerait la porte de sortie vers la recherche du navigateur.
+- **Une règle propre au japonais pour le mot d'un seul caractère** (revue de la 3.6) : une règle sur une langue ; la
+  liste de plages vaut pour les écritures idéographiques et syllabiques, le chinois compris.
+- **La propriété `Script` ou les blocs nommés de .NET pour la liste** (revue de la 3.6) : .NET n'a pas la première, et
+  les seconds s'arrêtent au plan de base.
+- **Un test par unité UTF-16** (revue de la 3.6) : un idéogramme hors du plan de base ne serait jamais gardé.
+- **Le décalage des syllabaires avant la décomposition** (revue de la 3.6) : le katakana de demi-chasse ne rejoindrait
+  pas l'hiragana.
+- **Une case pour choisir l'équivalence des syllabaires**, comme les options de Word (revue de la 3.6) : la recherche
+  confond déjà d'office les accents, la casse et les largeurs.
+- **`toLocaleLowerCase()` dans les comparaisons de la fiche** (F-284) : en turc, `I` devient `ı`, et `pri` ne trouve
+  plus `PRIM-1`.
 
 ## Conséquences
 
@@ -171,6 +234,12 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
 - Une règle de repli à tenir à deux endroits ; toute évolution passe d'abord par la table commune.
 - Limite connue : le repli NFKD sépare les syllabes hangul en jamos ; chercher une seule consonne coréenne peut trouver
   une syllabe. Non traité dans ce lot.
+- Limite de la revue de la 3.6 : **l'écart avec la recherche du navigateur devant les deux syllabaires n'est pas
+  mesuré** (la mesure M18 du lot 0 n'a pas été faite). Le plan prend ce comportement pour modèle ; la mesure se fait
+  seulement si le poste est libre avant la fusion de la tâche qui code le point 8.
+- Revue de la 3.6 : un mot japonais d'un seul caractère se trouve, et un mot écrit dans un syllabaire trouve le même
+  mot écrit dans l'autre. Aucune réponse de la table d'avant ne change ; ni le contrat, ni le cœur, ni la base ne
+  changent.
 - Les documents, outils et irritants n'ont qu'une langue : on les cherche tels que saisis.
 - Un projet de cinq mille étapes (le plafond d'un `.pmap`) coûte un chargement et une passe, bornée à 200 résultats.
 
@@ -196,3 +265,7 @@ outil ou un document cité dix niveaux plus bas, sans ouvrir les cartes une à u
   `HasNoContent` retiré ; `Subtree` remplacé par toutes les cartes ; le tri des candidates qui écarte la dernière version
   validée ; le tri qui prend la plus ancienne version au lieu de la dernière (R2a) ; l'équivalence avec la copie `view`
   vue rouge avec le spectateur forcé, à travers l'hôte.
+- Revue de la 3.6 : `SearchFoldTests` et `fold.test.ts` sur la même table, ses cas nouveaux compris ; la liste de
+  plages essayée par point de code des deux côtés. Témoin : la liste retirée d'un côté, `承認 か` perd son second mot et
+  l'essai tombe. F-284 : `ruleIds.test.ts`, `tools.test.ts`, `draft.test.ts` sous un navigateur turc simulé ; témoin,
+  un appel rendu à `toLocaleLowerCase()`, son essai tombe.

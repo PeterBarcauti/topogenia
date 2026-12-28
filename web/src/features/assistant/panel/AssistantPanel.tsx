@@ -1,14 +1,16 @@
 // AssistantPanel.tsx
-// The panel of the assistant docked on the right of the map: its scope, the pill of the selection, the line that says where the data go, the thread and the field; the codes of a reply shown on the map (spec 3.0 sections 3.1, 3.4, 6).
+// The panel of the assistant docked on the right of the map: its scope, the pill of the selection, the line that says where the data go, the state of the AI read again when it may have changed, the thread and the field; the codes of a reply shown on the map (spec 3.0 sections 3.1, 3.4, 6; ADR 142).
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { RotateCcw, ShieldCheck, ShieldOff, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { destinationOf } from '../assistantSettings.ts';
-import { useStore } from 'zustand';
+import { useStore, type StoreApi } from 'zustand';
 import { api, type Schema } from '../../../api/client.ts';
+import { onWritten } from '../../../api/request.ts';
 import { paths } from '../../../app/router.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
+import { aside } from '../../../shared/i18n/assembly.ts';
 import { FoldButton } from '../../../shared/ui/FoldButton.tsx';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { notify } from '../../../shared/ui/toasts.ts';
@@ -17,12 +19,14 @@ import { OpenPmapDialog } from '../../project/files/OpenPmapDialog.tsx';
 import { useEditor, useMapState } from '../../map/state/EditorContext.tsx';
 import { saveReport } from '../../map/state/actions/exports.ts';
 import { writeCommentDrafts } from '../../map/state/actions/commentDrafts.ts';
+import { sheetNotesOf } from '../../map/state/actions/sheetNotesApply.ts';
 import { writeSummaries } from '../../map/state/actions/summaries.ts';
 import type { StepMark } from '../../map/state/mapStore.ts';
 import { AssistantThread, type ThreadContext } from './AssistantThread.tsx';
-import type { AssistantDestination, AssistantReply, AssistantStatus, Translation } from './assistantStore.ts';
+import type { AssistantDestination, AssistantReply, AssistantState, AssistantStatus, Translation } from './assistantStore.ts';
 import { Composer } from './Composer.tsx';
-import { isCommentKind, type TranslatedComments } from './threadContext.ts';
+import { PanelTranslationRun } from './PanelTranslationRun.tsx';
+import { isShownOnMap, type TranslatedComments } from './threadContext.ts';
 import { chooseProcessLanguage } from '../../../shared/state/processLanguage.ts';
 
 type AssistantObject = AssistantReply['objects'][number];
@@ -94,8 +98,8 @@ function proposalsOf(editor: ReturnType<typeof useEditor>): NonNullable<ThreadCo
       const mapId = translation?.mapId ?? editor.store.getState().map?.id ?? '';
       const preview = await api.post('/api/maps/{id}/assistant/preview', { path: { id: mapId }, body: bodyOf(pmap, translation, comments) });
       if (translation !== undefined) {
-        // The texts of the map are shown in place; a comment of presentation is no text of the map, and neither its step nor its flow is renamed by it.
-        const onMap = (preview.translations ?? []).filter((text) => !isCommentKind(text.kind));
+        // The texts of the map are shown in place; a comment of presentation or a text of a sheet is no text of the map, and renames nothing on it.
+        const onMap = (preview.translations ?? []).filter(isShownOnMap);
         editor.store.setState({ marks: {} });
         editor.store.getState().preview({ language: translation.language, texts: Object.fromEntries(onMap.map((text) => [text.id, text.text])) });
         return preview;
@@ -119,10 +123,52 @@ function proposalsOf(editor: ReturnType<typeof useEditor>): NonNullable<ThreadCo
         editor.store.getState().show({ language: translation.language, origin: map.languages.origin, locked: true });
       }
       unmark();
-      return reply !== null;
+      if (reply === null) return null;
+      return reply.operation_id === null ? 'beside' : 'undoable';
     },
     unmark,
   };
+}
+
+/** The route of the settings of the AI: a write that succeeded on it, or under it, may change the state of the panel. */
+const SETTINGS = '/api/admin/assistant';
+
+/**
+ * Reads the state of the AI again when it may have changed (ADR 142 point 2): a write of its settings that succeeded in
+ * this page, and the window that takes the focus back, for a change made in another tab; never by a timer. Gives the end
+ * of it, as the shared file follows the page.
+ */
+function followStatus(store: StoreApi<AssistantState>): () => void {
+  const read = () => {
+    void store.getState().loadStatus();
+  };
+  const unsubscribe = onWritten((route) => {
+    if (route === SETTINGS || route.startsWith(`${SETTINGS}/`)) read();
+  });
+  window.addEventListener('focus', read);
+  return () => {
+    unsubscribe();
+    window.removeEventListener('focus', read);
+  };
+}
+
+/**
+ * The state of the AI read when the panel opens and when the map becomes empty or filled (the tiles then offer to create,
+ * or to analyse), and again whenever it may have changed while the panel is shown.
+ */
+function useStatus(store: StoreApi<AssistantState>, empty: boolean): void {
+  useEffect(() => {
+    void store.getState().loadStatus();
+  }, [store, empty]);
+  useEffect(() => followStatus(store), [store]);
+}
+
+/** Where the data of the exchange under way go, as its last progress names it (kept out of the panel: lint bound of a function). */
+function useProgressDestination(turns: AssistantState['turns']) {
+  return useMemo(() => {
+    for (const turn of [...turns].reverse()) if (turn.kind === 'progress') return turn.destination;
+    return null;
+  }, [turns]);
 }
 
 export function AssistantPanel() {
@@ -139,15 +185,9 @@ export function AssistantPanel() {
   const reveal = useReveal();
   const [creating, setCreating] = useState<{ pmap: string; origin: string } | null>(null);
   const people = useId();
-  const progressDestination = useMemo(() => {
-    for (const turn of [...turns].reverse()) if (turn.kind === 'progress') return turn.destination;
-    return null;
-  }, [turns]);
+  const progressDestination = useProgressDestination(turns);
   const empty = map === null || map.steps.length === 0;
-  // The state is read again when the map becomes empty or filled: the tiles then offer to create, or to analyse.
-  useEffect(() => {
-    void store.getState().loadStatus();
-  }, [store, empty]);
+  useStatus(store, empty);
   const close = () => {
     store.getState().setOpen(false);
   };
@@ -158,6 +198,7 @@ export function AssistantPanel() {
     store, status, home: false, reveal, saveReport: (report, model) => saveReport(editor, report, model),
     saveSummaries: (summaries, model) => writeSummaries(editor, summaries.map((summary) => ({ ...summary, origin: 'ai', model }))),
     saveComments: (comments) => writeCommentDrafts(editor, comments),
+    sheetNotes: sheetNotesOf(editor),
     ...(editor.admin && canPropose ? { createProject: (pmap: string) => { setCreating({ pmap, origin: map.id }); } } : {}),
     ...(canPropose ? { proposals: proposalsOf(editor) } : {}),
   };
@@ -176,7 +217,7 @@ export function AssistantPanel() {
             onClick={() => { store.getState().restart(); }}><Icon icon={RotateCcw} size={16} /></button>
         )}
         <FoldButton />
-        <button type="button" className="icon-button" data-testid="assistant-close" title={`${t('app.close')} (${shortcut('Ctrl+I')})`} aria-label={t('app.close')} onClick={close}>
+        <button type="button" className="icon-button" data-testid="assistant-close" title={aside(t('app.close'), shortcut('Ctrl+I'), t)} aria-label={t('app.close')} onClick={close}>
           <Icon icon={X} size={16} />
         </button>
       </header>
@@ -195,6 +236,7 @@ export function AssistantPanel() {
         {sends && <p id={people} className="assistant-note" data-testid="assistant-people">{t('assistant.people_sent')}</p>}
         {statusError !== null && <p className="message-error" role="alert">{messageOf(statusError)}</p>}
       </div>
+      <PanelTranslationRun reveal={reveal} />
       <AssistantThread context={context} />
       <footer className="assistant-foot">
         <Composer store={store} disabled={blocked} onClose={close} describedBy={sends ? people : undefined}

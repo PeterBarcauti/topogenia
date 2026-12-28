@@ -21,7 +21,7 @@ public sealed class PmapValueStreamTests
           "version": "1.2",
           "project": { "name": "Notes de frais", "code": "NDF", "workday_hours": 7.5, "fte_hours_per_month": 160 },
           "map": {
-            "lanes": [{ "id": "c1", "name": "Comptabilité", "type": "department", "headcount": 3 }, { "id": "c2", "name": "ERP", "type": "system" }],
+            "lanes": [{ "id": "c1", "name": "Comptabilité", "type": "department", "headcount": 3 }, { "id": "c2", "name": "Calc", "type": "system" }],
             "steps": [
               { "id": "e1", "lane": "c1", "label": "Note reçue", "type": "start", "volume": { "quantity": 120, "period": "month" } },
               { "id": "e2", "lane": "c1", "label": "Contrôler", "sheet": { "frequency": "per_case", "duration_minutes": 10, "lead_time": { "value": 2, "unit": "day" } } },

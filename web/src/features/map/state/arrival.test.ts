@@ -15,6 +15,14 @@ describe('the object named on the map a mention leads to (F-64)', () => {
     expect(takeArrival('detail')).toBeNull();
   });
 
+  it('keeps a workshop note of the whole map, which names nothing else (3.6)', () => {
+    const subject = { mapId: 'detail', stepId: null, laneId: null, flowId: null, noteId: 'n1' };
+    focusOnArrival(subject);
+    expect(takeArrival('detail')).toEqual(subject);
+    focusOnArrival({ ...subject, noteId: null });
+    expect(takeArrival('detail')).toBeNull();
+  });
+
   it('names a step of the map, or the steps of a lane; nothing for a step or a lane not there', () => {
     const map = sampleMap();
     expect(stepsNamed(map, { stepId: 's3', laneId: null })).toEqual(['s3']);

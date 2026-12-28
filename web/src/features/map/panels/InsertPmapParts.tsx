@@ -5,6 +5,7 @@ import { useRef, type DragEvent } from 'react';
 import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { aside, facts, factSeparator, listed } from '../../../shared/i18n/assembly.ts';
 import { localizedName } from '../../../shared/i18n/localizedName.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Field } from '../../../shared/ui/Field.tsx';
@@ -19,20 +20,20 @@ export const stepName = (step: StepView, language: string) =>
   localizedName({ name: step.label, source_language: step.source_language, name_translations: step.translations }, language);
 
 /** The file chosen with the button, dropped on the field or pasted in it; the same file chosen again is read again. */
-export function FileChoice({ content, fileName, onText, onFile }: {
-  content: string; fileName: string | null; onText: (text: string) => void; onFile: (file: File | undefined) => void;
+export function FileChoice({ content, fileName, disabled, onText, onFile }: {
+  content: string; fileName: string | null; disabled: boolean; onText: (text: string) => void; onFile: (file: File | undefined) => void;
 }) {
   const { t } = useTranslation();
   const chooser = useRef<HTMLInputElement>(null);
   const drop = (event: DragEvent<HTMLTextAreaElement>) => {
     event.preventDefault();
-    onFile(event.dataTransfer.files[0]);
+    if (!disabled) onFile(event.dataTransfer.files[0]);
   };
   return (
     <>
       <div className="file-choice">
-        <Button testId="insert-pmap-choose" icon={FileText} variant="secondary" onClick={() => chooser.current?.click()}>{t('files.choose')}</Button>
-        <input ref={chooser} type="file" accept={OPENED_FILES} hidden aria-label={t('files.choose')} data-testid="insert-pmap-file"
+        <Button testId="insert-pmap-choose" icon={FileText} variant="secondary" disabled={disabled} onClick={() => chooser.current?.click()}>{t('files.choose')}</Button>
+        <input ref={chooser} type="file" accept={OPENED_FILES} hidden disabled={disabled} aria-label={t('files.choose')} data-testid="insert-pmap-file"
           onChange={(event) => {
             const input = event.target;
             onFile(input.files?.[0]);
@@ -41,21 +42,21 @@ export function FileChoice({ content, fileName, onText, onFile }: {
         {fileName !== null && <span className="file-name">{fileName}</span>}
       </div>
       <Field label={t('files.or_paste')} testId="insert-pmap-content">
-        {(control) => <textarea {...control} className="field-control file-content" rows={6} spellCheck={false} value={content} placeholder={t('files.area')}
+        {(control) => <textarea {...control} className="field-control file-content" rows={6} spellCheck={false} value={content} placeholder={t('files.area')} disabled={disabled}
           onChange={(event) => { onText(event.target.value); }} onDragOver={(event) => { event.preventDefault(); }} onDrop={drop} />}
       </Field>
     </>
   );
 }
 
-/** What the file holds, its levels against the room the map leaves, the languages left out, the points to check. */
-export function PreviewSummary({ preview }: { preview: InsertionPreview }) {
+/** What the file holds, its levels against the room the map leaves, the languages left out, the tools that keep their names (with the sheets alone, which cite them), the points to check. */
+export function PreviewSummary({ preview, withSheets }: { preview: InsertionPreview; withSheets: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="insert-preview" data-testid="insert-pmap-preview">
       <p role="status">
-        <strong>{preview.project_code === null ? preview.project_name : `${preview.project_name} (${preview.project_code})`}</strong>
-        {' · '}
+        <strong>{preview.project_code === null ? preview.project_name : aside(preview.project_name, preview.project_code, t)}</strong>
+        {factSeparator(t)}
         {t('files.insert_counts', { steps: preview.steps, lanes: preview.lanes, flows: preview.flows, maps: preview.maps, sheets: preview.sheets })}
       </p>
       {preview.depth > preview.room && (
@@ -64,6 +65,9 @@ export function PreviewSummary({ preview }: { preview: InsertionPreview }) {
       {preview.dropped_languages.length > 0 && (
         <p className="field-hint" data-testid="insert-pmap-dropped">{t('files.insert_dropped', { languages: preview.dropped_languages.join(', ') })}</p>
       )}
+      {withSheets && preview.shared_tools.map(({ name, tools }) => (
+        <p key={name} className="field-hint" data-testid="insert-pmap-shared-tools">{t('files.insert_shared_tools', { name, tools: listed(tools, t) })}</p>
+      ))}
       {preview.remote_locations > 0 && (
         <p className="message-warning" data-testid="insert-pmap-remote">{t('files.remote_locations', { count: preview.remote_locations })}</p>
       )}
@@ -112,7 +116,7 @@ export function PlaceFields({ map, language, place, offeredFlow, onChange }: {
           <select {...control} value={place.flow === null ? place.after : flowChoice(place.flow)} onChange={(event) => { onChange(followed(map, place, event.target.value)); }}>
             {offeredFlow !== null && <FlowOption map={map} language={language} flowId={offeredFlow} />}
             <option value={AT_START}>{t('files.insert_at_start')}</option>
-            {steps.filter(mayFollow).map((step) => <option key={step.id} value={step.id}>{`${step.code} · ${stepName(step, language)}`}</option>)}
+            {steps.filter(mayFollow).map((step) => <option key={step.id} value={step.id}>{facts([step.code, stepName(step, language)], t)}</option>)}
           </select>
         )}
       </Field>

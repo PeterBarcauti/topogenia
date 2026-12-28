@@ -1,6 +1,7 @@
 // arialWidth.ts
 // The widths of the characters of Arial, the font every diagram of the exports is drawn in (mermaid.ts): a text measured the same way on every computer, so that the same map always gives the same diagram (plan 3.1, rendu Mermaid).
 
+import { isWide } from '../../../shared/text/lineBreak.ts';
 import type { TextMeasure } from '../model/textSize.ts';
 
 /** The advance of the characters of Arial, in thousandths of an em, by groups of the same width (its metrics are those of Helvetica). */
@@ -32,25 +33,36 @@ const widthsOf = (groups: typeof GROUPS) => new Map(groups.flatMap(([width, char
 const WIDTHS = widthsOf(GROUPS);
 const BOLD_WIDTHS = widthsOf(BOLD_GROUPS);
 
-/** A character of a wide script (Chinese, Japanese, Korean, the forms of full width): one em, and a line may break before it. */
-export const WIDE_CHARACTER = /[\u1100-\u11FF\u2E80-\u9FFF\uA960-\uA97F\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]/u;
+/** The half-width forms (katakana, hangul, signs and their sound marks): half an em, never the whole one the full-width forms take. */
+const HALF_WIDTH = /^[\u{FF61}-\u{FFDC}\u{FFE8}-\u{FFEE}]/u;
+
+/** The advance of a wide character in the Office measure: Word and PowerPoint draw it about 1.15 em wide (measure M10, decision 148). */
+const OFFICE_WIDE = 1150;
 
 /**
- * The advance of a character in a face: its own; a letter with an accent, that of its letter; a character of a wide script,
- * one em; another letter (Cyrillic, Greek...), on the wide side of the letters of the face, so that a text is never
- * measured too short.
+ * The advance of a character in a face: its own; a letter with an accent, that of its letter; a wide character of the one
+ * table of the lines (decision 147), `wide` thousandths of an em; a half-width one, half an em for each of its code points
+ * (a sound mark has its own cell); another letter (Cyrillic, Greek...), on the wide side of the letters of the face, so
+ * that a text is never measured too short.
  */
-function advance(character: string, bold: boolean): number {
+function advance(character: string, bold: boolean, wide: number): number {
   const widths = bold ? BOLD_WIDTHS : WIDTHS;
   const known = widths.get(character) ?? widths.get(character.normalize('NFD').charAt(0));
   if (known !== undefined) return known;
-  if (WIDE_CHARACTER.test(character)) return 1000;
+  if (isWide(character)) return wide;
+  if (HALF_WIDTH.test(character)) return 500 * Array.from(character).filter((part) => HALF_WIDTH.test(part)).length;
   if (bold) return character === character.toLowerCase() ? 667 : 833;
   return character === character.toLowerCase() ? 611 : 778;
 }
 
-/** The width of a text written in Arial, in pixels: in Arial bold from a weight of 600. */
-export const arialMeasure: TextMeasure = (text, font) => {
+/** The measure of a text in Arial, a wide character of `wide` thousandths of an em; Arial bold from a weight of 600. */
+const measureWith = (wide: number): TextMeasure => (text, font) => {
   const bold = font.weight >= BOLD_WEIGHT;
-  return (graphemes(text).reduce((sum, character) => sum + advance(character, bold), 0) * font.size) / 1000;
+  return (graphemes(text).reduce((sum, character) => sum + advance(character, bold, wide), 0) * font.size) / 1000;
 };
+
+/** The width of a text written in Arial, in pixels: in Arial bold from a weight of 600; a wide character is one em. */
+export const arialMeasure: TextMeasure = measureWith(1000);
+
+/** The width of a text as Word and PowerPoint draw it, in pixels: that of Arial, a wide character at 1.15 em; the measure of the file .svg for Office only. */
+export const officeMeasure: TextMeasure = measureWith(OFFICE_WIDE);

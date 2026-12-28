@@ -83,6 +83,17 @@ public static class DesktopServices
         services.TryAddSingleton(_ => new Speech.SpeechGate(Speech.SpeechGate.DefaultBound));
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299))
             services.TryAddSingleton<Speech.ISpeechSynthesis, Speech.WindowsSpeechSynthesis>();
+        // The local voices (3.6, lot 12), the desktop mode only: the engines shipped with the application and the packs of
+        // voices, both checked against the table of digests written in the code before anything is started; nothing is
+        // made nor read at the start. A test may give its own places, table and engines before (TryAdd).
+        services.TryAddSingleton(provider => Speech.LocalSpeechOptions.Of(provider.GetRequiredService<DesktopPaths>()));
+        services.TryAddSingleton(LocalVoice.VoiceFileTable.Official);
+        services.TryAddSingleton<LocalVoice.IEngineProcesses, LocalVoice.WindowsEngineProcesses>();
+        services.AddSingleton<Speech.LocalSpeech>();
+        // The voices of the video alone (3.6, lot 12, A3): the optional pack VOICEVOX Nemo, read by the library of VOICEVOX of
+        // the product, both checked against their own table; nothing is loaded at the start. A test may give its places before.
+        services.TryAddSingleton(provider => Speech.VideoSpeechOptions.Of(provider.GetRequiredService<DesktopPaths>()));
+        services.AddSingleton<Speech.VideoSpeech>();
         services.AddHostedService<DesktopLaunchService>();
         services.AddHostedService<DesktopReopenService>();
         // ADR 115: the tabs that still have writes to send, which « Quit » by the icon waits for.

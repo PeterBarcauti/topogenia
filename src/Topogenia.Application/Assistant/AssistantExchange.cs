@@ -4,14 +4,17 @@
 using System.Text.Json.Serialization;
 using Topogenia.Application.Ports;
 using Topogenia.Domain.Errors;
+using Topogenia.Domain.Sheets;
+using Topogenia.Domain.Values;
 
 namespace Topogenia.Application.Assistant;
 
 /// <summary>
 /// The practice chosen by a tile of the panel (spec 3.0 section 3.4), or none when the person writes directly: the model
-/// then chooses the form of its reply among those the scope and the right admit.
+/// then chooses the form of its reply among those the scope and the right admit. The practice `notes` sorts the notes of
+/// one step into the sections of its sheet, asked from the sheet and never from a tile (3.6, lot 6 bis, ADR 143).
 /// </summary>
-public enum AssistantIntent { Free, Create, Modify, Analyze, Ask, Translate, Report, Summaries, Comments }
+public enum AssistantIntent { Free, Create, Modify, Analyze, Ask, Translate, Report, Summaries, Comments, Notes }
 
 /// <summary>What the exchange acts on: the map open, the whole project from its root map, or a project yet to create (from the home page).</summary>
 public enum AssistantScope { Map, Project, NewProject }
@@ -20,9 +23,12 @@ public enum AssistantScope { Map, Project, NewProject }
 /// The forms of a reply (spec 3.0 section 3.4): an answer, questions, findings, a proposal; and the report of the practice
 /// `report`, the story of a map told for the export in Markdown (plan 3.1, L4); the summaries of the practice `summaries`,
 /// one sentence per map, reviewed before they are kept (plan 3.1, lot R); the comments of presentation of the practice
-/// `comments`, written for the steps and the flows of the map open and of its detailed maps, reviewed before they are kept (3.3, lot 3, F-130).
+/// `comments`, written for the steps and the flows of the map open and of its detailed maps, reviewed before they are kept (3.3, lot 3, F-130); the
+/// sheet of the practice `notes`, the sections of the sheet of a step proposed from its notes, reviewed before they are applied by the route of the
+/// sheet (3.6, lot 6 bis, ADR 143); the translations of a batch of texts of a translation by batches, each by the key the
+/// application gave it (3.6, lot 13, cadrage 6.1).
 /// </summary>
-public enum AssistantForm { Answer, Questions, Findings, Proposal, Report, Summaries, Comments }
+public enum AssistantForm { Answer, Questions, Findings, Proposal, Report, Summaries, Comments, Sheet, Translations }
 
 /// <summary>
 /// The format of the schema of the project given to the model: the entries of the package without the people for who may
@@ -54,6 +60,12 @@ public sealed record AssistantAsk(string? Intent, string? Request, IReadOnlyList
     /// summary is stale.
     /// </summary>
     public IReadOnlyList<Guid>? Maps { get; init; }
+
+    /// <summary>The step whose notes are sorted into its sheet (practice `notes`, ADR 143): required for it, refused with any other practice.</summary>
+    public Guid? Step { get; init; }
+
+    /// <summary>The version of the sheet copied with the prompt, given back with the reply pasted (practice `notes`): required for it, refused with any other practice.</summary>
+    public int? SheetVersion { get; init; }
 }
 
 /// <summary>A question of the model, with the choices it offers (none for a free answer).</summary>
@@ -126,6 +138,9 @@ public sealed record AssistantReplyView(
 
     /// <summary>The texts of the comments of a translation that name no comment asked, and the entries that could not be read, left aside (F-177); null for any other reply.</summary>
     public int? UnrecognizedComments { get; init; }
+
+    /// <summary>The sheet proposed from the notes of the step aimed, with the version and the content of the sheet read with the prompt (practice `notes`, ADR 143); null for any other reply.</summary>
+    public AssistantSheetNotesView? SheetNotes { get; init; }
 }
 
 /// <summary>
@@ -146,6 +161,46 @@ public sealed record AssistantDraftTarget(Guid SubjectId, bool Flow, string Refe
 /// </summary>
 public sealed record AssistantCommentDraftView(Guid? StepId, Guid? FlowId, string Reference, string Context, string Map, string Text, string? Current,
     string? CurrentSource, int Version);
+
+/// <summary>
+/// The sheet of the practice `notes` as the panel shows it for review (3.6, lot 6 bis, ADR 143, point 10): the step aimed,
+/// the version of its sheet the reply answers (the one read with the prompt, or the one copied with it), whether the sheet
+/// read again at the paste changed since the copy, its status and its content read with the prompt (the rules cited and the
+/// notes included), the sections proposed, the documents, pain points and uncertainties the model noted, and the lines
+/// and the sections left out with their rank or their name and the code of their refusal.
+/// </summary>
+public sealed record AssistantSheetNotesView(
+    Guid StepId,
+    string StepCode,
+    string StepLabel,
+    int Version,
+    bool ChangedSinceCopy,
+    SheetStatus Status,
+    SheetContent Current,
+    AssistantProposedSheetView Proposed,
+    IReadOnlyList<string> Documents,
+    IReadOnlyList<string> PainPoints,
+    IReadOnlyList<string> Uncertainties,
+    IReadOnlyList<AssistantDroppedLineView> DroppedLines,
+    IReadOnlyList<AssistantDroppedFieldView> DroppedFields);
+
+/// <summary>The sections of a sheet proposed by the model, named as those of the sheet, without its notes nor its rules: what the review may apply.</summary>
+public sealed record AssistantProposedSheetView(
+    string? Actor,
+    string? Purpose,
+    string? Tools,
+    Frequency? Frequency,
+    decimal? DurationMinutes,
+    IReadOnlyList<ProcedureTask> Procedure,
+    LeadTime? LeadTime,
+    decimal? DurationMinMinutes,
+    decimal? DurationMaxMinutes);
+
+/// <summary>A line of the procedure proposed left out: its rank in the reply, counted from 1, and the code of its refusal.</summary>
+public sealed record AssistantDroppedLineView(int Rank, string Code);
+
+/// <summary>A section of the sheet proposed left out: its name and the code of its refusal.</summary>
+public sealed record AssistantDroppedFieldView(string Field, string Code);
 
 /// <summary>
 /// A map whose summary may be asked (plan 3.1, lot R): its reference for the model (the code of the project for the root
@@ -261,6 +316,18 @@ public static class AssistantErrors
 
     /// <summary>A PDF protected by a password, which the providers refuse.</summary>
     public const string ProtectedFile = "IA_FICHIER_PROTEGE";
+
+    /// <summary>A photo of the capture of a whiteboard whose header announces more than the bounds of a side or of the pixels (3.6).</summary>
+    public const string PhotoTooLarge = "IA_PHOTO_TROP_GRANDE";
+
+    /// <summary>A photo of the capture of a whiteboard that carries more than a picture needs to be drawn (metadata of its device or of its place, a part unknown), which must not leave (3.6).</summary>
+    public const string PhotoMetadata = "IA_PHOTO_METADONNEES";
+
+    /// <summary>
+    /// A run by a model of the same project, whatever its language, is still under way, its batch at the provider or its
+    /// writing not finished (lot 13, review L): nothing is sent, so that no batch is asked nor paid twice.
+    /// </summary>
+    public const string TranslationUnderWay = "IA_TRADUCTION_EN_COURS";
 }
 
 /// <summary>The bounds of what an exchange sends and of what the panel reads back (spec 3.0 section 6).</summary>

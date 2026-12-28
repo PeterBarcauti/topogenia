@@ -21,7 +21,8 @@ public sealed partial class RightsMatrixTests
     /// lane of the sub-map, the codes of Before and After, the frame of a dissolution and a project in the trash when asked.
     /// </summary>
     private sealed record Targets(ApiProject Project, DetailedRow Row, Guid Flow, Guid OtherLane, Guid SubMapLane, (string Before, string After) Codes,
-        Guid? Frame, Guid? Trashed, Guid? Snapshot = null, Guid? TargetState = null, Guid? PainPoint = null, Guid? Milestone = null)
+        Guid? Frame, Guid? Trashed, Guid? Snapshot = null, Guid? TargetState = null, Guid? PainPoint = null, Guid? Milestone = null,
+        Guid? Note = null, Guid? Attachment = null)
     {
         public Guid Lane => Project.FirstLaneId;
 
@@ -44,12 +45,15 @@ public sealed partial class RightsMatrixTests
     /// <see cref="NeedsPainPoint"/> the same use with a pain point (<see cref="Targets.PainPoint"/>),
     /// <see cref="Sheet"/> the sheet of Before that the route needs (a draft to validate, a validated sheet to question, a
     /// sheet questioned whose question is changed or withdrawn). <see cref="NeedsMilestone"/> sets a milestone of the project
-    /// first (<see cref="Targets.Milestone"/>).
+    /// first (<see cref="Targets.Milestone"/>), <see cref="NeedsNote"/> a note of the contributor (<see cref="Targets.Note"/>),
+    /// <see cref="NeedsAttachment"/> an image of the root map (<see cref="Targets.Attachment"/>). <see cref="Headers"/> are the
+    /// headers the route needs beside the body (the name of a file).
     /// </summary>
     private sealed record Entry(string Name, string Method, Func<Targets, string> Url, Func<Targets, object?> Body, Right Right,
         bool NeedsFrame = false, bool NeedsTrash = false, int Stack = 0, Func<Targets, ApiClient, Task<int>>? Version = null, bool NeedsUse = false,
         SheetState Sheet = SheetState.None, Func<Targets, Task>? Prepare = null, bool NeedsSnapshot = false, bool NeedsTarget = false,
-        bool NeedsPainPoint = false, bool NeedsMilestone = false);
+        bool NeedsPainPoint = false, bool NeedsMilestone = false, bool NeedsNote = false, bool NeedsAttachment = false,
+        (string Name, string Value)[]? Headers = null);
 
     private enum SheetState
     {
@@ -65,6 +69,10 @@ public sealed partial class RightsMatrixTests
         new("PATCH /api/me", "PATCH", _ => "/api/me", _ => new { first_visit_done = true }, Right.Authenticated, Version: (_, caller) => ProfileVersionAsync(caller)),
         new("PUT /api/me/last-project", "PUT", _ => "/api/me/last-project", t => new { project_id = t.Project.Id }, Right.Reader),
         new("GET /api/projects", "GET", _ => "/api/projects", _ => null, Right.Authenticated),
+        // The local voices the host can read with (3.6, lot 12): names and languages, an empty list in server mode.
+        new("GET /api/speech/voices", "GET", _ => "/api/speech/voices", _ => null, Right.Authenticated),
+        // The voices of the video alone (3.6, lot 12, A3): names and languages, an empty list in server mode and without the optional pack.
+        new("GET /api/speech/video-voices", "GET", _ => "/api/speech/video-voices", _ => null, Right.Authenticated),
         new("POST /api/projects", "POST", _ => "/api/projects", _ => new { code = ApiProject.NewCode(), name = "Visites" }, Right.Admin),
         // The code proposed from the name of a new project (3.4, lot 3, ADR 111 point 7): a read of the administrator, the name in the body.
         new("POST /api/projects/code-proposal", "POST", _ => "/api/projects/code-proposal", _ => new { name = "Visites" }, Right.Admin),
@@ -156,7 +164,13 @@ public sealed partial class RightsMatrixTests
         new("POST /api/assistant/exchanges", "POST", _ => "/api/assistant/exchanges", _ => Ask, Right.Admin, Prepare: UseModelAsync),
         new("POST /api/assistant/prompt", "POST", _ => "/api/assistant/prompt", _ => Ask, Right.Admin),
         new("POST /api/assistant/replies", "POST", _ => "/api/assistant/replies", _ => Pasted, Right.Admin),
+        // The direct way of the capture of a whiteboard (3.6, lot 13): a project yet to create, the administrator's; the photos need a model that reads them.
+        new("GET /api/assistant/capture", "GET", _ => "/api/assistant/capture", _ => null, Right.Admin),
+        new("POST /api/assistant/capture", "POST", _ => "/api/assistant/capture", _ => Captured, Right.Admin, Prepare: UseModelAsync),
     ];
+
+    /// <summary>A photo of a whiteboard sent by the direct way of the capture (3.6): a whole JPEG, which the host reads before it sends it.</summary>
+    private static readonly object Captured = new { files = new[] { new { name = "tableau.jpg", data = Convert.ToBase64String(CapturePhotos.Jpeg(2048, 1536)) } } };
 
     /// <summary>A request of the panel of the assistant (3.0).</summary>
     private static readonly object Ask = new { intent = "ask", request = "Que fait-on ?" };
@@ -187,6 +201,23 @@ public sealed partial class RightsMatrixTests
         new("POST /api/maps/{id}/assistant/preview", "POST", t => $"/api/maps/{t.Root}/assistant/preview", _ => Proposed, Right.Facilitator),
         new("POST /api/maps/{id}/assistant/apply", "POST", t => $"/api/maps/{t.Root}/assistant/apply", _ => Proposed, Right.Facilitator,
             Version: (t, caller) => PreviewVersionAsync(t, caller)),
+        // A translation of the whole project by batches (3.6, lot 13, cadrage 6.1): the facilitator's, as every translation by the
+        // assistant; the run needs a connector that calls a model, the copy and paste none.
+        new("POST /api/maps/{id}/assistant/translations", "POST", t => $"/api/maps/{t.Root}/assistant/translations", _ => new { language = "en" },
+            Right.Facilitator, Prepare: UseModelAsync),
+        new("GET /api/maps/{id}/assistant/translations/run", "GET", t => $"/api/maps/{t.Root}/assistant/translations/run?language=en", _ => null,
+            Right.Facilitator),
+        new("POST /api/maps/{id}/assistant/translations/plan", "POST", t => $"/api/maps/{t.Root}/assistant/translations/plan", _ => new { language = "en" },
+            Right.Facilitator),
+        new("POST /api/maps/{id}/assistant/translations/prompt", "POST", t => $"/api/maps/{t.Root}/assistant/translations/prompt",
+            t => new { language = "en", number = 1, count = 1, items = new[] { new { key = "TK7Q2M4-0001", type = "step", id = t.Row.Before, field = "label" } } },
+            Right.Facilitator),
+        new("POST /api/maps/{id}/assistant/translations/replies", "POST", t => $"/api/maps/{t.Root}/assistant/translations/replies",
+            t => new
+            {
+                language = "en", reply = "Voici.",
+                items = new[] { new { key = "TK7Q2M4-0001", type = "step", id = t.Row.Before, field = "label", original = "Avant", context = "c", step_id = t.Row.Before, map_id = t.Root } },
+            }, Right.Facilitator),
         // A .pmap file inserted as a detailed step (3.3, F-208, ADR 108): the facilitator's, as the opening of a file.
         new("POST /api/maps/{id}/insert-pmap/preview", "POST", t => $"/api/maps/{t.Root}/insert-pmap/preview", _ => new { content = TestPmaps.Minimal },
             Right.Facilitator),
@@ -296,13 +327,14 @@ public sealed partial class RightsMatrixTests
         new("POST /api/flows/{id}/reconnect", "POST", t => $"/api/flows/{t.Flow}/reconnect", t => new { end = "target", step_id = t.Row.After },
             Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
         new("DELETE /api/flows/{id}", "DELETE", t => $"/api/flows/{t.Flow}", _ => null, Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
+        // A flow without a label has no text to translate (3.6): the label comes first.
         new("PUT /api/flows/{id}/translations", "PUT", t => $"/api/flows/{t.Flow}/translations", _ => new { translations = new { en = "yes" } },
-            Right.Facilitator, Version: (t, _) => FlowVersionAsync(t)),
+            Right.Facilitator, Version: (t, _) => FlowVersionAsync(t), Prepare: LabelledFlowAsync),
         new("PUT /api/flows/{id}/presentation-comment", "PUT", t => $"/api/flows/{t.Flow}/presentation-comment",
             _ => new { text = "Ici la commande change de mains.", language = "fr" }, Right.Facilitator, Version: (t, caller) => FlowCommentVersionAsync(t, caller)),
     ];
 
-    private static readonly Entry[] Table = [.. ProfileAndProjects, .. MilestonesAndAdministration, .. Maps, .. Steps, .. SheetsAndDocuments, .. DissolutionsAndFlows];
+    private static readonly Entry[] Table = [.. ProfileAndProjects, .. MilestonesAndAdministration, .. Maps, .. Steps, .. SheetsAndDocuments, .. DissolutionsAndFlows, .. NotesAndImages];
 
     /// <summary>The version of the settings of the assistant, read by an administrator (the settings belong to no project).</summary>
     /// <summary>The connector of the test hosts that calls a model, chosen with a key: an exchange is then sent (3.0).</summary>
@@ -372,6 +404,12 @@ public sealed partial class RightsMatrixTests
     private static async Task<int> LaneVersionAsync(Targets targets) =>
         (await targets.Project.MapAsync()).GetProperty("lanes").EnumerateArray()
             .Single(lane => lane.GetProperty("id").GetGuid() == targets.Lane).GetProperty("version").GetInt32();
+
+    private static async Task LabelledFlowAsync(Targets targets)
+    {
+        using var facilitator = targets.Project.Facilitator;
+        (await facilitator.PatchAsync($"/api/flows/{targets.Flow}", new { label = "oui" }, await FlowVersionAsync(targets))).Ok();
+    }
 
     private static async Task<int> FlowVersionAsync(Targets targets) =>
         StructureCalls.FlowOf(await targets.Project.MapAsync(), targets.Flow).GetProperty("version").GetInt32();

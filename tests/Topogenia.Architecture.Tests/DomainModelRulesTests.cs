@@ -27,6 +27,8 @@ public sealed partial class DomainModelRulesTests
         [typeof(DissolutionObject)] = "created and removed with its versioned dissolution, never modified",
         [typeof(RuleSet)] = "replaced as a whole by a load, which is checked on the version of the project and moves it on",
         [typeof(Rule)] = "written only by the load of its rule set, never edited one by one",
+        [typeof(StepSheetVersionTranslation)] = "a translation deposited for a frozen validated version, append only: its key is written once and never modified (lot 13, cadrage 2.6)",
+        [typeof(MilestoneAttachment)] = "created and removed with its milestone, never modified: it names a content by its mark (lot 13, cadrage 2.10)",
     };
 
     [Fact]

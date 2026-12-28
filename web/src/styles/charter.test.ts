@@ -98,6 +98,8 @@ describe('shapes of the components (B-6-13, B-6-14, B-6-39 to B-6-47)', () => {
   it('the side panels: 440 px at first, white, the raised shadow, a sticky header and foot (spec 9.5, B-2.9-24, spec 3.0 section 15.2)', () => {
     expect(rules([['.side-panel', 'background'], ['.side-panel', 'box-shadow'], ['.side-panel-head', 'position'], ['.side-panel-foot', 'position']]))
       .toEqual(['var(--surface)', 'var(--shadow-raised)', 'sticky', 'sticky']);
+    // Above the header, the pixel a fractional scale of the screen leaves open shows the surface, never the text that scrolls.
+    expect(rule('.side-panel-head', 'box-shadow')).toBe('0 -2px 0 var(--surface)');
     expect(token('side-panel-width')).toBe('440px');
     expect(token('dock-room')).toBe('var(--side-panel-width)');
   });

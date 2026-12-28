@@ -60,4 +60,33 @@ public sealed class UndoOfCreationRoutesTests(ApiHosts hosts) : IClassFixture<Ap
         Assert.Equal(detail, (await project.MapAsync()).GetProperty("steps")[0].GetProperty("sub_map_id").GetGuid());
         Assert.Equal("Le détail du traitement.", (await project.MapAsync(detail)).GetProperty("summary").GetProperty("text").GetString());
     }
+
+    /// <summary>
+    /// A step created then undone in the detail, an image joined there then taken away, lie in the trash and still name the map of
+    /// the detail. The undo of the detail deletes that map logically too, so that nothing they name goes: it is not refused, and
+    /// the stack of the parent map is not held.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_undo_of_a_detail_used_then_left_empty_goes_through_and_the_stack_of_the_parent_map_goes_on(EngineKind kind)
+    {
+        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
+        using var facilitator = project.Facilitator;
+        var map = $"/api/maps/{project.RootMapId}";
+        var step = await MapDrawing.StepAsync(facilitator, project.RootMapId, project.FirstLaneId, 0, "Traiter");
+        var detail = (await facilitator.PostAsync($"/api/steps/{step}/detail", null, await project.StepVersionAsync(step))).Ok().GetProperty("id").GetGuid();
+        await MapDrawing.StepAsync(facilitator, detail, MapDrawing.FirstLane(await project.MapAsync(detail)), 0, "Contrôler");
+        (await facilitator.PostAsync($"/api/maps/{detail}/undo")).Ok();
+        var joined = (await facilitator.SendAsync(HttpMethod.Post, $"/api/maps/{detail}/attachments?kind=photo", CapturePhotos.Png(40, 30), null, ("X-File-Name", "tableau.png")))
+            .Ok().GetProperty("id").GetGuid();
+        (await facilitator.DeleteAsync($"/api/attachments/{joined}", 1)).Ok();
+
+        var undone = (await facilitator.PostAsync($"{map}/undo")).Ok();
+        Assert.Equal(JsonValueKind.Null, undone.GetProperty("map").GetProperty("steps")[0].GetProperty("sub_map_id").ValueKind);
+        Assert.Equal((1, 1), Stacks(undone.GetProperty("history")));
+        var before = (await facilitator.PostAsync($"{map}/undo")).Ok();
+
+        Assert.Empty(StepsOf(before.GetProperty("map")));
+        Assert.Equal((0, 2), Stacks(before.GetProperty("history")));
+    }
 }

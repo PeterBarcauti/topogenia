@@ -4,7 +4,9 @@
 import type { Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
 import { LINE_MAX } from '../../map/export/lineMax.ts';
+import { BREAK_WITHOUT_SPACE, graphemesOf } from '../../../shared/text/lineBreak.ts';
 import { bounded, doubtOf, FORMAT, plainText, TableError } from './tableImport.ts';
+import type { ContentText } from './tableLanguage.ts';
 
 type StepType = Schema<'StepType'>;
 
@@ -129,12 +131,19 @@ function splitLine(line: string, at: number): Statement[] {
   return out;
 }
 
-/** The lines of a text written back as one: a word the export cut at the end of a full line joined again without its hyphen. */
+/**
+ * The lines of a text written back as one (decision 147): a line the export broke without a space, its zero width space at
+ * its end, joined again without one; a word the export cut at the end of a full line (in graphemes, or in code units as the
+ * 3.5 counted it), or away from the hyphen of a code on a line not full (the zero width space before its hyphen), joined
+ * again without its hyphen; any other line after a space.
+ */
 function joined(lines: readonly string[]): string {
   return lines.reduce((text, line, index) => {
     if (index === 0) return line;
     const before = lines[index - 1] ?? '';
-    return before.length === LINE_MAX && before.endsWith('-') ? `${text.slice(0, -1)}${line}` : `${text} ${line}`;
+    if (before.endsWith(`${BREAK_WITHOUT_SPACE}-`)) return `${text.slice(0, -2)}${line}`;
+    const full = before.length === LINE_MAX || graphemesOf(before).length === LINE_MAX;
+    return before.endsWith(BREAK_WITHOUT_SPACE) || (full && before.endsWith('-')) ? `${text.slice(0, -1)}${line}` : `${text} ${line}`;
   }, '');
 }
 
@@ -250,7 +259,7 @@ interface Link {
   readonly line: number;
 }
 
-/** What the reading keeps: the nodes in the order they come, the links, the keys of the subgraphs, the uncertainties. */
+/** What the reading keeps: the nodes in the order they come, the links, the keys of the subgraphs, the uncertainties; its names by default in the language of the content. */
 class Reading {
   readonly nodes = new Map<string, Node>();
   readonly links: Link[] = [];
@@ -258,7 +267,7 @@ class Reading {
   readonly doubts: string[] = [];
   private readonly styled = new Set<string>();
 
-  constructor(readonly t: Translate) {}
+  constructor(readonly t: Translate, readonly content: ContentText) {}
 
   doubt(key: string, values: Record<string, string | number> = {}): void {
     if (this.doubts.length < 50) this.doubts.push(doubtOf(this.t, key, values));
@@ -392,7 +401,7 @@ function stepsOf(reading: Reading, nodes: readonly Node[], ids: ReadonlyMap<stri
   const laneOf = (title: string | null): string => {
     let shown = titles.get(title);
     if (shown === undefined) {
-      shown = bounded(title === null || title === '' ? reading.t('files.table.default_lane') : title, BOUNDS.lane, () => { reading.doubt('files.mermaid.lane_cut'); });
+      shown = bounded(title === null || title === '' ? reading.content('files.table.default_lane') : title, BOUNDS.lane, () => { reading.doubt('files.mermaid.lane_cut'); });
       titles.set(title, shown);
     }
     if (!lanes.has(shown)) {
@@ -416,13 +425,14 @@ function stepsOf(reading: Reading, nodes: readonly Node[], ids: ReadonlyMap<stri
  * A Mermaid flowchart, or the first one of a Markdown, as the text of a `.pmap` 1.2 without columns: a lane per subgraph
  * (the innermost), the nodes outside one in the lane by default, the shapes as types, the links and their labels as flows;
  * the styles, the statements not understood, the links hidden, both ways or to a whole subgraph said as uncertainties.
- * TableError for another diagram, a Markdown without one, none of its nodes, or a diagram past the bounds.
+ * TableError for another diagram, a Markdown without one, none of its nodes, or a diagram past the bounds. Its points in the
+ * language of the interface; its names by default, of the lane and of the project, in the language of the content.
  */
-export function mermaidToPmap(text: string, markdown: boolean, name: string, t: Translate): string {
+export function mermaidToPmap(text: string, markdown: boolean, name: string, t: Translate, content: ContentText = t): string {
   const { diagram, offset } = diagramOf(text, markdown);
   const lines = diagram.split(/\r?\n/);
   if (lines.length > BOUNDS.lines) throw new TableError('files.mermaid.too_long', { lines: BOUNDS.lines, links: BOUNDS.links });
-  const reading = new Reading(t);
+  const reading = new Reading(t, content);
   const statements = lines.flatMap((line, index) => {
     if (line.length <= BOUNDS.statement) return splitLine(line, index + 1 + offset);
     if (!line.trimStart().startsWith('%%')) reading.doubt('files.mermaid.unreadable', { line: index + 1 + offset });
@@ -439,7 +449,7 @@ export function mermaidToPmap(text: string, markdown: boolean, name: string, t: 
   const { lanes, steps } = stepsOf(reading, nodes, ids, flows);
   const file = {
     format: FORMAT, version: '1.2',
-    project: { name: bounded(plainText(name).trim() === '' ? t('files.table.default_project') : plainText(name).trim(), BOUNDS.project, () => undefined) },
+    project: { name: bounded(plainText(name).trim() === '' ? content('files.table.default_project') : plainText(name).trim(), BOUNDS.project, () => undefined) },
     map: { lanes, steps, flows }, ...(reading.doubts.length === 0 ? {} : { uncertainties: reading.doubts }),
   };
   return `${JSON.stringify(file, null, 2)}\n`;

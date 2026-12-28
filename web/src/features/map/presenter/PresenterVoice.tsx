@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { aside } from '../../../shared/i18n/assembly.ts';
 import { useStore } from 'zustand';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { useShortcutLabel } from '../../../shared/ui/useShortcutLabel.ts';
@@ -96,7 +97,10 @@ function VoiceSettings({ editor, voice, within }: { editor: MapEditor; voice: Pr
                 const picked = voice.voices.find((candidate) => candidate.name === event.target.value);
                 if (picked !== undefined) voice.choose({ name: picked.name, local: picked.localService });
               }}>
-              {voice.voices.map((candidate) => <option key={candidate.name} value={candidate.name}>{`${candidate.name} (${where(candidate.localService)})`}</option>)}
+              {/* No voice reads though some are offered (a voice failed, only online ones are left): the list shows none chosen, so that picking any of them is a gesture. */}
+              {voice.voice === null && <option value="" hidden disabled />}
+              {/* A local voice of the product is shown under the name of the product (3.6, lot 12). */}
+              {voice.voices.map((candidate) => <option key={candidate.name} value={candidate.name}>{aside(candidate.host === true ? t('app.name') : candidate.name, where(candidate.localService), t)}</option>)}
             </select>
           </label>
         )}
@@ -137,7 +141,7 @@ export function PresenterVoiceButtons({ editor, voice, language }: { editor: Map
   return (
     <>
       <span className="presenter-voice-settings" ref={asked}>
-        <button type="button" className="presenter-button" title={`${name} (${shortcut('V')})`} aria-label={name} aria-pressed={on} aria-expanded={on ? undefined : asking}
+        <button type="button" className="presenter-button" title={aside(name, shortcut('V'), t)} aria-label={name} aria-pressed={on} aria-expanded={on ? undefined : asking}
           data-testid="presenter-voice"
           onClick={() => {
             switchVoice(editor, voice, language);

@@ -10,6 +10,8 @@
     <!-- The documents of the versions the assistant writes (.pmap 1.5, package 2.4), its own copies, and the published schemas (ADR 128, point 5) -->
     <EmbeddedResource Include="Formats/*.md" LogicalName="$(MSBuildProjectName).Formats.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../schemas/*.schema.json" LogicalName="$(MSBuildProjectName).Formats.%(Filename)%(Extension)" Link="Formats/%(Filename)%(Extension)" />
+    <!-- The prompt of the capture of a whiteboard (3.6): the file the page copies, embedded as it is, one source for both -->
+    <EmbeddedResource Include="../../web/src/features/project/files/PROMPT_capture_tableau_v6.md" LogicalName="$(MSBuildProjectName).Capture.%(Filename)%(Extension)" Link="Capture/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Anthropic" />

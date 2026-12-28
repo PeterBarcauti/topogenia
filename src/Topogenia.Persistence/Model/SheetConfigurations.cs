@@ -1,5 +1,5 @@
 // SheetConfigurations.cs
-// Tables of the sheets, their procedure and versions, documents, uses and pain points (spec 4.1, 1.x `db/001`).
+// Tables of the sheets, their procedure and versions, the translations deposited for a version, the names of tools, documents, uses and pain points (spec 4.1, 1.x `db/001`, lot 13 cadrage 2.2, 2.5, 2.6).
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -43,8 +43,12 @@ internal sealed class SheetOperationConfiguration : IEntityTypeConfiguration<She
     public void Configure(EntityTypeBuilder<SheetOperation> builder)
     {
         builder.ToTable(TableNames.StepOperation);
-        builder.KeyGivenByTheApplication(operation => new { operation.SheetId, operation.Position });
+        // Lot 13 (3.6, cadrage 2.2, 4.2): the stable identifier is the key; the position is the order of display, under a
+        // simple index: a matching that reorders the procedure in place writes two rows that exchange their positions,
+        // which a unique index would refuse in the middle of the save. The domain keeps one operation per position.
+        builder.KeyGivenByTheApplication(operation => operation.Id);
         builder.References<SheetOperation, StepSheet>(operation => operation.SheetId);
+        builder.HasIndex(operation => new { operation.SheetId, operation.Position }).HasDatabaseName("IX_step_operation_sheet_id_position");
         builder.Text(operation => operation.Text, SheetContentReader.TaskTextMax);
         builder.Text(operation => operation.Tool, SheetContentReader.TaskToolMax);
         builder.Code(operation => operation.Nature, 12);
@@ -67,6 +71,48 @@ internal sealed class StepSheetVersionConfiguration : IEntityTypeConfiguration<S
         builder.Decimal(version => version.LeadTime, 9, 2);
         builder.Code(version => version.LeadTimeUnit, 8);
         builder.References<StepSheetVersion, AppUser>(version => version.ValidatedBy);
+        // Lot 13 (3.6, cadrage 2.6): the language of the version, never null; the migration gives each version written
+        // before it the language of its sheet.
+        builder.Language(version => version.SourceLanguage).IsRequired();
+    }
+}
+
+/// <summary>
+/// `step_sheet_version_translation` (3.6, lot 13 cadrage 2.6): the translations deposited for a validated version, append
+/// only. Its key the version, the field, the rank of the operation (-1 for a field of the sheet) and the language, all
+/// required (a primary key of SQL Server takes no nullable column); its version by a foreign key without cascade: the rows
+/// go before it at the purge of its sheet. The text is unbounded in the database, bounded by the domain.
+/// </summary>
+internal sealed class StepSheetVersionTranslationConfiguration : IEntityTypeConfiguration<StepSheetVersionTranslation>
+{
+    public void Configure(EntityTypeBuilder<StepSheetVersionTranslation> builder)
+    {
+        builder.ToTable(TableNames.StepSheetVersionTranslation);
+        builder.KeyGivenByTheApplication(deposit => new { deposit.VersionId, deposit.Field, deposit.OperationRank, deposit.Language });
+        builder.References<StepSheetVersionTranslation, StepSheetVersion>(deposit => deposit.VersionId);
+        builder.Code(deposit => deposit.Field, TranslationConfiguration.FieldLength);
+        builder.Language(deposit => deposit.Language);
+        builder.Text(deposit => deposit.Text, null);
+        builder.Code(deposit => deposit.Source, 6);
+    }
+}
+
+/// <summary>
+/// `project_tool` (3.6, lot 13 cadrage 2.5, Q3): one line for each name of tool of a project, the object its translations
+/// name; its project by a foreign key without cascade, the name of 200 characters at most, versioned. The unicity of a
+/// name in its project is left to the domain until task 13.13 settles it: a simple index on the project.
+/// </summary>
+internal sealed class ProjectToolConfiguration : IEntityTypeConfiguration<ProjectTool>
+{
+    public void Configure(EntityTypeBuilder<ProjectTool> builder)
+    {
+        builder.ToTable(TableNames.ProjectTool);
+        builder.KeyGivenByTheApplication(tool => tool.Id);
+        builder.References<ProjectTool, Project>(tool => tool.ProjectId);
+        builder.Text(tool => tool.Name, ProjectToolRules.NameMax);
+        builder.AuditedBy(tool => tool.CreatedBy, tool => tool.UpdatedBy);
+        builder.HasIndex(tool => tool.ProjectId);
+        builder.Versioned();
     }
 }
 

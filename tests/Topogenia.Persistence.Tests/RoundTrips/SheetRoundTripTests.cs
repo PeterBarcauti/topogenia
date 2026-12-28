@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Topogenia.Domain.Documents;
+using Topogenia.Domain.Flows;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Sheets;
 using Topogenia.Domain.Structure;
@@ -113,7 +114,9 @@ public sealed class SheetRoundTripTests(MigratedDatabases databases) : IClassFix
 
         var translated = await scenario.RunAsync((workspace, context) =>
         {
+            // A text that is empty takes no translation typed by hand (3.6): the flow has a label first.
             var flow = workspace.FlowsOf(workspace.RootMap.Id)[0].Id;
+            FlowRules.Relabel(workspace, context, new RelabelFlowRequest(flow, "checked"));
             var objects = new (TranslationObject Type, Guid Id)[]
             {
                 (TranslationObject.Project, workspace.ProjectId), (TranslationObject.Map, workspace.RootMap.Id), (TranslationObject.Lane, workspace.FirstLane()),

@@ -1,0 +1,8 @@
+{
+  "translations": {
+    "run": {
+      "limit_calls": "Nombre maximal d’appels atteint pour cette passe : ce qui est déjà traduit est enregistré ; relancez pour continuer.",
+      "limit_time": "Durée maximale atteinte pour cette passe : ce qui est déjà traduit est enregistré ; relancez pour continuer."
+    }
+  }
+}

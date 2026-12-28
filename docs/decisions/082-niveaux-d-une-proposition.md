@@ -46,11 +46,15 @@ se range qu'à la main.
    qu'un nouveau projet laisserait de côté.
 7. **Ramener à un niveau** : « Ouvrir en nouveau projet » envoie la carte d'origine (`origin_map_id`) ; l'hôte relit
    cette carte et ses niveaux, fiches comprises (telles que l'animateur les voit), et **reporte** dans la proposition,
-   pour chaque étape nommée par un code d'origine, sa fiche (si la proposition n'en donne pas), sa classe de valeur (si la
-   proposition n'en donne pas et que l'étape peut la porter : type à contenu, détail sans étape ; une proposition n'enlève
-   jamais une classe, ADR 095 point 11 ; amendé le 08/11/2026, audit 3.1 V2 4.6.2) et ses traductions (si son
-   libellé est celui d'origine) ; un usage dont la sortie n'est plus sur sa carte est laissé de côté. La carte d'origine
-   n'est pas touchée. Un animateur qui n'est pas administrateur télécharge le `.pmap`.
+   pour chaque étape nommée par un code d'origine, ce que la proposition omet ou ne peut pas dire (étendu en 3.6, voir
+   la dernière révision) : sa fiche champ par champ, ses règles citées, l'état de ses irritants, ses rôles, sa classe de
+   valeur (si l'étape peut la porter : type à contenu, détail sans étape ; une proposition n'enlève jamais une classe,
+   ADR 095 point 11 ; amendé le 08/11/2026, audit 3.1 V2 4.6.2), son volume, son commentaire de présentation, sa marque
+   « à vérifier », ses traductions (si son libellé est celui d'origine), et son détail quand la proposition ne change
+   pas les niveaux. Un couloir garde sa couleur et son effectif, une flèche sa part et son tracé, le projet son
+   glossaire et son temps de travail. Un texte réécrit ne reprend rien de l'ancien ; un usage dont la sortie n'est plus
+   sur sa carte est laissé de côté. La carte d'origine n'est pas touchée. Un animateur qui n'est pas administrateur
+   télécharge le `.pmap`.
 8. **Consigne** : répartir = garder chaque étape avec son code et placer celles d'une partie dans la `sub_map` d'une
    étape nouvelle de la même carte, couloirs nommés comme ceux d'origine ; ramener = une carte à plat avec les codes
    d'origine, sans réécrire les fiches ; le message dit qu'une telle proposition s'ouvre en nouveau projet.
@@ -77,3 +81,25 @@ se range qu'à la main.
 - **Une proposition stationne ses étapes comme le reste du cœur** (F-75) : `PlaceKeptSteps` passe par
   `SelectionChecks.Park`, et une proposition qui ne fait que renommer n'est plus refusée sur une carte dont une étape est
   en dernière colonne.
+
+## Révision (3.6, lot 13, ADR 163)
+
+- **Point 6.** Une étape qui a déjà une fiche garde sa fiche entière. Elle prend de la proposition les seules traductions,
+  pour les textes que la proposition n'a pas réécrits.
+- **Point 7.** Le projet ouvert depuis une proposition reçoit les notes de la carte d'origine : aucune n'est perdue
+  (`PmapCarry`). Il reprend les traductions des couloirs, des flèches, des résumés et de la description comme celles des
+  étapes, tant que leur texte n'est pas réécrit, et chaque texte repris est dans la langue du nouveau projet quand il y a
+  une traduction (ADR 163, point 3).
+
+## Révision (3.6, lot 13, relecture du 25/12/2026)
+
+- **Point 7.** Le report était limité à la fiche absente de la réponse, à la classe de valeur et aux traductions du
+  libellé : une étape gardée perdait son détail, ses rôles, l'état de ses irritants ou ses règles citées dès que la
+  réponse ne les répétait pas. Il est maintenant fait champ par champ (`PmapCarry.Entries.cs`), et le point 7 le dit.
+  Restent à l'origine : les images jointes, qu'un `.pmap` ne porte pas ; la description du projet et le résumé d'une
+  carte, quand la proposition les omet.
+- **L'aperçu joue l'application** (`ProposalTrial.cs`) : la proposition est appliquée sur une copie de travail qui n'est
+  pas écrite. Un refus est donc connu dès l'aperçu ; l'aperçu dit aussi ce qui part avec un élément supprimé, et nomme
+  les étapes dont la fiche est gardée alors que la proposition en donnait une autre.
+- **Point 5.** Les rôles se posent une fois les étapes en place (`ProposalRoles.cs`) : une étape descendue d'un niveau
+  garde les siens.

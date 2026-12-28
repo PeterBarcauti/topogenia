@@ -33,6 +33,8 @@ public sealed class UnitOfWork : IUnitOfWork
     {
         if (session.InUnit)
             throw new InvalidOperationException("A unit of work is already open on this session.");
+        if (session.InRead)
+            throw new InvalidOperationException("A unit of work cannot start inside a consistent read of this session.");
         await session.ResetAsync();
         session.ForgetCommits();
         session.Transaction = await Translated(() => session.Dialect.BeginWriteAsync(session.Context, cancellationToken));

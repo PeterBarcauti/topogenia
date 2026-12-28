@@ -21,7 +21,7 @@ export interface SharingUi {
   readonly retentionDays: () => Promise<number>;
 }
 
-/** A project of the shared file: its identifier, its code (the key of its link) and its name (the file suggested). */
+/** A project of the shared file: its identifier, its code (the key of its link) and its name in the language shown (the file suggested). */
 export interface SharedProject {
   readonly id: string;
   readonly code: string;

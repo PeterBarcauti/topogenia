@@ -38,7 +38,9 @@ public sealed class SingleImplementationRules
         { "entries and exits of a block", "block ends", ["Blocks/BlockEnds.cs"], [] },
         // ARC3-M2: ProjectWorkspace.InLaneOrder (the 1.x NormaliserOrdreCouloirs), for the RACI and the outputs too.
         { "order of the lanes", "lane order", ["Workspace/ProjectWorkspace.Queries.cs"], [] },
-        { "entry order of documents", "document entry order", ["Documents/DocumentRules.cs"], [] },
+        // ProjectWorkspace.InDocumentEntryOrder, called by DocumentRules.InEntryOrder and by the catalogue of the translations
+        // (lot 13, task 13.12), whose folder may not depend on the one of the documents.
+        { "entry order of documents", "document entry order", ["Workspace/ProjectWorkspace.Queries.cs"], [] },
         // ARC4-M3: Document.KeyOf, called by Document.Key and by ProjectWorkspace.Document.
         { "key of a document", "document key", ["Model/SheetRecords.cs"], [] },
         { "sheet of a step", "sheet lookup", ["Sheets/SheetQueries.cs"], [] },
@@ -104,11 +106,13 @@ public sealed class SingleImplementationRules
                 "Dissolutions/DissolutionFrequencies.cs:Ensure", "Translations/TranslationCatalog.cs:Texts"],
             []
         },
-        // SheetOf; the purge, which removes the sheets of every purged step; the check of an imported project, which reads
-        // the values of every sheet it carries and never looks for the sheet of a step (ADR 052); the invariants, which
-        // count the sheets of each step, one at most and on a step that exists (audit 3.1 V3, C2).
-        { "sheet of a step", "sequence of sheets", ["Sheets/SheetQueries.cs:SheetOf", "Sheets/SheetQueries.cs:ByStep", "Trash/PurgeScope.cs:AddSheetsAndDocuments",
-            "Projects/ImportedRecords.cs:Sheets", "Workspace/StructureInvariants.cs:AddSheetAndUseViolations"], [] },
+        // SheetOf; the single index of the sheets by step, in the workspace, read by SheetQueries.ByStep and by the catalogue
+        // of the translations (lot 13, task 13.12), whose folder may not depend on the one of the sheets; the purge, which
+        // removes the sheets of every purged step; the check of an imported project, which reads the values of every sheet
+        // it carries and never looks for the sheet of a step (ADR 052); the invariants, which count the sheets of each step,
+        // one at most and on a step that exists (audit 3.1 V3, C2).
+        { "sheet of a step", "sequence of sheets", ["Sheets/SheetQueries.cs:SheetOf", "Workspace/ProjectWorkspace.Queries.cs:SheetsByStep",
+            "Trash/PurgeScope.cs:AddSheetsAndDocuments", "Projects/ImportedRecords.cs:Sheets", "Workspace/StructureInvariants.cs:AddSheetAndUseViolations"], [] },
     };
 
     [Theory]

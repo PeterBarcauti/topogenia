@@ -7,7 +7,7 @@ Un paquet `.topogenia` transporte **un projet complet** : d'un poste au serveur,
 autre, ou pour sauvegarder un projet seul (spec 7.1). Le fichier `.pmap` reste le format léger, qui ne porte ni fiches,
 ni documents, ni irritants (`format-pmap.md`).
 
-- Schéma publié : `schemas/topogenia-package-2.4.schema.json`
+- Schéma publié : [`schemas/topogenia-package-2.4.schema.json`](../../../schemas/topogenia-package-2.4.schema.json)
   (JSON Schema 2020-12) ; ceux des versions 2.3, 2.2, 2.1 et 2.0 restent à côté, pour les paquets écrits dans ces versions.
 - La 2.4 ajoute le commentaire de présentation d'une étape et ses traductions (ADR 099) : ce que la présentation dit
   de l'étape à la place de ses propres phrases, dans chaque langue où il est écrit ; et, de la même façon, le
@@ -26,7 +26,7 @@ ni documents, ni irritants (`format-pmap.md`).
 - La 2.1 ajoute les saisies du flux de valeur (ADR 085) : réglages du temps de travail du projet, volume entrant d'un
   Début, part des dossiers d'une sortie de branchement, effectif d'un couloir, délai et fréquence « à chaque dossier »
   des fiches. Les chiffres calculés du flux ne sont pas dans le paquet : ils se recalculent à l'ouverture.
-- Exemple fictif : `samples/conges.topogenia`, un projet de demande de congés exporté
+- Exemple fictif : [`samples/conges.topogenia`](../../../samples/conges.topogenia), un projet de demande de congés exporté
   sans les personnes, avec une photo de ses indicateurs (« Avant l'atelier ») calculée par l'application.
 - Décisions : ADR 011 (paquet, intégrité sans signature), ADR 051 (ce format), ADR 053 (versions et conversion), ADR 085
   (flux de valeur, version 2.1), ADR 089 et 090 (contrôles de l'import ajoutés après l'audit externe, format inchangé),

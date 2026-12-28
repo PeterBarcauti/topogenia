@@ -2,7 +2,7 @@
 // The flows drawn: the path of the routing as it is, the arrow of 18 × 18, the clickable band of 16 px, the label box and its documents (annex B 3.4).
 
 import { screen, within } from '@testing-library/react';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { showMap } from '../../../test/editor.tsx';
 import { sampleMap } from '../../../test/maps.ts';
 import { layoutMap } from '../model/mapLayout.ts';
@@ -66,6 +66,13 @@ describe('the labels of the flows (B-3.4-35 to B-3.4-39)', () => {
     expect(documents).toHaveAttribute('title', '2 documents : Bon de commande, Devis');
     expect(documents.querySelector('svg.i')).not.toBeNull();
     expect(within(screen.getByTestId('edge-label-f3')).queryByTestId('edge-documents')).toBeNull();
+  });
+
+  it('name the documents carried in Japanese by the ideographic comma (task 2.22)', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await showMap(sampleMap());
+    expect(within(screen.getByTestId('edge-label-f2')).getByTestId('edge-documents')).toHaveAttribute('title', '文書 2 件：Bon de commande、Devis');
   });
 
   it('a flow without a text nor documents has no label', async () => {

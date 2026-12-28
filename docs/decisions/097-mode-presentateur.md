@@ -141,6 +141,11 @@ code et sur le marché (étude sourcée du 10/11) :
    l'écran ; coupe nette sous `prefers-reduced-motion`. Un mouvement de la souris ou un changement de vitesse ne
    relance pas le trajet en cours, et la carte déplacée à la main en pause reste où on l'a mise jusqu'au changement
    de scène ou de taille d'écran (révision).
+   Révision du 3.6 (F-252, mesure 0.15) : la pièce se mesure ; ses marges sont les bandes lues à l'écran à chaque scène,
+   jamais moins que les places gardées pour ce qui vient pendant la scène (les compteurs, une phrase de deux lignes), donc
+   celles d'avant à 1920 x 1080 ; l'étape en cours reste dans la pièce quand le cadre n'y tient pas au plancher du zoom, et
+   n'est jamais sous une bande (la carte repérée, une phrase longue), avec ce que son dessin pose hors de sa forme (le
+   libellé d'une décision, son code) ; une alerte se pose hors du champ d'un commentaire ouvert.
 8. **La lumière d'un passage** : un point suit le tracé exact de la flèche (coins arrondis, courbe des retours), le trait
    s'allume derrière lui, les documents transmis voyagent à côté. Dessinée au-dessus des étapes, elle est masquée par
    leurs cases et leur anneau (`<mask>`, essai J2 : son trait et son halo empiétaient sur la case de départ ; essai J3 : il

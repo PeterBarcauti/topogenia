@@ -86,7 +86,7 @@ public sealed class PmapRangesAndActionsTests
     public void They_are_unknown_in_a_file_1_3_and_refused_out_of_order_without_a_pain_point_or_with_a_due_date_that_is_not_a_day()
     {
         Assert.Contains(Faults(Planned("1.3")), fault => fault.Path.EndsWith("duration_min_minutes", StringComparison.Ordinal));
-        Assert.Contains(Faults(Planned("1.3", bounds: "\"tools\": \"ERP\"")), fault => fault.Path.EndsWith(DocumentRules.ActionField, StringComparison.Ordinal));
+        Assert.Contains(Faults(Planned("1.3", bounds: "\"tools\": \"Calc\"")), fault => fault.Path.EndsWith(DocumentRules.ActionField, StringComparison.Ordinal));
         Assert.Contains(Faults(Planned(bounds: "\"duration_min_minutes\": 20")), fault => fault.Path.EndsWith("sheet", StringComparison.Ordinal));
         Assert.Contains(Faults(Planned(plan: "\"owner\": \"Paie\"")), fault => fault.Path.Contains("uses[0]", StringComparison.Ordinal));
         Assert.Contains(Faults(Planned(plan: "\"pain_point\": \"Relance\", \"due_date\": \"15/12/2026\"")),

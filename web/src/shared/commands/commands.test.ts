@@ -91,6 +91,20 @@ describe('the menus and toolbars read the same definitions', () => {
   });
 });
 
+describe('the hint of a disabled command (lot 10, 10.7)', () => {
+  const hinted: Command<Context> = { id: 'hinted', label: 'ribbon.hinted', enabled: (c) => c.selected > 0, disabledHint: 'ribbon.why', run: () => undefined };
+  const plain: Command<Context> = { id: 'plain', label: 'ribbon.plain', enabled: (c) => c.selected > 0, run: () => undefined };
+
+  it('a disabled command gives its hint as the title of its item; an enabled one does not, nor a disabled one without a hint, whose item keeps no title as today', () => {
+    const commands = [hinted, plain];
+    const titles = (selected: number) => itemsOf(commands, ['hinted', 'plain'], context(true, selected)).map((item) => [item.id, item.disabled, item.title]);
+    expect(titles(0)).toEqual([['hinted', true, 'ribbon.why'], ['plain', true, undefined]]);
+    expect(titles(1)).toEqual([['hinted', false, undefined], ['plain', false, undefined]]);
+    // A disabled item without a hint carries no title key at all, as before.
+    expect('title' in (itemsOf(commands, ['plain'], context(true, 0))[0] ?? {})).toBe(false);
+  });
+});
+
 describe('the shortcut shown (B-2.5-36)', () => {
   it('always writes Ctrl, and the names of the keys of the language', () => {
     expect(shortcutLabel('Ctrl+Shift+Z')).toBe('Ctrl+Shift+Z');

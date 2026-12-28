@@ -76,6 +76,18 @@ describe('the choice of the file and its preview', () => {
     expect(screen.getByTestId('rules-preview')).toHaveTextContent('1 règle dans le fichier, 1 dans le projet');
     expect(screen.queryByTestId('rules-preview-removed-cited')).toBeNull();
   });
+
+  it('an empty file chosen in a project without a rule set says nothing changes, not even the load date', async () => {
+    const empty: RulesPreview = {
+      ...PREVIEW, count: 0, current_count: 0, added: [], modified: [], removed: [], removed_still_cited: [], retired_still_cited: [],
+      default_language_before: null, default_language_after: null,
+    };
+    open({ preview: vi.fn(() => Promise.resolve(empty)) });
+    await choose(fileOf('vide.json'));
+    expect((await screen.findByTestId('rules-note-nothing')).textContent).toBe('Rien ne change.');
+    expect([screen.queryByTestId('rules-note-unchanged'), screen.queryByTestId('rules-note-removes_all')]).toEqual([null, null]);
+    expect(screen.getByTestId('rules-preview')).not.toHaveTextContent('date du chargement');
+  });
 });
 
 describe('the load', () => {

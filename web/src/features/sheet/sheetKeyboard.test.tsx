@@ -3,7 +3,7 @@
 
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { i18next } from '../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../shared/i18n/i18n.ts';
 import { callsTo, heldReply } from '../../test/fakeApi.ts';
 import { renderSheet } from '../../test/sheetPanel.tsx';
 import { contentOf, documentOf, documentUseOf, inputOf, sheetViewOf } from '../../test/sheets.ts';
@@ -25,6 +25,22 @@ describe('why « Je valide ma fiche » stays closed (neutral audit ERGO-01)', ()
     const foot = button.closest('footer');
     if (foot === null) throw new Error('No foot.');
     expect(within(foot).getByText('Durée et bornes non enregistrées tant qu’elles ne sont pas dans l’ordre.')).toBeVisible();
+  });
+
+  it('a bound out of order and a number of rule that cannot be saved: both reasons, one sentence after the other (task 2.22)', async () => {
+    await renderSheet(sheetViewOf({ status: 'draft', version: 2, content: contentOf({ duration_minutes: 10 }) }));
+    fireEvent.change(screen.getByTestId('sheet-duration-min'), { target: { value: '20' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Règles appliquées' }), { target: { value: 'RG 01,' } });
+    expect(screen.getByTestId('sheet-validate-reason').textContent).toBe('Durée et bornes non enregistrées tant qu’elles ne sont pas dans l’ordre. Pas enregistré : RG 01.');
+  });
+
+  it('in Japanese, the two reasons one sentence after the other without a space (task 2.22)', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await renderSheet(sheetViewOf({ status: 'draft', version: 2, content: contentOf({ duration_minutes: 10 }) }));
+    fireEvent.change(screen.getByTestId('sheet-duration-min'), { target: { value: '20' } });
+    fireEvent.change(screen.getByTestId('sheet-rules'), { target: { value: 'RG 01,' } });
+    expect(screen.getByTestId('sheet-validate-reason').textContent).toBe('作業時間とその範囲は、正しい順序になるまで保存されません。RG 01 は保存されていません。');
   });
 });
 

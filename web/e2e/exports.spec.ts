@@ -1,5 +1,5 @@
 // exports.spec.ts
-// Journeys of the exports (annex B 8.3, spec 11): the whole map as a PNG in high resolution, a PDF A3 landscape with its title, a workbook of three sheets, under the policy of the host.
+// Journeys of the exports (annex B 8.3, spec 11): the whole map as a PNG in high resolution, a PDF A3 landscape with its title, a workbook of three sheets and the picture of the map last, under the policy of the host.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -148,13 +148,14 @@ test('PDF A3 landscape with the title of the map in Inter, whatever its language
   await expectPolicyKept(page);
 });
 
-test('workbook of three sheets: steps with their lane and RACI, links, matrix, under the policy of the host (B-8.3-13)', async ({ page, api }) => {
+test('workbook of three sheets and the map last: steps with their lane and RACI, links, matrix, then the picture of the map, under the policy of the host (B-8.3-13, B7)', async ({ page, api }) => {
   await layOut(page, api);
   const { name, content } = await exported(page, 'xlsx');
   expect(name).toBe(`EXP_Cloture-mensuelle_${today()}.xlsx`);
   const book = new Excel.Workbook();
   await book.xlsx.load(content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength) as ArrayBuffer);
-  expect(book.worksheets.map((sheet) => sheet.name)).toEqual(['Étapes', 'Liens', 'Matrice RACI']);
+  // The sheet « Carte » comes last and moves no other sheet (3.6, lot 2, B7).
+  expect(book.worksheets.map((sheet) => sheet.name)).toEqual(['Étapes', 'Liens', 'Matrice RACI', 'Carte']);
   const steps = book.getWorksheet('Étapes');
   expect(steps?.rowCount).toBe(COLUMNS + 1);
   const headers = (steps?.getRow(1).values ?? []) as unknown[];
@@ -165,7 +166,16 @@ test('workbook of three sheets: steps with their lane and RACI, links, matrix, u
   const matrix = book.getWorksheet('Matrice RACI');
   expect((matrix?.getRow(1).values as unknown[]).slice(1)).toEqual(['Code', 'Étape', 'Acteur 1', 'Direction']);
   expect((matrix?.getRow(COLUMNS + 1).values as unknown[]).slice(1)).toEqual(['EXP-E012', 'Étape 12', 'R', 'A']);
-  // The classification is in the print header of each sheet (AR-127).
+  // The sheet « Carte »: the classification in its first cell, one picture under it, a JPEG declared as such and its bytes a JPEG.
+  const map = book.getWorksheet('Carte');
+  expect(map?.getCell('A1').value).toBe('Classification : Confidentiel');
+  const pictures = map?.getImages() ?? [];
+  expect(pictures.map((picture) => [picture.range.tl.nativeCol, picture.range.tl.nativeRow])).toEqual([[0, 2]]);
+  expect(book.model.media.map((medium) => [medium.type, medium.extension])).toEqual([['image', 'jpeg']]);
+  // The type of exceljs for a buffer is empty: it is read as the bytes it is.
+  const bytes = book.model.media[0]?.buffer as unknown as Uint8Array | undefined;
+  expect([...(bytes?.slice(0, 3) ?? [])]).toEqual([0xff, 0xd8, 0xff]);
+  // The classification is in the print header of each sheet, the sheet « Carte » included (AR-127, B7).
   for (const sheet of book.worksheets) expect(sheet.headerFooter.oddHeader).toContain('Confidentiel');
   await expectPolicyKept(page);
 });

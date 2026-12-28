@@ -33,7 +33,7 @@ internal sealed partial class PmapReading
     private static readonly string[] RuleProperties =
         ["id", "title", "text", "example", "status", "version", "approved_by", "approved_on", "updated_on", "url"];
 
-    /// <summary>The file is of the version 1.6: it may carry a rule set and the numbers a sheet cites.</summary>
+    /// <summary>The file is of the version 1.6 or 1.7: it may carry a rule set and the numbers a sheet cites.</summary>
     private bool rules;
 
     /// <summary>The faults found, those beyond the 30 kept included: what tells whether a part of the file had one.</summary>
@@ -48,10 +48,6 @@ internal sealed partial class PmapReading
     // The instant of a load as the format writes it: universal time, T and Z in capitals, ASCII digits only.
     [GeneratedRegex(@"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\z", RegexOptions.CultureInvariant)]
     private static partial Regex LoadedAtShape();
-
-    /// <summary>The version a root declares, read ahead of its checks; null when it writes none as a text.</summary>
-    private static string? Declared(JsonElement root) =>
-        root.TryGetProperty("version", out var version) && version.ValueKind == JsonValueKind.String ? version.GetString() : null;
 
     /// <summary>
     /// A file 1.6 is refused when one of its strings, a value or a name, carries a dropped character (format 2.5): each is a

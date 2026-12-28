@@ -4,6 +4,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { aside, listed } from '../../../shared/i18n/assembly.ts';
+import type { Translate } from '../../../shared/i18n/i18n.ts';
 import type { StreamWriting } from '../../map/model/valueStream.ts';
 import { gapRowsOf, type GapRow } from '../model/gap.ts';
 
@@ -13,21 +15,23 @@ function gapText(row: GapRow, t: (key: string, options?: Record<string, unknown>
   if (row.state === 'not_comparable') return t('comparison.gap.not_comparable');
   if (row.state === 'unknown') return t('comparison.gap.unknown');
   const gain = row.gain ?? '';
-  return row.share === null ? gain : `${gain} (${t('comparison.gap.share', { share: row.share })})`;
+  return row.share === null ? gain : aside(gain, t('comparison.gap.share', { share: row.share }), t);
 }
 
 /**
  * The gap of a row, coloured by the way the core says is better, and that way said in words too (its title, and a text
- * a screen reader reads after the gap), as the table of the panel « Analysis » does: the colour is never alone.
+ * a screen reader reads after the gap), as the table of the panel « Analysis » does: the colour is never alone. Its
+ * words are those of the interface, or those given with the row by a presentation of the map in another language.
  */
-export function GapCell({ row }: { row: GapRow }) {
-  const { t } = useTranslation();
+export function GapCell({ row, words }: { row: GapRow; words?: Translate }) {
+  const { t: interfaceWords } = useTranslation();
+  const t = words ?? interfaceWords;
   const better = row.state === 'changed' ? row.better : null;
   const said = better === null ? undefined : t(better ? 'snapshots.better' : 'snapshots.worse');
   return (
     <td className={better === null ? undefined : better ? 'is-better' : 'is-worse'} title={said}>
       {gapText(row, t)}
-      {said !== undefined && <span className="gap-said">{`, ${said}`}</span>}
+      {said !== undefined && <span className="gap-said">{listed(['', said], t)}</span>}
     </td>
   );
 }

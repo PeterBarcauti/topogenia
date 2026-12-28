@@ -1,5 +1,5 @@
 // projectRules.test.ts
-// The rules of the project screens without React: the text of a .pmap, the code typed, the members sent, the language of a new project, the project put forward, a translated name.
+// The rules of the project screens without React: the text of a .pmap, the code typed (its full width letters read, decision 153), the members sent, the language of a new project, the project put forward, a translated name.
 
 import { localizedName } from '../../shared/i18n/localizedName.ts';
 import { focusProject, type ProjectItem } from '../home/focus.ts';
@@ -41,6 +41,14 @@ describe('the code of a project (B-1.4-02, B-1.4-03)', () => {
   it('keeps the letters typed, in capitals, six at most', () => {
     expect(typedCode('vis-2 ach')).toBe('VISACH');
     expect(typedCode('abcdefgh')).toBe('ABCDEF');
+  });
+
+  it('typedCode folds the full width Latin letters alone, then filters and keeps six (decision 153, point 2)', () => {
+    // A method of input that types in full width (F9, or Shift on the first letter), or a text pasted.
+    expect(['ｋａｉｚｅｎｎ', 'Ｋａｉｚｅｎ', 'ＫＡ－ｉｚｅｎ'].map(typedCode)).toEqual(['KAIZEN', 'KAIZEN', 'KAIZEN']);
+    // No fold of compatibility: a circled letter, half width katakana, full width digits, kana, ideographs and hangul give no letter.
+    expect(['ⒶⒷⒸ', 'ｶｲｾﾞﾝ', '２０２６', 'かいぜん', '改善', '개선'].map(typedCode)).toEqual(['', '', '', '', '', '']);
+    expect(typedCode('vis-2 ach')).toBe('VISACH');
   });
 
   it('is valid from three to six capital letters', () => {

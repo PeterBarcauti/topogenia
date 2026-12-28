@@ -1,5 +1,5 @@
 // pmap.ts
-// The .pmap document as the interface reads it (format 1.5, ADR 105), written once: the shape the host writes and the published schema describes, held equal to that schema by a test.
+// The .pmap document as the interface reads it (format 1.7, ADR 105 and lot 13), written once: the shape the host writes and the published schema describes, held equal to that schema by a test.
 
 import { PRODUCT_NAME } from './i18n/i18n.ts';
 
@@ -15,6 +15,21 @@ export interface PmapComment {
   readonly translations?: PmapTranslations;
 }
 
+/** A note of the workshop (1.7), hung on a map, a step or a flow; its color and its place are those of the canvas. */
+export interface PmapNote {
+  readonly text: string;
+  readonly ink_color?: string;
+  readonly needs_review?: boolean;
+  readonly offset?: { readonly x: number; readonly y: number };
+  readonly translations?: PmapTranslations;
+}
+
+/** A name of tool the sheets of the file cite, and its translations (1.7). */
+export interface PmapToolName {
+  readonly name: string;
+  readonly translations?: PmapTranslations;
+}
+
 export interface PmapProject {
   readonly code?: string;
   readonly name: string;
@@ -24,6 +39,8 @@ export interface PmapProject {
   readonly workday_hours?: number;
   readonly fte_hours_per_month?: number;
   readonly glossary?: string;
+  readonly description_translations?: PmapTranslations;
+  readonly tool_translations?: readonly PmapToolName[];
 }
 
 export interface PmapLane {
@@ -33,6 +50,7 @@ export interface PmapLane {
   readonly color?: string;
   readonly headcount?: number;
   readonly translations?: PmapTranslations;
+  readonly needs_review?: boolean;
 }
 
 export type PmapStepType = 'task' | 'decision' | 'parallel' | 'inclusive' | 'wait' | 'start' | 'end';
@@ -44,6 +62,7 @@ export interface PmapDocumentEntry {
   readonly share_confirmed?: boolean;
   readonly wait_hours?: number;
   readonly medium?: 'paper' | 'email' | 'spreadsheet' | 'file' | 'software' | 'other';
+  readonly translations?: PmapTranslations;
 }
 
 export interface PmapUse {
@@ -57,12 +76,16 @@ export interface PmapUse {
   readonly action?: string;
   readonly owner?: string;
   readonly due_date?: string;
+  readonly pain_point_translations?: PmapTranslations;
+  readonly action_translations?: PmapTranslations;
 }
 
 export interface PmapTask {
+  readonly id?: string;
   readonly text?: string;
   readonly tool?: string;
   readonly nature?: 'extract' | 'copy_paste' | 're_enter' | 'format' | 'calculate' | 'check' | 'chase' | 'file' | 'send' | 'wait';
+  readonly translations?: PmapTranslations;
 }
 
 export interface PmapSheet {
@@ -81,6 +104,9 @@ export interface PmapSheet {
   readonly uses?: readonly PmapUse[];
   /** The numbers of the rules the sheet applies, in the order entered (.pmap 1.6). */
   readonly rules?: readonly string[];
+  readonly actor_translations?: PmapTranslations;
+  readonly purpose_translations?: PmapTranslations;
+  readonly free_text_translations?: PmapTranslations;
 }
 
 export interface PmapStep {
@@ -98,6 +124,8 @@ export interface PmapStep {
   readonly comment?: PmapComment;
   readonly sheet?: PmapSheet;
   readonly volume?: { readonly quantity: number; readonly period: 'day' | 'week' | 'month' | 'year' };
+  readonly notes?: readonly PmapNote[];
+  readonly needs_review?: boolean;
 }
 
 export type PmapPassage =
@@ -113,6 +141,8 @@ export interface PmapFlow {
   readonly route?: { readonly from?: 'top' | 'bottom' | 'left' | 'right'; readonly to?: 'top' | 'bottom' | 'left' | 'right'; readonly via?: PmapPassage };
   readonly translations?: PmapTranslations;
   readonly comment?: PmapComment;
+  readonly notes?: readonly PmapNote[];
+  readonly needs_review?: boolean;
 }
 
 export interface PmapMap {
@@ -120,6 +150,8 @@ export interface PmapMap {
   readonly steps?: readonly PmapStep[];
   readonly flows?: readonly PmapFlow[];
   readonly summary?: { readonly text: string; readonly translations?: PmapTranslations };
+  /** The notes of the map itself, without a place of their own (1.7). */
+  readonly notes?: readonly PmapNote[];
 }
 
 export interface PmapDocument {

@@ -41,10 +41,12 @@ function useLoadedRules(projectId: string, language: string, disabled: boolean):
 function OpenRulePopover({
   item,
   t,
+  language,
   onClose,
 }: {
   item: CitedPresenterRule;
   t: Translate;
+  language: string;
   onClose: (ruleId: string) => void;
 }) {
   useEscapeHeld();
@@ -65,7 +67,7 @@ function OpenRulePopover({
       {item.kind === 'unknown' ? (
         <p className="presenter-rule-unknown-note">{t('presenter.rules.unknown_help')}</p>
       ) : (
-        <RuleDefinition rule={item.rule} />
+        <RuleDefinition rule={item.rule} shown={{ t, language }} />
       )}
     </div>
   );
@@ -128,7 +130,7 @@ export function PresenterRules({
           );
         })}
       </div>
-      {openItem !== null && <OpenRulePopover item={openItem} t={t} onClose={foldAndRestore} />}
+      {openItem !== null && <OpenRulePopover item={openItem} t={t} language={language} onClose={foldAndRestore} />}
     </aside>
   );
 }

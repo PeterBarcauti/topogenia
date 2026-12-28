@@ -4,6 +4,7 @@
 using Topogenia.Application.Authorization;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Queries;
+using Topogenia.Application.Sheets;
 using Topogenia.Domain.Documents;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
@@ -58,6 +59,15 @@ public sealed record ActionPlanLine(
 
     /// <summary>The instant of the last change of its status, in universal time; null for a pain point without history (a package may bring none).</summary>
     public required DateTime? StatusChangedAt { get; init; }
+
+    /// <summary>
+    /// The language the pain point was entered in (decision 148, B8), the one of its description, its action and its owner.
+    /// Always given.
+    /// </summary>
+    public string? Language { get; init; }
+
+    /// <summary>The translations of its description and of its action by language (3.6, lot 13); null when it has none, and its owner, a name of person, never has any.</summary>
+    public PainPointTranslationView? Translations { get; init; }
 }
 
 /// <summary>The action plan of a map (`ActionPlan`), in its order, and the hours lost per month of its open lines, added exactly.</summary>
@@ -78,7 +88,12 @@ public sealed class GetActionPlanQuery(Guid mapId) : ProjectQuery<ActionPlanView
         ArgumentNullException.ThrowIfNull(context);
         var entries = ActionPlan.Of(workspace, Target.Id);
         var lines = new ActionPlanLines(workspace, context.Role, context.UserId);
-        List<ActionPlanLine> plan = [.. entries.Select(lines.LineOf)];
+        // Every member reads every line, its texts and their language (decision 148): the language of the pain point.
+        var translations = SheetTranslationProjection.PainPointsOf(workspace, entries.Select(entry => entry.PainPoint));
+        List<ActionPlanLine> plan = [.. entries.Select(entry => lines.LineOf(entry) with
+        {
+            Language = entry.PainPoint.SourceLanguage, Translations = translations.GetValueOrDefault(entry.PainPoint.Id),
+        })];
         return new ActionPlanView(plan, ActionPlanLines.OpenLostHoursOf(plan));
     }
 }

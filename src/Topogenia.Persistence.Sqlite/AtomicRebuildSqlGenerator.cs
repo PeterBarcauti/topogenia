@@ -20,13 +20,18 @@ namespace Topogenia.Persistence.Sqlite;
 /// filled from the copy, which is dropped: the counter of the deferred foreign keys falls back to zero once every table
 /// holds its rows again, and the statement kept in `sqlite_master` is the one the rename gave (same text). The data are
 /// copied twice; the files of the desktop mode are small. Every rebuild of a later migration follows the same rule (a
-/// test refuses any migration of the provider run outside a transaction).
+/// test refuses any migration of the provider run outside a transaction). EF Core puts every rebuild after the other
+/// statements of the migration, whatever their order in its `Up`: a statement that needs the new definition of a table
+/// carries the annotation <see cref="AfterRebuild"/> and is written after the last rebuild, in the same transaction.
 /// </summary>
 public sealed class AtomicRebuildSqlGenerator(MigrationsSqlGeneratorDependencies dependencies, IRelationalAnnotationProvider annotations)
     : SqliteMigrationsSqlGenerator(dependencies, annotations)
 {
     /// <summary>The prefix of the copy of a rebuilt table, chosen by EF Core.</summary>
     public const string CopyPrefix = "ef_temp_";
+
+    /// <summary>The annotation, true, of an operation to write after the rebuilds of its migration; a migration without any is generated as it always was.</summary>
+    public const string AfterRebuild = "AtomicRebuild:After";
 
     private const string ForeignKeysOff = "PRAGMA foreign_keys = 0;";
     private const string ForeignKeysOn = "PRAGMA foreign_keys = 1;";
@@ -37,16 +42,22 @@ public sealed class AtomicRebuildSqlGenerator(MigrationsSqlGeneratorDependencies
     public override IReadOnlyList<MigrationCommand> Generate(
         IReadOnlyList<MigrationOperation> operations, IModel? model = null, MigrationsSqlGenerationOptions options = MigrationsSqlGenerationOptions.Default)
     {
+        ArgumentNullException.ThrowIfNull(operations);
         copies.Clear();
         try
         {
-            return base.Generate(operations, model, options);
+            var after = operations.Where(IsAfterRebuild).ToList();
+            return after.Count == 0
+                ? base.Generate(operations, model, options)
+                : [.. base.Generate([.. operations.Where(operation => !IsAfterRebuild(operation))], model, options), .. base.Generate(after, model, options)];
         }
         finally
         {
             copies.Clear();
         }
     }
+
+    private static bool IsAfterRebuild(MigrationOperation operation) => operation[AfterRebuild] is true;
 
     protected override void Generate(CreateTableOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate = true)
     {

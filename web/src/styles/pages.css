@@ -88,6 +88,9 @@ h1, h2, h3, p { margin: 0; }
 
 /* dialogs of the files (annex B 1.6) and of the package (spec 7.3) */
 .dialog-subtitle { font-weight: 600; }
+.capture-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.capture-photos li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius-small); }
+.capture-photos img { width: 64px; height: 48px; object-fit: contain; }
 .uncertainties, .file-faults { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .file-choice { display: flex; align-items: center; gap: 10px; }
 .file-name { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
@@ -97,23 +100,35 @@ h1, h2, h3, p { margin: 0; }
 
 /* dialogs of the translations (annex B 5, ADR 065) */
 .translation-step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.translation-step > .language-grid { align-self: stretch; }
 .translation-step + .translation-step { padding-top: 12px; border-top: 1px solid var(--lane-separator); }
 /* 12 px between the options: the centres of two radio buttons stay 24 px apart at least (WCAG 2.5.8, target size) */
 .scope-choice { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; }
 .scope-choice legend { margin-bottom: 4px; padding: 0; font-size: 13px; }
+.scope-choice + .scope-choice { margin-top: 8px; }
 .glossary { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .glossary .field { align-self: stretch; }
 .glossary-text { font-family: var(--font-mono); font-size: 12px; resize: vertical; }
 .translation-report { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--lane-even); }
+/* the rows of a workbook left aside, opened on their originals; how far each language is written, a line a language (lot 13) */
+.translation-rows ul { margin: 4px 0 0; padding-left: 18px; max-height: 200px; overflow-y: auto; }
+.translation-rows li { overflow-wrap: anywhere; }
+.translation-coverage { border-collapse: collapse; font-size: 13px; }
+.translation-coverage caption { padding-bottom: 4px; text-align: left; }
+.translation-coverage th { padding: 4px 16px 4px 0; font-weight: 600; text-align: left; }
+.translation-coverage tbody th { border-top: 1px solid var(--lane-separator); }
+.translation-coverage td { border-top: 1px solid var(--lane-separator); padding: 4px 16px 4px 0; font-variant-numeric: tabular-nums; }
 .manual-translations { display: flex; flex-direction: column; gap: 12px; }
-.manual-original { margin: 0; padding: 6px 10px; border-radius: var(--radius-ui); background: var(--table-header-bg); }
+.manual-original { margin: 0; max-height: 30vh; overflow: auto; padding: 6px 10px; border-radius: var(--radius-ui); background: var(--table-header-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* the translations: the assistant first, the languages of the workbook, the field of a language added (ADR 083) */
 .translation-assistant .dialog-subtitle { display: flex; align-items: center; gap: 6px; color: var(--ai-ink); }
+.translation-assistant-again { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: var(--font-size-small); }
 .translation-workbook { margin-top: 20px; }
 .workbook-languages { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; border: 0; }
 .workbook-languages legend { margin-bottom: 6px; }
 .language-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-pill);
   font-size: 13px; cursor: pointer; transition: border-color var(--duration-fast), background var(--duration-fast); }
 .language-chip.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.manual-translations .link-button { align-self: flex-start; }
 .manual-add { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }

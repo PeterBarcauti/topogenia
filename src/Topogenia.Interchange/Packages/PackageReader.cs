@@ -5,7 +5,9 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Topogenia.Application.Ports;
+using Topogenia.Domain.Attachments;
 using Topogenia.Domain.Errors;
+using Topogenia.Domain.Milestones;
 using Topogenia.Interchange.Json;
 
 namespace Topogenia.Interchange.Packages;
@@ -17,16 +19,27 @@ internal sealed record PackageEntries(JsonObject Manifest, IReadOnlyDictionary<s
 
     /// <summary>The content fingerprint of the package (format 2.4), from its manifest as it is in the file, before any conversion; null for a content that is not a file.</summary>
     public string? ContentSha256 { get; init; }
+
+    /// <summary>
+    /// The bytes of the contents of attachments (format 2.6), by their mark, each one checked against its name, its
+    /// headers and the first bytes of an image: empty for an earlier format and for the frozen content of a milestone.
+    /// </summary>
+    public IReadOnlyDictionary<string, byte[]> Contents { get; init; } = System.Collections.ObjectModel.ReadOnlyDictionary<string, byte[]>.Empty;
 }
 
 /// <summary>
 /// The limits of a received package (spec 5.4, ADR 052): entries, manifest, each entry and the whole, uncompressed. The
 /// application keeps <see cref="Default"/>; a test gives smaller ones to reach a limit without writing hundreds of megabytes.
-/// Ten entries at most, the manifest included, whatever the version (format 2.4): the nine content entries of the 2.5.
+/// 632 entries at most, the manifest included, whatever the version: the eleven JSON entries of the 2.6 and one binary
+/// entry per content of attachment, at most the twenty of the live headers and the twenty of each of the thirty
+/// milestones (lot 13, cadrage 5.2). The formats 2.0 to 2.5 hold ten at most, by their own entries.
 /// </summary>
 public sealed record PackageLimits(int MaxEntries, long Manifest, long Entry, long Total)
 {
-    public static PackageLimits Default { get; } = new(10, 1024 * 1024, 200L * 1024 * 1024, 500L * 1024 * 1024);
+    /// <summary>The binary entries a package holds at most: the contents of the live headers and those of each milestone.</summary>
+    public const int MaxContents = AttachmentRules.MaxPerProject * (MilestoneRules.MaxPerProject + 1);
+
+    public static PackageLimits Default { get; } = new(PackageFormat.Entries.Count + 1 + MaxContents, 1024 * 1024, 200L * 1024 * 1024, 500L * 1024 * 1024);
 
     /// <summary>
     /// The depth of a JSON document of a package, written out as the .pmap writes its own: the deepest entry the format
@@ -36,20 +49,27 @@ public sealed record PackageLimits(int MaxEntries, long Manifest, long Entry, lo
     public const int MaxDepth = 64;
 
     /// <summary>
-    /// The bytes of the archive itself, the file as it is received (100 MiB, spec 5.4): the single source of the bound,
-    /// which the route of the import reads for its body, the writer holds so that a package it writes is always received
-    /// again, and the reader holds before it opens anything.
+    /// The bytes of the archive itself, the file as it is received (120 MiB since the format 2.6, which carries up to
+    /// 60 MiB of images; spec 5.4, lot 13): the single source of the bound, which the route of the import reads for its
+    /// body, the writer holds so that a package it writes is always received again, and the reader holds before it opens
+    /// anything.
     /// </summary>
-    public const long DefaultArchive = 100L * 1024 * 1024;
+    public const long DefaultArchive = 120L * 1024 * 1024;
 
     /// <summary>The bytes of the archive at most: <see cref="DefaultArchive"/> for the application, smaller in a test.</summary>
     public long Archive { get; init; } = DefaultArchive;
+
+    /// <summary>The bytes of one binary entry at most (format 2.6): those of one content of attachment, 10 MiB.</summary>
+    public long Content { get; init; } = AttachmentRules.ContentBytesMax;
+
+    /// <summary>The bytes of the binary entries together at most (format 2.6): the volume of the attachments of a project, 60 MiB.</summary>
+    public long Contents { get; init; } = AttachmentRules.VolumeBytesMax;
 }
 
 /// <summary>
 /// The guards of a received package, in the order of ADR 052 (section 3), the size of the body being the host's: a ZIP
 /// archive of a limited number of entries, each of a known name; the manifest first, 1 MB at most, of this format and version,
-/// following the schema; each entry announced and each announced entry present; the uncompressed size counted while it
+/// following the schema, its version read before the names of the entries; each entry announced and each announced entry present; the uncompressed size counted while it
 /// is read, never beyond what the manifest announces nor the limits (<see cref="PackageLimits"/>); the SHA-256 of the manifest;
 /// each entry following its definition of the schema. A package of an earlier format follows the schema of its own
 /// format, then goes through the chain of converters (ADR 053), each output checked against the schema of the next format.
@@ -80,9 +100,40 @@ internal static class PackageReader
             content[path] = Parse(path, bytes);
             Validate(definition, path, bytes);
         }
+        var contents = Contents(entries, announced, limits, total);
         foreach (var link in links)
             Convert(link, manifest, content, chain.DefinitionOf(link.To));
-        return new PackageEntries(manifest, content) { ContentSha256 = fingerprint };
+        AttachmentContents26.Ensure(content, contents);
+        return new PackageEntries(manifest, content) { ContentSha256 = fingerprint, Contents = contents };
+    }
+
+    /// <summary>
+    /// The binary entries (format 2.6), in the ordinal order of their names, each read in a stream bounded by the size its
+    /// manifest announces and by 10 MiB, the whole of them by 60 MiB: its name is the SHA-256 the manifest announces and
+    /// the SHA-256 of its bytes (reason <c>hash</c>). Never read as JSON. Whether each one is cited, and is the image its
+    /// headers say, is checked once the JSON entries are read (<see cref="AttachmentContents26"/>).
+    /// </summary>
+    private static Dictionary<string, byte[]> Contents(Dictionary<string, ZipArchiveEntry> entries, Dictionary<string, (long Size, string Sha256)> announced,
+        PackageLimits limits, Total total)
+    {
+        var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        long volume = 0;
+        foreach (var path in announced.Keys.Where(path => PackageFormat.ContentMarkOf(path) is not null).Order(StringComparer.Ordinal))
+        {
+            var (size, sha256) = announced[path];
+            var mark = PackageFormat.ContentMarkOf(path)!;
+            if (!string.Equals(mark, sha256, StringComparison.Ordinal))
+                throw Invalid("hash", path);
+            if (size > limits.Content || (volume += size) > limits.Contents)
+                throw Invalid("size", path);
+            var bytes = Content(entries[path], size, total, path);
+            if (bytes.LongLength != size)
+                throw Invalid("size", path);
+            if (!string.Equals(PackageWriter.Sha256(bytes), sha256, StringComparison.Ordinal))
+                throw Invalid("hash", path);
+            contents[mark] = bytes;
+        }
+        return contents;
     }
 
     /// <summary>
@@ -107,11 +158,14 @@ internal static class PackageReader
     private static (Dictionary<string, ZipArchiveEntry> Entries, Total Total, JsonObject Manifest, PackageDefinition Definition,
         IReadOnlyList<IPackageConverter> Links, string Fingerprint) ReadManifest(ZipArchive archive, PackageLimits limits, PackageChain chain)
     {
-        var entries = Entries(archive, limits.MaxEntries, chain.KnownEntries);
+        var entries = Entries(archive);
         var total = new Total(limits.Total);
         var manifestBytes = Content(entries[PackageFormat.Manifest], limits.Manifest, total);
         var manifest = Parse(PackageFormat.Manifest, manifestBytes);
+        // The version before the number and the names of the entries (lot 13, cadrage 5.2): a package of a later format
+        // may hold entries this reader does not know, and is told that it is too recent, never that a file is too many.
         var (definition, links) = EnsureFormat(manifest, chain);
+        EnsureKnown(entries.Keys, limits.MaxEntries, chain.KnownEntries);
         Validate(definition, PackageFormat.Manifest, manifestBytes);
         var fingerprint = ContentMarks.PackageFingerprint(manifestBytes);
         EnsureSameEntries(entries.Keys, Announced(manifest).Keys, manifest, definition);
@@ -144,24 +198,41 @@ internal static class PackageReader
     }
 
     /// <summary>
-    /// The documents of a frozen content whose mark is known good (format 2.3), read as the entries of its version: each
-    /// one strict JSON of a bounded depth, then checked against its definition; a fault is on the entry milestones.json.
-    /// The content follows the format 2.5 (its mark has checked the version); its code is the one of its project, never the
-    /// one of a manifest, and it carries no people.
+    /// The documents of a frozen content whose mark is known good (format 2.3), read as the entries of its own version
+    /// (2.5 or 2.6, which its mark has checked): each one strict JSON of a bounded depth, then checked against the
+    /// definition of that version; then brought to the current format by the chain of converters, as a package is, each
+    /// output checked against the schema of the next format (lot 13, cadrage 5.2: a milestone set by the version 3.5
+    /// stays readable). A fault is on the entry milestones.json. Its code is the one of its project, never the one of a
+    /// manifest, and it carries no people nor any content of attachment: it cites them by mark.
     /// </summary>
     public static PackageEntries ReadContent(FrozenContent content)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var definition = PackageDefinition.Current;
+        var chain = PackageChain.Application;
+        var links = chain.Links(content.FormatVersion) ?? throw Invalid("format", PackageFormat.Milestones);
+        var definition = chain.DefinitionOf(content.FormatVersion);
         var parsed = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         foreach (var document in content.Documents)
         {
+            if (!definition.Entries.Contains(document.Path, StringComparer.Ordinal))
+                throw Invalid("schema", PackageFormat.Milestones);
             var bytes = System.Text.Encoding.UTF8.GetBytes(document.Content);
             parsed[document.Path] = Parse(PackageFormat.Milestones, bytes);
             Validate(definition, document.Path, bytes, PackageFormat.Milestones);
         }
         var code = new ImportJson(PackageFormat.Milestones).Text(parsed[PackageFormat.Project]["project"]!, "code");
         var manifest = new JsonObject { ["projectCode"] = code, ["options"] = new JsonObject { ["withoutPeople"] = true } };
+        foreach (var link in links)
+        {
+            link.Convert(manifest, parsed);
+            var next = chain.DefinitionOf(link.To);
+            foreach (var (path, node) in parsed)
+            {
+                if (!next.Entries.Contains(path, StringComparer.Ordinal))
+                    throw Invalid("schema", PackageFormat.Milestones);
+                Validate(next, path, CanonicalJson.Write(node), PackageFormat.Milestones);
+            }
+        }
         return new PackageEntries(manifest, parsed);
     }
 
@@ -189,10 +260,10 @@ internal static class PackageReader
     }
 
     /// <summary>
-    /// The entries by name: ten at most, each a known name once (of the current format or of a format of the chain),
-    /// never a path that leaves the archive.
+    /// The entries by name, each name once, never a path that leaves the archive, the manifest among them. Their number
+    /// and their names are checked once the version of the package is known (<see cref="EnsureKnown"/>).
     /// </summary>
-    private static Dictionary<string, ZipArchiveEntry> Entries(ZipArchive archive, int maxEntries, IReadOnlyList<string> known)
+    private static Dictionary<string, ZipArchiveEntry> Entries(ZipArchive archive)
     {
         IReadOnlyList<ZipArchiveEntry> all;
         try
@@ -203,18 +274,32 @@ internal static class PackageReader
         {
             throw Invalid("archive");
         }
-        if (all.Count > maxEntries)
-            throw Invalid("entries");
         var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.Ordinal);
         foreach (var entry in all)
         {
             var name = entry.FullName;
             if (IsDangerous(name))
                 throw Invalid("path", name);
-            if ((name != PackageFormat.Manifest && !known.Contains(name, StringComparer.Ordinal)) || !entries.TryAdd(name, entry))
+            if (!entries.TryAdd(name, entry))
                 throw Invalid("entries", name);
         }
         return entries.ContainsKey(PackageFormat.Manifest) ? entries : throw Invalid("entries", PackageFormat.Manifest);
+    }
+
+    /// <summary>
+    /// The entries of a package this reader reads: no more than the limit, each a known name (a JSON entry of the current
+    /// format or of a format of the chain) or the name of a binary entry of the format 2.6, the folder then 64 lowercase
+    /// hexadecimal digits; any other name is refused, in the order of the archive.
+    /// </summary>
+    private static void EnsureKnown(IReadOnlyCollection<string> names, int maxEntries, IReadOnlyList<string> known)
+    {
+        if (names.Count > maxEntries)
+            throw Invalid("entries");
+        foreach (var name in names)
+        {
+            if (name != PackageFormat.Manifest && !known.Contains(name, StringComparer.Ordinal) && PackageFormat.ContentMarkOf(name) is null)
+                throw Invalid("entries", name);
+        }
     }
 
     /// <summary>A path that climbs (`..`), starts at a root (`/`, `\`) or names a drive (`C:`).</summary>
@@ -336,8 +421,12 @@ internal static class PackageReader
             if (inArchive.Contains(path) != named.Contains(path) || (required && !named.Contains(path)))
                 throw Invalid("entries", path);
         }
-        if (inArchive.Concat(named).Except(definition.Entries, StringComparer.Ordinal).FirstOrDefault() is { } unknown)
-            throw Invalid("entries", unknown);
+        // A binary entry (format 2.6) is in the archive exactly when the manifest announces it; an earlier format has none.
+        var binary = definition.Version == PackageFormat.Version;
+        var foreign = inArchive.Concat(named).Except(definition.Entries, StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .FirstOrDefault(path => !binary || PackageFormat.ContentMarkOf(path) is null || inArchive.Contains(path) != named.Contains(path));
+        if (foreign is not null)
+            throw Invalid("entries", foreign);
         var withoutPeople = manifest["options"]?["withoutPeople"]?.GetValue<bool>() ?? true;
         if (withoutPeople == named.Contains(PackageFormat.Members))
             throw Invalid("entries", PackageFormat.Members);

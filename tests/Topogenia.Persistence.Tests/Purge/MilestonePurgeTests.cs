@@ -31,7 +31,7 @@ public sealed class MilestonePurgeTests(MigratedDatabases databases) : IClassFix
     public async Task A_whole_project_purged_takes_its_milestones_and_their_contents(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var (purged, other) = (await PurgeBench.GraphAsync(database), await PurgeBench.GraphAsync(database));
+        var (purged, other) = (await PurgeBench.PurgeableGraphAsync(database), await PurgeBench.PurgeableGraphAsync(database));
         var (milestone, origin) = await MilestonesAsync(database, purged);
         var (kept, _) = await MilestonesAsync(database, other);
         var trashedAt = purged.At(100);
@@ -81,7 +81,7 @@ public sealed class MilestonePurgeTests(MigratedDatabases databases) : IClassFix
     public async Task The_contents_go_in_the_slice_of_their_milestone_before_it(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var graph = await PurgeBench.GraphAsync(database);
+        var graph = await PurgeBench.PurgeableGraphAsync(database);
         var (milestone, _) = await MilestonesAsync(database, graph);
         var trashedAt = graph.At(100);
         await PurgeBench.TrashAsync(database, graph, trashedAt);

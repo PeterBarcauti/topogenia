@@ -126,3 +126,13 @@ l'impriment déjà, un rapport doit pouvoir la marquer ou la filtrer) ; le broui
 Dixième migration SQL Server `ReportViewsClassificationAndValidatedVersion`, colonnes ajoutées à la fin pour ne pas
 déplacer celles d'un rapport existant ; le point 8 (« recopier la 1.x ») devient « la 1.x plus ces deux colonnes ».
 Vérification : `Bi/ReportViewTests` (colonnes, contenu calculé par l'oracle, brouillon sur une fiche validée).
+
+## Révision (25/12/2026, 3.6, lot 13) : l'hôte entier sous le rôle de l'application
+
+Les essais de l'hôte se connectaient tous en propriétaire de la base, à qui SQL Server ne refuse rien : une instruction
+que `topogenia_app` n'a pas le droit d'envoyer ne se serait vue qu'en exploitation. `ApiHost.StartAsApplicationRoleAsync`
+démarre l'hôte avec les droits de ce seul rôle (`EXECUTE AS USER` sur chaque connexion d'une session et du contrôle du
+démarrage). `ApplicationRoleRefusalTests` prouve que les refus du rôle s'appliquent (erreur 229) à la modification d'un
+historique (`step_sheet_version_translation`) et à la lecture d'une vue `bi` ; `WholeProjectJourneyTests` et
+`ApplicationRoleGesturesTests` y jouent un projet entier et les gestes de la 3.6. La santé garde le compte des essais :
+elle ouvre une connexion et ne lit rien.

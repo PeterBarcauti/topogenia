@@ -15,7 +15,15 @@ namespace Topogenia.Interchange.Tests.Packages;
 /// </summary>
 public sealed class SampleCoverageTests
 {
-    private static readonly IReadOnlyList<IRecord> Records = new SampleProject().Records;
+    private static readonly IReadOnlyList<IRecord> Records = SampleMilestone.Of("fr").Sample.Records;
+
+    /// <summary>
+    /// The objects of translation the sample holds: every value of the closed list since its contents are translated (3.6,
+    /// format 2.6), but the notes, of which the sample has none; the project of the round trips of the 2.6 has them
+    /// (<see cref="ReopeningProject"/>).
+    /// </summary>
+    private static readonly IEnumerable<TranslationObject> TranslatedObjects =
+        Enum.GetValues<TranslationObject>().Where(type => type != TranslationObject.Note);
 
     private static IEnumerable<T> Live<T>()
         where T : IRecord => Records.OfType<T>().Where(record => record is not ISoftDeletable { DeletedAt: not null });
@@ -34,7 +42,7 @@ public sealed class SampleCoverageTests
         Assert.Equal(Enum.GetValues<LocationType>(), Records.OfType<Document>().Where(document => document.LocationType is not null)
             .Select(document => document.LocationType!.Value).Distinct().Order());
         Assert.Equal(Enum.GetValues<MemberRole>(), Records.OfType<ProjectMember>().Select(member => member.Role).Distinct().Order());
-        Assert.Equal(Enum.GetValues<TranslationObject>(), Records.OfType<Translation>().Select(translation => translation.ObjectType).Distinct().Order());
+        Assert.Equal(TranslatedObjects, Records.OfType<Translation>().Select(translation => translation.ObjectType).Distinct().Order());
         Assert.Equal(Enum.GetValues<TranslationSource>(), Records.OfType<Translation>().Select(translation => translation.Source).Distinct().Order());
         Assert.Contains(Records.OfType<StepSheet>(), sheet => sheet.Frequency is not null);
         Assert.Contains(Records.OfType<SheetOperation>(), operation => operation.Nature is not null);
@@ -58,6 +66,9 @@ public sealed class SampleCoverageTests
     public void The_sample_holds_each_kind_of_record_of_the_package_and_the_cases_the_package_must_keep()
     {
         Assert.NotEmpty(Records.OfType<StepSheetVersion>());
+        Assert.NotEmpty(Records.OfType<StepSheetVersionTranslation>());
+        Assert.NotEmpty(Records.OfType<ProjectTool>());
+        Assert.Empty(Records.OfType<MapNote>());
         Assert.Contains(Records.OfType<DocumentUse>(), use => use.PercentCompleteAccurate is not null && use.PainPointId is not null);
         Assert.Contains(Records.OfType<Dissolution>(), frame => frame.IsOpen);
         Assert.NotEmpty(Records.OfType<DissolutionStep>());

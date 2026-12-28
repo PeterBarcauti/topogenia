@@ -1,8 +1,10 @@
 // camera.test.ts
-// The camera of a presentation: boxes framed in the screen less its bands, the zoom within its bounds, a view that shows everything already kept, a travel timed by its length; the exact trace of a flow for the light.
+// The camera of a presentation: boxes framed in the screen less its bands, the zoom within its bounds, a view that shows everything already kept, a travel timed by its length; the exact trace of a flow for the light; the room read on the screen, the step shown kept in it and clear of the bands (F-252).
 
 import { describe, expect, it } from 'vitest';
-import { frameOf, insideMap, keptOrFramed, travelMs, type Insets } from './camera.ts';
+import type { Rect } from '../../model/geometry/grid.ts';
+import type { Extent, View } from '../../model/geometry/viewport.ts';
+import { clearOfBands, frameOf, insetsOf, insideMap, keptOrFramed, travelMs, type EdgeBands, type Insets } from './camera.ts';
 import { pointOn, traceOf } from './route.ts';
 
 const SCREEN = { width: 1200, height: 800 };
@@ -106,5 +108,142 @@ describe('the camera kept on the map', () => {
     const room = { right: SCREEN.width - INSETS.right, bottom: SCREEN.height - INSETS.bottom };
     expect(3000 * kept.zoom + kept.x).toBeLessThanOrEqual(room.right - 12);
     expect(1500 * kept.zoom + kept.y).toBeLessThanOrEqual(room.bottom - 12);
+  });
+});
+
+/** The slots of the stage (usePresenterCamera.ts): the margins of the camera before F-252. */
+const SLOTS: Insets = { top: 100, right: 28, bottom: 224, left: 196 };
+const CLOSE = { min: 0.35, max: 1.25 };
+
+/** A stage and its bands as the measure 0.15 read them on a screen (lot 0, resultats-*.json); the names of the lanes on the left, their column the whole height. */
+function stageOf(screen: Extent, bands: { title: Rect; counters?: Rect; caption?: Rect; bar: Rect; minimap?: Rect }): { screen: Extent; edges: EdgeBands; all: Rect[] } {
+  const top = bands.counters === undefined ? [bands.title] : [bands.title, bands.counters];
+  const bottom = bands.caption === undefined ? [bands.bar] : [bands.caption, bands.bar];
+  const left = [{ x: 0, y: 0, width: 184, height: screen.height }];
+  return { screen, edges: { top, right: [], bottom, left }, all: [...top, ...bottom, ...left, ...(bands.minimap === undefined ? [] : [bands.minimap])] };
+}
+
+const at1920 = (bands: { counters?: Rect; caption?: Rect }) => stageOf({ width: 1920, height: 1080 }, {
+  title: { x: 18, y: 18, width: 200.9, height: 36 }, bar: { x: 492.7, y: 996, width: 934.6, height: 64 }, minimap: { x: 1702, y: 832, width: 200, height: 152 }, ...bands,
+});
+const COUNTERS_1920 = { x: 827, y: 18, width: 266, height: 60.9 };
+const at960 = (caption: Rect) => stageOf({ width: 960, height: 540 }, {
+  title: { x: 18, y: 18, width: 200.9, height: 36 }, counters: { x: 347, y: 18, width: 266, height: 60.9 }, caption,
+  bar: { x: 20, y: 456, width: 920, height: 64 }, minimap: { x: 742, y: 292, width: 200, height: 152 },
+});
+const at683 = (caption: Rect) => stageOf({ width: 683, height: 384 }, {
+  title: { x: 18, y: 18, width: 160, height: 36 }, counters: { x: 208.5, y: 18, width: 266, height: 60.9 }, caption,
+  bar: { x: 20, y: 300, width: 643, height: 64 }, minimap: { x: 465, y: 136, width: 200, height: 152 },
+});
+/** The caption on a screen of 683 by 384: a sentence on two lines, three, five (the stops 4, 3 and 2 of the measure). */
+const LINES_683 = { two: { x: 240, y: 168.4, width: 203, height: 91.6 }, three: { x: 240, y: 134.6, width: 203, height: 125.4 }, five: { x: 240, y: 67, width: 203, height: 193 } };
+
+/** A box of the map where a view puts it on the screen. */
+const onScreen = (box: Rect, view: View): Rect => ({ x: box.x * view.zoom + view.x, y: box.y * view.zoom + view.y, width: box.width * view.zoom, height: box.height * view.zoom });
+const covered = (box: Rect, band: Rect): boolean => box.x < band.x + band.width && band.x < box.x + box.width && box.y < band.y + band.height && band.y < box.y + box.height;
+
+/** The step shown under every band along the top and over every band along the bottom, in the room between the lanes and the right edge. */
+function expectBetweenTheBands(step: Rect, stage: { screen: Extent; edges: EdgeBands }, insets: Insets) {
+  expect(Math.min(...stage.edges.top.map((band) => step.y - (band.y + band.height)))).toBeGreaterThanOrEqual(0);
+  expect(Math.min(...stage.edges.bottom.map((band) => band.y - (step.y + step.height)))).toBeGreaterThanOrEqual(0);
+  expect([step.x >= insets.left, step.x + step.width <= stage.screen.width - insets.right]).toEqual([true, true]);
+}
+
+/** A map larger than every screen of the measure at the floor of the zoom. */
+const LARGE_MAP = { x: 0, y: 0, width: 6000, height: 3000 };
+
+describe('the room read on the screen (F-252, measure 0.15)', () => {
+  it('reads the margins of the bands on the screen, never less than their slots: on a screen of 1920 by 1080 they are the margins of before, to the pixel', () => {
+    // A stop with its counters and a sentence of one line, the first step before any figure, a stop without a sentence.
+    for (const stage of [at1920({ counters: COUNTERS_1920, caption: { x: 659.5, y: 898.2, width: 601.1, height: 57.8 } }), at1920({ caption: { x: 754.5, y: 898.2, width: 411, height: 57.8 } }), at1920({ counters: COUNTERS_1920 })]) {
+      expect(insetsOf(stage.screen, SLOTS, stage.edges)).toEqual(SLOTS);
+    }
+  });
+
+  it('widens a margin where a band is deeper than its slot: a sentence of three lines on a screen of 960 by 540, of five on one of 683 by 384', () => {
+    const three = at960({ x: 240, y: 290.6, width: 480, height: 125.4 });
+    const wide = insetsOf(three.screen, SLOTS, three.edges);
+    expect([wide.top, wide.right, wide.left]).toEqual([100, 28, 196]);
+    expect(wide.bottom).toBeCloseTo(540 - 290.6, 6);
+    const five = at683(LINES_683.five);
+    expect(insetsOf(five.screen, SLOTS, five.edges).bottom).toBeCloseTo(384 - 67, 6);
+  });
+});
+
+describe('the step shown held in the room and clear of the bands (F-252, measure 0.15)', () => {
+  it('on a screen of 683 by 384, the step shown stays in the room, under the top band and over the bottom band, when the frame of its scene cannot fit', () => {
+    const stage = at683(LINES_683.three);
+    const insets = insetsOf(stage.screen, SLOTS, stage.edges);
+    // The step and the step its flow leads to, far on its right: no zoom of the bounds holds both in the room.
+    const step = { x: 1000, y: 400, width: 170, height: 64 };
+    const boxes = [step, { x: 4000, y: 400, width: 170, height: 64 }];
+    const frame = frameOf(boxes, stage.screen, insets, CLOSE) ?? { x: 0, y: 0, zoom: 1 };
+    expect(frame.zoom).toBe(CLOSE.min);
+    expectBetweenTheBands(onScreen(step, insideMap(frame, LARGE_MAP, boxes, stage.screen, insets, step)), stage, insets);
+  });
+
+  it('on a screen of 960 by 540, the step shown stays in the room, under the top band and over the bottom band, when the frame of its scene cannot fit', () => {
+    const stage = at960({ x: 240, y: 324.4, width: 480, height: 91.6 });
+    const insets = insetsOf(stage.screen, SLOTS, stage.edges);
+    const step = { x: 1000, y: 300, width: 170, height: 64 };
+    const boxes = [step, { x: 4000, y: 1900, width: 170, height: 64 }];
+    const frame = frameOf(boxes, stage.screen, insets, CLOSE) ?? { x: 0, y: 0, zoom: 1 };
+    expect(frame.zoom).toBe(CLOSE.min);
+    const shown = onScreen(step, insideMap(frame, LARGE_MAP, boxes, stage.screen, insets, step));
+    expectBetweenTheBands(shown, stage, insets);
+    expect(stage.all.filter((band) => covered(shown, band))).toEqual([]);
+  });
+
+  it('moves the step shown the least out of a band in a corner of the room: the small map, on a screen of 683 by 384', () => {
+    const stage = at683(LINES_683.two);
+    // Where the camera of before put the step at the stop 4 of the measure: under the small map.
+    const step = { x: 1000, y: 400, width: 170, height: 64 };
+    const view = { x: 472.8 - 350, y: 137.4 - 140, zoom: 0.35 };
+    const shown = onScreen(step, clearOfBands(view, step, stage.screen, SLOTS, stage.all));
+    expect(stage.all.filter((band) => covered(shown, band))).toEqual([]);
+    // Lifted above the small map, its column kept: a shorter way than to its left.
+    expect(shown.x).toBeCloseTo(472.8, 6);
+    expect(shown.y + shown.height).toBeLessThan(136);
+    expect(shown.y).toBeGreaterThanOrEqual(SLOTS.top);
+  });
+
+  it('puts the step shown beside a sentence deeper than the whole room, of five lines on a screen of 683 by 384, never under the slot of the counters', () => {
+    const stage = at683(LINES_683.five);
+    const insets = insetsOf(stage.screen, SLOTS, stage.edges);
+    const step = { x: 1000, y: 400, width: 170, height: 64 };
+    const boxes = [step, { x: 1400, y: 400, width: 170, height: 64 }];
+    const frame = frameOf(boxes, stage.screen, insets, CLOSE) ?? { x: 0, y: 0, zoom: 1 };
+    const placed = insideMap(frame, LARGE_MAP, boxes, stage.screen, insets, step);
+    expect(stage.all.filter((band) => covered(onScreen(step, placed), band))).toEqual([LINES_683.five]);
+    const shown = onScreen(step, clearOfBands(placed, step, stage.screen, SLOTS, stage.all));
+    expect(stage.all.filter((band) => covered(shown, band))).toEqual([]);
+    expect([shown.x >= LINES_683.five.x + LINES_683.five.width, shown.y >= SLOTS.top, shown.y + shown.height <= 384 - SLOTS.bottom]).toEqual([true, true, true]);
+  });
+});
+
+describe('the framing of a large screen unchanged (F-252, measure 0.15)', () => {
+  it('on a screen of 1920 by 1080, every scene is framed as before', () => {
+    const stage = at1920({ counters: COUNTERS_1920, caption: { x: 659.5, y: 898.2, width: 601.1, height: 57.8 } });
+    const insets = insetsOf(stage.screen, SLOTS, stage.edges);
+    const map = { x: -184, y: 0, width: 3184, height: 1500 };
+    // A step at the top left of the map, a step and the next one, a decision and its two exits, a step alone, a step near the bottom right.
+    const scenes: Rect[][] = [
+      [{ x: 40, y: 30, width: 170, height: 64 }],
+      [{ x: 900, y: 500, width: 170, height: 64 }, { x: 1300, y: 500, width: 170, height: 64 }],
+      [{ x: 1500, y: 300, width: 80, height: 80 }, { x: 1700, y: 100, width: 170, height: 64 }, { x: 1700, y: 700, width: 170, height: 64 }],
+      [{ x: 1200, y: 800, width: 170, height: 64 }],
+      [{ x: 2500, y: 1300, width: 170, height: 64 }],
+    ];
+    for (const boxes of scenes) {
+      const before = insideMap(frameOf(boxes, stage.screen, SLOTS, CLOSE) ?? { x: 0, y: 0, zoom: 1 }, map, boxes, stage.screen, SLOTS);
+      const step = boxes[0] ?? null;
+      const now = clearOfBands(insideMap(frameOf(boxes, stage.screen, insets, CLOSE) ?? { x: 0, y: 0, zoom: 1 }, map, boxes, stage.screen, insets, step), step, stage.screen, SLOTS, stage.all);
+      expect(now).toEqual(before);
+    }
+    // The opening: the whole map, from afar, no step kept.
+    const whole = scenes.flat();
+    const wide = { min: 0.08, max: 1 };
+    expect(insideMap(frameOf(whole, stage.screen, insets, wide) ?? { x: 0, y: 0, zoom: 1 }, map, whole, stage.screen, insets, null))
+      .toEqual(insideMap(frameOf(whole, stage.screen, SLOTS, wide) ?? { x: 0, y: 0, zoom: 1 }, map, whole, stage.screen, SLOTS));
   });
 });

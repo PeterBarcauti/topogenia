@@ -1,0 +1,11 @@
+{
+  "ribbon": {
+    "ime_typing": "Saisie par conversion",
+    "ime_typing_help": "Quand « Saisie par conversion » est allumé, une lettre tapée dans l’étape choisie commence son nom par la conversion. Ce réglage n’allume ni n’éteint la méthode de saisie du système."
+  },
+  "map": {
+    "ime_typing_offer": "Votre saisie passe par une conversion. Avec « Saisie par conversion », le nom de l’étape choisie se tape dès la première lettre.",
+    "ime_typing_on": "Activer",
+    "ime_typing_ready": "Une lettre tapée commence son nom, par la conversion."
+  }
+}

@@ -5,6 +5,8 @@ import { ArrowUp, BarChart3, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { sentences } from '../../../shared/i18n/assembly.ts';
+import type { Translate } from '../../../shared/i18n/i18n.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import type { StateDifference } from '../../milestones/api/milestonesApi.ts';
 import { GapCell } from '../../milestones/compare/IndicatorGap.tsx';
@@ -35,8 +37,12 @@ function BeforeAfterSessionRunner({
   return null;
 }
 
-/** The gap of the indicators over the map: each gain qualified says better or worse in words too, as in the comparison, the colour never alone (neutral audit ERGO-03). */
-function PresenterGapCard({ rows, onClose }: { rows: readonly GapRow[]; onClose: () => void }) {
+/**
+ * The gap of the indicators over the map: each gain qualified says better or worse in words too, as in the comparison, the
+ * colour never alone (neutral audit ERGO-03). The title and the headers are those of the screen, in the language of the
+ * interface; every word of a row is in the language the map is shown in, so that no row mixes two (decision 158, point 8).
+ */
+function PresenterGapCard({ rows, words, language, onClose }: { rows: readonly GapRow[]; words: Translate; language: string; onClose: () => void }) {
   const { t } = useTranslation();
   return (
     <section className="presenter-ba-gap" aria-label={t('comparison.indicators')} data-testid="presenter-before-after-indicators">
@@ -56,13 +62,13 @@ function PresenterGapCard({ rows, onClose }: { rows: readonly GapRow[]; onClose:
             <th scope="col">{t('snapshots.gain')}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody lang={language}>
           {rows.map((row) => (
             <tr key={row.code} className={row.part ? 'is-part' : undefined} data-testid={`presenter-gap-${row.code}`}>
               <th scope="row">{row.name}</th>
-              <td>{row.before ?? t('comparison.gap.unknown')}</td>
-              <td>{row.after ?? t('comparison.gap.unknown')}</td>
-              <GapCell row={row} />
+              <td>{row.before ?? words('comparison.gap.unknown')}</td>
+              <td>{row.after ?? words('comparison.gap.unknown')}</td>
+              <GapCell row={row} words={words} />
             </tr>
           ))}
         </tbody>
@@ -124,7 +130,7 @@ function BeforeAfterBanner({
           )}
           {contributorNotice && <span data-testid="presenter-before-after-contributor">{t('comparison.contributor')}</span>}
           {/* The list cut, the marks on the maps are partial: said as the panel of the comparison says it (neutral audit ERGO-03). */}
-          {difference?.truncated === true && <span data-testid="presenter-before-after-truncated">{`${t('comparison.truncated')} ${t('comparison.marks_partial')}`}</span>}
+          {difference?.truncated === true && <span data-testid="presenter-before-after-truncated">{sentences([t('comparison.truncated'), t('comparison.marks_partial')], t)}</span>}
         </div>
       )}
     </div>
@@ -183,7 +189,7 @@ export function PresenterBeforeAfter({
           )}
         </div>
       )}
-      {showGap && <PresenterGapCard rows={rows} onClose={beforeAfter.toggleGap} />}
+      {showGap && <PresenterGapCard rows={rows} words={presentation.t} language={presentation.language} onClose={beforeAfter.toggleGap} />}
     </>
   );
 }

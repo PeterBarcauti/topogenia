@@ -1,5 +1,5 @@
 // ModelConfigurations.cs
-// The list of the configurations of the model, one per record of the domain (the rule set and the rules of a project included) plus the history of the schema, the settings of the assistant, the comments of presentation of the steps and of the flows, the voices of the projects and the frozen contents of the milestones.
+// The list of the configurations of the model, one per record of the domain (the rule set and the rules of a project included) plus the history of the schema, the settings of the assistant, the comments of presentation of the steps and of the flows, the voices of the projects, the frozen contents of the milestones and the contents of the attachments.
 
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +27,8 @@ public static class ModelConfigurations
         modelBuilder.ApplyConfiguration(new StepSheetConfiguration());
         modelBuilder.ApplyConfiguration(new SheetOperationConfiguration());
         modelBuilder.ApplyConfiguration(new StepSheetVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new StepSheetVersionTranslationConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectToolConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new PainPointConfiguration());
         modelBuilder.ApplyConfiguration(new PainPointStatusChangeConfiguration());
@@ -48,6 +50,10 @@ public static class ModelConfigurations
         modelBuilder.ApplyConfiguration(new PresentationVoiceConfiguration());
         modelBuilder.ApplyConfiguration(new MilestoneConfiguration());
         modelBuilder.ApplyConfiguration(new MilestoneDocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new MapNoteConfiguration());
+        modelBuilder.ApplyConfiguration(new MapAttachmentConfiguration());
+        modelBuilder.ApplyConfiguration(new MilestoneAttachmentConfiguration());
+        modelBuilder.ApplyConfiguration(new AttachmentContentConfiguration());
         StoredTexts.Apply(modelBuilder);
     }
 }

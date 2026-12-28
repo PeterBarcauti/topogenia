@@ -1,6 +1,7 @@
 // PmapFormat.cs
-// Fixed names and limits of the .pmap format 1.6, which reads the formats 1.1 to 1.5 too (annex A 2.17, ADR 054, ADR 085, ADR 091, ADR 094, ADR 105, ADR 128).
+// Fixed names and limits of the .pmap format 1.7, which reads the formats 1.1 to 1.6 too (annex A 2.17, ADR 054, ADR 085, ADR 091, ADR 094, ADR 105, ADR 128, lot 13 cadrage 5.2).
 
+using Topogenia.Domain.Notes;
 using Topogenia.Domain.Projects;
 using Topogenia.Domain.Structure;
 
@@ -17,10 +18,18 @@ public static class PmapFormat
     public static string Name { get; } = nameof(Topogenia).ToLowerInvariant();
 
     /// <summary>
-    /// The current version (1.6, ADR 118 and 128: the rule set of the project and the numbers of the rules a sheet cites),
-    /// written only when the document carries a rule set or a sheet cites a number.
+    /// The current version (1.7, 3.6, lot 13 cadrage 5.2: the notes of the maps, the mark « to check », the translations of
+    /// the sheets, of their operations, documents and pain points, of the description of the project and of the names of
+    /// tools, the identifier of an operation), written only when the document carries a note, a mark or one of those
+    /// translations.
     /// </summary>
-    public const string Version = "1.6";
+    public const string Version = "1.7";
+
+    /// <summary>
+    /// The version written when the document carries none of the additions of the 1.7 but a rule set or a number a sheet
+    /// cites (1.6, ADR 118 and 128): its content is then the one of the 1.6, which the version 3.5 of the application reads.
+    /// </summary>
+    public const string VersionWithoutNotes = "1.6";
 
     /// <summary>
     /// The version written when the document carries no rule but an addition of a whole copy (1.5, ADR 105: the comments of
@@ -54,7 +63,7 @@ public static class PmapFormat
     public const string PreviousVersion = "1.1";
 
     /// <summary>The versions read.</summary>
-    public static IReadOnlyList<string> Versions { get; } = [PreviousVersion, VersionWithoutRoutes, VersionWithoutSummaries, VersionWithoutExtras, VersionWithoutRules, Version];
+    public static IReadOnlyList<string> Versions { get; } = [PreviousVersion, VersionWithoutRoutes, VersionWithoutSummaries, VersionWithoutExtras, VersionWithoutRules, VersionWithoutNotes, Version];
 
     public const string Extension = ".pmap";
 
@@ -86,6 +95,12 @@ public static class PmapFormat
 
     /// <summary>The longest code of a pain point read (1.5): informative, `PRJ-I001` for the application, which numbers its own.</summary>
     public const int PainPointCodeMax = 32;
+
+    /// <summary>The most notes a file carries, every map counted: the bound of a project (lot 13 cadrage 2.7), the only one a file checks.</summary>
+    public const int NotesMax = MapNoteRules.MaxPerProject;
+
+    /// <summary>The longest text of a note, the one of the domain.</summary>
+    public const int NoteTextMax = MapNoteRules.TextMax;
 
     /// <summary>The deepest JSON read (A-4-24).</summary>
     public const int JsonDepthMax = 256;

@@ -1,5 +1,5 @@
 // mermaidImport.test.ts
-// A Mermaid flowchart opened as a process (plan 3.1, L6): its shapes, its links and their labels, its chains, its subgraphs as lanes, its styles set aside and said; the flowchart and the Markdown the application exports read back as they were; texts at random that never raise but a refusal, read in a bounded time; every file written valid for the published schema of the .pmap 1.2.
+// A Mermaid flowchart opened as a process (plan 3.1, L6): its shapes, its links and their labels, its chains, its subgraphs as lanes, its styles set aside and said; the flowchart and the Markdown the application exports read back as they were, their lines broken with or without a space (decision 147); texts at random that never raise but a refusal, read in a bounded time; every file written valid for the published schema of the .pmap 1.2.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -219,6 +219,28 @@ describe('the flowchart the application exports, read back (plan 3.1, L3 and L6)
     const plain = open(text, true);
     expect(stepsOf(plain)).toEqual([['Demande reçue', 'start', 'Commercial'], ['Vérifier la demande', 'task', 'Commercial'], ['Conforme ?', 'decision', 'Commercial'], ['Facture émise', 'end', 'Comptabilité']]);
     expect(flowsOf(plain)).toEqual(['Demande reçue>Vérifier la demande', 'Vérifier la demande>Conforme ?', 'Conforme ?>Vérifier la demande (non)', 'Conforme ?>Facture émise (oui)']);
+  });
+
+  it('gives back a Japanese, Chinese, Korean or Thai text as it was, its lines broken with or without a space (decision 147)', () => {
+    const labels = [
+      '申請者は休暇申請書に記入して上長に提出し、承認を受けてから人事部に回付します', '申请人填写休假申请表并提交给上级领导审批后由人事部门统一归档保存',
+      '대한민국의 수도는 서울특별시이고 가장 큰 항구 도시는 부산광역시입니다', 'ภาษาไทยเป็นภาษาที่สวยงามมากและมีประวัติศาสตร์ยาวนาน',
+      'Excel で 受注 データ を 集計 して 上長 に メール で 報告 します',
+    ];
+    const lane = '営業部門と管理部門と経理部門の担当者が一緒に確認する作業';
+    const map = mapOf({ lanes: [laneOf('l1', 0, { name: lane })], steps: labels.map((label, index) => stepOf(`s${String(index)}`, 'l1', index, { label })) });
+    const file = open(flowchartOf(map, 'ja'));
+    expect(file.map.steps.map((step) => step.label)).toEqual(labels);
+    expect(file.map.lanes.map((each) => each.name)).toEqual([lane]);
+    // A line broken without a space ends with the zero width space; a file of the 3.5 has none, its word cut by a hyphen at a full line.
+    const diagram = 'flowchart LR\n  A["あいう\u{200B}<br/>えお"] --> B["あいうえおかきくけこさしすせそたちつてとなにぬ-<br/>ねの"]\n  B --> C["Excel で<br/>集計"]';
+    expect(open(diagram).map.steps.map((step) => step.label)).toEqual(['あいうえお', 'あいうえおかきくけこさしすせそたちつてとなにぬねの', 'Excel で 集計']);
+  });
+
+  it('gives back a Latin code the export cut by force away from its hyphen, and a word cut at a full line, as they were (decision 147)', () => {
+    const labels = ['Code ABCDEFGHIJKLMNOPQRSTUV-WXYZ reçu', 'ABCDEFGHIJKLMNOPQRSTUVW-XYZ', 'ABCDEFGHIJKLMNOPQRSTUVWX-YZ', 'Anticonstitutionnellement-vérifier'];
+    const map = mapOf({ lanes: [laneOf('l1', 0, { name: 'Commercial' })], steps: labels.map((label, index) => stepOf(`s${String(index)}`, 'l1', index, { label })) });
+    expect(open(flowchartOf(map, 'fr')).map.steps.map((step) => step.label)).toEqual(labels);
   });
 });
 

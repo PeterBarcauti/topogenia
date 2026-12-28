@@ -31,4 +31,9 @@ describe('the dialog of the translations (B-5-02 to B-5-05)', () => {
     expect([rule('.glossary', 'align-self'), rule('.glossary-text', 'font-family'), rule('.glossary-text', 'resize')]).toEqual(['stretch', 'var(--font-mono)', 'vertical']);
     expect([rule('.translation-report', 'background'), rule('.manual-original', 'background')]).toEqual(['var(--lane-even)', 'var(--table-header-bg)']);
   });
+
+  it('the rows left aside scroll in their own box, a long original on several lines; the coverage of the languages as a table of the charter, its figures aligned (lot 13)', () => {
+    expect([rule('.translation-rows ul', 'max-height'), rule('.translation-rows ul', 'overflow-y'), rule('.translation-rows li', 'overflow-wrap')]).toEqual(['200px', 'auto', 'anywhere']);
+    expect([rule('.translation-coverage', 'border-collapse'), rule('.translation-coverage td', 'font-variant-numeric'), rule('.translation-coverage td', 'border-top')]).toEqual(['collapse', 'tabular-nums', '1px solid var(--lane-separator)']);
+  });
 });

@@ -1,5 +1,5 @@
 <!-- PROMPT_croquis_vers_pmap.md -->
-<!-- Consigne à donner à une IA avec la photo d'un croquis de processus pour obtenir un fichier .pmap 1.6 -->
+<!-- Consigne à donner à une IA avec la photo d'un croquis de processus pour obtenir un fichier .pmap 1.7 -->
 
 # Consigne : d'un croquis de processus à un fichier `.pmap`
 
@@ -12,7 +12,7 @@ dans un fichier `.pmap`).
 ## Ta mission
 
 Tu reçois la photo d'un croquis de processus, souvent dessiné à la main : des bandes horizontales (les couloirs, un par
-acteur), des boîtes (les étapes), des flèches et parfois des notes. Produis le fichier `.pmap` version 1.6 qui reproduit
+acteur), des boîtes (les étapes), des flèches et parfois des notes. Produis le fichier `.pmap` version 1.7 qui reproduit
 ce croquis, conforme au guide `PMAP_GUIDE_IA.md`.
 
 ## Comment lire le croquis
@@ -38,11 +38,16 @@ ce croquis, conforme au guide `PMAP_GUIDE_IA.md`.
 5. **Détail d'une étape** : si le croquis détaille une boîte dans un encadré à part (un zoom), mets ce détail dans
    `sub_map` de l'étape, avec ses propres couloirs, étapes et liens. N'y ajoute pas de début ni de fin s'ils ne sont pas
    dessinés.
-6. **RACI** : seulement si le croquis l'indique (lettres A, C, I près d'une étape, ou tableau RACI). Le couloir de
+6. **RACI** : seulement si le croquis l'indique (lettres A, S, C, I près d'une étape, ou tableau RACI). Le couloir de
    l'étape est le R ; `raci` donne le rôle des autres couloirs. Sinon, n'écris pas `raci`.
 7. **Notes près d'une boîte** (« 15 min », « tous les lundis », « sur le tableur », « reçoit le devis ») : elles vont
    dans la fiche de l'étape (`sheet`, section 7 du guide) : `duration_minutes`, `frequency`, `tools`, `inputs`,
-   `outputs`... Une note qui ne se range nulle part va dans `free_text`.
+   `outputs`... Dans `sheet.tools`, sépare plusieurs outils par `, ` ; dans `procedure[].tool` et dans
+   `project.tool_translations` (`name` et `translations`), écris un seul outil par nom, sans virgule, point-virgule ni
+   retour à la ligne (ni leurs formes pleine chasse ou japonaises `、`, `，`, `；`, `U+FF64`). Une remarque qui ne se
+   range pas dans la fiche devient une **note** (`notes`, section 7 quater du guide), sur l'étape ou la flèche près de
+   laquelle elle est écrite, ou sur la carte (`map.notes`) si elle parle de l'ensemble.
+   Écris `ink_color` seulement si le croquis porte plusieurs couleurs de feutre ; n'écris pas `offset`.
 8. **Règles de gestion** : un numéro de règle écrit près d'une boîte (« ACH-001 », « règle R12 ») va dans `rules` de la
    fiche de l'étape (`"sheet": { "rules": ["ACH-001"] }`, section 7 ter du guide), recopié tel quel, sans espace ni
    accent ; s'il ne s'écrit pas ainsi (lettres accentuées, espaces), recopie-le dans `free_text` et signale-le. N'écris
@@ -53,7 +58,8 @@ ce croquis, conforme au guide `PMAP_GUIDE_IA.md`.
 
 - Recopie les textes tels qu'ils sont écrits ; corrige seulement l'orthographe évidente. N'invente rien : pas d'étape,
   de flèche, d'acteur, de durée ni de document absents du croquis. Un mot illisible s'écrit au plus près, et tu le
-  signales.
+  signales : `needs_review` à `true` sur le couloir, l'étape, la flèche ou la note que tu n'as pas lue avec certitude,
+  jamais ailleurs.
 - `uncertainties` liste seulement les doutes qui peuvent changer le sens du processus, une phrase par point, en citant
   l'étape : « Étape e4 : mot illisible, lu "Contrôler" ». Pas de doute : pas de `uncertainties`.
 - Identifiants courts, uniques dans tout le fichier : `c1`, `c2`... pour les couloirs, `e1`, `e2`... pour les étapes,
@@ -66,7 +72,7 @@ ce croquis, conforme au guide `PMAP_GUIDE_IA.md`.
 
 ## Contrôles avant de répondre
 
-Les cases de la section 8 du guide, en particulier : `format` = `"topogenia"`, `version` = `"1.6"` ; chaque `lane`,
+Les cases de la section 8 du guide, en particulier : `format` = `"topogenia"`, `version` = `"1.7"` ; chaque `lane`,
 `source`, `target` et clé de `raci` dans la même carte ; colonnes pour toutes les étapes ou pour aucune ; pas de
 `sub_map`, de `raci` ni de `sheet` sur `start`, `end`, `parallel`, `inclusive`.
 
@@ -78,12 +84,13 @@ Réponds uniquement par le contenu du fichier, dans un seul bloc de code `json`,
 
 Croquis : deux bandes « Demandeur » et « Acheteur ». Dans « Demandeur », un rond « Besoin identifié » puis une boîte
 « Saisir la demande », annotée « 10 min » ; une flèche descend vers la boîte « Passer la commande » de « Acheteur »
-(premier mot à moitié effacé), annotée « ACH-001 », suivie d'un rond « Commande envoyée ».
+(premier mot à moitié effacé), annotée « ACH-001 » et, au feutre rouge, « Délai trop long », suivie d'un rond « Commande
+envoyée ».
 
 ```json
 {
   "format": "topogenia",
-  "version": "1.6",
+  "version": "1.7",
   "generated_by": "Une IA, depuis un croquis",
   "project": { "name": "Demande d'achat", "language": "fr" },
   "map": {
@@ -94,7 +101,8 @@ Croquis : deux bandes « Demandeur » et « Acheteur ». Dans « Demandeur », u
     "steps": [
       { "id": "e1", "lane": "c1", "label": "Besoin identifié", "type": "start", "column": 0 },
       { "id": "e2", "lane": "c1", "label": "Saisir la demande", "type": "task", "column": 1, "sheet": { "duration_minutes": 10 } },
-      { "id": "e3", "lane": "c2", "label": "Passer la commande", "type": "task", "column": 2, "sheet": { "rules": ["ACH-001"] } },
+      { "id": "e3", "lane": "c2", "label": "Passer la commande", "type": "task", "column": 2, "needs_review": true, "sheet": { "rules": ["ACH-001"] },
+        "notes": [ { "text": "Délai trop long", "ink_color": "red" } ] },
       { "id": "e4", "lane": "c2", "label": "Commande envoyée", "type": "end", "column": 3 }
     ],
     "flows": [
@@ -111,14 +119,14 @@ Croquis : deux bandes « Demandeur » et « Acheteur ». Dans « Demandeur », u
 
 ## Schéma du fichier
 
-Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.schema.json`.
+Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.7.schema.json`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "pmap-1.6.schema.json",
-  "title": "Fichier .pmap, version 1.6",
-  "description": "Carte de processus en couloirs : couloirs, étapes, flèches, rôles RACI, cartes détaillées, traductions et fiches d'étape facultatives, et en 1.2 les saisies du flux de valeur (volume entrant, parts, délai, effectif, temps de travail). Le schéma décrit la forme ; docs/format-pmap.md ajoute les règles de cohérence qu'un schéma ne sait pas dire ; en 1.3 le tracé choisi d'une flèche (côtés et passage, ADR 091), que l'IA n'écrit pas ; en 1.5 ce que porte une copie entière (ADR 105) : commentaires de présentation des étapes et des flèches, glossaire du projet, code et état d'un irritant. En 1.6 (Topogenia 3.5) : le référentiel de règles du projet (rules) et les numéros des règles que cite une fiche (sheet.rules). En 1.6, aucune chaîne ne porte un caractère refusé : les neuf caractères de sens d'écriture à état (U+202A à U+202E, U+2066 à U+2069) et les non-caractères U+FFFE et U+FFFF ; un fichier 1.5 ou antérieur qui en porte reste lu, et nettoyé. Le schéma ne dit pas, et le lecteur vérifie : aucun demi-substitut isolé ; au moins une langue et 200 au plus par texte de règle ; un code de langue par clé (35 caractères au plus, forme du schéma des règles) ; deux codes de langue qui ne diffèrent que par la casse refusés ; un numéro de règle une seule fois dans le référentiel, et une seule fois dans une fiche ; les jours et les heures existent ; le port d'une adresse de règle va de 1 à 65 535, une adresse de version 6 entre crochets est bien formée, et un hôte numérique (sa dernière partie est un nombre pour un navigateur : des chiffres, ou 0x et des chiffres hexadécimaux) s'écrit sous sa forme de quatre nombres, avec ou sans point final, celle que le navigateur ouvrira. Un motif écrit ^...$ se lit avec une fin de texte stricte : le $ ne désigne jamais la place qui précède un saut de ligne final. Un lecteur dont le moteur d'expressions régulières l'entend autrement (c'est le cas de .NET) doit le lire comme une fin absolue.",
+  "$id": "pmap-1.7.schema.json",
+  "title": "Fichier .pmap, version 1.7",
+  "description": "Carte de processus en couloirs : couloirs, étapes, flèches, rôles RACI, cartes détaillées, traductions et fiches d'étape facultatives, et en 1.2 les saisies du flux de valeur (volume entrant, parts, délai, effectif, temps de travail). Le schéma décrit la forme ; docs/format-pmap.md ajoute les règles de cohérence qu'un schéma ne sait pas dire ; en 1.3 le tracé choisi d'une flèche (côtés et passage, ADR 091), que l'IA n'écrit pas ; en 1.5 ce que porte une copie entière (ADR 105) : commentaires de présentation des étapes et des flèches, glossaire du projet, code et état d'un irritant. En 1.6 (Topogenia 3.5) : le référentiel de règles du projet (rules) et les numéros des règles que cite une fiche (sheet.rules). En 1.6, aucune chaîne ne porte un caractère refusé : les neuf caractères de sens d'écriture à état (U+202A à U+202E, U+2066 à U+2069) et les non-caractères U+FFFE et U+FFFF ; un fichier 1.5 ou antérieur qui en porte reste lu, et nettoyé. Le schéma ne dit pas, et le lecteur vérifie : aucun demi-substitut isolé ; au moins une langue et 200 au plus par texte de règle ; un code de langue par clé (35 caractères au plus, forme du schéma des règles) ; deux codes de langue qui ne diffèrent que par la casse refusés ; un numéro de règle une seule fois dans le référentiel, et une seule fois dans une fiche ; les jours et les heures existent ; le port d'une adresse de règle va de 1 à 65 535, une adresse de version 6 entre crochets est bien formée, et un hôte numérique (sa dernière partie est un nombre pour un navigateur : des chiffres, ou 0x et des chiffres hexadécimaux) s'écrit sous sa forme de quatre nombres, avec ou sans point final, celle que le navigateur ouvrira. Un motif écrit ^...$ se lit avec une fin de texte stricte : le $ ne désigne jamais la place qui précède un saut de ligne final. Un lecteur dont le moteur d'expressions régulières l'entend autrement (c'est le cas de .NET) doit le lire comme une fin absolue. En 1.7 (Topogenia 3.6) : les notes d'une carte, d'une étape et d'une flèche (notes), la marque « à vérifier » d'un couloir, d'une étape, d'une flèche et d'une note (needs_review), les traductions des textes que la 3.6 traduit (description du projet, acteur, but et texte libre d'une fiche, ligne du mode opératoire, nom d'un document, irritant et action, texte d'une note), les noms d'outils du projet avec leurs traductions (project.tool_translations) et l'identifiant facultatif d'une ligne du mode opératoire (procedure[].id). Un fichier .pmap ne porte aucune image ni aucune pièce jointe, et d'une traduction il porte le texte seul : ni sa provenance ni son témoin « à revoir ». Le schéma ne dit pas, et le lecteur vérifie : 2 000 notes au plus dans le fichier, toutes cartes confondues ; une note de carte (map.notes) n'a pas de décalage (offset) ; un nom d'outil une seule fois, sans tenir compte de la casse ; l'identifiant d'une ligne est unique dans tout le fichier, comme tout identifiant ; une traduction a au plus une fois et demie la longueur permise à son texte d'origine.",
   "type": "object",
   "required": [
     "format",
@@ -139,8 +147,8 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
       "description": "Toujours \"topogenia\"."
     },
     "version": {
-      "const": "1.6",
-      "description": "Version 1.6 ; l'application lit aussi les fichiers 1.5 à 1.1, sans ce que les versions suivantes ajoutent. Elle écrit 1.6 seulement quand le fichier porte un référentiel de règles ou qu'une fiche cite un numéro de règle, sinon la plus ancienne version qui porte le contenu (1.5 à 1.2)."
+      "const": "1.7",
+      "description": "Version 1.7 ; l'application lit aussi les fichiers 1.6 à 1.1, sans ce que les versions suivantes ajoutent. Elle écrit 1.7 seulement quand le fichier porte une note, une marque « à vérifier », une traduction d'un texte que la 3.6 traduit ou un nom d'outil traduit ; sinon la plus ancienne version qui porte le contenu (1.6 à 1.2). L'identifiant d'une ligne du mode opératoire ne fait pas, seul, écrire la 1.7."
     },
     "generated_by": {
       "type": "string",
@@ -165,11 +173,14 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
     "uncertainties": {
       "type": "array",
       "items": {
-        "type": "string",
-        "maxLength": 500,
-        "not": {
-          "pattern": "[\\u202A-\\u202E\\u2066-\\u2069\\uFFFE\\uFFFF]"
-        }
+        "allOf": [
+          {
+            "$ref": "#/$defs/text"
+          },
+          {
+            "maxLength": 500
+          }
+        ]
       },
       "description": "Points à faire vérifier par une personne ; les 50 premiers sont gardés et affichés à l'ouverture."
     },
@@ -213,6 +224,12 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
         }
       },
       "description": "Le texte dans les autres langues configurées : { \"en\": \"...\" }."
+    },
+    "without_tool_separator": {
+      "description": "Aucun des sept séparateurs d'outils (virgule, point-virgule, retour à la ligne entre deux caractères non blancs, U+3001, U+FF0C, U+FF1B, U+FF64) : les blancs de tête et de fin sont retirés par le lecteur avant ce contrôle.",
+      "not": {
+        "pattern": "[,;\\u3001\\uFF0C\\uFF1B\\uFF64]|^[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000][^\\r\\n]*[\\r\\n][\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+      }
     },
     "project": {
       "type": "object",
@@ -283,6 +300,53 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
               }
             }
           ]
+        },
+        "description_translations": {
+          "$ref": "#/$defs/translations",
+          "description": "La description du projet dans les autres langues configurées (1.7)."
+        },
+        "tool_translations": {
+          "type": "array",
+          "description": "Noms d'outils du projet cités par les fiches du fichier, avec leurs traductions (1.7). Un nom une seule fois, sans tenir compte de la casse ; aucun séparateur d'outils, ni dans le nom ni dans ses traductions.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/text"
+                  },
+                  {
+                    "maxLength": 200
+                  },
+                  {
+                    "$ref": "#/$defs/without_tool_separator"
+                  }
+                ]
+              },
+              "translations": {
+                "type": "object",
+                "description": "Le nom de l'outil dans les autres langues configurées : { \"en\": \"...\" }. Aucun séparateur d'outils.",
+                "additionalProperties": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "not": {
+                        "pattern": "[\\u202A-\\u202E\\u2066-\\u2069\\uFFFE\\uFFFF]"
+                      }
+                    },
+                    {
+                      "$ref": "#/$defs/without_tool_separator"
+                    }
+                  ]
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -365,6 +429,13 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
         },
         "summary": {
           "$ref": "#/$defs/summary"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/note"
+          },
+          "description": "Notes de la carte (1.7), sans décalage."
         }
       }
     },
@@ -430,6 +501,10 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
         },
         "translations": {
           "$ref": "#/$defs/translations"
+        },
+        "needs_review": {
+          "type": "boolean",
+          "description": "Marque « à vérifier » (1.7) : une personne doit relire cet élément. Absente ou false : rien à relire."
         }
       }
     },
@@ -547,6 +622,17 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
               ]
             }
           }
+        },
+        "needs_review": {
+          "type": "boolean",
+          "description": "Marque « à vérifier » (1.7) : une personne doit relire cet élément. Absente ou false : rien à relire."
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/note"
+          },
+          "description": "Notes accrochées à cet élément (1.7)."
         }
       }
     },
@@ -782,6 +868,17 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
         "comment": {
           "$ref": "#/$defs/comment",
           "description": "Commentaire dit pendant le passage d'une étape à la suivante ; son text est dans la langue de l'étape de départ."
+        },
+        "needs_review": {
+          "type": "boolean",
+          "description": "Marque « à vérifier » (1.7) : une personne doit relire cet élément. Absente ou false : rien à relire."
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/note"
+          },
+          "description": "Notes accrochées à cet élément (1.7)."
         }
       }
     },
@@ -867,6 +964,16 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\S(.*\\S)?$",
+                "description": "Identifiant facultatif de la ligne (1.7), unique dans tout le fichier ; l'application ne le garde pas : une ligne ouverte reçoit un identifiant neuf.",
+                "not": {
+                  "pattern": "[\\u202A-\\u202E\\u2066-\\u2069\\uFFFE\\uFFFF]"
+                }
+              },
               "text": {
                 "type": "string",
                 "maxLength": 1000,
@@ -894,6 +1001,10 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
                   "send",
                   "wait"
                 ]
+              },
+              "translations": {
+                "$ref": "#/$defs/translations",
+                "description": "Le texte de la ligne dans les autres langues configurées (1.7)."
               }
             }
           }
@@ -930,6 +1041,18 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
             "$ref": "#/$defs/rule_id"
           },
           "description": "Numéros des règles que l'étape applique (1.6), dans l'ordre de la saisie, chacun une seule fois ; un numéro n'a pas besoin d'exister dans le référentiel (il s'affiche alors « Règle à définir »)."
+        },
+        "actor_translations": {
+          "$ref": "#/$defs/translations",
+          "description": "L'acteur dans les autres langues configurées (1.7)."
+        },
+        "purpose_translations": {
+          "$ref": "#/$defs/translations",
+          "description": "Le but dans les autres langues configurées (1.7)."
+        },
+        "free_text_translations": {
+          "$ref": "#/$defs/translations",
+          "description": "Le texte libre dans les autres langues configurées (1.7)."
         }
       }
     },
@@ -965,6 +1088,10 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
         },
         "medium": {
           "$ref": "#/$defs/medium"
+        },
+        "translations": {
+          "$ref": "#/$defs/translations",
+          "description": "Le nom du document dans les autres langues configurées (1.7)."
         }
       }
     },
@@ -1004,6 +1131,10 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
         },
         "medium": {
           "$ref": "#/$defs/medium"
+        },
+        "translations": {
+          "$ref": "#/$defs/translations",
+          "description": "Le nom du document dans les autres langues configurées (1.7)."
         }
       }
     },
@@ -1093,6 +1224,14 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
           "type": "string",
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
           "description": "Échéance de l'action, un jour sans heure."
+        },
+        "pain_point_translations": {
+          "$ref": "#/$defs/translations",
+          "description": "L'irritant dans les autres langues configurées (1.7)."
+        },
+        "action_translations": {
+          "$ref": "#/$defs/translations",
+          "description": "L'action dans les autres langues configurées (1.7)."
         }
       }
     },
@@ -1226,6 +1365,61 @@ Le fichier produit respecte ce schéma JSON, copie exacte de `schemas/pmap-1.6.s
           "items": {
             "$ref": "#/$defs/rule"
           }
+        }
+      }
+    },
+    "note": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "Une note (1.7) : un texte libre accroché à une carte, une étape ou une flèche. Deux notes au même texte restent deux notes ; l'ordre de la liste est leur ordre.",
+      "properties": {
+        "text": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "maxLength": 2000
+            }
+          ]
+        },
+        "ink_color": {
+          "type": "string",
+          "description": "Couleur du feutre d'une note relevée sur un tableau : black, blue, red, green, orange, purple, yellow, pink ou other, sans tenir compte de la casse. Un autre code n'est jamais refusé : il est lu comme other.",
+          "not": {
+            "pattern": "[\\u202A-\\u202E\\u2066-\\u2069\\uFFFE\\uFFFF]"
+          }
+        },
+        "needs_review": {
+          "type": "boolean",
+          "description": "Marque « à vérifier » (1.7) : une personne doit relire cet élément. Absente ou false : rien à relire."
+        },
+        "offset": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Décalage de la note par rapport à son étape ou à sa flèche, les deux axes ensemble ; interdit sur une note de carte (map.notes).",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -600,
+              "maximum": 600
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -600,
+              "maximum": 600
+            }
+          }
+        },
+        "translations": {
+          "$ref": "#/$defs/translations"
         }
       }
     }

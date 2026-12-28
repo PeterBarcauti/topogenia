@@ -128,9 +128,10 @@ async function downloadCopy(page: Page): Promise<{ name: string; text: string }>
   }));
   const menu = await openFileMenu(page);
   // The File menu in cascade (ADR 117): three entries at a click, the groups (including the shared file in desktop mode with the pickers, ADR 129),
-  // the properties of the project last; each group holds the commands in the order of ADR 095 point 10, ADR 106, ADR 107, ADR 127 and ADR 131.
+  // the properties of the project last; each group holds the commands in the order of ADR 095 point 10, ADR 106, ADR 107, ADR 127, ADR 131 and
+  // decision 156 (the summary sheet right after the PDF of the project, 3.6, lot 6).
   expect(await menu.getByRole('menuitem').allTextContents()).toEqual([
-    'Ouvrir un fichier…', 'Enregistrer en .pmap', 'Copier la carte en image', 'Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA',
+    'Ouvrir un fichier…', 'Enregistrer en .pmap…', 'Copier la carte en image', 'Exporter la carte', 'Projet', 'Paquet d’échange', 'Assistant IA',
     ...(MODE === 'desktop' && hasSharing ? ['Fichier partagé'] : []),
     'Propriétés du projet…',
   ]);
@@ -141,10 +142,11 @@ async function downloadCopy(page: Page): Promise<{ name: string; text: string }>
   expect(await group('Exporter la carte')).toEqual([
     'PDF (A3 paysage)', 'Image PNG', 'Image SVG…', 'Excel', 'Markdown (Mermaid)', 'BPMN 2.0 (.bpmn)…',
     hasVideo ? 'Vidéo de la présentation…' : 'Vidéo non prise en charge',
+    'Diapositives PowerPoint…',
     'Imprimer en grand…',
   ]);
   expect(await group('Projet')).toEqual([
-    'Tout le projet en PDF…', 'Télécharger (.pmap)', 'Insérer un fichier…', 'Dupliquer le projet…', 'Créer l’état cible…', 'Jalons…', 'Charger des règles…',
+    'Tout le projet en PDF…', 'Feuille de synthèse…', 'Télécharger (.pmap)…', 'Insérer un fichier…', 'Images jointes (0)…', 'Dupliquer le projet…', 'Créer l’état cible…', 'Jalons…', 'Charger des règles…',
   ]);
   // The package of exchange of the facilitator (ADR 058 § 8, ADR 062 § 5).
   expect(await group('Paquet d’échange')).toEqual(['Exporter un paquet…', 'Importer un paquet…', 'Remplacer par un paquet…']);
@@ -154,6 +156,8 @@ async function downloadCopy(page: Page): Promise<{ name: string; text: string }>
   }
   const download = page.waitForEvent('download');
   await (await fileEntry(page, 'file.download')).click();
+  // The format of the version 3.5 on option, and what the copy leaves out, before the file is made (3.6).
+  await page.getByTestId('pmap-copy-confirm').click();
   const file = await download;
   await expect(page.getByText('Copie des cartes téléchargée')).toBeVisible();
   return { name: file.suggestedFilename(), text: readFileSync(await file.path(), 'utf-8') };

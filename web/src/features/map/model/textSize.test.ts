@@ -1,8 +1,8 @@
 // textSize.test.ts
-// The sizes of the label box of a flow and of the label under a gateway, as the routing keeps them clear (B-3.4-35, B-3.4-38, AR-57).
+// The sizes of the label box of a flow and of the label under a gateway, as the routing keeps them clear (B-3.4-35, B-3.4-38, AR-57); the lines cut and abridged by the one rule of the lines, the measure given the language of the text (decision 147).
 
 import { EDGE_LABEL, GATEWAY_LABEL } from './geometry/constants.ts';
-import { canvasMeasure, edgeLabelSize, estimateMeasure, gatewayLabelSize, wrapLines, type TextMeasure } from './textSize.ts';
+import { canvasMeasure, clampLines, edgeLabelSize, estimateMeasure, gatewayLabelSize, wrapLines, type TextMeasure } from './textSize.ts';
 
 /** Six pixels a character, whatever the font: sizes that can be computed by hand. */
 const six: TextMeasure = (text) => text.length * 6;
@@ -95,7 +95,7 @@ describe('the measure of the browser', () => {
     const ten = { size: 10, weight: 500 };
     expect(estimateMeasure('受注管理', ten)).toBeCloseTo(40);
     expect(estimateMeasure('한국어', ten)).toBeCloseTo(30);
-    expect(estimateMeasure('（ERP）', ten)).toBeCloseTo(36.8);
+    expect(estimateMeasure('（Calc）', ten)).toBeCloseTo(42.4);
     expect(estimateMeasure('Excel', ten)).toBeCloseTo(28);
   });
 
@@ -130,9 +130,57 @@ describe('the measure of the browser', () => {
     // Two forbidden marks in a row right at the boundary: pulls back to the last allowed character.
     const paired = wrapLines('あいうえ」。かき', 50, ten, font);
     expect(paired).toEqual(['あいう', 'え」。かき']);
-    // Leading closing mark before a forbidden break, all-punctuation string, and a 1-char width all terminate without losing text.
+    // Leading closing mark before a forbidden break, all-punctuation string, and a 1-char width all terminate without losing text;
+    // a closing mark never opens a line, even cut by force: it keeps the character before it, the line passing the width (decision 147).
     expect(wrapLines('」あいうえ。', 50, ten, font)).toEqual(['」あいう', 'え。']);
-    expect(wrapLines('」』）」。、', 30, ten, font)).toEqual(['」』）', '」。、']);
-    expect(wrapLines('あ。い', 10, ten, font)).toEqual(['あ', '。', 'い']);
+    expect(wrapLines('」』）」。、', 30, ten, font)).toEqual(['」』）」。、']);
+    expect(wrapLines('あ。い', 10, ten, font)).toEqual(['あ。', 'い']);
+  });
+});
+
+describe('the one rule of the lines, read from its module (decision 147)', () => {
+  const ten: TextMeasure = (text) => text.length * 10;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('the measure receives the language of the text and the legible rendering', () => {
+    const pen = { font: '', lang: 'inherit', textRendering: 'auto', measureText: (text: string) => ({ width: text.length * 7 }) as TextMetrics };
+    const seen: string[] = [];
+    const measureText = vi.spyOn(pen, 'measureText').mockImplementation((text) => {
+      seen.push(`${pen.lang} ${pen.textRendering} ${text}`);
+      return { width: text.length * 7 } as TextMetrics;
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen as unknown as CanvasRenderingContext2D);
+    const measure = canvasMeasure();
+    for (const language of ['ja', 'zh', 'ja']) measure('受注', font, language);
+    expect(seen).toEqual(['ja optimizeLegibility 受注', 'zh optimizeLegibility 受注']);
+    expect(measureText).toHaveBeenCalledTimes(2);
+    const languages = new Set<string | undefined>();
+    wrapLines('受注管理', 20, (text, _font, language) => {
+      languages.add(language);
+      return text.length * 10;
+    }, font, 'zh');
+    expect([...languages]).toEqual(['zh']);
+  });
+
+  it('wraps Japanese and Chinese by the rule: a small kana or a comma never starts a line, an opening bracket never ends one', () => {
+    expect(wrapLines('あいうえおッか', 50, ten, font)).toEqual(['あいうえ', 'おッか']);
+    expect(wrapLines('我们今天开，会议', 50, ten, font)).toEqual(['我们今天', '开，会议']);
+    expect(wrapLines('我们今天（开会议', 50, ten, font)).toEqual(['我们今天', '（开会议']);
+  });
+
+  it('holds a Japanese or Chinese text on its lines by the rule, the last abridged by graphemes', () => {
+    expect(clampLines('申請者は休暇申請書に記入', 50, 2, ten, font)).toEqual(['申請者は休', '暇申請書…']);
+    expect(clampLines('申请人填写休假申请表并提交', 50, 2, ten, font)).toEqual(['申请人填写', '休假申请…']);
+    expect(clampLines('Valider la demande du client final', 60, 2, six, font)).toEqual(['Valider la', 'demande d…']);
+  });
+
+  it('counts a character of an ideographic plane or of Yi one em wide, half-width katakana as letters, by the one table of the module', () => {
+    const tenPx = { size: 10, weight: 500 };
+    expect(estimateMeasure('\u{20B9F}', tenPx)).toBeCloseTo(10);
+    expect(estimateMeasure('ꀀ', tenPx)).toBeCloseTo(10);
+    expect(estimateMeasure('ﾌﾟﾛｾｽ', tenPx)).toBeCloseTo(28);
   });
 });

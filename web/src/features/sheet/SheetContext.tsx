@@ -3,7 +3,9 @@
 
 import { createContext, useContext } from 'react';
 import type { Schema } from '../../api/client.ts';
+import type { ShownText } from '../../shared/i18n/shownText.ts';
 import type { Notifier } from '../../shared/ui/toasts.ts';
+import type { SheetMarks } from '../map/state/sheetMarks.ts';
 import type { SheetDraft } from './model/draft.ts';
 import type { AutoSave } from './state/autoSave.ts';
 
@@ -15,6 +17,11 @@ export interface SheetStep {
   readonly code: string;
   readonly label: string;
   readonly laneName: string;
+  /** The name of the lane as it was entered: an actor that bears it follows its translations (3.6, lot 13); none where the map does not say. */
+  readonly laneSourceName?: string | undefined;
+  /** The language the label and the name of the lane are written in as shown (ADR 083), for the head to declare; none where the map does not say. */
+  readonly labelLanguage?: string | null | undefined;
+  readonly laneLanguage?: string | null | undefined;
   readonly assigneeUserId: string | null;
 }
 
@@ -69,6 +76,30 @@ export interface SheetPanelProps {
   readonly onPainFocused?: (() => void) | undefined;
   /** The rule set the pills are read against (lot 4): its project, and the load offered to the facilitator; none where the sheet stands alone. */
   readonly rules?: SheetRulesLink | undefined;
+  /**
+   * The marks of the sheets of the map whose typing was lost (ADR 144): set and dropped by the panel of the step, read as
+   * its sheet is read to open a marked step on its free text; none where the sheet stands alone, which opens as in 3.5.
+   */
+  readonly marks?: SheetMarks | undefined;
+  /**
+   * Asks the AI to sort the notes into the sections of the sheet, given the saving of the sheet to wait for first (ADR 144
+   * point 1); none where the sheet stands alone, without the panel of the assistant of a map.
+   */
+  readonly onSortNotes?: ((save: AutoSave) => Promise<void>) | undefined;
+  /** The language the maps of the project are shown in, for the texts of the sheet (3.6, lot 13); none where the sheet stands alone, which shows as it was written. */
+  readonly translation?: SheetTranslationLink | undefined;
+  /** The label of a step of the map in the language shown, null for a step the map does not show. */
+  readonly labelOf?: ((stepId: string) => ShownText | null) | undefined;
+}
+
+/** What the map gives the sheet of its translations: the language shown, the one of the project, which its names of tools are written in, the languages a translation is typed in and those given a field at once, the way to another language. */
+export interface SheetTranslationLink {
+  readonly projectId: string;
+  readonly language: string;
+  readonly origin?: string | undefined;
+  readonly languages: readonly string[];
+  readonly preferred: readonly string[];
+  readonly onShow: (language: string) => void;
 }
 
 /** What the map gives the sheet of its rule set: the project, whether the person may load a rules file, and how. */
@@ -89,9 +120,9 @@ export interface SheetValue {
   readonly save: AutoSave;
   /**
    * A write of the documents, one at a time: it leaves once the one before is answered, its sheet applied, then the map
-   * read again; false when refused.
+   * read again; false when refused, the message notified unless it is taken by `refused`.
    */
-  readonly runDocument: (call: () => Promise<SheetView>) => Promise<boolean>;
+  readonly runDocument: (call: () => Promise<SheetView>, refused?: (message: string) => void) => Promise<boolean>;
   /** A write of the documents asked and not answered yet: the ticks and the buttons of the documents wait. */
   readonly documentBusy: boolean;
   /**
@@ -104,6 +135,12 @@ export interface SheetValue {
   /** The message of the host that refused the rules of the sheet, said under their field until they change (lot 4). */
   readonly rulesRefusal: string | null;
 }
+
+/** The rights of a sheet read only. */
+export const NO_RIGHT: Schema<'SheetPermissions'> = { fill: false, validate: false, request_clarification: false, assign: false };
+
+/** The same sheet with nothing to fill nor to report: what is drawn in it reads its rights there; the translations keep theirs. */
+export const asRead = (value: SheetValue): SheetValue => ({ ...value, props: { ...value.props, onReport: undefined }, view: { ...value.view, permissions: NO_RIGHT } });
 
 export const SheetContext = createContext<SheetValue | null>(null);
 

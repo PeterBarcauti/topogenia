@@ -1,12 +1,20 @@
 // workbookReader.test.ts
-// The workbook brought back: sorted and completed as by Copilot, every form of cell, the refusals, the keys it did not write, the report by reason (B-5-16 to B-5-21, B-5-23); a workbook refused before it is read whole in the page (CYB-01).
+// The workbook brought back: sorted and completed as by Copilot, every form of cell, the refusals, the keys it did not write, the report by reason (B-5-16 to B-5-21, B-5-23); a workbook refused before it is read whole in the page (CYB-01); the texts of the 3.6 by their field, the cells brought back as they were given, a workbook of the 3.5.0, 100 000 rows (lot 13, cadrage 3.3 and 6.2).
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import ExcelJS from 'exceljs';
 import { buildWorkbook, CONTROL_SHEET } from './workbook.ts';
 import { cellText, parseKey, readWorkbook, WorkbookError } from './workbookReader.ts';
-import { linesByReason } from './report.ts';
+import { lineRanges, linesByReason } from './report.ts';
 import { forgedWorkbook, guardRangeWalks, guardRowWalks, row, spyLoads, zerosDeflated } from '../../../test/forgedWorkbook.ts';
-import { bytesOf, FLOW, french, opened, PROJECT, STEP, textsOf } from '../../../test/translations.ts';
+import { detailedTexts, everyText, OPERATION, PAIN_POINT, SHEET, textOf, TOOL } from '../../../test/detailedTranslations.ts';
+import { bytesOf, FLOW, french, loadWorkbookTexts, opened, PROJECT, STEP, textsOf } from '../../../test/translations.ts';
+
+/** The columns of the languages in the sample: the French of origin, then English. */
+const [FR, EN, ES] = [8, 9, 10];
+
+beforeEach(loadWorkbookTexts);
 
 async function downloaded(languages?: readonly string[], scope?: string): Promise<ExcelJS.Workbook> {
   return opened(await buildWorkbook(textsOf(languages, scope), null, french));
@@ -19,9 +27,9 @@ describe('the rows read back by their hidden key (B-5-20, B-5-21)', () => {
   it('completed and sorted as by Copilot: each translation goes back to its object with its line in the file', async () => {
     const book = await downloaded();
     const sheet = texts(book);
-    sheet.getRow(2).getCell(6).value = 'Visits';
-    sheet.getRow(3).getCell(6).value = { richText: [{ text: 'Enter ' }, { text: 'the order' }] };
-    sheet.getRow(4).getCell(5).value = 'oui';
+    sheet.getRow(2).getCell(EN).value = 'Visits';
+    sheet.getRow(3).getCell(EN).value = { richText: [{ text: 'Enter ' }, { text: 'the order' }] };
+    sheet.getRow(4).getCell(FR).value = 'oui';
     const values = [2, 3, 4].map((line) => sheet.getRow(line).values);
     [4, 3, 2].forEach((line, index) => {
       sheet.getRow(line).values = values[index] ?? [];
@@ -29,9 +37,9 @@ describe('the rows read back by their hidden key (B-5-20, B-5-21)', () => {
     const read = await readWorkbook(await bytesOf(book), PROJECT);
     expect(read.scope).toBe('missing');
     expect(read.rows).toEqual([
-      { line: 2, type: 'flow', id: FLOW, original: null, translations: { fr: 'oui', en: 'yes' } },
-      { line: 3, type: 'step', id: STEP, original: null, translations: { fr: 'Saisir la commande', en: 'Enter the order' } },
-      { line: 4, type: 'project', id: PROJECT, original: null, translations: { fr: 'Visites', en: 'Visits' } },
+      { line: 2, type: 'flow', id: FLOW, field: 'label', original: null, translations: { fr: 'oui', en: 'yes' } },
+      { line: 3, type: 'step', id: STEP, field: 'label', original: null, translations: { fr: 'Saisir la commande', en: 'Enter the order' } },
+      { line: 4, type: 'project', id: PROJECT, field: 'name', original: null, translations: { fr: 'Visites', en: 'Visits' } },
     ]);
     expect(read.unknownKeys).toEqual([]);
   });
@@ -39,9 +47,9 @@ describe('the rows read back by their hidden key (B-5-20, B-5-21)', () => {
   it('a formula gives its result, a number its digits; an empty or blank cell is not sent; the languages follow the control', async () => {
     const book = await downloaded(['fr', 'en', 'es']);
     const sheet = texts(book);
-    sheet.getRow(2).getCell(6).value = { formula: 'UPPER("visits")', result: 'VISITS' };
-    sheet.getRow(2).getCell(7).value = '   ';
-    sheet.getRow(3).getCell(7).value = 42;
+    sheet.getRow(2).getCell(EN).value = { formula: 'UPPER("visits")', result: 'VISITS' };
+    sheet.getRow(2).getCell(ES).value = '   ';
+    sheet.getRow(3).getCell(ES).value = 42;
     const read = await readWorkbook(await bytesOf(book), PROJECT);
     expect(read.rows.map((row) => row.translations)).toEqual([{ fr: 'Visites', en: 'VISITS' }, { fr: 'Saisir la commande', es: '42' }, { en: 'yes' }]);
   });
@@ -49,7 +57,7 @@ describe('the rows read back by their hidden key (B-5-20, B-5-21)', () => {
   it('a row without key is passed over; a key the workbook did not write is given back with its line', async () => {
     const book = await downloaded();
     const sheet = texts(book);
-    sheet.addRow([null, 'Étape', 'VIS-E009', '', 'Ligne ajoutée', 'Added row']);
+    sheet.addRow([null, null, 'Étape', 'Libellé', 'VIS-E009', '', '', 'Ligne ajoutée', 'Added row']);
     sheet.getRow(3).getCell(1).value = 'step:not-an-identifier';
     sheet.getRow(4).getCell(1).value = `sheet:${FLOW}`;
     const read = await readWorkbook(await bytesOf(book), PROJECT);
@@ -100,10 +108,18 @@ describe('the cells and the keys', () => {
   });
 
   it('a key is a known type and an identifier of the contract', () => {
-    expect(parseKey(`lane:${STEP}`)).toEqual({ type: 'lane', id: STEP });
-    expect(parseKey(`presentation_comment:${STEP}`)).toEqual({ type: 'presentation_comment', id: STEP });
-    expect(parseKey(`flow_presentation_comment:${FLOW}`)).toEqual({ type: 'flow_presentation_comment', id: FLOW });
+    expect(parseKey(`lane:${STEP}`)).toEqual({ type: 'lane', id: STEP, field: null });
+    expect(parseKey(`presentation_comment:${STEP}`)).toEqual({ type: 'presentation_comment', id: STEP, field: null });
+    expect(parseKey(`flow_presentation_comment:${FLOW}`)).toEqual({ type: 'flow_presentation_comment', id: FLOW, field: null });
     expect([parseKey(STEP), parseKey(`:${STEP}`), parseKey(`Step:${STEP}`), parseKey('map:12'), parseKey(`map:${STEP}x`)]).toEqual([null, null, null, null, null]);
+  });
+
+  it('a key of the 3.6 names the field of its text; a type of the 3.6 without one, a field no one knows, a comment with one or a fourth part is no key', () => {
+    expect(parseKey(`sheet:${SHEET}:free_text`)).toEqual({ type: 'sheet', id: SHEET, field: 'free_text' });
+    expect(parseKey(`project:${PROJECT}:description`)).toEqual({ type: 'project', id: PROJECT, field: 'description' });
+    const kinds = ['sheet', 'operation', 'document', 'pain_point', 'note', 'tool'];
+    expect(kinds.map((kind) => parseKey(`${kind}:${TOOL}`))).toEqual(kinds.map(() => null));
+    expect([parseKey(`sheet:${SHEET}:`), parseKey(`sheet:${SHEET}:colour`), parseKey(`presentation_comment:${STEP}:text`), parseKey(`tool:${TOOL}:name:x`)]).toEqual([null, null, null, null]);
   });
 });
 
@@ -116,6 +132,12 @@ describe('the report by reason (B-5-23)', () => {
       { reason: 'OBJET_INTROUVABLE', lines: [5, 7] }, { reason: 'TEXTE_MODIFIE', lines: [4] }, { reason: 'SANS_TRADUCTION', lines: [2, 9] },
     ]);
     expect(linesByReason([], [])).toEqual([]);
+  });
+
+  it('three lines or more that follow each other are said by their first and their last', () => {
+    expect(lineRanges([5, 7])).toEqual(['5', '7']);
+    expect(lineRanges([2, 3, 5, 6, 7, 9])).toEqual(['2', '3', '5-7', '9']);
+    expect(lineRanges([])).toEqual([]);
   });
 });
 
@@ -160,5 +182,125 @@ describe('a workbook refused before it is read whole in the page (CYB-01)', () =
     } finally {
       restore();
     }
+  });
+});
+
+const given = async (scope: string, list = detailedTexts(scope)) => opened(await buildWorkbook(list, null, french));
+/** The line of a text in the workbook, by the start of its key. */
+const lineOf = (book: ExcelJS.Workbook, key: string): number => {
+  let found = 0;
+  texts(book).eachRow((row, line) => { if (row.getCell(1).text.startsWith(key)) found = line; });
+  return found;
+};
+const read = async (book: ExcelJS.Workbook) => readWorkbook(await bytesOf(book), PROJECT);
+
+describe('the cells brought back as they were given (lot 13, cadrage 6.2)', () => {
+  it('three cells corrected, one text never touched: the corrections are sent with their field, what did not change is counted and stays at home', async () => {
+    const book = await given('all');
+    const [step, operation, action] = [lineOf(book, 'step:'), lineOf(book, 'operation:'), lineOf(book, `pain_point:${PAIN_POINT}:action`)];
+    const first = lineOf(book, `step:${STEP}`);
+    texts(book).getRow(first).getCell(EN).value = 'Key in the order';
+    texts(book).getRow(operation).getCell(EN).value = 'Open the portal';
+    texts(book).getRow(action).getCell(EN).value = 'Link both tools';
+    const back = await read(book);
+    const filled = back.rows.filter((sent) => sent.translations?.en !== undefined);
+    expect(filled.map(({ line, type, id, field, translations }) => [line, type, id, field, translations?.en])).toEqual([
+      [first, 'step', STEP, 'label', 'Key in the order'],
+      [lineOf(book, `sheet:${SHEET}:purpose`), 'sheet', SHEET, 'purpose', 'Record the order.'],
+      [operation, 'operation', OPERATION, 'text', 'Open the portal'],
+      [action, 'pain_point', PAIN_POINT, 'action', 'Link both tools'],
+    ]);
+    expect(step).toBeGreaterThan(0);
+    // The name of the project, the lane, the actor and the two comments: brought back as given, never sent.
+    expect(back.untouched).toBe(5);
+    expect(back.rows.some((sent) => sent.type === 'project' && sent.field === 'name')).toBe(false);
+  });
+
+  it('a translation « à revoir » brought back as it is goes to the host, which confirms it, unless the scope protects it', async () => {
+    for (const [scope, sent] of [['all', true], ['auto', true], ['missing', false]] as const) {
+      const book = await given(scope);
+      const purpose = lineOf(book, `sheet:${SHEET}:purpose`);
+      const back = await read(book);
+      expect(back.rows.find((candidate) => candidate.line === purpose)?.translations).toEqual(sent ? { fr: 'Enregistrer la commande.', en: 'Record the order.' } : undefined);
+      expect(back.confirmed).toEqual(sent ? [purpose] : []);
+    }
+  });
+
+  it('a cell emptied is never sent: its row is, and the host says it has no translation', async () => {
+    const book = await given('all');
+    const line = lineOf(book, `step:${STEP}`);
+    texts(book).getRow(line).getCell(EN).value = null;
+    expect((await read(book)).rows.find((candidate) => candidate.line === line)?.translations).toEqual({ fr: 'Saisir la commande' });
+  });
+
+  it('a cell copied by Excel with other line ends or a space after it did not change', async () => {
+    const list = detailedTexts('all', [textOf('note', TOOL, 'text', 'VIS', 'Visites', 'Un\nDeux', ['One\nTwo', 'manual'])]);
+    const book = await given('all', { ...list, comments: [], flow_comments: [] });
+    texts(book).getRow(2).getCell(EN).value = 'One\r\nTwo ';
+    const back = await read(book);
+    expect([back.rows, back.untouched]).toEqual([[], 1]);
+  });
+});
+
+describe('the originals of a workbook brought back (lot 13, cadrage 6.2)', () => {
+  it('an original written with the line ends of Windows, which a workbook does not keep, is sent back as it was', async () => {
+    const list = detailedTexts('missing', [textOf('sheet', SHEET, 'free_text', 'VIS-E001', 'Visites / Commercial', 'Un\r\nDeux'), textOf('note', TOOL, 'text', 'VIS', 'Visites', 'Un\nDeux')]);
+    const back = await read(await given('missing', { ...list, comments: [], flow_comments: [] }));
+    expect(back.rows.map((sent) => sent.translations)).toEqual([{ fr: 'Un\r\nDeux' }, { fr: 'Un\nDeux' }]);
+  });
+
+  it('an original corrected or emptied in the workbook is not passed over in silence: its row is sent, the host says that its text changed', async () => {
+    const book = await given('all');
+    const [step, lane] = [lineOf(book, `step:${STEP}`), lineOf(book, 'lane:')];
+    texts(book).getRow(step).getCell(FR).value = 'Saisir la commande client';
+    texts(book).getRow(lane).getCell(FR).value = null;
+    const back = await read(book);
+    expect(back.rows.filter((sent) => sent.line === step || sent.line === lane).map((sent) => [sent.line, sent.translations])).toEqual([[lane, {}], [step, { fr: 'Saisir la commande client' }]]);
+  });
+
+  it('the original of each row is kept for the report, that of a key changed among them', async () => {
+    const book = await given('all');
+    const line = lineOf(book, 'tool:');
+    texts(book).getRow(line).getCell(1).value = 'tool:12';
+    const back = await read(book);
+    expect([back.originals.get(2), back.originals.get(line)]).toEqual(['Visites', 'Portail client']);
+    expect(back.unknownKeys).toEqual([line]);
+    expect(back.originals.size).toBe(everyText().length + 3);
+  });
+
+  it('the column of the first language changed by hand into no column: the workbook is refused, nothing is read beside', async () => {
+    for (const value of ['x', '4', '1.5', '-1']) {
+      const book = await given('all');
+      control(book).getRow(5).getCell(2).value = value;
+      await expect(read(book)).rejects.toThrow(new WorkbookError('FICHIER_SANS_FEUILLE_PROJET'));
+    }
+  });
+});
+
+describe('a workbook of the 3.5.0 (lot 13, cadrage 3.3)', () => {
+  it('read as the 3.5.0 wrote it: its languages from its fifth column, each row without a field, everything filled sent', async () => {
+    const back = await readWorkbook(new Uint8Array(readFileSync(join(import.meta.dirname, '../../../test/oracle/translations-3.5.0.xlsx'))).buffer, PROJECT);
+    expect([back.scope, back.unknownKeys, back.untouched, back.confirmed]).toEqual(['auto', [], 0, []]);
+    expect(back.rows.map((sent) => [sent.line, sent.type, sent.field, sent.original])).toEqual([
+      [2, 'project', null, null], [3, 'map', null, null], [4, 'lane', null, null], [5, 'step', null, null], [6, 'flow', null, null], [7, 'summary', null, null],
+      [8, 'presentation_comment', null, null], [9, 'flow_presentation_comment', null, null],
+    ]);
+    expect(back.rows[3]).toEqual({ line: 5, type: 'step', id: STEP, field: null, original: null, translations: { fr: 'Saisir la commande', en: 'Enter the order' } });
+  });
+});
+
+describe('the rows of a workbook of translations (lot 13, cadrage 3.3)', () => {
+  const book = (last: number) => {
+    const names = [['project', PROJECT], ['scope', 'all'], ['languages', 'fr,en'], ['sheet', 'Traductions']] as const;
+    return forgedWorkbook([
+      { name: 'Traductions', rows: row(1, ['A1', 'id']) + row(last, [`A${String(last)}`, `step:${STEP}`], [`E${String(last)}`, 'Valider'], [`F${String(last)}`, 'Approve']) },
+      { name: CONTROL_SHEET, rows: names.map(([name, value], index) => row(index + 1, [`A${String(index + 1)}`, name], [`B${String(index + 1)}`, value])).join('') },
+    ]);
+  };
+
+  it('a row past the 20 000 of the 3.5 is read, up to the 100 000 the host takes; one more row is unreadable', { timeout: 30_000 }, async () => {
+    expect((await readWorkbook(book(20_002), PROJECT)).rows.map((sent) => sent.line)).toEqual([20_002]);
+    expect((await readWorkbook(book(100_001), PROJECT)).rows.map((sent) => sent.line)).toEqual([100_001]);
+    await expect(readWorkbook(book(100_002), PROJECT)).rejects.toThrow(new WorkbookError('FICHIER_ILLISIBLE'));
   });
 });

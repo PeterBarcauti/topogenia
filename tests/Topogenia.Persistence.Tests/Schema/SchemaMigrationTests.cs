@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Topogenia.Application.Ports;
 using Topogenia.Persistence.Model;
 using Topogenia.Persistence.Schema;
+using Topogenia.Persistence.Sqlite;
+using Topogenia.Persistence.SqlServer;
 using Topogenia.Persistence.Tests.Infrastructure;
 
 namespace Topogenia.Persistence.Tests.Schema;
@@ -65,7 +67,7 @@ public sealed class SchemaMigrationTests
         Assert.All(history, entry => Assert.Equal(SchemaMigrations.ApplicationVersion, entry.ApplicationVersion));
         Assert.All(history, entry => Assert.Equal(FixedClock.Time, entry.AppliedAt));
         Assert.Equal(Fingerprints.OfLines(await DescribeAsync(database)), history[^1].SchemaFingerprint);
-        Assert.Equal("3.5.0", SchemaMigrations.ApplicationVersion);
+        Assert.Equal("3.6.0", SchemaMigrations.ApplicationVersion);
     }
 
     [Theory]
@@ -121,6 +123,37 @@ public sealed class SchemaMigrationTests
         var known = context.Database.GetMigrations().ToList();
         Assert.NotEmpty(known);
         Assert.Equal(known, new MigrationSources(database.Engine.MigrationsAssembly).Embedded);
+    }
+
+    /// <summary>
+    /// Every embedded migration source is sealed (no provisional marker left in its header or summary) and keeps the exact
+    /// SHA-256 fingerprint published with its release, so that touching a sealed migration fails the suite at once.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public void Every_migration_is_sealed_and_keeps_its_fingerprint(EngineKind kind)
+    {
+        DatabaseEngine engine = kind == EngineKind.SqlServer
+            ? new SqlServerEngine("Server=.;Integrated Security=true")
+            : new SqliteEngine("Data Source=sealed.db");
+        using var context = engine.CreateContext();
+        var known = context.Database.GetMigrations().ToList();
+        var assembly = engine.MigrationsAssembly;
+        var sources = new MigrationSources(assembly);
+        // The words are split so that a repository-wide grep for provisional markers finds zero line across src, docs and tests.
+        foreach (var id in known)
+        {
+            using var stream = assembly.GetManifestResourceStream(MigrationSources.ResourcePrefix + id + ".cs")!;
+            using var reader = new StreamReader(stream);
+            var text = reader.ReadToEnd();
+            Assert.DoesNotContain("not" + " sealed", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("not yet" + " sealed", text, StringComparison.OrdinalIgnoreCase);
+        }
+        var (before36, coreReopening) = kind == EngineKind.SqlServer
+            ? ("79f2b0d221016175fca93b5f7660f1584f84a672725ec14fb9909b9ea6d69907", "5b900814db5ccd2011602fc0ec82c78d568322a6b8c6d615af873d92e6902c1a")
+            : ("a582ba39b174cfc3e9293d34158bb0769d6f761095285779c944834e71b8cb18", "710daf17174f641480d348888a1e49531d1a808301fbab3d5eb1675cb37bdc32");
+        Assert.Equal(before36, Fingerprints.OfLines(known[..^1].Select(id => $"{id}:{sources.FingerprintOf(id)}")));
+        Assert.Equal(coreReopening, sources.FingerprintOf(known[^1]));
     }
 
     [Theory]

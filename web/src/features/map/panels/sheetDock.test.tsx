@@ -2,7 +2,7 @@
 // The sheet opened from the map: docked on the right of the canvas, a new one for each step, folded at each opening unless « Tout déplier » was asked (essai J10), the gauge of the step that follows it, the map read again after the documents, the project read once (annex B 4, B-2.1-39, AR-91).
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { openSheetOf, showEditor as showFolded } from '../../../test/editor.tsx';
 import { callsTo, fakeApi, type FakeRoutes } from '../../../test/fakeApi.ts';
 import { PROJECT_ID, sampleMap, sheetOf, stepOf } from '../../../test/maps.ts';
@@ -165,6 +165,16 @@ describe('the way to the pain point, whatever the sheet that receives (R4-01, R4
     expect([...output.querySelectorAll('.report-pain')].map((link) => link.getAttribute('data-testid'))).toEqual(['output-report-o1-s5']);
     expect(screen.getByTestId('sheet-section-outputs')).toHaveTextContent('Un irritant sur un document se note dans la fiche de l’étape qui le reçoit.');
   });
+
+  it('names the steps that use an output in Japanese by the ideographic comma (task 2.22)', async () => {
+    const map = sampleMap();
+    const steps = [...map.steps.map((step) => (step.id === 's3' ? { ...step, type: 'end' as const } : step)), stepOf('s5', 'l2', 5, { code: 'VIS-E005', label: 'Archiver' })];
+    await showProducer({ 'GET /api/steps/s2/sheet': producedFor('s3', 's5') }, { ...map, steps });
+    const output = await screen.findByTestId('output-o1');
+    await loadLanguage('ja');
+    await act(async () => { await i18next.changeLanguage('ja'); });
+    expect(output.querySelector('.entry-details')).toHaveTextContent('VIS-E003、VIS-E005 が使用');
+  });
 });
 
 describe('the sheet docked on the right (B-4-01, B-4-05, B-2.1-39, B-2.1-40)', () => {
@@ -264,7 +274,7 @@ describe('what the sheet changes on the map (B-4-50, B-2.6-11, B-4-63)', () => {
 
 describe('the folds of a sheet opened from the map (essai J10, AR-91)', () => {
   const sheets = () => {
-    const filled = contentOf({ tools: 'Excel, ERP', frequency: 'per_case', duration_minutes: 10 });
+    const filled = contentOf({ tools: 'Excel, Calc', frequency: 'per_case', duration_minutes: 10 });
     fakeApi({
       'GET /api/steps/s2/sheet': { json: sheetViewOf({ content: filled }) }, 'GET /api/steps/s3/sheet': { json: sheetViewOf({ step_id: 's3' }) },
       [`GET /api/projects/${PROJECT_ID}`]: project,
@@ -278,7 +288,7 @@ describe('the folds of a sheet opened from the map (essai J10, AR-91)', () => {
     await screen.findByTestId('sheet-fold-facts');
     expect([unfoldedSections(), screen.queryByLabelText('Acteur'), screen.getByTestId('sheet-fold-all').textContent]).toEqual([[false, false, false, false, false], null, 'Tout déplier']);
     expect([screen.getByTestId('sheet-summary-facts').textContent, [...screen.getByTestId('sheet-summary-tools').querySelectorAll('.tool-pill')].map((pill) => pill.textContent)])
-      .toEqual(['À chaque dossier · 10 minutes', ['Excel', 'ERP']]);
+      .toEqual(['À chaque dossier · 10 minutes', ['Excel', 'Calc']]);
     fireEvent.click(screen.getByTestId('sheet-fold-procedure'));
     expect(unfoldedSections()).toEqual([false, false, true, false, false]);
     fireEvent.click(pane(canvas));

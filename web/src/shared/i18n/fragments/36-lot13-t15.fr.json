@@ -1,0 +1,15 @@
+{
+  "assistant": {
+    "panel": {
+      "change_kinds": {
+        "note": "note"
+      },
+      "change_fields": {
+        "needs_review": "à vérifier"
+      },
+      "translation": {
+        "contents": "Fiches, notes et autres textes : {{count}}"
+      }
+    }
+  }
+}

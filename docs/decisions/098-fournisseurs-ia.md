@@ -75,3 +75,5 @@ Mistral.
 - `docs/securite.md`, les guides d'exploitation (destinations sortantes), le manuel et l'aide nomment les fournisseurs.
 - Tests : connecteur par un faux gestionnaire HTTP (adresse, clé, corps, schéma, lecture, erreurs, reprises), règles
   des réglages, fichiers par fournisseur, liste du dialogue par familles, règle des adresses du code livré.
+
+**Révisée par la décision 142** (06/12/2026, 3.6, lot 5) : le volet de l'assistant suit un changement de fournisseur, il relit l'état de l'IA quand il peut avoir changé, et une demande refusée faute de modèle (`IA_INDISPONIBLE`) passe en copier-coller.

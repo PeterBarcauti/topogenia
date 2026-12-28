@@ -1,9 +1,9 @@
 // rulesPanel.test.tsx
 // The panel of the rule set (lot 4, 2.2): the head of the rule set or « No rule set », the numbers cited without a rule and the retired still cited first, the search, the list with its states and counts, a rule unfolded with its definition and its steps, the load and the removal for the facilitator only, the keyboard.
 
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { i18next } from '../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../shared/i18n/i18n.ts';
 import type { Rule, RuleSetHead, RulesView, RuleStep } from './model/rulesTypes.ts';
 import { RulesPanel } from './RulesPanel.tsx';
 
@@ -165,5 +165,29 @@ describe('the gestures of the panel', () => {
     const props = show(VIEW);
     await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the facts of the head of the panel, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The line of the head under the name of the file: the day of the load, the date the file gives of itself, the count of rules. */
+  const facts = () => screen.getByTestId('rules-head').querySelector('.field-hint')?.textContent;
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it, with the date of production and without', () => {
+    show(VIEW);
+    const both = facts();
+    cleanup();
+    show({ ...VIEW, rule_set: { ...HEAD, generated_at: null, count: 1 } });
+    expect([both, facts()]).toEqual(['Chargé le 28/11/2026 · Produit le 2026-11-24T10:00:00.125+02:00 · 3 règles', 'Chargé le 28/11/2026 · 1 règle']);
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    show(VIEW);
+    expect(facts()).toBe('2026/11/28 に読み込み・2026-11-24T10:00:00.125+02:00 に作成・ルール 3 件');
   });
 });

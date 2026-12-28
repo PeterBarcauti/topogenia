@@ -1,5 +1,5 @@
 // AssistantReplies.cs
-// The reply of the model read as data (spec 3.0 section 6: validated like an imported file): its form, message, questions, findings and proposal, every text bounded; a bare .pmap pasted is a proposal.
+// The reply of the model read as data (spec 3.0 section 6: validated like an imported file): its form, message, questions, findings and proposal, every text bounded; a bare .pmap pasted is a proposal; the sheet proposed kept as its object.
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -28,6 +28,15 @@ public sealed record AssistantReply(
 
     /// <summary>The entries of the field `comments` that could not be read (no step, no text, no object), counted among the comments left aside (F-177, review of lot 10).</summary>
     public int RejectedComments { get; init; }
+
+    /// <summary>
+    /// The sheet the form `sheet` proposes, the object as written, its sections read one by one later by the reading of the
+    /// sheet proposed (ADR 143, point 9); null for another form.
+    /// </summary>
+    public JsonElement? Sheet { get; init; }
+
+    /// <summary>The translations of a batch of the form `translations`, each by its key, as written (3.6, lot 13, cadrage 6.1); null for another form.</summary>
+    public IReadOnlyList<AssistantKeyedText>? Translations { get; init; }
 }
 
 /// <summary>A sentence the model wrote for a map, named by its reference (plan 3.1, lot R), before it is matched to a map asked.</summary>
@@ -53,23 +62,9 @@ public static partial class AssistantReplyReader
 
     public static AssistantReply? Read(string? text, out string? reason)
     {
-        reason = null;
-        var json = ObjectOf(text);
-        if (json is null)
-        {
-            reason = "no JSON object";
+        var document = DocumentOf(text, out var json, out reason);
+        if (document is null || json is null)
             return null;
-        }
-        JsonDocument document;
-        try
-        {
-            document = JsonDocument.Parse(json, Options);
-        }
-        catch (JsonException failure)
-        {
-            reason = failure.Message;
-            return null;
-        }
         using (document)
         {
             var root = document.RootElement;
@@ -94,10 +89,18 @@ public static partial class AssistantReplyReader
             var summaries = form == AssistantForm.Summaries ? AssistantSummariesReader.Read(root) : null;
             var rejected = 0;
             var comments = form is AssistantForm.Proposal or AssistantForm.Comments ? AssistantCommentsReader.Read(root, out rejected) : null;
+            var sheet = form == AssistantForm.Sheet ? SheetOf(root) : null;
+            var translations = form == AssistantForm.Translations ? AssistantTranslationReplies.Read(root) : null;
             switch (form)
             {
+                case AssistantForm.Translations when translations is not { Count: > 0 }:
+                    reason = "translations without translation";
+                    return null;
                 case AssistantForm.Report when report is null:
                     reason = "report without report";
+                    return null;
+                case AssistantForm.Sheet when sheet is null:
+                    reason = "sheet without sheet";
                     return null;
                 case AssistantForm.Summaries when summaries is not { Count: > 0 }:
                     reason = "summaries without summary";
@@ -119,9 +122,40 @@ public static partial class AssistantReplyReader
             {
                 Comments = comments,
                 RejectedComments = rejected,
+                Sheet = sheet,
+                Translations = translations,
             };
         }
     }
+
+    /// <summary>The JSON object of a reply, parsed; null with the reason when there is none or it does not parse.</summary>
+    private static JsonDocument? DocumentOf(string? text, out string? json, out string? reason)
+    {
+        reason = null;
+        json = ObjectOf(text);
+        if (json is null)
+        {
+            reason = "no JSON object";
+            return null;
+        }
+        try
+        {
+            return JsonDocument.Parse(json, Options);
+        }
+        catch (JsonException failure)
+        {
+            reason = failure.Message;
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The sheet of the form `sheet` as written (ADR 143, point 9), kept beyond the document read: its sections are read
+    /// one by one later, a value the sheet refuses left out and named, never the whole reply refused for it. Null when the
+    /// reply holds no object there.
+    /// </summary>
+    private static JsonElement? SheetOf(JsonElement root) =>
+        root.TryGetProperty("sheet", out var sheet) && sheet.ValueKind == JsonValueKind.Object ? sheet.Clone() : null;
 
     /// <summary>
     /// The `.pmap` of a proposal: the text the schema asks, or an object written in its place by a reply pasted, taken as

@@ -4,6 +4,7 @@
 import { Clock, Layers } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { sentences } from '../../../shared/i18n/assembly.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import type { Gauge } from '../model/stepFacts.ts';
 
@@ -36,7 +37,7 @@ export function LayoutWarning({ codes }: { codes: readonly string[] }) {
   const { t } = useTranslation();
   const texts = codes.map((code) => t(`map.warnings.${code}`));
   return (
-    <span className="step-warning" role="img" aria-label={texts.join(' ')} title={texts.join('\n')} data-testid="step-warning">
+    <span className="step-warning" role="img" aria-label={sentences(texts, t)} title={texts.join('\n')} data-testid="step-warning">
       !
     </span>
   );

@@ -49,7 +49,7 @@ public sealed class RulePurgeTests(MigratedDatabases databases) : IClassFixture<
     public async Task A_project_purged_whole_takes_its_rules_then_its_header(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var (graph, other) = (await PurgeBench.GraphAsync(database), await PurgeBench.GraphAsync(database));
+        var (graph, other) = (await PurgeBench.PurgeableGraphAsync(database), await PurgeBench.PurgeableGraphAsync(database));
         var plan = await TrashedPlanAsync(database, graph);
 
         await PurgeBench.PurgeAsync(database, graph.Project.Id, plan, Size);
@@ -72,7 +72,7 @@ public sealed class RulePurgeTests(MigratedDatabases databases) : IClassFixture<
     public async Task With_one_record_per_transaction_the_rules_leave_before_their_header(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var graph = await PurgeBench.GraphAsync(database);
+        var graph = await PurgeBench.PurgeableGraphAsync(database);
         var plan = await TrashedPlanAsync(database, graph);
         var header = plan.Records.ToList().FindIndex(record => record is RuleSet);
         // The first transaction takes the log entries; the record of rank i (from 0) goes in the transaction i + 2.
@@ -122,7 +122,7 @@ public sealed class RulePurgeTests(MigratedDatabases databases) : IClassFixture<
     {
         Assert.True(WorkspaceContent.All.HasFlag(WorkspaceContent.Rules));
         var database = await databases.OfAsync(kind);
-        var (now, daily) = (await PurgeBench.GraphAsync(database), await PurgeBench.GraphAsync(database));
+        var (now, daily) = (await PurgeBench.PurgeableGraphAsync(database), await PurgeBench.PurgeableGraphAsync(database));
         foreach (var graph in new[] { now, daily })
             await PurgeBench.TrashAsync(database, graph, FixedClock.Time);
 

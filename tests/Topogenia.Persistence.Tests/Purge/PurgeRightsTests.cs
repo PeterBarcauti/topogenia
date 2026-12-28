@@ -24,7 +24,7 @@ public sealed class PurgeRightsTests(MigratedDatabases databases) : IClassFixtur
     public async Task A_whole_purge_runs_with_the_rights_of_the_application_role_and_not_with_those_of_the_reports()
     {
         var database = await databases.OfAsync(EngineKind.SqlServer);
-        var graph = await PurgeBench.GraphAsync(database);
+        var graph = await PurgeBench.PurgeableGraphAsync(database);
         var trashedAt = graph.At(100);
         await PurgeBench.TrashAsync(database, graph, trashedAt);
         var now = PurgeBench.AfterRetention(trashedAt);

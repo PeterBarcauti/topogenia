@@ -1,7 +1,7 @@
 // i18n.test.ts
 // The languages of the interface: files of locales/ with the same keys, the browser language, the page and the requests in the language, the error texts (NF12, annex B 0, 1.2, 7).
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ApiError } from '../../api/errors.ts';
 import { send } from '../../api/request.ts';
@@ -15,6 +15,14 @@ const keysOf = (node: object, prefix = ''): string[] =>
 
 const valuesOf = (node: unknown): string[] =>
   typeof node === 'string' ? [node] : typeof node === 'object' && node !== null ? Object.values(node).flatMap(valuesOf) : [];
+
+/** The keys of a language file whose value is empty: a blank text, a null, a group or a list without anything in it. */
+const emptyKeysOf = (node: unknown, key = ''): string[] => {
+  if (typeof node === 'string') return node.trim() === '' ? [key] : [];
+  if (typeof node !== 'object' || node === null) return node === null ? [key] : [];
+  const entries = Object.entries(node);
+  return entries.length === 0 ? [key] : entries.flatMap(([name, value]) => emptyKeysOf(value, key === '' ? name : `${key}.${name}`));
+};
 
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -34,9 +42,15 @@ describe('the language files (NF12, B-0-03)', () => {
     expect([i18next.hasResourceBundle('pt', 'translation'), document.documentElement.lang, i18next.t('app.retry')]).toEqual([true, 'pt', 'Tentar novamente']);
   });
 
-  it('have the same keys, none empty', () => {
+  it('have the same keys, none empty in any of the eighteen files, at any key (ADR 134, point 6)', () => {
     expect(keysOf(en).sort()).toEqual(keysOf(fr).sort());
-    for (const messages of [fr, en]) expect(valuesOf(messages).filter((text) => text.trim() === '')).toEqual([]);
+    const folder = join(import.meta.dirname, 'locales');
+    const names = readdirSync(folder).filter((name) => name.endsWith('.json'));
+    expect(names).toHaveLength(BUNDLED_LANGUAGES.length);
+    const empty = names.flatMap((name) => emptyKeysOf(JSON.parse(readFileSync(join(folder, name), 'utf8'))).map((key) => `${name}: ${key}`));
+    expect(empty).toEqual([]);
+    // A blank text, a null, an empty group or list: each is found.
+    expect(emptyKeysOf({ a: '', b: { c: ' ' }, d: null, e: {}, f: [], g: 'x', h: { i: 'y' } })).toEqual(['a', 'b.c', 'd', 'e', 'f']);
   });
 
   it('speak French impersonally, never with the familiar form (annex C of the 1.x)', () => {

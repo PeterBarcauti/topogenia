@@ -4,13 +4,19 @@
 import type { Schema } from '../../../api/client.ts';
 import { LANE_TINTS } from '../../../shared/theme/laneTints.ts';
 
-/** A duration in minutes as the pictogram writes it: « 45 min », « 2 h », « 1 h 30 » (B-2.10-10). */
-export function readableDuration(minutes: number): string {
+/**
+ * A duration in minutes as the pictogram writes it, in the units of the language: « 45 min », « 2 h », « 1 h 30 » in French
+ * (B-2.10-10), « 45 分 », « 2 時間 », « 1 時間 30 分 » in Japanese. Each form is a key of the language, written with the units of the
+ * value stream, so that a step and its strip say a duration in the same words.
+ */
+export function readableDuration(minutes: number, t: (key: string, values?: Record<string, unknown>) => string): string {
   const total = Math.round(minutes);
-  if (total < 60) return `${String(total)} min`;
+  if (total < 60) return t('stream.units.minutes_of', { number: total });
   const hours = Math.floor(total / 60);
   const rest = total % 60;
-  return rest === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(rest).padStart(2, '0')}`;
+  if (rest === 0) return t('stream.units.hours_of', { number: hours });
+  // The minutes after the hours on two digits where the language writes them so (« 1 h 05 »), on one where it names the unit (« 1 時間 5 分 »).
+  return t('stream.units.hours_minutes', { hours, minutes: String(rest).padStart(Number(t('stream.units.minutes_digits')), '0') });
 }
 
 /** The gauge of a sheet: its state and its width, the completeness with 4 % at least (B-2.10-22). */
@@ -51,6 +57,13 @@ export function tintNumber(colour: string): number {
 
 /** A detailed step: its sub-map holds steps (1.x `estMacro`, host `IsMacro`). */
 export const isMacro = (step: Pick<Schema<'StepView'>, 'sub_map_id' | 'sub_map_empty'>): boolean => step.sub_map_id !== null && !step.sub_map_empty;
+
+/**
+ * Whether the detail of a step is offered to open: one that holds steps, to everyone; one that holds none yet, to who may
+ * not detail the step again, which opens it too: the notes and the images it holds would be out of their reach.
+ */
+export const opensDetail = (step: Pick<Schema<'StepView'>, 'sub_map_id' | 'sub_map_empty'>, mayDetail: boolean): boolean =>
+  isMacro(step) || (step.sub_map_id !== null && !mayDetail);
 
 /** The types without content, events and gateways that join: no sheet (B-2.3-14), no branch, no detail, no RACI (1.x `sansContenu`). */
 const WITHOUT_CONTENT: ReadonlySet<Schema<'StepType'>> = new Set<Schema<'StepType'>>(['start', 'end', 'parallel', 'inclusive']);

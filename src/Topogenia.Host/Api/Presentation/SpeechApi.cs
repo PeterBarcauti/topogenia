@@ -34,24 +34,60 @@ public static class SpeechErrors
 }
 
 /// <summary>
+/// The refusal of a request that only waited: a class of its own, for the constants of <see cref="SpeechErrors"/> are
+/// the codes of the contract, and these are none.
+/// </summary>
+public static class SpeechBusy
+{
+    /// <summary>The value of the refusal that tells why the voice is unavailable, given in one case only (<see cref="Busy"/>).</summary>
+    public const string Reason = "reason";
+
+    /// <summary>
+    /// The request waited for the whole of its bound behind another reading and read nothing: the voice did not fail, the
+    /// same request may be sent again. The refusal keeps the code <see cref="SpeechErrors.Unavailable"/> and its
+    /// message, carries `reason`: `busy`, and is answered 429 in place of 503.
+    /// </summary>
+    public const string Busy = "busy";
+
+    /// <summary>The refusal of a gate held by another reading.</summary>
+    public static DomainException Refusal() =>
+        new(SpeechErrors.Unavailable, RefusalKind.Conflict, new Dictionary<string, object?> { [Reason] = Busy });
+
+    /// <summary>Whether <paramref name="refusal"/> is the one of a gate held by another reading.</summary>
+    public static bool Is(DomainException refusal)
+    {
+        ArgumentNullException.ThrowIfNull(refusal);
+        return refusal.Code == SpeechErrors.Unavailable && refusal.Details.TryGetValue(Reason, out var reason) && reason is Busy;
+    }
+}
+
+/// <summary>
 /// In this order:
 /// <list type="number">
-/// <item>the desktop mode with the synthesis of the computer and its gate, else VOIX_INDISPONIBLE: decided before anything
-/// is read, the server mode registering neither;</item>
+/// <item>the desktop mode with its gate and a synthesis, the one of the computer or the local voices (3.6, lot 12),
+/// else VOIX_INDISPONIBLE: decided before anything is read, the server mode registering none;</item>
 /// <item>the rule of the presentation itself: the comments of presentation of the map read as a presentation reads them
 /// when it starts (<see cref="ReadPresentationCommentsQuery"/>: every member, reader included, the administrator;
 /// INTROUVABLE for a stranger, a map unknown, a map that is no longer live or a project in the trash), what it read
 /// left aside;</item>
+/// <item>the voices that can read, looked at only now, so that a caller without the right makes no file of a voice
+/// be opened; a list Windows fails to give leaves the other voices (<see cref="ContainedSpeech"/>); without any voice
+/// for want of the synthesis of the computer or of its list, VOIX_INDISPONIBLE;</item>
 /// <item>the body: the text and the name by the rules of every entered text (<see cref="TextRules"/>), the pace within its
 /// bounds, else VALEUR_INVALIDE on `rate`;</item>
-/// <item>the voice of the computer the name designates (<see cref="SpeechVoices"/>), else VOIX_INTROUVABLE;</item>
-/// <item>the reading, one at a time and within the bound of <see cref="SpeechGate"/>; its WAV file must be PCM, its
-/// duration read from its header (<see cref="WaveDuration"/>); any failure is VOIX_INDISPONIBLE, logged by its type only.</item>
+/// <item>the voice the name designates among those of the computer and the local ones (<see cref="SpeechVoices"/>,
+/// <see cref="UnitedSpeech"/>), else VOIX_INTROUVABLE, or VOIX_INDISPONIBLE when Windows failed to give its list;</item>
+/// <item>the reading, one at a time and within the bound of <see cref="SpeechGate"/>, which grows with the length of
+/// the text (30 seconds for a short sentence, 120 for the longest text; for a voice of the video alone, VOICEVOX Nemo,
+/// 45 seconds and 700 milliseconds a character, ten minutes at most); its WAV file must be PCM, its
+/// duration read from its header (<see cref="WaveDuration"/>); any failure is VOIX_INDISPONIBLE, logged by its type
+/// only (503). A request whose bound passed while it waited behind another reading is told apart: the same code with
+/// `reason`: `busy` (<see cref="SpeechBusy"/>, 429), for the voice did not fail.</item>
 /// </list>
 /// Only the text, the voice and the pace reach the synthesis; no version, no audit event, nothing in the history.
 /// </summary>
 public sealed partial class SpeechApi(UserRunner users, IOptions<ProductOptions> options, ILogger<SpeechApi> logger, SpeechGate? gate = null,
-    ISpeechSynthesis? synthesis = null)
+    ISpeechSynthesis? synthesis = null, LocalSpeech? local = null, VideoSpeech? video = null)
 {
     public const int TextMax = 2000;
 
@@ -70,16 +106,26 @@ public sealed partial class SpeechApi(UserRunner users, IOptions<ProductOptions>
     public async Task<SpeechAudio> SpeakAsync(Guid mapId, SpeechBody body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
-        if (options.Value.Mode != HostMode.Desktop || gate is null || synthesis is null)
+        if (options.Value.Mode != HostMode.Desktop || gate is null || (synthesis is null && local is null))
             throw Unavailable();
         await users.RunAsync(new ReadPresentationCommentsQuery(mapId), cancellationToken);
+        // The voices of the video (3.6, lot 12, A3) after those of the computer: the page asks them for the video only.
+        var computer = synthesis is null ? null : new ContainedSpeech(synthesis, kind => LogFailed(logger, kind));
+        var united = new UnitedSpeech(VideoSpeech.With(computer, video), local);
+        // The first look digests the files of the local voices: off the thread of the request.
+        var voices = await Task.Run(() => Installed(united), cancellationToken);
+        var unread = computer is null or { Failed: true };
+        if (unread && voices.Count == 0)
+            throw Unavailable();
         var text = TextRules.Required(body.Text, "text", TextMax);
         var name = TextRules.Required(body.Voice, "voice", VoiceMax);
         var rate = body.Rate ?? throw DomainException.Invalid(ErrorCodes.RequiredField, "rate");
         if (!double.IsFinite(rate) || rate < RateMin || rate > RateMax)
             throw DomainException.InvalidValue("rate");
-        var voice = SpeechVoices.Find(Installed(synthesis), name) ?? throw new DomainException(SpeechErrors.UnknownVoice, RefusalKind.NotFound);
-        var wave = await ReadAloudAsync(gate, synthesis, text, voice, rate, cancellationToken);
+        // Windows did not give its list: whether the voice named is installed is not known.
+        var voice = SpeechVoices.Find(voices, name)
+            ?? throw (computer is { Failed: true } ? Unavailable() : new DomainException(SpeechErrors.UnknownVoice, RefusalKind.NotFound));
+        var wave = await ReadAloudAsync(gate, united, text, voice, rate, cancellationToken);
         if (WaveDuration.Milliseconds(wave) is not { } duration)
         {
             LogFailed(logger, "NoPcmWave");
@@ -101,13 +147,21 @@ public sealed partial class SpeechApi(UserRunner users, IOptions<ProductOptions>
         }
     }
 
-    /// <summary>The reading through the gate: a bound passed while the request still waits, or any failure, is VOIX_INDISPONIBLE.</summary>
+    /// <summary>
+    /// The reading through the gate: a bound passed during the reading, or any failure, is VOIX_INDISPONIBLE; a bound
+    /// passed while the request waited for the gate is the same code told as busy.
+    /// </summary>
     private async Task<byte[]> ReadAloudAsync(SpeechGate bound, ISpeechSynthesis engine, string text, InstalledVoice voice, double rate,
         CancellationToken cancellationToken)
     {
         try
         {
-            return await bound.RunAsync(token => engine.ReadAloudAsync(text, voice, rate, token), cancellationToken);
+            return await bound.RunAsync(token => engine.ReadAloudAsync(text, voice, rate, token), text.Length, VideoSpeech.IsVideo(voice), cancellationToken);
+        }
+        catch (SpeechGateBusyException)
+        {
+            LogFailed(logger, "GateBusy");
+            throw SpeechBusy.Refusal();
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

@@ -20,8 +20,12 @@ export const LEAD_TIME_UNITS: readonly LeadTimeUnit[] = ['minute', 'hour', 'day'
 /** The natures of an operation in the order of their list (B-4-32). */
 export const NATURES: readonly Nature[] = ['extract', 'copy_paste', 're_enter', 'format', 'calculate', 'check', 'chase', 'file', 'send', 'wait'];
 
-/** A line of the procedure as typed; an empty tool is none. */
+/**
+ * A line of the procedure as typed; an empty tool is none. Its identifier is the one the host gave the operation, none for
+ * a line it never saw: sent back with the line, it keeps its translations wherever it goes (3.6, lot 13, task 13.25).
+ */
 export interface ProcedureLine {
+  readonly id?: string | null | undefined;
   readonly text: string;
   readonly tool: string;
   readonly nature: Nature | null;
@@ -60,7 +64,7 @@ export function draftOf(content: SheetContent): SheetDraft {
     actor: content.actor ?? '', purpose: content.purpose ?? '', tools: content.tools ?? '', frequency: content.frequency ?? null,
     duration: shown(content.duration_minutes), durationMin: shown(content.duration_min_minutes), durationMax: shown(content.duration_max_minutes),
     leadTime: content.lead_time == null ? '' : String(content.lead_time.value), leadTimeUnit: content.lead_time?.unit ?? 'hour',
-    procedure: content.procedure.map((task) => ({ text: task.text, tool: task.tool ?? '', nature: task.nature ?? null })),
+    procedure: content.procedure.map((task) => ({ ...(task.id == null ? {} : { id: task.id }), text: task.text, tool: task.tool ?? '', nature: task.nature ?? null })),
     freeText: content.free_text ?? '', rules: content.rule_ids ?? [],
   };
 }
@@ -74,7 +78,8 @@ export function numberOf(text: string): number | null {
 
 /**
  * What is sent (B-4-47 to B-4-49): the texts trimmed, the empty fields and the operations without text left out, an empty
- * free text as null; always the whole list of the rules, empty when none, the sheet being saved whole (contract A, 5.1).
+ * free text as null; always the whole list of the rules, empty when none, the sheet being saved whole (contract A, 5.1);
+ * each operation with its identifier, null for a new one.
  */
 export function bodyOf(draft: SheetDraft): SaveSheetBody {
   const fields: Record<string, SheetFieldBody> = {};
@@ -90,7 +95,7 @@ export function bodyOf(draft: SheetDraft): SaveSheetBody {
   const lead = numberOf(draft.leadTime);
   if (lead !== null) fields.lead_time = { value: draft.leadTimeUnit, number: lead };
   const procedure = draft.procedure.filter((line) => line.text.trim() !== '')
-    .map((line) => ({ text: line.text.trim(), tool: line.tool.trim() === '' ? null : line.tool.trim(), nature: line.nature }));
+    .map((line) => ({ id: line.id ?? null, text: line.text.trim(), tool: line.tool.trim() === '' ? null : line.tool.trim(), nature: line.nature }));
   return { fields, procedure, free_text: draft.freeText.trim() === '' ? null : draft.freeText.trim(), rules: [...draft.rules] };
 }
 
@@ -138,13 +143,22 @@ export function summaryOf(view: Schema<'SheetView'>): Schema<'SheetSummary'> {
   };
 }
 
-/** The tools cited in the field, split on commas, semicolons and line breaks (B-4-24). */
+/**
+ * What separates two tools or two rule numbers, the seven separators of the core (3.6, lot 13, task 13.13): the comma, the
+ * semicolon and the line break, and those an input method of the conversion family types (decision 152, point 9), U+3001
+ * IDEOGRAPHIC COMMA, U+FF0C FULLWIDTH COMMA, U+FF1B FULLWIDTH SEMICOLON and U+FF64 HALFWIDTH IDEOGRAPHIC COMMA. Never a
+ * slash, which a name of tool may hold, nor U+30FB KATAKANA MIDDLE DOT nor U+FF65 HALFWIDTH KATAKANA MIDDLE DOT, which
+ * tie the parts of one name.
+ */
+export const SEPARATORS = /[,;\r\n\u3001\uFF0C\uFF1B\uFF64]/;
+
+/** The tools cited in a text, saved or typed, cut as the core cuts it ({@link SEPARATORS}; B-4-24). */
 export function citedTools(text: string): string[] {
-  return text.split(/[,;\n]/).map((tool) => tool.trim()).filter((tool) => tool !== '');
+  return text.split(SEPARATORS).map((tool) => tool.trim()).filter((tool) => tool !== '');
 }
 
 /** The suggested tools the field does not cite yet, whatever their case (B-4-24). */
 export function offeredTools(suggestions: readonly string[], tools: string): string[] {
-  const cited = new Set(citedTools(tools).map((tool) => tool.toLocaleLowerCase()));
-  return suggestions.filter((tool) => !cited.has(tool.toLocaleLowerCase()));
+  const cited = new Set(citedTools(tools).map((tool) => tool.toLowerCase()));
+  return suggestions.filter((tool) => !cited.has(tool.toLowerCase()));
 }

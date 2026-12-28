@@ -167,7 +167,7 @@ public sealed class PmapCopyExtrasTests
             }
             """;
         var format = new PmapFiles();
-        var carried = format.Carry(format.ReadProposal(proposal, Languages, "ACI"), origin, origin.RootMap.Id, _ => new SheetViewer(false, true));
+        var carried = format.Carry(format.ReadProposal(proposal, Languages, "ACI"), origin, origin.RootMap.Id, _ => new SheetViewer(false, true), new PmapExtras([], []));
 
         var opened = format.Build(Context(), carried, "NEW", "Nouveau", Inputs());
 

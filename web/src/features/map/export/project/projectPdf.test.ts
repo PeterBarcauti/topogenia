@@ -2,13 +2,13 @@
 // The PDF of the project read back page by page: the title page and the contents A4 portrait, each map A3 landscape level by level under its path, the pages of each option and only them, an empty map said, the classification and the number on every page by one last pass, the sheets of the copy and the measure of their texts, the bounds.
 
 import type { Schema } from '../../../../api/client.ts';
-import { i18next, PRODUCT_NAME } from '../../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage, PRODUCT_NAME } from '../../../../shared/i18n/i18n.ts';
 import { PMAP_FORMAT, type PmapDocument, type PmapSheet } from '../../../../shared/pmap.ts';
 import { laneOf, mapOf, stepOf } from '../../../../test/maps.ts';
-import { interFonts, pdfInfo, pdfOutline, pdfPages, type PdfPage } from '../../../../test/pdf.ts';
-import { imagePlacement, PDF_FACES, PDF_MARGIN, type MapImage } from '../pdf.ts';
+import { fontSource, interFonts, pdfInfo, pdfLines, pdfOutline, pdfPages, type PdfPage } from '../../../../test/pdf.ts';
+import { drawnWidth, imagePlacement, PDF_FACES, PDF_MARGIN, type LineDrawer, type MapImage } from '../pdf.ts';
 import {
-  buildProjectPdf, copySheets, drawnWidth, PROJECT_PDF_LIMITS, ProjectPdfRefusal,
+  buildProjectPdf, copySheets, PROJECT_PDF_LIMITS, ProjectPdfRefusal,
   type ProjectPdfChoice, type ProjectPdfContent, type ProjectPdfMap, type ProjectPdfProgress, type ProjectPdfTools,
 } from './projectPdf.ts';
 
@@ -71,7 +71,7 @@ const contentOf = (overrides: Partial<ProjectPdfContent> = {}): ProjectPdfConten
 
 /** The file as jsPDF wrote it, one character a byte. */
 async function pdfOf(content: ProjectPdfContent, tools: Partial<ProjectPdfTools> = {}): Promise<string> {
-  const blob = await buildProjectPdf(content, { fonts: interFonts(), t, language: 'fr', shown: 'fr', ...tools });
+  const blob = await buildProjectPdf(content, { fonts: fontSource(), t, language: 'fr', shown: 'fr', ...tools });
   expect(blob.type).toBe('application/pdf');
   return new TextDecoder('latin1').decode(await blob.arrayBuffer());
 }
@@ -312,7 +312,8 @@ describe('the measure of the texts', () => {
 
 describe('the heads and the contents in Chinese and in Japanese', () => {
   const chinese = '销售流程的每一步都需要负责人确认之后才能继续进行下一个环节'.repeat(4);
-  const japanese = '販売プロセスの各ステップは責任者の確認を経てから次の段階へ進みます'.repeat(4);
+  // Each repetition opens on U+22EF, carried by no font: the Japanese line, cut or not, is drawn as before the task 3.6.
+  const japanese = '\u22EF販売プロセスの各ステップは責任者の確認を経てから次の段階へ進みます'.repeat(4);
   const wide = (text: string, size: number) => Array.from(text).length * size * 0.36;
 
   it('are cut by the measure of the canvas, an ellipsis at their end, never on the page number nor under the classification', async () => {
@@ -346,13 +347,30 @@ describe('the heads and the contents in Chinese and in Japanese', () => {
       expect(drawn.some((text) => text.startsWith(start) && text.endsWith('…')), start).toBe(true);
     }
   });
+
+  it('a line with a character Inter does not carry is drawn whole, measured as drawn and cut before the classification; a decomposed accent is written composed', async () => {
+    const drawn: string[] = [];
+    const draw = (text: string, size: number) => {
+      drawn.push(text);
+      return { dataUrl: PNG, width: wide(text, size), height: 5, baseline: 4 };
+    };
+    const name = `Clôture \u22EF ${'annuelle '.repeat(30)}`.trim();
+    const pages = pdfPages(await pdfOf(contentOf({ maps: [entry(mapOf({ ...FACTURE, name }), `Visites > Cl\u006F\u0302ture`)] }), { wide, draw }));
+    // The head of the map and its line in the contents: drawn whole, cut by their drawn measure; the path recomposed, written in Inter.
+    expect(drawn.filter((text) => text.startsWith(`VIS - Clôture \u22EF`) || text.startsWith(`Clôture \u22EF`)).map((text) => text.endsWith('…'))).toEqual([true, true]);
+    const classification = await widthIn('bold', 10, CLASSIFICATION);
+    const heads = (pages[2]?.images ?? []).filter((image) => image.y < PDF_MARGIN + 12);
+    expect(heads).toHaveLength(1);
+    expect((heads[0]?.x ?? 0) + (heads[0]?.width ?? 0)).toBeLessThanOrEqual((pages[2]?.width ?? 0) - PDF_MARGIN - classification + 0.001);
+    expect(textsOf(pages[2])).toContain('Visites > Clôture');
+  });
 });
 
 describe('the bounds, the progress and the abandon', () => {
   it('past 1000 pages the document is refused and no file is made', async () => {
     const long = Array.from({ length: 60_000 }, (_, index) => `ligne ${String(index)}`).join('\n');
     const sheets = copySheets({ format: PMAP_FORMAT, version: '1.5', project: { name: 'x' }, map: { lanes: [], steps: [{ id: 'VIS-E005', lane: 'c1', label: 'x', sheet: { free_text: long } }] } });
-    const tools: ProjectPdfTools = { fonts: interFonts(), t, language: 'fr', shown: 'fr' };
+    const tools: ProjectPdfTools = { fonts: fontSource(), t, language: 'fr', shown: 'fr' };
     const refused = buildProjectPdf(contentOf({ choice: { ...NONE, sheets: true }, sheets }), tools);
     await expect(refused).rejects.toBeInstanceOf(ProjectPdfRefusal);
     await expect(refused).rejects.toMatchObject({ reason: 'pages' });
@@ -364,7 +382,7 @@ describe('the bounds, the progress and the abandon', () => {
   it('past 100 maps nothing is drawn', async () => {
     const image = vi.fn(() => Promise.resolve(IMAGE));
     const many = Array.from({ length: 101 }, (_, index) => entry(mapOf({ id: `x${String(index)}`, name: `Carte ${String(index)}`, lanes, steps: [stepOf(`s${String(index)}`, 'l1', 0)] }), 'x', image));
-    const tools: ProjectPdfTools = { fonts: interFonts(), t, language: 'fr', shown: 'fr' };
+    const tools: ProjectPdfTools = { fonts: fontSource(), t, language: 'fr', shown: 'fr' };
     await expect(buildProjectPdf(contentOf({ maps: many }), tools)).rejects.toMatchObject({ reason: 'maps' });
     expect(image).not.toHaveBeenCalled();
   });
@@ -379,7 +397,7 @@ describe('the bounds, the progress and the abandon', () => {
       controller.abort();
       return Promise.resolve(IMAGE);
     });
-    const tools: ProjectPdfTools = { fonts: interFonts(), t, language: 'fr', shown: 'fr', signal: controller.signal };
+    const tools: ProjectPdfTools = { fonts: fontSource(), t, language: 'fr', shown: 'fr', signal: controller.signal };
     await expect(buildProjectPdf(contentOf({ maps: WALK.map((map) => ({ ...map, image })) }), tools)).rejects.toMatchObject({ name: 'AbortError' });
     expect(image).toHaveBeenCalledTimes(1);
   });
@@ -415,5 +433,139 @@ describe('the annex of the rules cited (lot 4, C3)', () => {
   it('no rule cited, no annex; nor without the sheets', async () => {
     expect(kinds(pdfPages(await pdfOf(contentOf({ maps, choice: { ...NONE, sheets: true }, sheets: SHEETS, rules: RULES }))))).toEqual(['A3 VIS - Visites', 'A4 Fiches']);
     expect(kinds(pdfPages(await pdfOf(contentOf({ maps, choice: NONE, sheets: cited, rules: RULES }))))).toEqual(['A3 VIS - Visites']);
+  });
+});
+
+describe('the language of each line drawn in the document (B8)', () => {
+  const MARK = '\u22EF';
+  const drawing = () => {
+    const told = new Map<string, Set<string>>();
+    const draw: LineDrawer = (text, size, _bold, _grey, language) => {
+      told.set(text, (told.get(text) ?? new Set()).add(language ?? 'none'));
+      return { dataUrl: PNG, width: Array.from(text).length * size * 0.36, height: 5, baseline: 4 };
+    };
+    const wide = (text: string, size: number) => Array.from(text).length * size * 0.36;
+    return { draw, wide, by: (text: string) => [...(told.get(text) ?? [])] };
+  };
+
+  it('a Japanese map exported under a French interface draws its names in ja and the texts of the interface in fr', async () => {
+    const { draw, wide, by } = drawing();
+    const lanesJa = [laneOf('l1', 0, { name: `受付 ${MARK}`, source_language: 'ja' }), laneOf('l2', 1, { name: `経理 ${MARK}`, source_language: 'ja' })];
+    const map = mapOf({
+      id: 'm0', name: `販売 ${MARK}`, source_language: 'ja', lanes: lanesJa, steps: [stepOf('a', 'l1', 0, { code: 'VIS-E001', label: `受注確認 ${MARK}`, source_language: 'ja' })],
+      raci: [{ step_id: 'a', lane_id: 'l2', role: 'C' }],
+    });
+    const content = contentOf({
+      maps: [{ ...entry(map, `販売 > 受注 ${MARK}`), title: `VIS - 販売 ${MARK}`, language: 'ja', pathLanguage: 'ja' }], choice: { ...NONE, raci: true },
+      facts: { ...contentOf().facts, name: `販売プロセス ${MARK}`, classification: `Classification : ${MARK}`, date: `21 novembre ${MARK}`, languages: { name: 'ja' } },
+    });
+    await pdfOf(content, { draw, wide });
+    expect([by(`販売プロセス ${MARK}`), by(`VIS - 販売 ${MARK}`), by(`販売 > 受注 ${MARK}`), by(`販売 ${MARK}`)]).toEqual([['ja'], ['ja'], ['ja'], ['ja']]);
+    expect([by(`Classification : ${MARK}`), by(`21 novembre ${MARK}`)]).toEqual([['fr'], ['fr']]);
+    // The RACI matrix: a lane and a step are in the language of their name.
+    expect([by(`受付 ${MARK}`), by(`経理 ${MARK}`), by(`受注確認 ${MARK}`)]).toEqual([['ja'], ['ja'], ['ja']]);
+  });
+
+  it('a line of the action plan takes the language of its pain point, its names the language of their own', async () => {
+    const { draw, wide, by } = drawing();
+    const lines = [
+      { ...LINE, description: `受注の重複入力 ${MARK}`, action: `抽出を読む ${MARK}`, owner: `給与課 ${MARK}`, language: 'ja', map: { text: `受注 ${MARK}`, source_language: 'ja', translations: {} } },
+      { ...LINE, pain_point_id: 'p2', code: 'IRR-2', description: `Saisie ${MARK}`, action: `Lire ${MARK}`, owner: null, language: 'fr' },
+      { ...LINE, pain_point_id: 'p3', code: 'IRR-3', description: '重复录入', action: null, owner: null, language: 'zh' },
+    ];
+    await pdfOf(contentOf({ maps: [entry(MAIN, 'Visites')], choice: { ...NONE, plan: true }, plan: { ...PLAN, lines } }), { draw, wide });
+    expect([by(`受注の重複入力 ${MARK}`), by(`抽出を読む ${MARK}`), by(`給与課 ${MARK}`), by(`受注 ${MARK}`)]).toEqual([['ja'], ['ja'], ['ja'], ['ja']]);
+    expect([by(`Saisie ${MARK}`), by(`Lire ${MARK}`), by('重复录入')]).toEqual([['fr'], ['fr'], ['zh']]);
+  });
+
+  it('a value of a sheet takes the origin language of its step, its label the interface language', async () => {
+    const { draw, wide, by } = drawing();
+    // The interface in Japanese: two of its labels, the others as the test reads them.
+    const ja = ((key: string, options?: object) => (key === 'sheet.purpose' ? `目的 ${MARK}` : key === 'sheet.facts' ? `概要 ${MARK}` : (t as (key: string, options?: object) => string)(key, options))) as unknown as typeof t;
+    const steps = [stepOf('j', 'l1', 0, { code: 'VIS-E010', label: `受注確認 ${MARK}`, source_language: 'ja' }), stepOf('k', 'l1', 1, { code: 'VIS-E011', label: `Vérifier ${MARK}`, source_language: 'fr' })];
+    const sheets = copySheets({
+      format: PMAP_FORMAT, version: '1.5', project: { name: 'x' },
+      map: { lanes: [], steps: [{ id: 'VIS-E010', lane: 'c1', label: 'x', sheet: sheetOf({ purpose: `受注を確認する ${MARK}` }) }, { id: 'VIS-E011', lane: 'c1', label: 'x', sheet: sheetOf({ purpose: `Contrôler ${MARK}` }) }] },
+    });
+    await pdfOf(contentOf({ maps: [entry(mapOf({ id: 'm0', name: 'x', lanes, steps }), 'x')], choice: { ...NONE, sheets: true }, sheets }), { draw, wide, t: ja, language: 'ja', shown: 'fr' });
+    expect([by(`受注を確認する ${MARK}`), by(`Contrôler ${MARK}`)]).toEqual([['ja'], ['fr']]);
+    expect([by(`目的 ${MARK}`), by(`概要 ${MARK}`)]).toEqual([['ja'], ['ja']]);
+    expect([by(`VIS-E010 受注確認 ${MARK}`), by(`VIS-E011 Vérifier ${MARK}`)]).toEqual([['ja'], ['fr']]);
+  });
+
+  it('a name or a text whose language is not given, empty or blank, poses none', async () => {
+    const { draw, wide, by } = drawing();
+    const content = contentOf({ maps: [{ ...entry(FACTURE, '販売 > 受注'), title: 'VIS - 販売', language: '  ', pathLanguage: '' }] });
+    await pdfOf(content, { draw, wide });
+    expect([by('VIS - 販売'), by('販売 > 受注')]).toEqual([['none'], ['none']]);
+  });
+});
+
+describe('the head of the RACI page and the foot of every page, by the language of the texts (task 2.22, reprise c)', () => {
+  it('join their facts by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    const pdf = await pdfOf(contentOf({ maps: [entry(MAIN, 'Visites')], choice: { ...NONE, raci: true } }), { t: i18next.getFixedT('ja'), language: 'ja', shown: 'fr' });
+    // Written in runs of Inter and of the reduced font since the task 3.6 (ADR 154): read back as the lines of the file.
+    expect(pdfLines(pdf).flat().map((line) => line.text)).toEqual(expect.arrayContaining(['RACI マトリクス・VIS - Visites', `${PRODUCT_NAME} で作成・VIS`]));
+  });
+});
+
+
+describe('the language of the rules of the annex (B8)', () => {
+  const rule = (language: string, texts: { title: string; text: string; example: string }): NonNullable<ProjectPdfContent['rules']> => ({
+    project_version: 3, language: 'fr', rule_set: { loaded_at: '2026-11-28T09:15:00Z', source_name: null, generated_at: null, default_language: 'fr', count: 1 },
+    rules: [{
+      id: 'PRET-001', status: 'approved', title: { language, text: texts.title }, text: { language, text: texts.text }, example: { language, text: texts.example },
+      source_version: 2, approved_by: null, approved_on: null, updated_on: null, url: null, steps: [],
+    }],
+    unknown: [], retired_still_cited: [],
+  });
+  // Each text ends on U+22EF, carried by no font: the rule is drawn, and its language told to the drawer, as before the task 3.6.
+  const JAPANESE = { title: '貸出の規則 \u22EF', text: '貸出の前に状態を記録する。\u22EF', example: '前後に一枚ずつ。\u22EF' };
+  const FRENCH = { title: 'Prêt d’une œuvre', text: 'Un constat avant la sortie.', example: 'Un constat de chaque côté.' };
+  const cited = copySheets({
+    format: PMAP_FORMAT, version: '1.6', project: { name: 'Visites' },
+    map: { lanes: [], steps: [{ id: 'VIS-E001', lane: 'c1', label: 'Accueillir', sheet: sheetOf({ rules: ['PRET-001'] }) }] },
+  });
+  const content = (rules: ProjectPdfContent['rules']) => contentOf({ maps: [entry(MAIN, 'Visites')], choice: { ...NONE, sheets: true }, sheets: cited, rules });
+  const drawing = () => {
+    const told = new Map<string, Set<string>>();
+    const measured = new Map<string, Set<string>>();
+    const note = (into: Map<string, Set<string>>, text: string, language?: string) => into.set(text, (into.get(text) ?? new Set()).add(language ?? 'none'));
+    const draw: LineDrawer = (text, size, _bold, _grey, language) => {
+      note(told, text, language);
+      return { dataUrl: PNG, width: Array.from(text).length * size * 0.36, height: 5, baseline: 4 };
+    };
+    const wide = (text: string, size: number, _bold?: boolean, language?: string) => {
+      note(measured, text, language);
+      return Array.from(text).length * size * 0.36;
+    };
+    return { draw, wide, drawn: (text: string) => [...(told.get(text) ?? [])], measuredIn: (text: string) => [...(measured.get(text) ?? [])] };
+  };
+
+  it('a rule of the annex is drawn in the language its text was written in', async () => {
+    const { draw, wide, drawn, measuredIn } = drawing();
+    await pdfOf(content(rule('ja', JAPANESE)), { draw, wide });
+    const heading = `PRET-001 ${JAPANESE.title}`;
+    // The interface is French and the rule is Japanese: the title, the text and the example are drawn and measured in ja, never in fr.
+    expect([heading, JAPANESE.text, JAPANESE.example].map(drawn)).toEqual([['ja'], ['ja'], ['ja']]);
+    expect([heading, JAPANESE.text, JAPANESE.example].map(measuredIn)).toEqual([['ja'], ['ja'], ['ja']]);
+  });
+
+  it('a rule text without a known language takes no language of its own', async () => {
+    const { draw, wide, drawn, measuredIn } = drawing();
+    await pdfOf(content(rule('und', JAPANESE)), { draw, wide });
+    // Without a language of its own, a text of the annex is a text of the interface: the French of the interface, not a guess.
+    const heading = `PRET-001 ${JAPANESE.title}`;
+    expect([heading, JAPANESE.text, JAPANESE.example].map(drawn)).toEqual([['fr'], ['fr'], ['fr']]);
+    expect([heading, JAPANESE.text, JAPANESE.example].map(measuredIn)).toEqual([['fr'], ['fr'], ['fr']]);
+  });
+
+  it('a French annex under a French interface is written as before, byte for byte', async () => {
+    const volatile = (pdf: string) => pdf.replace(/\/CreationDate \(D:[^)]*\)/g, '').replace(/\/ID \[[^\]]*\]/g, '');
+    const withLanguage = volatile(await pdfOf(content(rule('fr', FRENCH))));
+    const withoutLanguage = volatile(await pdfOf(content(rule('und', FRENCH))));
+    expect(withLanguage).toBe(withoutLanguage);
+    expect(withLanguage).toContain('Annexe');
   });
 });

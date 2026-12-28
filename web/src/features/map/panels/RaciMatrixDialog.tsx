@@ -10,13 +10,14 @@ import { laneName, stepLabel } from '../model/mapLayout.ts';
 import { raciLetters, raciMatrix } from '../model/raci.ts';
 import { copyMatrix } from '../state/actions/raci.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 type MapView = Schema<'MapView'>;
 
 /** « R : réalise · A : approuve · C : consulté · I : informé », the letters of the map (B-2.11-18). */
 function useLegend(map: MapView): string {
   const { t, i18n } = useTranslation();
-  return ['R', ...raciLetters(map)].map((letter) => t('raci.legend_item', { letter, role: t(`raci.names.${letter}`).toLocaleLowerCase(i18n.language) })).join(' · ');
+  return facts(['R', ...raciLetters(map)].map((letter) => t('raci.legend_item', { letter, role: t(`raci.names.${letter}`).toLocaleLowerCase(i18n.language) })), t);
 }
 
 export function RaciMatrixDialog({ map, onClose }: { map: MapView; onClose: () => void }) {

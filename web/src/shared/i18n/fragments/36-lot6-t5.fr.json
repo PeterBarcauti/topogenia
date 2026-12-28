@@ -1,0 +1,41 @@
+{
+  "improvement_sheet": {
+    "blocks": {
+      "theme": "Thème",
+      "situation": "État des lieux",
+      "causes": "Causes",
+      "measures": "Mesures",
+      "effect": "Effet",
+      "next": "Suite"
+    },
+    "none": "Aucun : proposition d’amélioration",
+    "photo_side": "Photo « {{label}} » du {{date}}",
+    "no_map_photo": "Carte d’avant non disponible pour une photo.",
+    "photo_regard": "Photo prise avec le regard de l’animateur, brouillons compris.",
+    "reference_refreshed": "Référence actualisée le {{date}} sur le projet source, telle que la voyait la personne qui l’a actualisée ; les brouillons y comptent selon son rôle sur la source, que la référence ne garde pas.",
+    "causes_photo_one": "{{count}} irritant ouvert, {{hours}} perdues par mois. Leur liste n’est pas disponible pour une photo.",
+    "causes_photo_other": "{{count}} irritants ouverts, {{hours}} perdues par mois. Leur liste n’est pas disponible pour une photo.",
+    "measures_photo": "Mesures des irritants retirés non disponibles pour une photo.",
+    "effect_photo": "Heures gagnées, effet en argent, irritants fermés et décompte des étapes non disponibles pour une photo.",
+    "removed": "retiré",
+    "detached": "détaché",
+    "and_more_one": "et {{count}} autre",
+    "and_more_other": "et {{count}} autres",
+    "charge": "Charge : avant {{before}}, après {{after}}",
+    "hours_saved": "Heures gagnées : {{month}} par mois, {{year}} par an",
+    "hours_saved_at_least": "Heures gagnées : au moins {{month}} par mois, {{year}} par an",
+    "charge_increase": "Hausse de charge : {{month}} par mois, {{year}} par an",
+    "money_saved": "Gain : {{amount}} par an, au taux de {{rate}} de l’heure",
+    "money_saved_at_least": "Gain : au moins {{amount}} par an, au taux de {{rate}} de l’heure",
+    "cost_increase": "Hausse de coût : {{amount}} par an, au taux de {{rate}} de l’heure",
+    "not_established": {
+      "before": "Heures gagnées non établies : la charge d’avant est incomplète.",
+      "after": "Heures gagnées non établies : la charge d’après est incomplète.",
+      "both": "Heures gagnées non établies : les deux charges sont incomplètes."
+    },
+    "pain_points": "Irritants fermés : {{closed}} ; rouverts : {{reopened}} ; nouveaux : {{added}} ; encore ouverts : {{open}}",
+    "steps": "Étapes retirées : {{removed}} ; ajoutées : {{added}} ; modifiées : {{changed}}",
+    "quantitative": "Effet quantitatif",
+    "qualitative": "Effet qualitatif"
+  }
+}

@@ -1,33 +1,56 @@
 // DialogParts.tsx
-// The parts of the dialog of the translations: the choice of the scope, the glossary of the project, the status line and the report of an import (annex B 5).
+// The parts of the dialog of the translations: the choices of the part of the project and of the scope, the glossary of the project, the status line (annex B 5; lot 13, cadrage 6.2).
 
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Field } from '../../shared/ui/Field.tsx';
-import type { ReasonLines } from './model/report.ts';
 import type { ScopeCode } from './model/workbookReader.ts';
+import { CONTENTS, type ContentCode } from './model/workbookRows.ts';
 import type { Glossary, Status } from './useGlossary.ts';
+import { factSeparator } from '../../shared/i18n/assembly.ts';
 
-export const SCOPES: readonly ScopeCode[] = ['missing', 'auto', 'all'];
+const SCOPES: readonly ScopeCode[] = ['missing', 'auto', 'all'];
 
-/** The texts to give: without translation, without manual translation, everything (B-5-03 to B-5-05). */
-export function ScopeChoice({ scope, disabled, onChange }: { scope: ScopeCode; disabled: boolean; onChange: (scope: ScopeCode) => void }) {
+interface ChoiceProps<Code extends string> {
+  /** What is chosen, in the names of the group and of its buttons. */
+  readonly kind: 'scope' | 'content';
+  readonly legend: string;
+  readonly options: readonly { readonly code: Code; readonly name: string; readonly help: string }[];
+  readonly chosen: Code;
+  readonly disabled: boolean;
+  readonly onChange: (code: Code) => void;
+}
+
+/** One choice a line, its name in bold then its help. */
+function Choice<Code extends string>({ kind, legend, options, chosen, disabled, onChange }: ChoiceProps<Code>) {
   const { t } = useTranslation();
   return (
-    <fieldset className="scope-choice" disabled={disabled} data-testid="translations-scope">
-      <legend className="muted">{t('translations.scope')}</legend>
-      {SCOPES.map((code) => (
+    <fieldset className="scope-choice" disabled={disabled} data-testid={`translations-${kind}`}>
+      <legend className="muted">{legend}</legend>
+      {options.map(({ code, name, help }) => (
         <label key={code} className="check">
-          <input type="radio" name="translation-scope" value={code} checked={scope === code} data-testid={`translations-scope-${code}`}
-            onChange={() => { onChange(code); }} />
+          <input type="radio" name={`translation-${kind}`} value={code} checked={chosen === code} data-testid={`translations-${kind}-${code}`} onChange={() => { onChange(code); }} />
           <span>
-            <strong>{t(`translations.scope_${code}`)}</strong>{' '}
-            <span className="muted">· {t(`translations.scope_${code}_help`)}</span>
+            <strong>{name}</strong>{factSeparator(t)}<span className="muted">{help}</span>
           </span>
         </label>
       ))}
     </fieldset>
   );
+}
+
+/** The texts to give: without translation, without manual translation, everything (B-5-03 to B-5-05). */
+export function ScopeChoice({ scope, disabled, onChange }: { scope: ScopeCode; disabled: boolean; onChange: (scope: ScopeCode) => void }) {
+  const { t } = useTranslation();
+  const options = SCOPES.map((code) => ({ code, name: t(`translations.scope_${code}`), help: t(`translations.scope_${code}_help`) }));
+  return <Choice kind="scope" legend={t('translations.scope')} options={options} chosen={scope} disabled={disabled} onChange={onChange} />;
+}
+
+/** The part of the project to give: the map alone, the sheets, the notes, everything (lot 13, cadrage 6.2). */
+export function ContentChoice({ content, disabled, onChange }: { content: ContentCode; disabled: boolean; onChange: (content: ContentCode) => void }) {
+  const { t } = useTranslation();
+  const options = CONTENTS.map((code) => ({ code, name: t(`translations.content_${code}`), help: t(`translations.content_${code}_help`) }));
+  return <Choice kind="content" legend={t('translations.content')} options={options} chosen={content} disabled={disabled} onChange={onChange} />;
 }
 
 /** The glossary of the project, written into the instruction sheet of the workbook (B-5-11, B-8.1-45). */
@@ -51,26 +74,4 @@ const STATUS_CLASSES: Readonly<Record<Status['kind'], string>> = { info: 'muted'
 
 export function StatusLine({ status }: { status: Status }) {
   return <p role={status.kind === 'error' ? 'alert' : 'status'} className={STATUS_CLASSES[status.kind]} data-testid="translations-status">{status.text}</p>;
-}
-
-/**
- * « N translations saved », or « Nothing changed » when a workbook played again writes none (10.02); the translations
- * retained that were already so, written plus unchanged being the translations retained, one per language of a row, not
- * a number of rows (ND.03); then the rows left aside by reason with their lines (B-5-22, B-5-23).
- */
-export function ImportReport({ written, unchanged, groups }: { written: number; unchanged: number; groups: readonly ReasonLines[] }) {
-  const { t } = useTranslation();
-  return (
-    <div role="status" className="translation-report" data-testid="translations-report">
-      <p><strong>{written === 0 && unchanged > 0 ? t('translations.nothing_changed') : t('translations.written', { count: written })}</strong></p>
-      {unchanged > 0 && <p data-testid="translations-unchanged">{t('translations.unchanged', { count: unchanged })}</p>}
-      {groups.map((group) => (
-        <p key={group.reason} className="muted" data-testid={`translations-ignored-${group.reason}`}>
-          {t('translations.report_line', {
-            reason: t(`translations.ignored.${group.reason}`, { count: group.lines.length }), lines: t('translations.lines', { lines: group.lines.join(', ') }),
-          })}
-        </p>
-      ))}
-    </div>
-  );
 }

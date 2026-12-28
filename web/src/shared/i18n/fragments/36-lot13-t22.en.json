@@ -1,0 +1,23 @@
+{
+  "history": {
+    "actions": {
+      "creer_note": "new note",
+      "modifier_note": "note change",
+      "deplacer_note": "note move",
+      "ordonner_notes": "note order",
+      "supprimer_note": "note deletion",
+      "ranger_note": "note filed into the sheet",
+      "lever_marque": "“to check” mark removal",
+      "joindre_image": "new image",
+      "retirer_image": "image removal",
+      "remplacer_image": "image replacement"
+    }
+  },
+  "search": {
+    "kinds": {
+      "actor": "Actor",
+      "note": "Note",
+      "description": "Project description"
+    }
+  }
+}

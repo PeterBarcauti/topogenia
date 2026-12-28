@@ -49,7 +49,7 @@ describe('gateway exit shares in presentation without value-stream cartouches (F
         steps: { s2: stepStream },
       }),
     });
-    const layout = layoutPresentedMap(map, 'fr', (text) => text.length * 7);
+    const layout = layoutPresentedMap(map, 'fr', (text) => text.length * 7, i18next.getFixedT('fr'));
     const yesFlow = layout.flows.find((flow) => flow.route.id === 'f3');
     const noFlow = layout.flows.find((flow) => flow.route.id === 'f4');
     expect(layout.valueStream).toBe(false);

@@ -50,21 +50,37 @@ public sealed class PublicationRulesTests
     /// working folder) by
     /// `NativeCodeRulesTests.The_native_functions_of_the_shipped_code_are_those_listed_file_by_file` and
     /// `SourceRulesTests.The_listed_file_of_the_folder_gives_the_shell_a_verb_a_class_and_the_folder_and_calls_nothing_else`.
+    /// <para>
+    /// 3.6, lot 12, the one addition: the engines of the local voice, two executables shipped with the application, are
+    /// processes too. They are started by one file of the project of the local voice and no other, never through the
+    /// shell (`UseShellExecute = false`), without a window, their arguments given one by one (`ArgumentList`, never a
+    /// command line), and only after the executable passed the check of its digest against the table written in the code
+    /// (`VoiceStore`); that file starts what it is given and nothing else. No script either.
+    /// </para>
     /// </summary>
     [Fact]
     public void The_shipped_code_starts_no_process_but_the_browser_and_the_zip_carries_no_script()
     {
         const string browser = "src/Topogenia.Host/Startup/StartupService.cs";
+        const string engines = FrameworkRulesTests.VoiceEngines;
         var starts = RepositoryFiles.ProductionCSharp()
             .SelectMany(file => File.ReadLines(file).Select((line, index) => (file, line, index)))
             .Where(item => item.line.Contains("Process.Start", StringComparison.Ordinal) || item.line.Contains("new Process(", StringComparison.Ordinal))
             .Select(item => $"{RepositoryFiles.Relative(item.file)}:{item.index + 1}")
             .ToList();
-        Assert.Equal([browser], starts.Select(start => start.Split(':')[0]));
-        var started = SemanticSources.Production.Where(file => ShippedCodeDetectors.ProcessStarts(file).Any()).ToList();
-        Assert.Equal([browser], started.Select(file => file.Path));
+        // One line in each of the two files, and in no other.
+        Assert.Equal([browser, engines], starts.Select(start => start.Split(':')[0]).Order(StringComparer.Ordinal));
+        var started = SemanticSources.Production.Where(file => ShippedCodeDetectors.ProcessStarts(file).Any()).OrderBy(file => file.Path, StringComparer.Ordinal).ToList();
+        Assert.Equal([browser, engines], started.Select(file => file.Path));
         Assert.Equal(["ProcessStartInfo", "Start", "UseShellExecute"],
-            started.SelectMany(ShippedCodeDetectors.ProcessStarts).Select(place => place.Split(' ')[^1]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+            ShippedCodeDetectors.ProcessStarts(started[0]).Select(place => place.Split(' ')[^1]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        // The engines: no shell, no window, the three standard streams taken, the arguments one by one; neither a verb,
+        // nor a command line (`Arguments`), nor another account.
+        Assert.Equal(["ArgumentList", "CreateNoWindow", "Environment", "FileName", "ProcessStartInfo", "RedirectStandardError", "RedirectStandardInput",
+            "RedirectStandardOutput", "Start", "UseShellExecute", "WorkingDirectory"],
+            ShippedCodeDetectors.ProcessStarts(started[1]).Select(place => place.Split(' ')[^1]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        Assert.Contains("UseShellExecute = false", File.ReadAllText(Path.Combine(RepositoryFiles.Root, engines)), StringComparison.Ordinal);
+        Assert.DoesNotContain("UseShellExecute = true", File.ReadAllText(Path.Combine(RepositoryFiles.Root, engines)), StringComparison.Ordinal);
         Assert.Contains("class ShellBrowserLauncher", File.ReadAllText(Path.Combine(RepositoryFiles.Root, browser)), StringComparison.Ordinal);
         Assert.Contains("Process.Start(new ProcessStartInfo(address) { UseShellExecute = true })", File.ReadAllText(Path.Combine(RepositoryFiles.Root, browser)), StringComparison.Ordinal);
         // build/package.mjs refuses a ZIP that carries a script, at each build.
@@ -207,8 +223,16 @@ public sealed class PublicationRulesTests
         foreach (var entry in new[] { "'README.txt'", "'sbom.cdx.json'", "'licenses/LICENSE.txt'", "'licenses/NOTICE.txt'", "'licenses/THIRD-PARTY-NOTICES.md'",
             "'licenses/CORE-LICENSE.md'", "'licenses/Inter-OFL-1.1.md'", "'licenses/Lucide-ISC.txt'" })
             Assert.Contains(entry, assembly, StringComparison.Ordinal);
+        // ADR 139 (point 3), task 3.4 r1: the licence of a font served reduced is copied from the file of its package that holds the
+        // licence of the font (LICENSE_FONT, not the LICENSE of the wrapper, MIT), checked to be the OFL, and required in every
+        // package; one row of a table per font, so that a second reduced font has its own file.
+        foreach (var step in new[] { "{ id: '@expo-google-fonts/noto-sans-jp', source: 'LICENSE_FONT', file: 'NotoSansJP-OFL-1.1.txt' }",
+            "REDUCED_FONT_LICENCES.map(({ file }) => `licenses/${file}`)", "includes('SIL OPEN FONT LICENSE')" })
+            Assert.Contains(step, assembly, StringComparison.Ordinal);
         foreach (var step in new[] { "join(core, 'LICENSE.md')", "'build', 'sbom.mjs'", "The ZIP lacks", "The ZIP carries", "createHash('sha256')", "`${file}.sha256`" })
             Assert.Contains(step, assembly, StringComparison.Ordinal);
+        Assert.Contains("helpPagesOf(join(root, 'web'))", assembly, StringComparison.Ordinal); // ADR 159: the help of each language, required in the ZIP and in the MSIX package.
+        foreach (var (start, end) in new[] { ("function zip(", "function msix("), ("function msix(", "function sign(") }) Assert.Contains("lackingHelpPages(names, HELP_PAGES)", assembly[assembly.IndexOf(start, StringComparison.Ordinal)..assembly.IndexOf(end, StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -229,7 +253,7 @@ public sealed class PublicationRulesTests
         var application = manifest.Descendants(foundation + "Application").Single();
         Assert.Equal(("{{PRODUCT}}.exe", "Windows.FullTrustApplication"), (application.Attribute("Executable")?.Value, application.Attribute("EntryPoint")?.Value));
         Assert.Equal(["runFullTrust"], manifest.Element(foundation + "Capabilities")!.Elements().Select(capability => capability.Attribute("Name")!.Value));
-        Assert.Equal(["en-US", "fr-FR"], manifest.Element(foundation + "Resources")!.Elements().Select(resource => resource.Attribute("Language")!.Value));
+        Assert.Equal(["en-US", "fr-FR", "ja-JP"], manifest.Element(foundation + "Resources")!.Elements().Select(resource => resource.Attribute("Language")!.Value));
         var assembly = Build("package.mjs");
         foreach (var step in new[] { "const profile = mode === 'Store' ? 'Desktop' : mode;", "kitTool('makepri.exe')", "kitTool('makeappx.exe')", "['unpack', '/p', file",
             "The MSIX package gives back other bytes for", "The MSIX package lacks", "if (signing.certificate) sign(file);", "`${version}.0`" })
@@ -281,7 +305,7 @@ public sealed class PublicationRulesTests
 
     /// <summary>IIS takes the largest request of the host (a package, ExchangeApi.PackageLimit, and 1 MiB of envelope) and names no server.</summary>
     [Fact]
-    public void The_web_config_of_iis_takes_a_package_of_100_mib_and_names_no_server()
+    public void The_web_config_of_iis_takes_a_package_of_120_mib_and_names_no_server()
     {
         var config = XDocument.Load(Path.Combine(RepositoryFiles.Root, "src", "Topogenia.Host", "web.config"));
         var filtering = config.Descendants("requestFiltering").Single();
@@ -289,5 +313,20 @@ public sealed class PublicationRulesTests
         Assert.Equal((Topogenia.Host.Api.Exchange.ExchangeApi.PackageLimit + 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
             filtering.Element("requestLimits")?.Attribute("maxAllowedContentLength")?.Value);
         Assert.Equal("X-Powered-By", config.Descendants("customHeaders").Single().Element("remove")?.Attribute("name")?.Value);
+    }
+
+    /// <summary>
+    /// One location, the whole site: the publication adds the module of ASP.NET Core to the first one, and IIS answers 404 to
+    /// the routes under the path of a second one (seen behind IIS Express, 3.6, lot 13, m-Z3-2). None is needed for the streams
+    /// of the assistant: each of them turns the buffer of the reply off, which turns the compression of IIS off with it.
+    /// </summary>
+    [Fact]
+    public void The_web_config_of_iis_has_one_location_and_each_stream_turns_its_buffer_off()
+    {
+        var location = Assert.Single(XDocument.Load(Path.Combine(RepositoryFiles.Root, "src", "Topogenia.Host", "web.config")).Descendants("location"));
+        Assert.Equal(".", location.Attribute("path")?.Value);
+        var streams = RepositoryFiles.Enumerate(["src/Topogenia.Host"], ".cs").Where(file => File.ReadAllText(file).Contains("StreamType + \"; charset=utf-8\"", StringComparison.Ordinal)).ToList();
+        Assert.Equal(["AssistantPanelApi.cs", "AssistantTranslationApi.cs"], streams.Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal));
+        Assert.All(streams, file => Assert.Contains("Get<IHttpResponseBodyFeature>()?.DisableBuffering();", File.ReadAllText(file), StringComparison.Ordinal));
     }
 }

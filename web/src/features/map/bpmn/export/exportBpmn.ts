@@ -6,6 +6,7 @@ import { download, exportFileName } from '../../../../shared/download.ts';
 import { i18next, type Translate } from '../../../../shared/i18n/i18n.ts';
 import { localizedName } from '../../../../shared/i18n/localizedName.ts';
 import { EXPORT_TOAST_KEY } from '../../../../shared/ui/toasts.ts';
+import { exportFailure } from '../../export/exportFailure.ts';
 import { shownTexts } from '../../state/shownTexts.ts';
 import type { MapEditor } from '../../state/editor.ts';
 import { readRules } from '../../../rules/rulesApi.ts';
@@ -20,6 +21,8 @@ export const BPMN_TYPE = 'application/xml';
 export interface BpmnExportChoice {
   readonly withSubProcesses: boolean;
   readonly withDetails: boolean;
+  /** The notes of the workshop hidden or shown; absent, as the person prefers. */
+  readonly hideNotes?: boolean;
 }
 
 /** The text and the name of the .bpmn of the map shown, the classification of its project read with it. */
@@ -34,7 +37,8 @@ export async function bpmnFile(editor: MapEditor, choice: BpmnExportChoice): Pro
   const rules = citesRules(document.map) ? await readRules(map.project_id, language) : null;
   const titles = new Map((rules?.rules ?? []).map((rule) => [rule.id, rule.title.text]));
   const ruleTitle = (id: string) => titles.get(id) ?? null;
-  const definitions = diagramOfMap(map, document, { ...choice, language, classification: texts(`classification.${project.classification}`), t: texts, ruleTitle });
+  const hideNotes = choice.hideNotes ?? editor.preferences.getState().hideNotes;
+  const definitions = diagramOfMap(map, document, { ...choice, hideNotes, language, classification: texts(`classification.${project.classification}`), t: texts, ruleTitle });
   const name = localizedName({ name: map.name, source_language: map.source_language, name_translations: map.translations }, language);
   return { text: bpmnXml(definitions), name: exportFileName(map.project_code, name, '.bpmn') };
 }
@@ -47,7 +51,8 @@ export async function exportBpmn(editor: MapEditor, choice: BpmnExportChoice): P
     if (file === null) return;
     download(new Blob([file.text], { type: BPMN_TYPE }), file.name);
     editor.notify(t('export.done'), 'success', undefined, EXPORT_TOAST_KEY);
-  } catch {
-    editor.notify(t('export.failed'), 'error', undefined, EXPORT_TOAST_KEY);
+  } catch (failure) {
+    // The message of the host when it refused a reading (lot 13), else that of a failed export.
+    editor.notify(exportFailure(failure), 'error', undefined, EXPORT_TOAST_KEY);
   }
 }

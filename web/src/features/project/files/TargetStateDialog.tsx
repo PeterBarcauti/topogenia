@@ -10,7 +10,8 @@ import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { Field } from '../../../shared/ui/Field.tsx';
-import { PROJECT_CODE, typedCode } from './pmapText.ts';
+import { PROJECT_CODE } from './pmapText.ts';
+import { useCodeTyping } from './useCodeTyping.ts';
 
 // The only refusal whose text is the screen's own (contract D, 5): the host speaks of milestones the person did not ask for.
 const refusalText = (failure: unknown, tooLarge: string): string =>
@@ -19,6 +20,7 @@ const refusalText = (failure: unknown, tooLarge: string): string =>
 export function TargetStateDialog({ projectId, sourceName, onClose }: { projectId: string; sourceName: string; onClose: () => void }) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
+  const typing = useCodeTyping(code, setCode);
   const [name, setName] = useState(() => t('files.target_name', { name: sourceName }));
   const [label, setLabel] = useState(() => t('files.target_origin_label'));
   const [error, setError] = useState<string | undefined>(undefined);
@@ -49,8 +51,8 @@ export function TargetStateDialog({ projectId, sourceName, onClose }: { projectI
     <Dialog title={t('files.target_title')} testId="target" onClose={onClose} footer={footer}>
       <p className="muted">{t('files.target_help')}</p>
       <p className="muted" data-testid="target-origin-help">{t('files.target_origin_help')}</p>
-      <Field label={t('project.code')} testId="target-code" hint={t('project.code_help')} error={error}>
-        {(control) => <input {...control} value={code} maxLength={6} data-autofocus onChange={(event) => { setCode(typedCode(event.target.value)); }} />}
+      <Field label={t('project.code')} testId="target-code" hint={typing.line ?? t('project.code_help')} error={error}>
+        {(control) => <input {...control} {...typing.input} data-autofocus />}
       </Field>
       <Field label={t('files.name')} testId="target-name">
         {(control) => <input {...control} value={name} maxLength={200} onChange={(event) => { setName(event.target.value); }} />}

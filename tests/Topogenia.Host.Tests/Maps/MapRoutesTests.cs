@@ -4,7 +4,11 @@
 using System.Text.Json;
 using Topogenia.Host.Tests.Api;
 using Topogenia.Host.Tests.Infrastructure;
+using Topogenia.Host.Tests.Ported;
+using Topogenia.Host.Tests.Sheets;
+using Topogenia.Host.Tests.Steps;
 using Topogenia.Persistence.Tests.Infrastructure;
+using static Topogenia.Host.Tests.Selection.MapDrawing;
 
 namespace Topogenia.Host.Tests.Maps;
 
@@ -13,6 +17,124 @@ public sealed class MapRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
     private async Task<ApiProject> ProjectAsync(EngineKind kind) => await ApiProject.CreateAsync(await hosts.OfAsync(kind));
 
     private static IEnumerable<string?> LaneNames(JsonElement map) => map.GetProperty("lanes").EnumerateArray().Select(lane => lane.GetProperty("name").GetString());
+
+    /// <summary>
+    /// The project wholly translated into English, then made its language of origin: its maps, lanes and steps go to
+    /// English, and since the lot 13 its sheets, documents and pain points with them, each text exchanged with its
+    /// translation (task 13.14, which replaces for them the rule of ADR 100: nothing keeps the former language).
+    /// </summary>
+    private static async Task InEnglishAsync(ApiProject project)
+    {
+        using var facilitator = project.Facilitator;
+        await ProjectTranslations.TranslateAllAsync(facilitator, project.Id, "en");
+        (await facilitator.PutAsync($"/api/projects/{project.Id}/origin-language", new { language = "en" }, await project.ProjectVersionAsync())).Ok();
+    }
+
+    /// <summary>An output of the producer that the consumer uses with a pain point, raised on the producer; returns the output.</summary>
+    private static async Task<Guid> OutputWithPainPointAsync(ApiProject project, Guid producer, Guid consumer, string name, string painPoint)
+    {
+        using var facilitator = project.Facilitator;
+        var document = await DissolutionPortedPlan.OutputAsync(facilitator, producer, name);
+        (await facilitator.PutAsync($"/api/steps/{consumer}/uses/{document}", new { pain_point = painPoint }, DissolutionPortedPlan.NoUseRead)).Ok();
+        return document;
+    }
+
+    /// <summary>The root map as the facilitator, the contributor and the reader read it, in this order.</summary>
+    private static async Task<List<JsonElement>> MapsOfTheThreeRolesAsync(ApiProject project, Guid? mapId = null)
+    {
+        using var facilitator = project.Facilitator;
+        using var contributor = project.Contributor;
+        using var reader = project.Reader;
+        var maps = new List<JsonElement>();
+        foreach (var client in new[] { facilitator, contributor, reader })
+            maps.Add((await client.GetAsync($"/api/maps/{mapId ?? project.RootMapId}")).Ok().GetProperty("map"));
+        return maps;
+    }
+
+    /// <summary>Each text of a list with the language a dictionary of the map gives its identifier, in the order of the texts.</summary>
+    private static List<(string? Text, string? Language)> Languages(JsonElement items, string idField, string textField, JsonElement languages) =>
+        [.. items.EnumerateArray().Select(item => (item.GetProperty(textField).GetString(), languages.GetProperty(item.GetProperty(idField).GetString()!).GetString()))
+            .OrderBy(pair => pair.Item1, StringComparer.Ordinal)];
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_document_and_a_pain_point_marker_carry_their_language(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        var producer = (await project.AddStepAsync(0, "Extraire")).Id;
+        var consumer = (await project.AddStepAsync(1, "Saisir")).Id;
+        await OutputWithPainPointAsync(project, producer, consumer, "Extraction", "Saisie en double");
+        await InEnglishAsync(project);
+        // Written once the project is in English, the second output and its pain point are in English.
+        await OutputWithPainPointAsync(project, producer, consumer, "Report", "Typed twice");
+
+        foreach (var map in await MapsOfTheThreeRolesAsync(project))
+        {
+            var step = Step(map, producer);
+            var markers = step.GetProperty("markers");
+            Assert.Equal("en", step.GetProperty("source_language").GetString());
+            Assert.Equal([("Report", "en"), (ProjectTranslations.Of("en", "Extraction"), "en")], markers.GetProperty("documents").EnumerateArray()
+                .Select(marker => (marker.GetProperty("name").GetString(), marker.GetProperty("language").GetString())).OrderBy(pair => pair.Item1, StringComparer.Ordinal));
+            Assert.Equal([("Typed twice", "en"), (ProjectTranslations.Of("en", "Saisie en double"), "en")],
+                Languages(markers.GetProperty("pain_points"), "pain_point_id", "description", markers.GetProperty("pain_point_languages")));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_remainder_carries_the_languages_of_its_step_documents_and_pain_points_beside_the_frame(EngineKind kind)
+    {
+        // Saisie holds a draft of sheet, an output used by Envoi with a pain point, and uses an output of Extraction: all written
+        // in French, and all gone to English with the project, under their translations (task 13.14).
+        var plan = await DissolutionPortedPlan.CreateAsync(await ProjectAsync(kind));
+        using (var facilitator = plan.Project.Facilitator)
+        {
+            var list = await DissolutionPortedPlan.OutputAsync(facilitator, plan.Extraction, "Liste des visites");
+            (await facilitator.PutAsync($"/api/steps/{plan.Saisie}/uses/{list}", new { wait_hours = 1 }, DissolutionPortedPlan.NoUseRead)).Ok();
+        }
+        await InEnglishAsync(plan.Project);
+        using (var facilitator = plan.Project.Facilitator)
+            await DissolutionPortedPlan.OutputAsync(facilitator, plan.Saisie, "Visit log");
+        await plan.DissolveAsync();
+
+        var maps = await MapsOfTheThreeRolesAsync(plan.Project);
+        foreach (var map in maps)
+        {
+            var frame = map.GetProperty("dissolution");
+            // The frame of the core stays as it is; the languages of its texts are beside it, by identifier.
+            var languages = map.GetProperty("dissolution_languages");
+            Assert.Equal("en", languages.GetProperty("step_label").GetString());
+            Assert.Equal([("Visit log", "en"), (ProjectTranslations.Of("en", DissolutionPortedPlan.DocumentName), "en")], Languages(frame.GetProperty("documents"), "id", "name", languages.GetProperty("documents")));
+            Assert.Equal([(ProjectTranslations.Of("en", "Liste des visites"), "en")], Languages(frame.GetProperty("usages"), "document_id", "name", languages.GetProperty("documents")));
+            Assert.Equal([(ProjectTranslations.Of("en", DissolutionPortedPlan.PainPointText), "en")], Languages(frame.GetProperty("pain_points"), "id", "description", languages.GetProperty("pain_points")));
+        }
+        // The sheet follows the language of origin of its project (task 13.14): it is English too, for everyone.
+        Assert.Equal(["en", "en", "en"], maps.Select(map => map.GetProperty("dissolution_sheet").GetProperty("language").GetString()));
+    }
+
+    /// <summary>
+    /// The proof of PR-09 (ADR 148) on a remainder: the step dissolved is English, its draft and its document are French
+    /// (<see cref="FrenchDrafts"/>). The facilitator alone reads the draft of a remainder: the others get the language of the
+    /// step, never the one of a draft they may not read; the document, which everyone reads, says its own.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_remainder_gives_the_language_of_its_draft_to_the_facilitator_alone(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        var (map, step, _) = await FrenchDrafts.InsertAsync(project);
+        using (var facilitator = project.Facilitator)
+            (await facilitator.PostAsync($"/api/steps/{step}/dissolve", null, await project.StepVersionAsync(step, map))).Ok();
+
+        var maps = await MapsOfTheThreeRolesAsync(project, map);
+        Assert.Equal(["fr", "en", "en"], maps.Select(map => map.GetProperty("dissolution_sheet").GetProperty("language").GetString()));
+        Assert.All(maps, read =>
+        {
+            var languages = read.GetProperty("dissolution_languages");
+            Assert.Equal("en", languages.GetProperty("step_label").GetString());
+            Assert.Equal([(FrenchDrafts.DocumentName, "fr")], Languages(read.GetProperty("dissolution").GetProperty("documents"), "id", "name", languages.GetProperty("documents")));
+        });
+    }
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]

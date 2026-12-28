@@ -23,6 +23,9 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
     private const string SeveralSummaries =
         "writes the summaries of several maps named by its body, each with the version of it its client read given in the body and checked as the If-Match of a sheet (plan 3.1, lot R)";
 
+    private const string BatchWrites =
+        "each translation of a batch written only while its original is the one translated, never over a translation typed by hand that the scope protects (cadrage 6.1)";
+
     private const string SeveralObjects =
         "acts on several objects named by its body, each checked live by the domain, as one structure operation serialized by the lock of the project and undone as a whole";
 
@@ -36,6 +39,7 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
         ["PUT /api/me/last-project"] = "a trace of the navigation written by the client when a project opens (AR-49), not an edit: no content read is replaced",
         ["POST /api/projects"] = Creation,
         ["POST /api/projects/{id}/export"] = "a read of the whole project: it writes only its audit event, no content read is replaced",
+        ["POST /api/projects/{id}/export/left-out"] = "what the export of the same body would leave out, counted: a read, nothing is written, no event (lot 13, Q4)",
         ["POST /api/projects/import/preview"] = "the preview of an import: everything but the writing, nothing is written (AR-38)",
         ["POST /api/projects/import"] = Creation,
         ["POST /api/projects/{id}/search"] = "the search of a word, read in the body to keep it out of the address and the logs (ADR 110): a read, nothing is written",
@@ -71,6 +75,10 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
         ["POST /api/maps/{id}/presentation-comments"] =
             "writes the comments written by the assistant for several steps and flows named by its body, each with the version of its original its client read given in the body and checked as the If-Match of a comment typed (F-130)",
         ["POST /api/maps/{id}/deletion"] = SeveralObjects,
+        // The notes and the images (3.6, lot 13): created on their map; the marks of a map only go away, all of them, undone as a whole.
+        ["POST /api/maps/{id}/notes"] = Creation,
+        ["POST /api/maps/{id}/attachments"] = Creation,
+        ["DELETE /api/maps/{id}/review-marks"] = "takes every mark « to check » off a map, one structure operation serialized by the lock of the project and undone as a whole: no content is replaced",
         ["POST /api/maps/{id}/paste"] = "creates a copy of the steps and flows of its body",
         ["POST /api/maps/{id}/transfer"] = SeveralObjects,
         ["POST /api/maps/{id}/group"] = SeveralObjects,
@@ -86,11 +94,18 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
         ["POST /api/admin/assistant/test"] = "tests the connection to the model: no record, only its event of the audit (spec 3.0 section 4)",
         ["POST /api/maps/{id}/assistant/exchanges"] = Exchange,
         ["POST /api/assistant/exchanges"] = Exchange,
+        ["POST /api/assistant/capture"] = Exchange,
         ["POST /api/maps/{id}/assistant/prompt"] = "writes the prompt of an exchange for the copy and paste: no record (spec 3.0 section 5)",
         ["POST /api/assistant/prompt"] = "writes the prompt of an exchange for the copy and paste: no record (spec 3.0 section 5)",
         ["POST /api/maps/{id}/assistant/replies"] = "reads a reply pasted from the AI of the person: no record (spec 3.0 section 5)",
         ["POST /api/assistant/replies"] = "reads a reply pasted from the AI of the person: no record (spec 3.0 section 5)",
         ["POST /api/maps/{id}/assistant/preview"] = "compares a proposal with the map: no record, the structure version it read returned for the application (ADR 079)",
+        // The translation by batches (3.6, lot 13, step 13.23): no version read by the client, each text checked against its original.
+        ["POST /api/maps/{id}/assistant/translations"] =
+            $"a run by the model of the project, one at a time (IA_TRADUCTION_EN_COURS): {BatchWrites}",
+        ["POST /api/maps/{id}/assistant/translations/plan"] = "the plan of the batches: a read of the texts to translate, nothing written",
+        ["POST /api/maps/{id}/assistant/translations/prompt"] = "writes the prompt of a batch for the copy and paste: no record",
+        ["POST /api/maps/{id}/assistant/translations/replies"] = $"the reply pasted for a batch: {BatchWrites}",
         ["POST /api/maps/{id}/insert-pmap/preview"] = "reads a file to insert: no record, the structure version it read returned for the insertion (ADR 108)",
         ["POST /api/maps/{id}/speech"] = "the voice of a sentence read by Windows on the computer, returned as a WAV file: no record, no audit event (ADR 133)",
         ["POST /api/desktop/sample-project"] = Creation,

@@ -2,17 +2,14 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
-      "Topogenia.Core": {
-        "type": "Direct",
-        "requested": "[3.5.0, )",
-        "resolved": "3.5.0",
-        "contentHash": "hXNUuP7Jn8ydmn/jw3n0Lrms8M5IWhxNKCrFk868X61j3o0fBf9AsZxCmyNhnm4hk4Q3NBplRJ3lgzY5uXV+9A=="
-      },
       "topogenia.application": {
         "type": "Project",
         "dependencies": {
-          "Topogenia.Core": "[3.5.0, )"
+          "Topogenia.Domain": "[2.0.0, )"
         }
+      },
+      "topogenia.domain": {
+        "type": "Project"
       }
     }
   }

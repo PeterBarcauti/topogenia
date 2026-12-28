@@ -1,6 +1,8 @@
 // ApiHost.cs
 // The host started in memory on a migrated test database, SQLite or SQL Server, and its clients, one per login.
 
+extern alias PersistenceTests;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Hosting;
@@ -12,7 +14,12 @@ using Topogenia.Application.Assistant;
 using Topogenia.Application.Ports;
 using Topogenia.Host.Composition;
 using Topogenia.Host.Desktop;
+using Topogenia.Persistence.Errors;
+using Topogenia.Persistence.Schema;
+using Topogenia.Persistence.SqlServer;
 using Topogenia.Persistence.Tests.Infrastructure;
+using Topogenia.Persistence.Writing;
+using ImpersonatedConnections = PersistenceTests::Topogenia.Persistence.Tests.Infrastructure.ImpersonatedConnections;
 
 namespace Topogenia.Host.Tests.Infrastructure;
 
@@ -57,9 +64,44 @@ public sealed class ApiHost : IAsyncDisposable
     /// are in place, for a host that one test keeps to itself: a look at the disk that records, in the place of the one
     /// of the desktop mode (ADR 104). The shell stays the recorder of <see cref="Folders"/>.
     /// </summary>
-    public static async Task<ApiHost> StartAsync(EngineKind kind, Action<IServiceCollection>? changes = null)
+    public static async Task<ApiHost> StartAsync(EngineKind kind, Action<IServiceCollection>? changes = null) =>
+        StartOn(await TestDatabase.MigratedAsync(kind), changes);
+
+    /// <summary>
+    /// Starts the host of the server mode with the rights of the application role alone, as in operation (ADR 032; 3.6, lot
+    /// 13, E-2): the base is migrated beforehand by its owner, as `--migrate` does, then the check of the start and the
+    /// session of each request open their connections as a user without login, member of that role. The other hosts of the
+    /// tests run as the owner of their base, whom no right is refused. The health alone keeps the account of the tests: it
+    /// opens a connection and reads nothing. A variant that replaces the session gives this up.
+    /// </summary>
+    public static async Task<ApiHost> StartAsApplicationRoleAsync(Action<IServiceCollection>? changes = null)
     {
-        var database = await TestDatabase.MigratedAsync(kind);
+        var database = await TestDatabase.MigratedAsync(EngineKind.SqlServer);
+        ImpersonatedConnections application;
+        await using (var owner = database.Context())
+            application = await ImpersonatedConnections.MemberOfAsync(owner, SqlServerAccess.ApplicationRole, "host_application");
+        return StartOn(database, services =>
+        {
+            services.RemoveAll<StoreSession>();
+            services.AddScoped(provider =>
+                new StoreSession(provider.GetRequiredService<DatabaseEngine>(), provider.GetRequiredService<EngineDialect>(), null, application));
+            services.RemoveAll<ISchemaMigrations>();
+            services.AddSingleton<ISchemaMigrations>(provider =>
+                new SchemaMigrations(provider.GetRequiredService<DatabaseEngine>(), provider.GetRequiredService<IClock>(), application));
+            changes?.Invoke(services);
+        });
+    }
+
+    /// <summary>
+    /// The host as it runs in operation: with the rights of the application role in server mode
+    /// (<see cref="StartAsApplicationRoleAsync"/>), on the data file of the person in desktop mode, which has no role.
+    /// </summary>
+    public static Task<ApiHost> StartInOperationAsync(EngineKind kind, Action<IServiceCollection>? changes = null) =>
+        kind == EngineKind.SqlServer ? StartAsApplicationRoleAsync(changes) : StartAsync(kind, changes);
+
+    private static ApiHost StartOn(TestDatabase database, Action<IServiceCollection>? changes)
+    {
+        var kind = database.Kind;
         var section = ProductOptions.Section;
         var folders = new FolderRecorder();
         var routes = new RouteRecorder();
@@ -252,7 +294,7 @@ public static class Logins
 }
 
 /// <summary>One host per engine, started at its first use and shared by the tests of a class.</summary>
-public sealed class ApiHosts : IAsyncDisposable
+public class ApiHosts : IAsyncDisposable
 {
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly Dictionary<EngineKind, ApiHost> hosts = [];
@@ -263,7 +305,7 @@ public sealed class ApiHosts : IAsyncDisposable
         try
         {
             if (!hosts.TryGetValue(kind, out var host))
-                hosts[kind] = host = await ApiHost.StartAsync(kind);
+                hosts[kind] = host = await StartAsync(kind);
             return host;
         }
         finally
@@ -272,11 +314,20 @@ public sealed class ApiHosts : IAsyncDisposable
         }
     }
 
+    protected virtual Task<ApiHost> StartAsync(EngineKind kind) => ApiHost.StartAsync(kind);
+
     public async ValueTask DisposeAsync()
     {
         foreach (var host in hosts.Values)
             await host.DisposeAsync();
         gate.Dispose();
+        GC.SuppressFinalize(this);
     }
+}
+
+/// <summary>The same with the rights the host holds in operation (<see cref="ApiHost.StartInOperationAsync"/>).</summary>
+public sealed class OperationHosts : ApiHosts
+{
+    protected override Task<ApiHost> StartAsync(EngineKind kind) => ApiHost.StartInOperationAsync(kind);
 }
 

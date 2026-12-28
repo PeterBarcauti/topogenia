@@ -13,6 +13,7 @@ import { contextOf, type MapContext } from './context.ts';
 import { EDIT_COMMANDS } from './editCommands.ts';
 import { FILE_COMMANDS } from './fileCommands.ts';
 import { LANE_TYPES, MENU_COMMANDS, STEP_TYPES, VALUE_CHOICES } from './menuCommands.ts';
+import { NOTE_COMMANDS } from './noteCommands.ts';
 import { STREAM_COMMANDS } from './streamCommands.ts';
 import { GATEWAYS, SHAPES, TOOL_COMMANDS } from './toolCommands.ts';
 import { TRANSLATE_COMMANDS } from './translateCommands.ts';
@@ -25,7 +26,7 @@ import { SHARED_FILE_COMMANDS } from '../../../project/sharing/sharingCommands.t
 
 /** Every command of the map: one definition an action, for the ribbon, the menus and the keyboard. */
 export const MAP_COMMANDS: readonly Command<MapContext>[] = [
-  ...TOOL_COMMANDS, ...EDIT_COMMANDS, ...MENU_COMMANDS, ...STREAM_COMMANDS, ...TRANSLATE_COMMANDS, ...FILE_COMMANDS, ASSISTANT_COMMAND, ...PRESENT_COMMANDS, ...BPMN_COMMANDS, ...VIEW_COMMANDS, PLAN_COMMAND,
+  ...TOOL_COMMANDS, ...EDIT_COMMANDS, ...MENU_COMMANDS, ...STREAM_COMMANDS, ...TRANSLATE_COMMANDS, ...NOTE_COMMANDS, ...FILE_COMMANDS, ASSISTANT_COMMAND, ...PRESENT_COMMANDS, ...BPMN_COMMANDS, ...VIEW_COMMANDS, PLAN_COMMAND,
   ...SHARED_FILE_COMMANDS,
 ];
 
@@ -36,7 +37,7 @@ export const MAP_COMMANDS: readonly Command<MapContext>[] = [
  */
 const KEY_IDS = [
   'level.up', 'tool.select', 'tool.hand', 'ribbon', 'command', 'assistant', 'undo.keys', 'redo.keys', 'cut', 'copy', 'paste.keys', 'duplicate', 'group', 'ungroup', 'selectAll', 'delete', 'rename', 'escape',
-  'move.Left', 'move.Right', 'move.Up', 'move.Down', 'present', 'present.from', 'bpmn', 'fit', 'help.keys', 'find',
+  'move.Left', 'move.Right', 'move.Up', 'move.Down', 'present', 'present.from', 'bpmn', 'fit', 'help.keys', 'find', 'note.add',
 ];
 
 export const KEY_COMMANDS: readonly Command<MapContext>[] = KEY_IDS.map((id) => MAP_COMMANDS.find((command) => command.id === id) as Command<MapContext>);
@@ -86,7 +87,7 @@ export const RIBBON: readonly RibbonZone[] = [
   { id: 'gateways', label: 'ribbon.gateways', choice: 'ribbon.gateway_choice', ids: [...GATEWAYS.map((type) => `shape.${type}`), 'branch'], forEditors: true },
   { id: 'links', label: 'ribbon.links', ids: ['link', 'command'], forEditors: true },
   { id: 'edit', label: 'ribbon.edit', ids: ['undo', 'redo', 'cut', 'copy', 'paste', 'detail', 'group', 'ungroup', 'align'], breaks: ['cut', 'detail'], forEditors: true },
-  { id: 'display', label: 'ribbon.display', ids: ['find', 'codes', 'pictos', 'raci', 'stream', 'analysis', 'plan', 'matrix', 'bpmn'], forEditors: false },
+  { id: 'display', label: 'ribbon.display', ids: ['find', 'codes', 'pictos', 'raci', 'stream', 'analysis', 'plan', 'matrix', 'bpmn', 'notes', 'ime-typing'], forEditors: false },
   { id: 'tools', label: 'ribbon.tools', choice: 'ribbon.tool_choice', ids: ['tool.select', 'tool.hand'], forEditors: false },
 ];
 
@@ -97,6 +98,7 @@ const line = (id: string, group: number, when?: (context: MapContext) => boolean
 /** The menu of a step, in the order of annex B 2.4-10 to 2.4-29; its sheet and its RACI roles come after its detailed map (NF08), then « Présenter depuis cette étape » (ADR 097). */
 export const STEP_MENU: readonly MenuLine<MapContext>[] = [
   line('step.open', 1), line('step.sheet', 1), line('step.raci', 1), line('present.from', 1), line('rename', 1, editor), line('step.translate', 1), line('step.volume', 1, editor),
+  line('note.add', 1), line('step.check', 1),
   line('step.insert-before', 1, editor), line('step.insert-after', 1, editor), line('branch', 1, editor),
   line('step.detail', 1, editor), line('step.dissolve', 1, editor), line('step.delete-detail', 1, editor), line('step.replace-detail', 1, editor),
   line('cut', 2, editor), line('copy', 2, editor), line('duplicate', 2, editor), line('paste.before', 2, editor), line('paste.after', 2, editor),
@@ -110,18 +112,22 @@ export const SELECTION_MENU: readonly MenuLine<MapContext>[] = [
   line('cut', 1, editor), line('copy', 1), line('selection.copy-image', 1), line('duplicate', 1, editor), line('selection.group', 2, editor), line('selection.route.auto', 3, editor), line('selection.delete', 4, editor),
 ];
 
-/** The menu of the background (B-2.4-38 to B-2.4-40), then the map copied as an image (ADR 109). */
-export const PANE_MENU: readonly MenuLine<MapContext>[] = [line('paste.here', 1, editor), line('pane.insert-pmap', 1, editor), line('selectAll', 1), line('pane.copy-image', 2)];
+/** The menu of the background (B-2.4-38 to B-2.4-40), a note of the map and its images (3.6), then the map copied as an image (ADR 109). */
+export const PANE_MENU: readonly MenuLine<MapContext>[] = [line('paste.here', 1, editor), line('pane.insert-pmap', 1, editor), line('selectAll', 1), line('note.add', 1), line('file.images', 1), line('pane.copy-image', 2)];
+
+/** The structure of a flow: for who may change the map, greyed for who only translates it; not for who only writes notes (3.6). */
+const drawing = (context: MapContext) => context.canEdit || context.state.translating;
 
 /**
- * The menu of a flow, only for who may change the map (B-2.4-42 to B-2.4-44), « Inverser le sens » before the deletion
- * (AR-155), then an end moved to another step (ADR 119); its departure and its arrival, then « Tracé automatique » (ADR 091).
+ * The menu of a flow, for who may change the map (B-2.4-42 to B-2.4-44), « Inverser le sens » before the deletion
+ * (AR-155), then an end moved to another step (ADR 119); its departure and its arrival, then « Tracé automatique » (ADR
+ * 091); « Ajouter une note » for a contributor too (3.6).
  */
 export const FLOW_MENU: readonly MenuLine<MapContext>[] = [
-  line('flow.label', 1), line('flow.translate', 1), line('flow.share', 1), line('flow.reverse', 1), line('flow.reconnect.source', 1, editor), line('flow.reconnect.target', 1, editor),
-  line('flow.insert-pmap', 1),
-  ...ROUTE_CHOICES.map((side) => line(`flow.from.${side}`, 2)), ...ROUTE_CHOICES.map((side) => line(`flow.to.${side}`, 3)), line('flow.route.auto', 4),
-  line('flow.delete', 5),
+  line('flow.label', 1, drawing), line('flow.translate', 1), line('flow.share', 1), line('note.add', 1), line('flow.check', 1), line('flow.reverse', 1, drawing), line('flow.reconnect.source', 1, editor), line('flow.reconnect.target', 1, editor),
+  line('flow.insert-pmap', 1, drawing),
+  ...ROUTE_CHOICES.map((side) => line(`flow.from.${side}`, 2, drawing)), ...ROUTE_CHOICES.map((side) => line(`flow.to.${side}`, 3, drawing)), line('flow.route.auto', 4, drawing),
+  line('flow.delete', 5, drawing),
 ];
 
 /** The departure and the arrival of a flow, each under its title, an arrow then a radio for each side (ADR 091). */
@@ -132,9 +138,14 @@ export const FLOW_MENU_GROUPS: readonly MenuGroup[] = (['from', 'to'] as const).
 
 /** The menu of a lane, only for who may change the map (B-2.4-45 to B-2.4-49); a row more at its top or its bottom, its empty first or last row taken out (ADR 096). */
 export const LANE_MENU: readonly MenuLine<MapContext>[] = [
-  line('lane.rename', 1), line('lane.translate', 1), line('lane.headcount', 1),
+  line('lane.rename', 1), line('lane.translate', 1), line('lane.headcount', 1), line('lane.check', 1),
   line('lane.row.top', 2), line('lane.row.bottom', 2), line('lane.row.remove_top', 2), line('lane.row.remove_bottom', 2),
   ...LANE_TYPES.map((type) => line(`lane.type.${type}`, 3)), ...LANE_TINTS.map((tint) => line(`lane.colour.${tint.key}`, 4)), line('lane.delete', 5),
+];
+
+/** The menu of a workshop note (3.6, lot 13): what its reader may do of it, the deletion last; the same commands stand in its dialog. */
+export const NOTE_MENU: readonly MenuLine<MapContext>[] = [
+  line('note.edit', 1), line('note.translate', 1), line('note.check', 1), line('note.file', 2), line('note.reanchor', 2), line('note.earlier', 3), line('note.later', 3), line('note.delete', 4),
 ];
 
 /**
@@ -168,8 +179,8 @@ export const LANE_MENU_GROUPS: readonly MenuGroup[] = [
  */
 export const FILE_MENU: readonly MenuLine<MapContext>[] = [
   line('file.open', 1), line('file.map_pmap', 1), line('file.copy-image', 1),
-  line('file.pdf', 2), line('file.png', 2), line('file.svg', 2), line('file.xlsx', 2), line('file.md', 2), line('file.bpmn', 2), line('file.video', 2), line('file.wall', 3),
-  line('file.project-pdf', 3), line('file.download', 3), line('file.insert', 3), line('file.duplicate', 3), line('file.target', 3), line('file.milestones', 3),
+  line('file.pdf', 2), line('file.png', 2), line('file.svg', 2), line('file.xlsx', 2), line('file.md', 2), line('file.bpmn', 2), line('file.video', 2), line('file.pptx', 2), line('file.wall', 3),
+  line('file.project-pdf', 3), line('file.improvement-sheet', 3), line('file.download', 3), line('file.insert', 3), line('file.images', 3), line('file.duplicate', 3), line('file.target', 3), line('file.milestones', 3),
   line('file.rules', 3),
   line('file.export', 3), line('file.import', 3), line('file.replace', 3),
   line('file.report', 3), line('file.summaries', 3), line('file.comments', 3),

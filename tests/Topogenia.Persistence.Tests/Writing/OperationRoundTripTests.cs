@@ -164,7 +164,7 @@ public sealed class OperationRoundTripTests(MigratedDatabases databases) : IClas
                 [SheetContentReader.FrequencyKey] = new("daily", null),
                 [SheetContentReader.DurationKey] = new(null, 12.5m),
             },
-            rows.Select(row => (ProcedureLine?)new ProcedureLine(row, "ERP", "check")).ToList(),
+            rows.Select(row => (ProcedureLine?)new ProcedureLine(row, "Calc", "check")).ToList(),
             "Free text");
 
         var saved = await scenario.RunAsync((workspace, context) => SheetWorkflow.Save(workspace, context, steps[0], Input("Open", "Check", "File")));

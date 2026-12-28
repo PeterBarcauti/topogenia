@@ -1,6 +1,7 @@
 // PmapModel.cs
-// The .pmap document in memory (1.6, 1.1 to 1.5 read): project, rule set, maps, lanes, steps, flows, sheets, comments, as read from a file or built from a project.
+// The .pmap document in memory (1.7, 1.1 to 1.6 read): project, rule set, maps, lanes, steps, flows, sheets, comments, notes, as read from a file or built from a project.
 
+using System.Collections.ObjectModel;
 using Topogenia.Domain.Documents;
 using Topogenia.Domain.Rules;
 using Topogenia.Domain.Values;
@@ -69,11 +70,37 @@ public sealed record PmapProject(string? Code, string Name, string Language, str
 
     /// <summary>The glossary of the translations of the project (1.5, ADR 105): one term a line, written by a whole copy only.</summary>
     public string? Glossary { get; init; }
+
+    /// <summary>
+    /// Whether the file wrote `project.language` (3.6, decision 149 point 9). A file without it is read in the default language
+    /// of the installation, which an opening keeps and an insertion replaces by the language of origin of the map it goes
+    /// under. True for a document outlined from a project, whose copy always writes its language.
+    /// </summary>
+    public bool LanguageDeclared { get; init; } = true;
+
+    /// <summary>The translations of the description of the project, by language (1.7); none without a description.</summary>
+    public IReadOnlyDictionary<string, string> DescriptionTranslations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+
+    /// <summary>
+    /// The names of tools of the project that have a translation (1.7, lot 13 cadrage 2.5, Q3): one entry for a name
+    /// however many sheets cite it, no two names equal without the case.
+    /// </summary>
+    public IReadOnlyList<PmapToolName> ToolTranslations { get; init; } = [];
 }
+
+/// <summary>A name of tool of the project and its translations by language (1.7).</summary>
+public sealed record PmapToolName(string Name, IReadOnlyDictionary<string, string> Translations);
+
+/// <summary>
+/// A note of a map in a file (1.7, lot 13 cadrage 2.7): its text, the colour of its felt pen as a code of the closed
+/// list, its mark « to check », its offset to its step or its flow (both axes or none; never on a note of the header)
+/// and its translations by language. Its rank is its place in the list of its anchor.
+/// </summary>
+public sealed record PmapNote(string Text, string? InkColor, bool NeedsReview, int? OffsetX, int? OffsetY, IReadOnlyDictionary<string, string> Translations);
 
 /// <summary>
 /// The comment of presentation of a step or of a flow in a file (1.5, ADR 099 revised by ADR 105): its line in the language
-/// of origin of its step (of the source step for a flow), absent when it has none, and its other lines by language.
+/// of the file, absent when it has none, and its other lines by language.
 /// </summary>
 public sealed record PmapComment(string? Text, IReadOnlyDictionary<string, string> Translations);
 
@@ -82,16 +109,39 @@ public sealed record PmapMap(IReadOnlyList<PmapLane> Lanes, IReadOnlyList<PmapSt
 {
     /// <summary>The summary of the map (1.4, plan 3.1, lot R): its sentence and its translations; written only when it describes the map as it is.</summary>
     public PmapSummary? Summary { get; init; }
+
+    /// <summary>The notes of the header of the map (1.7), in their order.</summary>
+    public IReadOnlyList<PmapNote> Notes { get; init; } = [];
+
+    /// <summary>
+    /// The name of a sub-map that is not the label of the step it details (a map given to another step keeps its name),
+    /// given only by the model of a duplication, which stays in memory; null for a map named as its step. A file never says
+    /// it: the format has no place for it, and the sub-map of a file opened takes the label of its step.
+    /// </summary>
+    public PmapMapName? OwnName { get; init; }
 }
 
+/// <summary>The own name of a sub-map and its translations by language (<see cref="PmapMap.OwnName"/>).</summary>
+public sealed record PmapMapName(string Text, IReadOnlyDictionary<string, string> Translations);
+
 /// <summary>The summary of a map in a file (1.4): one sentence of 200 characters at most, and its translations by language.</summary>
-public sealed record PmapSummary(string Text, IReadOnlyDictionary<string, string> Translations);
+public sealed record PmapSummary(string Text, IReadOnlyDictionary<string, string> Translations)
+{
+    /// <summary>The language the sentence is written in, given only by the reading a proposal opened as a project is compared with (`PmapCarry`); a file never says it.</summary>
+    public string? WrittenLanguage { get; init; }
+}
 
 /// <summary>A lane, by its identifier in the file; type and colour as codes of the application.</summary>
 public sealed record PmapLane(string Id, string Name, string Type, string? Color, IReadOnlyDictionary<string, string> Translations)
 {
     /// <summary>The headcount of a lane of people (1.2, spec 14.2, S4).</summary>
     public int? Headcount { get; init; }
+
+    /// <summary>The mark « to check » of the lane (1.7, lot 13 cadrage 2.9).</summary>
+    public bool NeedsReview { get; init; }
+
+    /// <summary>The language the name is written in, given only by the reading a proposal opened as a project is compared with (`PmapCarry`); a file never says it.</summary>
+    public string? WrittenLanguage { get; init; }
 }
 
 /// <summary>The incoming volume of a start step (1.2, spec 14.2, S1): a quantity and a period code.</summary>
@@ -125,6 +175,15 @@ public sealed record PmapStep(
 
     /// <summary>The comment of presentation of the step (1.5), null without one.</summary>
     public PmapComment? Comment { get; init; }
+
+    /// <summary>The mark « to check » of the step (1.7).</summary>
+    public bool NeedsReview { get; init; }
+
+    /// <summary>The notes of the step (1.7), in their order.</summary>
+    public IReadOnlyList<PmapNote> Notes { get; init; } = [];
+
+    /// <summary>The language the label is written in, given only by the reading a proposal opened as a project is compared with (`PmapCarry`); a file never says it.</summary>
+    public string? WrittenLanguage { get; init; }
 }
 
 /// <summary>A flow between two steps of the same map, by their identifiers, with its label and its translations (1.1).</summary>
@@ -138,6 +197,15 @@ public sealed record PmapFlow(string Source, string Target, string? Label, IRead
 
     /// <summary>The comment of presentation of the flow (1.5), its original in the language of origin of its source step; null without one.</summary>
     public PmapComment? Comment { get; init; }
+
+    /// <summary>The mark « to check » of the flow (1.7).</summary>
+    public bool NeedsReview { get; init; }
+
+    /// <summary>The notes of the flow (1.7), in their order.</summary>
+    public IReadOnlyList<PmapNote> Notes { get; init; } = [];
+
+    /// <summary>The language the label is written in, given only by the reading a proposal opened as a project is compared with (`PmapCarry`); a file never says it.</summary>
+    public string? WrittenLanguage { get; init; }
 }
 
 /// <summary>The route of a flow chosen by the user (1.3, ADR 091): its sides by their codes (`top`...), and one passage.</summary>
@@ -181,13 +249,33 @@ public sealed record PmapSheet(
     /// <summary>The numbers of the rules the step applies (1.6), in the order entered; a number need not be in the rule set.</summary>
     public IReadOnlyList<string> Rules { get; init; } = [];
 
+    /// <summary>The translations of the actor, by language (1.7); none without an actor.</summary>
+    public IReadOnlyDictionary<string, string> ActorTranslations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+
+    /// <summary>The translations of the purpose, by language (1.7).</summary>
+    public IReadOnlyDictionary<string, string> PurposeTranslations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+
+    /// <summary>The translations of the free text, by language (1.7).</summary>
+    public IReadOnlyDictionary<string, string> FreeTextTranslations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+
     public bool IsEmpty => Actor is null && Purpose is null && Tools is null && Frequency is null && DurationMinutes is null && LeadTime is null
         && DurationMinMinutes is null && DurationMaxMinutes is null
         && Procedure.Count == 0 && FreeText is null && Outputs.Count == 0 && Inputs.Count == 0 && Uses.Count == 0 && Rules.Count == 0;
 }
 
 /// <summary>A line of the procedure: what is done, with which tool, and its nature code.</summary>
-public sealed record PmapTask(string Text, string? Tool, string? Nature);
+public sealed record PmapTask(string Text, string? Tool, string? Nature)
+{
+    /// <summary>
+    /// The identifier of the operation in the file (1.7, lot 13 cadrage 2.2), null without one: the one of the operation
+    /// of the project for a draft outlined, any identifier for a file written by a person or an AI. A build never keeps
+    /// it: every operation it writes takes a new identifier.
+    /// </summary>
+    public string? Id { get; init; }
+
+    /// <summary>The translations of the text of the line, by language (1.7).</summary>
+    public IReadOnlyDictionary<string, string> Translations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+}
 
 /// <summary>
 /// A document of a step: its identifier in the file (needed only for an output that another step uses), its name, its
@@ -197,6 +285,9 @@ public sealed record PmapDocumentEntry(string? Id, string Name, string? Location
 {
     /// <summary>The medium the document is carried on as a code (1.4, Makigami M3), null when not given.</summary>
     public string? Medium { get; init; }
+
+    /// <summary>The translations of the name of the document, by language (1.7).</summary>
+    public IReadOnlyDictionary<string, string> Translations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
 }
 
 /// <summary>
@@ -219,6 +310,12 @@ public sealed record PmapUse(string Document, decimal? WaitHours, int? PercentCo
 
     /// <summary>The status of the pain point as a code (1.5), null when the file does not say it.</summary>
     public string? PainPointStatus { get; init; }
+
+    /// <summary>The translations of the description of the pain point, by language (1.7); none without a pain point.</summary>
+    public IReadOnlyDictionary<string, string> PainPointTranslations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+
+    /// <summary>The translations of the action decided on the pain point, by language (1.7); none without an action.</summary>
+    public IReadOnlyDictionary<string, string> ActionTranslations { get; init; } = ReadOnlyDictionary<string, string>.Empty;
 
     /// <summary>
     /// The status the opening gives to the pain point (ADR 116 point 10): the one the file says, open or dealt with, the

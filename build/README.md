@@ -20,6 +20,13 @@ scripts n'est livré ni exécuté par l'application (AR-37).
   (`--certificate <fichier.pfx>`, `--certificate-password`, `--timestamp-url` ; `signtool` du SDK Windows), puis
   l'assemblage. Prérequis : le paquet du cœur à jour (`core/`, ci-dessous) et les paquets de l'interface installés
   (`npm ci` dans `web`).
+- `node build/package.mjs Desktop|Server --trial` : une version d'essai, jamais publiée. L'hôte est compilé avec la
+  marque d'essai (`-p:TrialBuild=true`), le fichier `essai-isole.txt` est posé à côté de l'exécutable et le paquet
+  porte `-essai` dans son nom. Une version d'essai refuse de démarrer sur le dossier habituel des données d'une
+  personne (code de sortie 78) et ne s'ouvre que sur un dossier séparé. Sans `--trial`, la marque est nommée fausse
+  (`-p:TrialBuild=false`) et un paquet qui porterait `essai-isole.txt` est refusé ; `--trial` est refusé pour le
+  Store. Pour savoir ce qu'est un exécutable sans rien ouvrir : `<exécutable> --trial-status` écrit `ESSAI` ou
+  `PUBLIE`, puis `TEMOIN_PRESENT` ou `TEMOIN_ABSENT`.
 - Ce que `package.mjs` vérifie : un paquet du cœur absent ou plus ancien que les sources du domaine et de `core/` est
   refusé ; la publication porte le paquet du cœur et non le domaine construit depuis ses sources (sur le serveur,
   assemblage identique à celui du paquet) ; aucun fichier de verrouillage n'a changé ; aucun fichier publié ne nomme le

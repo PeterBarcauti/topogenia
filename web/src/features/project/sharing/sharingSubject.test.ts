@@ -5,6 +5,7 @@ import { act } from '@testing-library/react';
 import { i18next, PACKAGE_EXTENSION } from '../../../shared/i18n/i18n.ts';
 import { openProject, type OpenProject } from '../../../shared/state/openProject.ts';
 import { behindProjects } from '../../../shared/state/pendingWrites.ts';
+import { chooseProcessLanguage, processLanguage } from '../../../shared/state/processLanguage.ts';
 import { contentOf, fakeFiles, fakeHost, fakeLinks, handleOf, HASH_1, HASH_2, HASH_3, type Journal } from '../../../test/fakeSharing.ts';
 import type { MapContext } from '../../map/state/commands/context.ts';
 import type { Link } from './model.ts';
@@ -49,12 +50,13 @@ function setUp() {
   return { journal, disk, store, host, deps, said, opened, sharing: new Sharing(deps, ui), linked };
 }
 
-/** The project the map shows, as the editor declares it (its root map first in the breadcrumb). */
-const show = (project: SharedProject | null, structureVersion = 1) => {
+/** The project the map shows, as the editor declares it (its root map first in the breadcrumb), written in French and translated whole into the languages given. */
+const show = (project: SharedProject | null, structureVersion = 1, translations: Readonly<Record<string, string>> = {}) => {
   act(() => {
     openProject.setState({
       project: project === null ? null : ({
-        id: project.id, code: project.code, structureVersion, breadcrumb: [{ mapId: `m-${project.id}`, name: project.name, sourceLanguage: 'fr', translations: {} }],
+        id: project.id, code: project.code, structureVersion, breadcrumb: [{ mapId: `m-${project.id}`, name: project.name, sourceLanguage: 'fr', translations }],
+        languages: { origin: 'fr', total: 1, written: Object.fromEntries(Object.keys(translations).map((language) => [language, 1])) },
       } as unknown as OpenProject),
     });
   });
@@ -69,7 +71,7 @@ beforeEach(async () => { await i18next.changeLanguage('fr'); });
 afterEach(() => {
   for (const end of ends.splice(0)) end();
   vi.restoreAllMocks();
-  act(() => { openProject.setState({ project: null }); closeSharing(); });
+  act(() => { openProject.setState({ project: null }); processLanguage.setState({ chosen: {} }); closeSharing(); });
 });
 
 /**
@@ -117,8 +119,8 @@ const dialog = () => sharingStore.getState().dialog;
 
 /** The map of a project, as a command of the File menu reads it. */
 const onMap = (project: SharedProject) => ({
-  map: { id: `m-${project.id}`, project_id: project.id, project_code: project.code, name: project.name, breadcrumb: [{ map_id: `m-${project.id}`, name: project.name }] },
-  editor: { desktop: true }, canEdit: true,
+  map: { id: `m-${project.id}`, project_id: project.id, project_code: project.code, name: project.name, breadcrumb: [{ map_id: `m-${project.id}`, name: project.name, source_language: 'fr', translations: {} }] },
+  editor: { desktop: true }, state: { shown: null }, canEdit: true,
 }) as unknown as MapContext;
 
 /** The commands of the menu run on the shared file of the page; here, the one of the doubles. */
@@ -211,6 +213,20 @@ describe('Ctrl+S and the button of the home page act on the screen (R1)', () => 
     expect(scene.set.journal).toContain(`write ${fileOf('ESSAI')}`);
     expect(behindProjects()).toEqual(['CONGES']);
     aUntouched(scene);
+  });
+
+  it('Ctrl+S on a conflict, then « Save as… », suggests the name of the project in the language it is shown in', async () => {
+    const scene = await afterA({ bModified: true });
+    show(scene.b.project, 2, { ja: '試行' });
+    chooseProcessLanguage(scene.b.project.id, 'ja');
+    scene.set.disk.put(scene.b.handle, contentOf(HASH_4, 'ESSAI'));
+    expect(saveShown(scene.set.sharing)).toBe(true);
+    await settle();
+    expect(dialog()).toEqual({ kind: 'conflict', fileName: fileOf('ESSAI') });
+    scene.set.disk.state.picked = null;
+    scene.set.sharing.actions.saveAs();
+    await settle();
+    expect(suggested(scene)).toBe(`pickToSave ESSAI_試行${PACKAGE_EXTENSION}`);
   });
 
   it('« Open a shared project… » of the home page, refused, offers to save no project', async () => {

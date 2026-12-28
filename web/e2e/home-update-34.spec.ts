@@ -133,7 +133,7 @@ test('a first launch on new data: the main button offers the starts, the sample 
   await expect(main).toHaveAttribute('aria-expanded', 'true');
   const menu = page.getByRole('menu', { name: 'Commencer un projet' });
   const sample = MODE === 'server' ? [] : ['Projet d’exemple'];
-  await expect(menu.locator('.menu-label')).toHaveText([...sample, 'Galerie de modèles', 'Carte vide…', 'Décrire avec l’IA', 'Ouvrir un fichier…']);
+  await expect(menu.locator('.menu-label')).toHaveText([...sample, 'Galerie de modèles', 'Carte vide…', 'Décrire avec l’IA', 'Depuis la photo d’un tableau…', 'Ouvrir un fichier…']);
   await expect(page.getByTestId('home-start-menu-gallery')).toHaveAttribute('title', 'S’ouvre dans le navigateur.');
   // The lines that open a dialog: the description with the assistant, the file.
   await page.getByTestId('home-start-menu-describe').click();
@@ -316,7 +316,7 @@ test('without links (SiteLinks false, simulated), no reminder, no « Check for u
   await expect(REMINDER(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Décrire un processus' }).click();
   const sample = MODE === 'server' ? [] : ['Projet d’exemple'];
-  await expect(page.getByRole('menu', { name: 'Commencer un projet' }).locator('.menu-label')).toHaveText([...sample, 'Carte vide…', 'Décrire avec l’IA', 'Ouvrir un fichier…']);
+  await expect(page.getByRole('menu', { name: 'Commencer un projet' }).locator('.menu-label')).toHaveText([...sample, 'Carte vide…', 'Décrire avec l’IA', 'Depuis la photo d’un tableau…', 'Ouvrir un fichier…']);
   await page.keyboard.press('Escape');
   await page.getByTestId('header-help').click();
   await expect(page.getByTestId('help-menu-update')).toHaveCount(0);

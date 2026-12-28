@@ -75,7 +75,7 @@ public sealed class ErrorResponsesTests
     [InlineData(25, "ro", "acum 25 de minute")]
     [InlineData(15, "ro", "acum 15 minute")]
     [InlineData(0, "pt", "agora mesmo")]
-    [InlineData(60 * 5, "ja", "5時間前")]
+    [InlineData(60 * 5, "ja", "5 時間前")]
     [InlineData(60 * 24, "de", "vor 1 Tag")]
     [InlineData(60 * 24 * 2, "uk", "2 дні тому")]
     public void The_relative_time_is_written_in_the_language_of_the_user(int minutes, string language, string expected) =>
@@ -151,5 +151,8 @@ public sealed class ErrorResponsesTests
         var english = Assert.IsType<List<Dictionary<string, object?>>>(Responses.BodyOf(refusal, "en", Now, Names).Details["errors"]);
         Assert.Equal(["L3: The field EN cannot contain HTML tags: a < sign followed by a letter, !, / or ? is refused. Write the word in parentheses or quotation marks.",
             "L7: The field EN exceeds 60 characters."], english.Select(row => row["message"]));
+        // The number of the line is written by the language: no Latin letter nor half-width colon before a Japanese sentence.
+        var japanese = Assert.IsType<List<Dictionary<string, object?>>>(Responses.BodyOf(refusal, "ja", Now, Names).Details["errors"]);
+        Assert.Equal("7 行目：EN が 60 文字を超えています。", japanese[1]["message"]);
     }
 }

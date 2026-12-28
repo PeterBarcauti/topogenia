@@ -1,16 +1,18 @@
 // useSheetState.ts
-// The state of the sheet panel of one step: the sheet read, the draft and the mode, the queue of its saving, the validation, the clarification, the person responsible, the writes of the documents one at a time (annex B 4).
+// The state of the sheet panel of one step: the sheet read, the draft and the mode, the queue of its saving, the validation, the clarification, the person responsible, the writes of the documents one at a time, the mark of a typing lost and the tab of a marked step (annex B 4, ADR 144).
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type Schema } from '../../../api/client.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { trackWrites } from '../../../shared/state/pendingWrites.ts';
 import { rulesCitedChanged } from '../../rules/rulesStore.ts';
 import { boundOutOfOrder, draftOf, EMPTY_DRAFT, onlyFreeText, summaryOf, bodyOf, inOrderDraft, type SheetDraft } from '../model/draft.ts';
+import { withIdentifiers } from '../model/procedure.ts';
 import { hasRuleFaults, isRulesRefusal, savableRuleIds } from '../model/ruleIds.ts';
-import type { SheetPanelProps, SheetValue } from '../SheetContext.tsx';
-import { createAutoSave, type AutoSave } from './autoSave.ts';
+import { NO_RIGHT, type SheetPanelProps, type SheetValue } from '../SheetContext.tsx';
+import { isMarked } from '../../map/state/sheetMarks.ts';
+import { createAutoSave, type AutoSave, type AutoSaveListener } from './autoSave.ts';
 
 type SheetView = Schema<'SheetView'>;
 
@@ -19,17 +21,20 @@ export type SheetMode = 'form' | 'free';
 
 /**
  * The queue of the saving of a step, made once for the panel: what is left leaves when the panel closes or the step
- * changes (B-4-45), and the browser asks before the tab closes while something typed is not on the host (B-4-46).
+ * changes (B-4-45), the reply of that last send told with what it left unsaved (ADR 144 point 5), and the browser asks
+ * before the tab closes while something typed is not on the host (B-4-46).
  */
-function useAutoSave(stepId: string, onView: (view: SheetView) => void, onFailure: (failure: unknown) => void): AutoSave {
+function useAutoSave(stepId: string, listener: AutoSaveListener, onClosed: (unsaved: boolean) => void): AutoSave {
   const [save] = useState(() => createAutoSave({
     save: (body, version) => api.put('/api/steps/{id}/sheet', { path: { id: stepId }, body, version }),
     read: () => api.get('/api/steps/{id}/sheet', { path: { id: stepId } }),
   }, null));
   useEffect(() => {
-    save.listen({ onView, onFailure });
+    save.listen(listener);
   });
-  useEffect(() => () => void save.flush(), [save]);
+  useEffect(() => () => void save.flush().then(() => {
+    onClosed(save.unsaved());
+  }), [save, onClosed]);
   // The command « Quit » of the desktop mode sends what waits before the host stops (spec 5.2).
   useEffect(() => trackWrites(save), [save]);
   useEffect(() => {
@@ -46,9 +51,17 @@ function useAutoSave(stepId: string, onView: (view: SheetView) => void, onFailur
   return save;
 }
 
-/** Reads the sheet once: the typing starts from it, the free text alone opens its mode (B-4-19). */
-function useLoading(props: SheetPanelProps, apply: (view: SheetView) => void, start: (draft: SheetDraft, mode: SheetMode) => void): void {
+/** A reading of the sheet refused: what the host said, and the way to ask again. */
+export interface SheetFailure {
+  readonly message: string;
+  readonly retry: () => void;
+}
+
+/** Reads the sheet once: the typing starts from it, the free text alone opens its mode (B-4-19). Refused, it says why until it is read again. */
+function useLoading(props: SheetPanelProps, apply: (view: SheetView) => void, start: (draft: SheetDraft, mode: SheetMode) => void): SheetFailure | null {
   const { step, notify } = props;
+  const [attempt, setAttempt] = useState(0);
+  const [refused, setRefused] = useState<string | null>(null);
   const latest = useRef({ apply, start, notify });
   useEffect(() => {
     latest.current = { apply, start, notify };
@@ -60,12 +73,21 @@ function useLoading(props: SheetPanelProps, apply: (view: SheetView) => void, st
       latest.current.apply(read);
       latest.current.start(draftOf(read.content), onlyFreeText(read.content) ? 'free' : 'form');
     }, (failure: unknown) => {
-      if (alive) latest.current.notify(messageOf(failure), 'error');
+      if (!alive) return;
+      latest.current.notify(messageOf(failure), 'error');
+      setRefused(messageOf(failure));
     });
     return () => {
       alive = false;
     };
-  }, [step.id]);
+  }, [step.id, attempt]);
+  return refused === null ? null : {
+    message: refused,
+    retry: () => {
+      setRefused(null);
+      setAttempt((count) => count + 1);
+    },
+  };
 }
 
 /**
@@ -106,14 +128,14 @@ function createDocumentQueue() {
 
 /**
  * The writes of the documents, one at a time (B-4-63): each leaves once the one before is answered (audit 3.1 V3, U1),
- * its sheet applied, the map read again; a refusal said. Busy while one is asked and not answered; followed with the
+ * its sheet applied, the map read again; a refusal said, where it is asked or in a notification. Busy while one is asked and not answered; followed with the
  * saving of the sheet, so that « Quit » and the action plan read again wait for them (ADR 112 point 5).
  */
 function useDocumentWrites(props: SheetPanelProps, apply: (view: SheetView) => void) {
   const [asked, setAsked] = useState(0);
   const [writes] = useState(createDocumentQueue);
   useEffect(() => trackWrites(writes), [writes]);
-  const run = (call: () => Promise<SheetView>): Promise<boolean> => {
+  const run = (call: () => Promise<SheetView>, refused?: (message: string) => void): Promise<boolean> => {
     setAsked((count) => count + 1);
     return writes.add(async () => {
       try {
@@ -121,7 +143,8 @@ function useDocumentWrites(props: SheetPanelProps, apply: (view: SheetView) => v
         props.onMapChanged();
         return true;
       } catch (failure) {
-        props.notify(messageOf(failure), 'error');
+        if (refused === undefined) props.notify(messageOf(failure), 'error');
+        else refused(messageOf(failure));
         return false;
       } finally {
         setAsked((count) => count - 1);
@@ -131,10 +154,47 @@ function useDocumentWrites(props: SheetPanelProps, apply: (view: SheetView) => v
   return { busy: asked > 0, run };
 }
 
+/**
+ * The mark of the step (ADR 144 point 5): set when the panel closed gets the reply of its last send with its typing still
+ * unsaved, never by a failure told while it is open; dropped by a successful send of the sheet, never by a reading after
+ * a conflict, or by the closing with nothing to save of a panel that showed the editable form once at least, as told by
+ * the panel after its render: a sheet only read, or read only beside the view in BPMN 2.0, keeps it.
+ */
+function useMark(latest: RefObject<SheetPanelProps>) {
+  const shown = useRef(false);
+  const formShown = useCallback(() => {
+    shown.current = true;
+  }, []);
+  const saved = useCallback(() => {
+    latest.current.marks?.getState().drop(latest.current.step.id);
+  }, [latest]);
+  const closed = useCallback((unsaved: boolean) => {
+    const { marks, step } = latest.current;
+    if (unsaved) marks?.getState().mark(step.id);
+    else if (shown.current) marks?.getState().drop(step.id);
+  }, [latest]);
+  return { formShown, saved, closed };
+}
+
+/**
+ * The tab the sheet opens on, read with the sheet, never changed after under the eyes of the person: on the way to a pain
+ * point (F-118), the form, where the field is, whatever the sheet holds, the free text alone showing neither the inputs nor
+ * the field (R4-01); a marked step, its free text, where the notes are (ADR 144 point 5); else the free text alone opens
+ * its mode (B-4-19). The other tab stays one click away.
+ */
+function openingMode(props: SheetPanelProps, opened: SheetMode): SheetMode {
+  if ((props.painFocus ?? null) !== null) return 'form';
+  return isMarked(props.marks, props.step.id) ? 'free' : opened;
+}
+
 export interface SheetState {
   readonly value: SheetValue | null;
+  /** The reading refused, null while the sheet is read or once it is. */
+  readonly failure: SheetFailure | null;
   readonly mode: SheetMode;
   readonly setMode: (mode: SheetMode) => void;
+  /** The editable form is shown: told by the panel after its render, read as it closes (ADR 144 point 5). */
+  readonly formShown: () => void;
 }
 
 export function useSheetState(props: SheetPanelProps): SheetState {
@@ -156,21 +216,31 @@ export function useSheetState(props: SheetPanelProps): SheetState {
     const projectId = latest.current.rules?.projectId;
     if (before !== null && projectId !== undefined && !sameRules(before.content.rule_ids, next.content.rule_ids)) rulesCitedChanged(projectId);
     setView(next);
+    // A line typed and saved takes the identifier the host gave its operation: the next send keeps it (3.6, lot 13, 13.25).
+    if (next.is_draft) {
+      setDraft((current) => {
+        const procedure = withIdentifiers(current.procedure, next.content.procedure);
+        return procedure === current.procedure ? current : { ...current, procedure };
+      });
+    }
     latest.current.onSummary(summaryOf(next));
   }, []);
-  const save = useAutoSave(props.step.id, show, (failure) => {
-    if (isRulesRefusal(failure)) setRulesRefusal(messageOf(failure));
-    latest.current.notify(messageOf(failure), 'error');
-  });
+  const mark = useMark(latest);
+  const save = useAutoSave(props.step.id, {
+    onView: show,
+    onFailure: (failure) => {
+      if (isRulesRefusal(failure)) setRulesRefusal(messageOf(failure));
+      latest.current.notify(messageOf(failure), 'error');
+    },
+    onSaved: mark.saved,
+  }, mark.closed);
   const apply = useCallback((next: SheetView) => {
     show(next);
     save.know(next);
   }, [show, save]);
-  useLoading(props, apply, (read, opened) => {
+  const failure = useLoading(props, apply, (read, opened) => {
     setDraft(read);
-    // Opened on the way to a pain point (F-118), the sheet shows its form, where the field is, whatever it holds: the free
-    // text alone would show neither the inputs nor the field (R4-01); it stays one click away.
-    setMode((latest.current.painFocus ?? null) === null ? opened : 'form');
+    setMode(openingMode(latest.current, opened));
   });
   const documents = useDocumentWrites(props, apply);
   const nameOf = (userId: string) => props.project === null ? '…'
@@ -186,14 +256,14 @@ export function useSheetState(props: SheetPanelProps): SheetState {
     save.change(hasRuleFaults(next.rules) ? { ...body, rules: savableRuleIds(next.rules) } : body);
   };
   // The sheet read only (the view in BPMN 2.0, ADR 106): what is drawn in it reads its rights from the sheet, so the sheet
-  // given to them has none, and no document of it reports a pain point; the writes of the panel keep the sheet as read
-  // (audit of the copy 64, P1-03).
+  // given to them has none, no translation of it is corrected and no document of it reports a pain point; the writes of the
+  // panel keep the sheet as read (audit of the copy 64, P1-03).
   const readOnly = props.readOnly === true;
   const value: SheetValue | null = view === null ? null : {
-    props: readOnly ? { ...props, onReport: undefined } : props, view: readOnly ? { ...view, permissions: NO_RIGHT } : view,
+    props: readOnly ? { ...props, onReport: undefined } : props, view: readOnly ? { ...view, permissions: NO_RIGHT, can_translate: false, can_translate_tools: false } : view,
     draft, edit, apply, save, runDocument: documents.run, documentBusy: documents.busy, received: () => received.current ?? view, nameOf, rulesRefusal,
   };
-  return { value, mode, setMode };
+  return { value, failure, mode, setMode, formShown: mark.formShown };
 }
 
 /** The same numbers cited, whatever their order. */
@@ -201,5 +271,3 @@ function sameRules(before: readonly string[] | undefined, after: readonly string
   const sorted = (ids: readonly string[] | undefined) => [...(ids ?? [])].sort().join('\n');
   return sorted(before) === sorted(after);
 }
-
-const NO_RIGHT: Schema<'SheetPermissions'> = { fill: false, validate: false, request_clarification: false, assign: false };

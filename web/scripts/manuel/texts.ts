@@ -1,89 +1,189 @@
 // texts.ts
-// The language of the captures of the manual (French by default, English with MANUEL_LANG=en), the texts of the interface read by their keys, the codes of the projects, and the purchase process and the analysis pasted back as the replies of the AI of the person.
+// The language of the captures of the manual (MANUEL_LANG) and what it gives: the file of the texts the captures type (texts/<code>.json) and the file of the interface, both required; the texts of the interface read by their keys; the codes; the purchase process, the analysis and the rules files typed or pasted; and the rules that read on the host what a script never types (the name of a shared file, the compliant flow of the target state).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-/** The name of the .pmap format: the name of the product, read where it is written (D13). */
-export const PRODUCT = (JSON.parse(readFileSync(new URL('../../src/shared/i18n/locales/fr.json', import.meta.url), 'utf-8')) as { app: { name: string } }).app.name.toLowerCase();
-/** The language of the captures: French by default, English with MANUEL_LANG=en. */
-export const LANGUAGE = process.env.MANUEL_LANG ?? 'fr';
-if (LANGUAGE !== 'fr' && LANGUAGE !== 'en') throw new Error('MANUEL_LANG is fr or en.');
-export const FRENCH = LANGUAGE === 'fr';
 type Messages = { [key: string]: string | Messages };
-const MESSAGES = JSON.parse(readFileSync(new URL(`../../src/shared/i18n/locales/${LANGUAGE}.json`, import.meta.url), 'utf-8')) as Messages;
+type Finding = { title: string; detail: string; suggestion: string };
+type Rule = { title: string; text: string };
+
+/** The texts a language gives to the captures: its codes in Latin letters and every text they type, one file per language. */
+export type CaptureTexts = {
+  codes: { sample: string; target: string; milestone_project: string; rule_prefix: string };
+  collection: string;
+  profile: string;
+  purchase: {
+    name: string;
+    lanes: { requester: string; buyer: string; management: string };
+    steps: { need: string; enter: string; amount: string; approve: string; order: string; ordered: string };
+    flows: { yes: string; no: string };
+  };
+  prompt: string;
+  analysis: { request: string; message: string; loop: Finding; re_entry: Finding; break: Finding };
+  command_bar: string;
+  document: string;
+  milestones: { relabelled: string; added: string; name: string; note: string };
+  rules: { files: { first: string; second: string }; notice: Rule; balance: Rule & { text_v2: string }; summer: Rule; carry: Rule };
+  shared_label: string;
+  /** What the captures of the 3.6 type: the notes, the texts of a sheet, the batch of translations, the attached diagram, the whiteboard read. */
+  v36: {
+    /** A language the sample ships translated into, and one it has no text in: the target of the batch pasted, each text under its prefix. */
+    second_language: string; batch_language: string; batch_prefix: string;
+    notes: { step: string; flow: string; map: string };
+    sheet: { translation: string; purpose: string; tool: string };
+    diagram_file: string;
+    improvement_effect: string;
+    board: {
+      name: string; code: string;
+      lanes: { requester: string; store: string };
+      steps: { need: string; slip: string; prepare: string; handed: string };
+      flow: string;
+      notes: { step: string; flow: string; map: string };
+      uncertainties: { word: string; arrow: string };
+    };
+  };
+  /** The locale of the browser of the captures: the language its dialogs and its date pickers speak. */
+  browser_locale: string;
+};
+
+/** The folder of the texts of the captures and the folder of the files of the interface. */
+export const FOLDERS = { texts: join(import.meta.dirname, 'texts'), locales: join(import.meta.dirname, '..', '..', 'src', 'shared', 'i18n', 'locales') };
+
+/** Reads a language of the captures: its file of texts and its file of the interface; a language unset, or without either file, stops the captures. */
+export function readLanguage(language: string | undefined, folders = FOLDERS): { language: string; texts: CaptureTexts; messages: Messages } {
+  if (language === undefined || !/^[\w-]+$/.test(language)) throw new Error(`MANUEL_LANG names the language of the captures, the name of its file in texts/ and in the files of the interface (given: ${String(language)}).`);
+  const read = (folder: string, what: string): unknown => {
+    const file = join(folder, `${language}.json`);
+    if (!existsSync(file)) throw new Error(`No ${what} for the language ${language}: ${file} is missing.`);
+    return JSON.parse(readFileSync(file, 'utf-8'));
+  };
+  return { language, texts: read(folders.texts, 'texts of the captures') as CaptureTexts, messages: read(folders.locales, 'file of the interface') as Messages };
+}
+
+const CURRENT = readLanguage(process.env.MANUEL_LANG);
+/** The language of the captures, and the texts its file gives. */
+export const LANGUAGE = CURRENT.language;
+export const TEXTS = CURRENT.texts;
+
 /** A text of the interface in the language of the captures, by its key: the names the gestures look for. */
 export function label(key: string): string {
-  const found = key.split('.').reduce<string | Messages | undefined>((node, part) => (typeof node === 'object' ? node[part] : undefined), MESSAGES);
+  const found = key.split('.').reduce<string | Messages | undefined>((node, part) => (typeof node === 'object' ? node[part] : undefined), CURRENT.messages);
   if (typeof found !== 'string') throw new Error(`No text ${key} in ${LANGUAGE}.json.`);
   return found;
 }
-/** The sample offered in the language of the interface (ADR 088): CONGES written in French, LEAVE written in English. */
-export const SAMPLE = FRENCH ? 'CONGES' : 'LEAVE';
-/** The name of the small project of purchases, whose code is the one proposed from it (ADR 111), and the target state made from the sample. */
-export const PURCHASE_NAME = FRENCH ? 'Demande d’achat' : 'Purchase request';
-export const TARGET = FRENCH ? 'CIBLE' : 'TARGET';
-export const code = (number: number): string => `${SAMPLE}-E${String(number).padStart(3, '0')}`;
+
+/** The name of the .pmap format: the name of the product, read where it is written (D13). */
+export const PRODUCT = label('app.name').toLowerCase();
+/** The sample offered in the language of the interface (ADR 088, 145), the target state made from it and the small project of purchases, whose code is the one proposed from its name (ADR 111). */
+export const SAMPLE = TEXTS.codes.sample;
+export const TARGET = TEXTS.codes.target;
+export const PURCHASE_NAME = TEXTS.purchase.name;
+const numbered = (prefix: string, number: number, letter = ''): string => `${prefix}-${letter}${String(number).padStart(3, '0')}`;
+/** The code of a step of a project: its prefix, E, its number on three digits. */
+export const codeOf = (prefix: string, number: number): string => numbered(prefix, number, 'E');
+export const code = (number: number): string => codeOf(SAMPLE, number);
 
 /** A small purchase process, pasted back as the reply of the AI of the person: the desired state of the empty map. */
-const PROPOSAL_FR = {
-  format: PRODUCT, version: '1.2', project: { name: 'Demande d’achat' },
-  map: {
-    lanes: [{ id: 'c1', name: 'Demandeur' }, { id: 'c2', name: 'Acheteur', type: 'department' }, { id: 'c3', name: 'Direction', type: 'department' }],
-    steps: [
-      { id: 'e1', lane: 'c1', label: 'Besoin identifié', type: 'start' }, { id: 'e2', lane: 'c1', label: 'Saisir la demande d’achat' },
-      { id: 'e3', lane: 'c2', label: 'Montant > 5 000 € ?', type: 'decision' }, { id: 'e4', lane: 'c3', label: 'Valider la dépense' },
-      { id: 'e5', lane: 'c2', label: 'Passer la commande' }, { id: 'e6', lane: 'c1', label: 'Commande passée', type: 'end' }],
-    flows: [
-      { source: 'e1', target: 'e2' }, { source: 'e2', target: 'e3' }, { source: 'e3', target: 'e4', label: 'oui' },
-      { source: 'e3', target: 'e5', label: 'non' }, { source: 'e4', target: 'e5' }, { source: 'e5', target: 'e6' }],
-  },
-};
+export function proposalOf(texts: CaptureTexts, product: string) {
+  const { name, lanes, steps, flows } = texts.purchase;
+  return {
+    format: product, version: '1.2', project: { name },
+    map: {
+      lanes: [{ id: 'c1', name: lanes.requester }, { id: 'c2', name: lanes.buyer, type: 'department' }, { id: 'c3', name: lanes.management, type: 'department' }],
+      steps: [
+        { id: 'e1', lane: 'c1', label: steps.need, type: 'start' }, { id: 'e2', lane: 'c1', label: steps.enter },
+        { id: 'e3', lane: 'c2', label: steps.amount, type: 'decision' }, { id: 'e4', lane: 'c3', label: steps.approve },
+        { id: 'e5', lane: 'c2', label: steps.order }, { id: 'e6', lane: 'c1', label: steps.ordered, type: 'end' }],
+      flows: [
+        { source: 'e1', target: 'e2' }, { source: 'e2', target: 'e3' }, { source: 'e3', target: 'e4', label: flows.yes },
+        { source: 'e3', target: 'e5', label: flows.no }, { source: 'e4', target: 'e5' }, { source: 'e5', target: 'e6' }],
+    },
+  };
+}
 
-/** What the person asks the assistant on the sample, and the reply of their AI pasted back. */
-const ANALYSIS_FR = {
-  request: 'Qu’est-ce qui ralentit le traitement d’une demande ?',
-  reply: {
-    form: 'findings', message: 'Trois points à regarder sur la demande de congés.', cited: [],
-    findings: [
-      { kind: 'loop', title: 'Boucle de correction', detail: 'Une demande non conforme repart en saisie, sans délai ni limite de tours.',
-        objects: [code(8), code(2)], suggestion: 'Fixer un délai de correction et prévenir le manager au-delà.' },
-      { kind: 're_entry', title: 'Solde ressaisi', detail: 'Le solde est lu dans la paie, puis comparé à la main à la demande.',
-        objects: [code(13), code(14)], suggestion: 'Afficher le solde dans le formulaire de demande.' },
-      { kind: 'break', title: 'Rupture de support', detail: 'La demande arrive par le portail, l’avis du manager repart par courriel.',
-        objects: [code(4)], suggestion: 'Répondre dans le portail, là où la demande est saisie.' }],
-  },
-};
+/** What the person asks the assistant on the sample, and the reply of their AI pasted back: three findings on its steps. */
+export function analysisOf(texts: CaptureTexts, stepCode: (number: number) => string) {
+  const { request, message, loop, re_entry: reEntry, break: rupture } = texts.analysis;
+  const finding = (kind: string, found: Finding, objects: string[]) => ({ kind, title: found.title, detail: found.detail, objects, suggestion: found.suggestion });
+  return {
+    request,
+    reply: {
+      form: 'findings', message, cited: [],
+      findings: [finding('loop', loop, [stepCode(8), stepCode(2)]), finding('re_entry', reEntry, [stepCode(13), stepCode(14)]), finding('break', rupture, [stepCode(4)])],
+    },
+  };
+}
 
-/** The same purchase process, written in English. */
-const PROPOSAL_EN = {
-  format: PRODUCT, version: '1.2', project: { name: 'Purchase request' },
-  map: {
-    lanes: [{ id: 'c1', name: 'Requester' }, { id: 'c2', name: 'Buyer', type: 'department' }, { id: 'c3', name: 'Management', type: 'department' }],
-    steps: [
-      { id: 'e1', lane: 'c1', label: 'Need identified', type: 'start' }, { id: 'e2', lane: 'c1', label: 'Enter the purchase request' },
-      { id: 'e3', lane: 'c2', label: 'Amount > €5,000?', type: 'decision' }, { id: 'e4', lane: 'c3', label: 'Approve the expense' },
-      { id: 'e5', lane: 'c2', label: 'Place the order' }, { id: 'e6', lane: 'c1', label: 'Order placed', type: 'end' }],
-    flows: [
-      { source: 'e1', target: 'e2' }, { source: 'e2', target: 'e3' }, { source: 'e3', target: 'e4', label: 'yes' },
-      { source: 'e3', target: 'e5', label: 'no' }, { source: 'e4', target: 'e5' }, { source: 'e5', target: 'e6' }],
-  },
-};
+export const PROPOSAL = proposalOf(TEXTS, PRODUCT);
+export const ANALYSIS = analysisOf(TEXTS, code);
 
-/** The same analysis of the leave request, written in English. */
-const ANALYSIS_EN = {
-  request: 'What slows down the handling of a request?',
-  reply: {
-    form: 'findings', message: 'Three points to look at in the leave request.', cited: [],
-    findings: [
-      { kind: 'loop', title: 'Correction loop', detail: 'A request that is not compliant goes back to be entered again, with no deadline and no limit on the rounds.',
-        objects: [code(8), code(2)], suggestion: 'Set a deadline for the correction and warn the manager beyond it.' },
-      { kind: 're_entry', title: 'Balance entered again', detail: 'The balance is read in the payroll, then compared by hand with the request.',
-        objects: [code(13), code(14)], suggestion: 'Show the balance in the request form.' },
-      { kind: 'break', title: 'Media break', detail: 'The request arrives through the portal, the opinion of the manager goes back by email.',
-        objects: [code(4)], suggestion: 'Reply in the portal, where the request is entered.' },
-    ],
-  },
-};
+export type RuleLine = { id: string; status: 'proposed' | 'approved' | 'retired'; title: string; text: string; version?: number; approvedOn?: string };
+export type RulesFile = { name: string; mimeType: string; buffer: Buffer };
 
-export const PROPOSAL = FRENCH ? PROPOSAL_FR : PROPOSAL_EN;
-export const ANALYSIS = FRENCH ? ANALYSIS_FR : ANALYSIS_EN;
+/** A file of rules of the format `regles-1.0` (samples/regles-achats.json), in the language given. */
+function rulesFile(language: string, name: string, rules: readonly RuleLine[]): RulesFile {
+  const body = { formatVersion: '1.0', defaultLanguage: language, rules };
+  return { name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(body, null, 2), 'utf-8') };
+}
+
+/**
+ * The rules the captures load on the sample, numbered with the prefix of the file of the language: a first file of three
+ * rules, a second that rewrites the second rule, removes the third and adds a fourth, and a number the sheets cite and no
+ * rule set holds (« Règle à définir »).
+ */
+export function rulesOf(texts: CaptureTexts, language: string) {
+  const number = (value: number): string => numbered(texts.codes.rule_prefix, value);
+  const { files, notice: noticeText, balance: balanceText, summer: summerText, carry: carryText } = texts.rules;
+  const notice: RuleLine = { id: number(1), status: 'approved', title: noticeText.title, text: noticeText.text, version: 1, approvedOn: '2026-10-01' };
+  const balance: RuleLine = { id: number(2), status: 'approved', title: balanceText.title, text: balanceText.text, version: 1, approvedOn: '2026-10-01' };
+  const summer: RuleLine = { id: number(3), status: 'proposed', title: summerText.title, text: summerText.text };
+  const balanceRewritten: RuleLine = { ...balance, text: balanceText.text_v2, version: 2, approvedOn: '2026-11-20' };
+  const carry: RuleLine = { id: number(4), status: 'proposed', title: carryText.title, text: carryText.text };
+  return {
+    notice, balance, unknown: number(9),
+    first: rulesFile(language, files.first, [notice, balance, summer]),
+    second: rulesFile(language, files.second, [notice, balanceRewritten, carry]),
+  };
+}
+
+export const RULES = rulesOf(TEXTS, LANGUAGE);
+
+/** The two variables of the model of a status, kept by the split at its odd places. */
+const VARIABLES = /(\{\{\s*(?:file|time)\s*\}\})/;
+const FILE = /\{\{\s*file\s*\}\}/;
+const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The name of the file a status of the shared file says, read on its model (sharing.status_saved in the language of the
+ * captures): the model taken literally, {{file}} as long as possible, {{time}} as short as possible, so that a name that
+ * holds the separator of the model stays whole. An empty name, or a status the model does not give, stops.
+ */
+export function fileOfStatus(model: string, status: string): string {
+  const pattern = model.split(VARIABLES).map((part, index) => (index % 2 === 0 ? escaped(part) : FILE.test(part) ? '(.+)' : '.+?')).join('');
+  const name = FILE.test(model) ? new RegExp(`^${pattern}$`, 'su').exec(status)?.[1] : undefined;
+  if (name === undefined || name.trim() === '') throw new Error(`No name of a file in « ${status} », read on « ${model} ».`);
+  return name;
+}
+
+type FlowEnds = { source_step_id: string; target_step_id: string; label: string | null };
+type MapEnds<F extends FlowEnds> = { steps: readonly { id: string; code: string }[]; flows: readonly F[] };
+
+/** The flow of a map from the step of one code to the step of another; none stops. */
+export function flowOf<F extends FlowEnds>(map: MapEnds<F>, from: string, to: string): F {
+  const idOf = (wanted: string) => map.steps.find((step) => step.code === wanted)?.id;
+  const flow = map.flows.find((candidate) => candidate.source_step_id === idOf(from) && candidate.target_step_id === idOf(to));
+  if (flow === undefined) throw new Error(`No flow from ${from} to ${to}.`);
+  return flow;
+}
+
+/**
+ * The compliant flow of the target state: found by its two ends, those of the flow « yes » of the sample (E003 to E004,
+ * SampleProject.cs), its label the one the sample gives the same flow in the language of the captures; another label stops.
+ */
+export function compliantFlow<F extends FlowEnds>(target: MapEnds<F>, targetPrefix: string, sample: MapEnds<FlowEnds>, samplePrefix: string): F {
+  const expected = flowOf(sample, codeOf(samplePrefix, 3), codeOf(samplePrefix, 4)).label;
+  const flow = flowOf(target, codeOf(targetPrefix, 3), codeOf(targetPrefix, 4));
+  if (flow.label !== expected) throw new Error(`The flow from ${codeOf(targetPrefix, 3)} to ${codeOf(targetPrefix, 4)} says « ${String(flow.label)} », the sample says « ${String(expected)} ».`);
+  return flow;
+}

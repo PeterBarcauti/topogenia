@@ -3,11 +3,22 @@
 
 import { createStore } from 'zustand/vanilla';
 
-/** The languages of a project, as the map gives them: its language of origin, its number of texts, how many are written in each language. */
-export interface ProjectLanguages {
-  readonly origin: string;
+/** A number of texts, and how many are written in each language. */
+export interface LanguageCounts {
   readonly total: number;
   readonly written: Readonly<Record<string, number>>;
+}
+
+/**
+ * The languages of a project, as the map gives them: its language of origin, the texts of its maps and how many are
+ * written in each language; beside, those of its sheets and of its notes, and the translations « to review » of each
+ * language, none when it is left out (lot 13).
+ */
+export interface ProjectLanguages extends LanguageCounts {
+  readonly origin: string;
+  readonly sheets?: LanguageCounts;
+  readonly notes?: LanguageCounts;
+  readonly stale?: Readonly<Record<string, number>>;
 }
 
 /** The language chosen for each project open in the page, by its identifier; never kept in the browser. */
@@ -29,7 +40,11 @@ export function shownLanguage(chosen: string | undefined, languages: ProjectLang
   return interfaceLanguage === languages.origin || translated ? interfaceLanguage : languages.origin;
 }
 
-/** The share of the texts of the project written in a language, as a whole percentage (100 for its language of origin). */
+/** Whether the project is translated into a language, were it in its sheets or its notes only: the one rule of the header, of the dialog of the translations and of the fields opened to type one. */
+export const isTranslatedInto = (languages: ProjectLanguages, language: string): boolean =>
+  language !== languages.origin && [languages, languages.sheets, languages.notes].some((counts) => (counts?.written[language] ?? 0) > 0);
+
+/** The share of the texts of the maps of the project written in a language, as a whole percentage (100 for its language of origin). */
 export function coverageOf(languages: ProjectLanguages, language: string): number {
   if (language === languages.origin || languages.total === 0) return 100;
   return Math.floor((100 * (languages.written[language] ?? 0)) / languages.total);

@@ -53,6 +53,27 @@ describe('the code follows the name', () => {
     expect(view.result.current.code).toBe('TDFF');
   });
 
+  it('a proposal is shown only for the name that produced it: a name changed shows nothing until its own reply, nor the one before when it has none', async () => {
+    const held = heldReply();
+    const { view } = setup({ [ROUTE]: [answer('VISITE'), held.reply, answer(null)] }, 'Visites');
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(view.result.current).toMatchObject({ code: 'VISITE', proposed: true });
+    // The code shown is the one a new project sends: nothing of the name before is shown or sent meanwhile (task 1.9 r1).
+    view.rerender({ name: '発注' });
+    expect(view.result.current).toMatchObject({ code: '', proposed: false });
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(view.result.current).toMatchObject({ code: '', proposed: false });
+    await act(async () => {
+      held.give(answer('PROC'));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(view.result.current).toMatchObject({ code: 'PROC', proposed: true });
+    view.rerender({ name: 'RH' });
+    expect(view.result.current).toMatchObject({ code: '', proposed: false });
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(view.result.current).toMatchObject({ code: '', proposed: false });
+  });
+
   it('a name emptied empties the proposal without a request', async () => {
     const { sent, view } = setup({ [ROUTE]: answer('ACHATS') }, 'Achats');
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });

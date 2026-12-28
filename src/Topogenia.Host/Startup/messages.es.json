@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "La ruta del archivo de datos no es compatible ({place}): elige una carpeta del disco del ordenador.",
   "FICHIER_LIENS_PHYSIQUES": "El archivo de datos tiene varios nombres (vínculos físicos): haz una copia simple en el disco del ordenador.",
   "MIGRATION_SANS_SAUVEGARDE": "La copia de seguridad previa a la actualización ha fallado ({failure}): el archivo de datos no se ha actualizado y la aplicación se detiene. Comprueba el espacio libre y los permisos de la carpeta de copias de seguridad.",
+  "MIGRATION_ECHOUEE": "La actualización del archivo de datos no se ha completado: no se ha guardado ningún cambio y justo antes se creó una copia de seguridad en {folder}. Vuelve a iniciar la aplicación.",
+  "MIGRATION_EN_COURS": "Actualizando el archivo de datos: no cierres la aplicación.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Este archivo de datos está en una carpeta legible para las demás cuentas de este ordenador ({folder}). La actualización creará primero una copia de seguridad y vaciará después el historial de deshacer (Ctrl+Z); a continuación, una versión anterior de la aplicación ya no podrá abrir este archivo. ¿Actualizar ahora?",
+  "MIGRATION_CONFIRMER": "Actualizar",
+  "MIGRATION_ANNULER": "Cancelar",
   "MODE_SERVEUR_SQLITE": "El modo Servidor requiere SQL Server: SQLite solo se permite en modo Escritorio.",
   "PARAMETRES_INVALIDES": "El archivo de configuración settings.json no es válido ({property}): corrígelo o elimínalo.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "La copia de seguridad elegida ya no existe.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "El archivo {file} ya existe: elige otro nombre; la exportación nunca sobrescribe un archivo.",
   "IMPORT_FICHIER_INTROUVABLE": "No se encuentra el archivo {file}.",
   "EXPORT_FAIT": "Proyecto {code} exportado a {file}.",
-  "IMPORT_FAIT": "Paquete importado: proyecto {code} creado."
+  "IMPORT_FAIT": "Paquete importado: proyecto {code} creado.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Esta versión de prueba se niega a abrir tu carpeta habitual de datos: iníciala únicamente mediante un lanzador de prueba, en una carpeta separada. No se ha abierto ni modificado nada."
 }

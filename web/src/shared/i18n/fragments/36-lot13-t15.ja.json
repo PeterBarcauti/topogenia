@@ -1,0 +1,15 @@
+{
+  "assistant": {
+    "panel": {
+      "change_kinds": {
+        "note": "メモ"
+      },
+      "change_fields": {
+        "needs_review": "要確認"
+      },
+      "translation": {
+        "contents": "シート、メモ、その他のテキスト：{{count}} 件"
+      }
+    }
+  }
+}

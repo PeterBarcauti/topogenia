@@ -6,6 +6,8 @@ import { i18next } from '../../../shared/i18n/i18n.ts';
 import { callsTo } from '../../../test/fakeApi.ts';
 import { renderSheet } from '../../../test/sheetPanel.tsx';
 import { documentOf, inputOf, sheetViewOf } from '../../../test/sheets.ts';
+import { PROJECT_ID } from '../../../test/maps.ts';
+import { translationOf } from '../../../test/translatedSheet.tsx';
 
 const SHARE = '\\\\serveur\\partage\\visites\\programme.xlsx';
 const outside = { producer: null, near: false, used: true };
@@ -41,6 +43,15 @@ describe('the copy button of a document (ADR 104)', () => {
     // Named on hover as it is named for a screen reader, and found by the document for the journeys.
     const copy = screen.getByTestId('document-copy-e1');
     expect([copy.getAttribute('title'), copy.getAttribute('type')]).toEqual(['Copier le chemin de « Programme des visites »', 'button']);
+  });
+
+  it('copies the name of a document without a location in the language the sheet is shown in, its path as it was entered', async () => {
+    const written = clipboard();
+    const translated = { o1: { ja: translationOf('切符') }, e1: { ja: translationOf('見学計画') } };
+    await renderSheet(sheetViewOf({ inputs: [onShare], outputs: [unplaced], document_translations: translated }), {}, { translation: { projectId: PROJECT_ID, language: 'ja', languages: ['fr', 'ja'], preferred: ['fr'], onShow: vi.fn() } });
+    fireEvent.click(screen.getByTestId('document-copy-o1'));
+    fireEvent.click(screen.getByTestId('document-copy-e1'));
+    await vi.waitFor(() => { expect(written).toEqual(['切符', SHARE]); });
   });
 
   it('says that the browser refuses the clipboard, nothing copied', async () => {

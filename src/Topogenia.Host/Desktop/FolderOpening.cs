@@ -1,8 +1,8 @@
 // FolderOpening.cs
-// The port of « Open the folder » of a document in desktop mode: the rules of the path, on its text alone, then one click at a time on a thread of its own, the look and the shell each bounded in time (ADR 104).
+// The port of « Open the folder » of a document in desktop mode: the rules of the path, on its text alone (the rules of a name read in WindowsNames, ADR 148 point 5), then one click at a time on a thread of its own, the look and the shell each bounded in time (ADR 104).
 
-using System.Globalization;
 using System.Text;
+using Topogenia.Interchange.Files;
 
 namespace Topogenia.Host.Desktop;
 
@@ -100,35 +100,11 @@ public static class FolderPaths
 
     private const char Separator = '\\';
 
-    /// <summary>The digits that end the name of a serial or parallel port: Windows reads the three superscript digits as digits too.</summary>
-    private const string PortDigits = "0123456789\u00B9\u00B2\u00B3";
-
     /// <summary>The shares of a server that are no folders: its named pipes, its mail slots, the share of its processes, and the root of a WebDAV server, which is an address of the web.</summary>
     private static readonly string[] DeviceShares = ["pipe", "mailslot", "ipc$", "DavWWWRoot"];
 
     /// <summary>The servers that are no file servers: the files of a Linux system of this computer, which a look would start.</summary>
     private static readonly string[] DeviceServers = ["wsl.localhost"];
-
-    /// <summary>
-    /// The characters Unicode says are not to be drawn (`Default_Ignorable_Code_Point`, `DerivedCoreProperties.txt`), as
-    /// ranges of code points: the fillers of the Korean script, the selectors of a variant, the marks and the vowels
-    /// never drawn that no category of the framework tells, and the code points kept for such characters.
-    /// </summary>
-    private static readonly (int First, int Last)[] Undrawn =
-    [
-        (0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x200B, 0x200F),
-        (0x202A, 0x202E), (0x2060, 0x206F), (0x3164, 0x3164), (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF), (0xFFA0, 0xFFA0), (0xFFF0, 0xFFF8),
-        (0x1BCA0, 0x1BCA3), (0x1D173, 0x1D17A), (0xE0000, 0xE0FFF),
-    ];
-
-    /// <summary>The devices of Windows that a name reaches in any folder, whatever its extension; the ports come besides (<see cref="PortDigits"/>).</summary>
-    private static readonly string[] Devices = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
-
-    /// <summary>The two kinds of ports named by three letters and a digit.</summary>
-    private static readonly string[] Ports = ["COM", "LPT"];
-
-    /// <summary>The characters Windows forbids in any file or folder name, besides the colon and the separators.</summary>
-    private static readonly char[] InvalidNameCharacters = ['"', '<', '>', '|', '?', '*'];
 
     /// <summary>The errors of Windows that say the folder is not there (`winerror.h`): no file, no path, no drive, no share, a name that is none, no folder, nothing to show it.</summary>
     private static readonly int[] MissingErrors = [2, 3, 15, 67, 87, 123, 161, 206, 267, 1155];
@@ -141,7 +117,7 @@ public static class FolderPaths
         ArgumentNullException.ThrowIfNull(path);
         if (path.Length > MaxLength)
             return new FolderPath(FolderOutcome.TooLong, path, null);
-        if (Hidden(path) || Parts(path) is not var (root, segments) || segments.Any(Reshaped))
+        if (Hidden(path) || Parts(path) is not var (root, segments) || segments.Any(WindowsNames.Refused))
             return new FolderPath(FolderOutcome.Unsupported, path, null);
         var item = Join(root, segments);
         var parent = segments.Count == 0 ? null : Join(root, segments[..^1]);
@@ -191,22 +167,12 @@ public static class FolderPaths
     {
         for (var index = 0; index < path.Length; index++)
         {
-            if (!Rune.TryGetRuneAt(path, index, out var character) || Hidden(character))
+            if (!Rune.TryGetRuneAt(path, index, out var character) || WindowsNames.Hidden(character))
                 return true;
             index += character.Utf16SequenceLength - 1;
         }
         return false;
     }
-
-    /// <summary>
-    /// A character that is not shown as it is written: a control character, a separator of lines or of paragraphs, a
-    /// character Unicode says is not to be drawn (<see cref="Undrawn"/>), and the format characters of every plane,
-    /// which hide or reorder a text (the override that writes a name backwards, a space of no width, a mark of byte
-    /// order, a tag). The two joiners that the letters of several scripts need are kept.
-    /// </summary>
-    private static bool Hidden(Rune character) => character.Value is not (0x200C or 0x200D)
-        && (Rune.IsControl(character) || Undrawn.Any(range => character.Value >= range.First && character.Value <= range.Last)
-            || Rune.GetUnicodeCategory(character) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.Format);
 
     /// <summary>
     /// The root of a path (a drive `X:\`, or a server and its share `\\server\share`) and the names below it, or null: a
@@ -219,7 +185,7 @@ public static class FolderPaths
         var names = text.Split(Separator, StringSplitOptions.RemoveEmptyEntries).ToList();
         if (text.StartsWith(@"\\", StringComparison.Ordinal))
         {
-            return names.Count < 2 || !Machine(names[0]) || Reshaped(names[1]) || DeviceShares.Contains(names[1], StringComparer.OrdinalIgnoreCase)
+            return names.Count < 2 || !Machine(names[0]) || WindowsNames.Refused(names[1]) || DeviceShares.Contains(names[1], StringComparer.OrdinalIgnoreCase)
                 ? null
                 : ($@"\\{names[0]}\{names[1]}", names[2..]);
         }
@@ -234,30 +200,8 @@ public static class FolderPaths
     /// no file server is none either (<see cref="DeviceServers"/>).
     /// </summary>
     private static bool Machine(string name) =>
-        !Reshaped(name) && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_')
+        !WindowsNames.Refused(name) && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_')
         && !DeviceServers.Contains(name, StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// A name Windows would read as another or forbids: one that climbs or stays (`..`, `.`), one it would cut (a final
-    /// dot or space), a stream of a file (a colon), a character Windows forbids in names (`"`, `&lt;`, `&gt;`, `|`, `?`,
-    /// `*`), a device (`NUL`, `COM1`, with or without an extension), a name that holds the mark of an object of Windows
-    /// (`name.{identifier}`, wherever the mark stands), which the Explorer would show in the place of the content of the
-    /// folder. A name that ends with any other space (a no-break space, the space of the scripts of Asia) is refused with
-    /// them: Windows keeps it, and nobody sees it there. Inside a name such a space is drawn as a space, and kept.
-    /// </summary>
-    private static bool Reshaped(string name) =>
-        name is "." or ".." || name[^1] == '.' || char.GetUnicodeCategory(name[^1]) == UnicodeCategory.SpaceSeparator
-        || name.Contains(':', StringComparison.Ordinal) || name.IndexOfAny(InvalidNameCharacters) >= 0
-        || Device(name) || name.Contains(".{", StringComparison.Ordinal);
-
-    /// <summary>The name of a device of Windows: what stands before the first dot, its final spaces left out, whatever the case.</summary>
-    private static bool Device(string name)
-    {
-        var dot = name.IndexOf('.', StringComparison.Ordinal);
-        var stem = (dot < 0 ? name : name[..dot]).TrimEnd(' ');
-        return Devices.Contains(stem, StringComparer.OrdinalIgnoreCase)
-            || (stem.Length == 4 && Ports.Contains(stem[..3], StringComparer.OrdinalIgnoreCase) && PortDigits.Contains(stem[3], StringComparison.Ordinal));
-    }
 
     private static string Join(string root, IReadOnlyList<string> segments) =>
         segments.Count == 0 ? root : (root.EndsWith(Separator) ? root : root + Separator) + string.Join(Separator, segments);

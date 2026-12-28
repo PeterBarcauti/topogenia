@@ -1,5 +1,5 @@
 // FlowCommandsTests.cs
-// Create, relabel, reverse, move an end of and delete a flow and the command bar through the template, logged with the 1.x kinds and the kinds of the reversal and of the move of an end (A 2.6, B 2.6-32, AR-155, ADR 119).
+// Create, relabel, reverse, move an end of and delete a flow and the command bar through the template, logged with the 1.x kinds and the kinds of the reversal and of the move of an end (A 2.6, B 2.6-32, AR-155, ADR 119); the command bar typed in full width (decision 153).
 
 using Topogenia.Application.Flows;
 using Topogenia.Application.OperationLog;
@@ -147,6 +147,22 @@ public sealed class FlowCommandsTests
         Assert.Equal((2, ErrorCodes.UnknownStep), (error.Line, error.Code));
         Assert.Empty(project.LiveFlows());
         Assert.Empty(project.Database.Entries);
+    }
+
+    [Fact]
+    public async Task A_command_bar_typed_in_full_width_links_its_steps_and_keeps_its_label()
+    {
+        // Decision 153: a line of the real input method (F9, the colon in full width) and a line typed in full width with a
+        // dash, ideographic spaces and an arrow pasted; the codes folded before the core, the labels kept as written.
+        var project = new TestProject();
+        var (a, b, c) = (project.Step(0), project.Step(1), project.Step(2));
+        var text = "ｅ１＞ｅ３：はい\nＰＲＪ\u2010Ｅ００２\u3000\u2192\u3000ｅ３：是的：ＯＫ";
+        var outcome = await project.Runner.RunAsync(new ApplyCommandBarCommand(project.RootMapId, text), Token);
+        Assert.Equal(2, outcome.Result.FlowIds.Count);
+        Assert.Equal(OperationKinds.Command, Assert.Single(project.Database.Entries).Kind);
+        Assert.Equal([(a, c, "はい"), (b, c, "是的：ＯＫ")], project.LiveFlows().OrderBy(flow => flow.Source == a ? 0 : 1));
+        await project.UndoAsync();
+        Assert.Empty(project.LiveFlows());
     }
 
     /// <summary>The code of the move of an end in the operation log, data read by the interface (ADR 119).</summary>

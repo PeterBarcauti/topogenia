@@ -3,6 +3,7 @@
 
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { aside } from '../i18n/assembly.ts';
 import type { CommandItem } from '../commands/commands.ts';
 import { Icon } from './Icon.tsx';
 import { useShortcutLabel } from './useShortcutLabel.ts';
@@ -50,9 +51,10 @@ function ToolbarButton({ item, testId, first, radio, pressed, onRun }: ButtonPro
   const { t } = useTranslation();
   const shortcut = useShortcutLabel();
   const name = t(item.label, item.labelValues);
+  const tip = item.shortcut === undefined ? name : aside(name, shortcut(item.shortcut), t);
   return (
     <button type="button" className="toolbar-button" disabled={item.disabled} tabIndex={first ? 0 : -1} aria-label={name}
-      title={item.shortcut === undefined ? name : `${name} (${shortcut(item.shortcut)})`} data-testid={`${testId}-${item.id}`}
+      title={item.title === undefined ? tip : `${tip}\n${t(item.title)}`} aria-description={item.title === undefined ? undefined : t(item.title)} data-testid={`${testId}-${item.id}`}
       role={radio ? 'radio' : undefined} aria-checked={radio ? item.checked === true : undefined} aria-pressed={radio ? undefined : pressed}
       onClick={() => {
         onRun(item.id);

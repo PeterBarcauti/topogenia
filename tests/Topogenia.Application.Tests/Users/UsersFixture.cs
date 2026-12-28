@@ -215,14 +215,17 @@ public sealed class UsersFixture
         Ports = new UserPorts(Users, Projects, Store, Directory, Administrators, Purge, new InMemoryAuditStore(Database), Assistant.Ports, Comments,
             FlowComments, Voices, Milestones);
         Runner = new UserRunner(Project.Unit, new InMemoryAccessReader(Database), Ports, Project.CurrentUser, Project.Clock, AppSettings.Default, languages ?? Languages, Project.Versions,
-            SignedIn);
+            SignedIn, Snapshot);
         Commands = new CommandRunner(Project.Unit, new InMemoryAccessReader(Database), Store, new InMemoryOperationLog(Database),
             new MapViewBuilder(AppSettings.Default), Project.CurrentUser, Project.Clock, AppSettings.Default, Project.Versions, Project.Beside);
         Queries = new QueryRunner(new InMemoryAccessReader(Database), Store, new InMemoryOperationLog(Database), new MapViewBuilder(AppSettings.Default),
-            Project.CurrentUser, Project.Beside);
+            Project.CurrentUser, Project.Beside, Snapshot);
     }
 
     public TestProject Project { get; } = new();
+
+    /// <summary>The consistent read of the requests that prepare what they write, and of the queries.</summary>
+    public InMemoryReadSnapshot Snapshot { get; } = new();
 
     public InMemoryDatabase Database => Project.Database;
 

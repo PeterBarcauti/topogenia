@@ -9,7 +9,8 @@ import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { Field } from '../../../shared/ui/Field.tsx';
-import { PROJECT_CODE, typedCode } from '../../project/files/pmapText.ts';
+import { PROJECT_CODE } from '../../project/files/pmapText.ts';
+import { useCodeTyping } from '../../project/files/useCodeTyping.ts';
 import { openMilestone, type MilestoneView } from '../api/milestonesApi.ts';
 
 /** Where a refusal of the host is shown: under the code, under the name, or in the dialog. */
@@ -35,6 +36,7 @@ interface OpenMilestoneDialogProps {
 export function OpenMilestoneDialog({ projectId, milestone, onClose }: OpenMilestoneDialogProps) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
+  const typing = useCodeTyping(code, setCode);
   const [name, setName] = useState(milestone.name);
   const [fault, setFault] = useState<OpenFault | null>(null);
   const [sending, setSending] = useState(false);
@@ -63,8 +65,8 @@ export function OpenMilestoneDialog({ projectId, milestone, onClose }: OpenMiles
   return (
     <Dialog title={t('milestones.open_title', { name: milestone.name })} testId="milestone-open" onClose={onClose} footer={footer}>
       <p className="muted">{t('milestones.open_help')}</p>
-      <Field label={t('project.code')} testId="milestone-open-code" hint={t('project.code_help')} error={errorOn('code')}>
-        {(control) => <input {...control} value={code} maxLength={6} data-autofocus onChange={(event) => { setCode(typedCode(event.target.value)); }} />}
+      <Field label={t('project.code')} testId="milestone-open-code" hint={typing.line ?? t('project.code_help')} error={errorOn('code')}>
+        {(control) => <input {...control} {...typing.input} data-autofocus />}
       </Field>
       <Field label={t('files.name')} testId="milestone-open-name" error={errorOn('name')}>
         {(control) => <input {...control} value={name} maxLength={200} onChange={(event) => { setName(event.target.value); }} />}

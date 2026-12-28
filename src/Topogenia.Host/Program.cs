@@ -19,6 +19,9 @@ public partial class Program
 
     public const int Problem = 1;
 
+    /// <summary>The exit code of the refusal of a trial build, and of nothing else (<see cref="HostCommands.TrialRefused"/>).</summary>
+    public const int TrialRefused = HostCommands.TrialRefused;
+
     /// <summary>
     /// Runs the executable: a command of the command line (<see cref="HostCommands"/>), else the application of its mode
     /// until it stops. A refusal of the start has already been written to the console in the language of the user (AR-15);
@@ -34,6 +37,9 @@ public partial class Program
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
+        // Answered first, whatever the other arguments: neither a folder resolved, nor a setting read, nor an application built.
+        if (HostCommands.AsksTrialStatus(args))
+            return HostCommands.TellTrialStatus(output);
         WebApplication? application = null;
         try
         {
@@ -55,6 +61,16 @@ public partial class Program
         {
             // Spec 6.1: the application already running opened the browser on itself; the console says it.
             return Success;
+        }
+        catch (StartupDeclinedException)
+        {
+            // The person said no to the update of the data file: nothing to tell, the application did not start.
+            return Problem;
+        }
+        catch (StartupRefusedException refused) when (refused.Code == StartupCodes.TrialDefaultFolderRefused)
+        {
+            // A trial build on the folder of the real data, refused while the application was built: nothing has said it yet.
+            return HostCommands.RefuseTrial(refused, output, window);
         }
         catch (StartupRefusedException)
         {

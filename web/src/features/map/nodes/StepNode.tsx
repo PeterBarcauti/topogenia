@@ -1,24 +1,26 @@
 // StepNode.tsx
 // A step on the canvas: shape of its type in the ink of its lane, code, label or its field, pictograms, gauge, warning, detailed step, RACI badges, handoffs of its detail under the layer « Analysis », handles, quick add, states (annex B 2.9 to 2.11, 3.2, 3.3, spec 9.4, plan 3.1).
 
-import { memo, type CSSProperties } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import { Handle, type NodeProps } from '@xyflow/react';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRightLeft, Circle, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
 import { ownName } from '../../../shared/i18n/languageNames.ts';
+import { nameLanguage, useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { HANDLE_POSITIONS, SIDES, type StepNode } from '../canvas/flowElements.ts';
 import { STEP_HEIGHT, STEP_WIDTH } from '../model/geometry/constants.ts';
 import { renameStep, stepTyped } from '../state/actions/rename.ts';
 import { STEP_LABEL_MAX } from '../state/actions/steps.ts';
-import { useEditor, useMapState } from '../state/EditorContext.tsx';
+import { useEditor, useMapLanguage, useMapState } from '../state/EditorContext.tsx';
 import { LabelInput } from './LabelInput.tsx';
 import { hasPictos, Pictos } from './Pictos.tsx';
 import { QuickAdd } from './QuickAdd.tsx';
 import { RaciBadges } from './RaciBadges.tsx';
 import { DetailedBadge, FrequencyBadge, LayoutWarning, SheetGauge } from './StepBadges.tsx';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 /** The markers of the gateways, centred in the diamond: exclusive ×, parallel +, inclusive ○ (B-3.2-08 to B-3.2-10). */
 const MARKERS: Partial<Record<Schema<'StepType'>, LucideIcon>> = { decision: X, parallel: Plus, inclusive: Circle };
@@ -51,23 +53,24 @@ function classesOf(data: StepNode['data'], selected: boolean): string {
  * (B-2.3-11, B-2.5-28 to B-2.5-32, AR-151); in the language shown, a label not written in it shown to translate, and
  * typed as its translation (ADR 083).
  */
-function StepLabel({ data }: { data: StepNode['data'] }) {
+function StepLabel({ data, onReady }: { data: StepNode['data']; onReady: (ready: boolean) => void }) {
   const { t } = useTranslation();
   const editor = useEditor();
   const { step, label, untranslated } = data.figure;
   const seed = useMapState((state) => (state.editingSeed?.stepId === step.id ? state.editingSeed.text : null));
   const shown = useMapState((state) => state.shown?.language ?? null);
+  const language = useTextLanguage()(nameLanguage(useMapLanguage(), step.source_language, step.translations));
   if (!data.editing) {
     return untranslated && shown !== null
-      ? <span className="step-label untranslated" title={t('process_language.untranslated', { language: ownName(shown) })} data-testid="step-label">{label}</span>
-      : <span className="step-label" data-testid="step-label">{label}</span>;
+      ? <span className="step-label untranslated" lang={language} title={t('process_language.untranslated', { language: ownName(shown) })} data-testid="step-label">{label}</span>
+      : <span className="step-label" lang={language} data-testid="step-label">{label}</span>;
   }
   const stop = () => {
     editor.store.setState({ editing: null, editingSeed: null });
   };
   return (
     <LabelInput initial={seed ?? stepTyped(editor, step)} begun={seed !== null} label={t('map.rename')} max={STEP_LABEL_MAX} testId="step-label-input"
-      placeholder={untranslated ? step.label : undefined} onCancel={stop}
+      placeholder={untranslated ? step.label : undefined} onCancel={stop} onReady={onReady}
       onDone={(text) => {
         stop();
         void renameStep(editor, step, text);
@@ -93,11 +96,14 @@ function HandoffBadge({ count }: { count: number }) {
 }
 
 export const StepNodeView = memo(function StepNodeView({ data, selected }: NodeProps<StepNode>) {
+  const { t } = useTranslation();
   const { step, tint, parity, warnings, gauge, macro, raci, raciTop } = data.figure;
   const marker = MARKERS[step.type];
   const style = { '--ink': `var(--lane-${String(tint)}-ink)`, '--lane-bg': `var(--lane-${parity})`, '--raci-top': `${String(raciTop)}px` } as CSSProperties;
+  // The field held ready is transparent while nothing is typed in it: the « + » stay (decision 135, point 5).
+  const [held, setHeld] = useState(false);
   return (
-    <div className={classesOf(data, selected)} style={style} title={`${step.code} · ${step.path}`} data-testid={`step-${step.code}`}>
+    <div className={classesOf(data, selected)} style={style} title={facts([step.code, step.path], t)} data-testid={`step-${step.code}`}>
       {SIDES.map((side) => <Handle key={side} id={side} type="source" position={HANDLE_POSITIONS[side]} className="step-handle" isConnectable={data.connectable} />)}
       {macro && <span className="step-stack" aria-hidden="true" />}
       {data.valueClass !== null && <ValueStripe value={data.valueClass} />}
@@ -108,7 +114,7 @@ export const StepNodeView = memo(function StepNodeView({ data, selected }: NodeP
       )}
       {data.showCodes && <span className="step-code" data-testid="step-code">{step.code}</span>}
       {marker && <span className="gateway-marker" aria-hidden="true"><Icon icon={marker} size={16} strokeWidth={2.5} /></span>}
-      <StepLabel data={data} />
+      <StepLabel data={data} onReady={setHeld} />
       <Pictos step={step} />
       {gauge !== null && <SheetGauge gauge={gauge} completeness={step.sheet.completeness} contour={marker ? DIAMOND_BOTTOM : undefined} />}
       {warnings.length > 0 && <LayoutWarning codes={warnings} />}
@@ -116,7 +122,7 @@ export const StepNodeView = memo(function StepNodeView({ data, selected }: NodeP
       {data.handoffs !== null && <HandoffBadge count={data.handoffs} />}
       {macro && !data.showStream && <FrequencyBadge frequency={step.sheet.frequency} />}
       {data.showRaci && raci !== null && <RaciBadges raci={raci} />}
-      {data.quickAdd !== null && !data.editing && <QuickAdd stepId={step.id} offered={data.quickAdd} />}
+      {data.quickAdd !== null && (!data.editing || held) && <QuickAdd stepId={step.id} offered={data.quickAdd} />}
     </div>
   );
 });

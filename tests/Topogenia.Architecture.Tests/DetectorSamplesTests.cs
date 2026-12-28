@@ -326,12 +326,20 @@ public sealed class DetectorSamplesTests
     [InlineData("new WebSocket('wss://telemetry.example.com/x')")]
     [InlineData("fetch('https://localhost.example.com/x')")]
     [InlineData("fetch('https://www.omg.org/about')")]
+    // The names of an Open XML package are spared in http and under their own paths only: their hosts stay refused elsewhere.
+    [InlineData("fetch('https://schemas.openxmlformats.org/drawingml/2006/main')")]
+    [InlineData("fetch('http://schemas.openxmlformats.org/x.js')")]
+    [InlineData("fetch('http://purl.org/dc/x.js')")]
     public void External_addresses_are_detected(string sample) => Assert.True(SourceDetectors.ContainsExternalUrl(sample));
 
     [Theory]
     [InlineData("<svg xmlns=\"http://www.w3.org/2000/svg\">")]
     // The namespaces of BPMN 2.0.2 (ADR 106): names of the OMG that no reader fetches, as those of the W3C.
     [InlineData("'xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\"'")]
+    // The namespaces of an Open XML package and the Dublin Core names of its core properties (decision 158): names too.
+    [InlineData("'xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"'")]
+    [InlineData("'<Relationship Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide\"/>'")]
+    [InlineData("'xmlns:dcterms=\"http://purl.org/dc/terms/\"'")]
     [InlineData("const api = 'http://127.0.0.1:5080';")]
     [InlineData("const api = 'http://localhost:5080/api';")]
     [InlineData("// a comment line")]

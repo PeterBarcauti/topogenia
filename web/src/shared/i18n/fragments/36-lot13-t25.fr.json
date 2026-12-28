@@ -1,0 +1,17 @@
+{
+  "translations": {
+    "manual": {
+      "confirm": "Confirmer la traduction",
+      "stale": "À revoir : le texte d’origine a changé depuis."
+    }
+  },
+  "sheet": {
+    "translated": {
+      "banner": "Fiche affichée en {{language}}. Son texte d’origine se modifie en {{origin}}.",
+      "stale": "À revoir",
+      "correct": "Corriger la traduction : {{text}}",
+      "confirm": "Confirmer la traduction : {{text}}",
+      "follows_lane": "Suit le nom du couloir, qui se traduit sur la carte."
+    }
+  }
+}

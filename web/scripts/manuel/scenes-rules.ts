@@ -4,40 +4,13 @@
 import type { Page } from '@playwright/test';
 import { expect, stepOf } from '../../e2e/support/journey.ts';
 import { capture, shot } from './shots.ts';
-import { code, FRENCH, LANGUAGE } from './texts.ts';
+import { code, RULES, type RulesFile } from './texts.ts';
 
-type RuleLine = { id: string; status: 'proposed' | 'approved' | 'retired'; title: string; text: string; version?: number; approvedOn?: string };
-
-/** A file of rules of the format `regles-1.0` (samples/regles-achats.json), in the language of the captures. */
-function rulesFile(name: string, rules: readonly RuleLine[]): { name: string; mimeType: string; buffer: Buffer } {
-  const body = { formatVersion: '1.0', defaultLanguage: LANGUAGE, generatedAt: '2026-11-24T08:00:00Z', rules };
-  return { name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(body, null, 2), 'utf-8') };
-}
-
-const NOTICE: RuleLine = FRENCH
-  ? { id: 'CONGE-001', status: 'approved', title: 'Prévenance de quinze jours', text: 'Une demande de congés est saisie quinze jours au moins avant son premier jour.', version: 1, approvedOn: '2026-10-01' }
-  : { id: 'CONGE-001', status: 'approved', title: 'Fifteen days of notice', text: 'A leave request is entered at least fifteen days before its first day.', version: 1, approvedOn: '2026-10-01' };
-const BALANCE: RuleLine = FRENCH
-  ? { id: 'CONGE-002', status: 'approved', title: 'Solde lu avant l’avis', text: 'Le manager lit le solde de congés du salarié avant de donner son avis.', version: 1, approvedOn: '2026-10-01' }
-  : { id: 'CONGE-002', status: 'approved', title: 'Balance read before the opinion', text: 'The manager reads the leave balance of the employee before giving an opinion.', version: 1, approvedOn: '2026-10-01' };
-const SUMMER: RuleLine = FRENCH
-  ? { id: 'CONGE-003', status: 'proposed', title: 'Congés d’été posés avant le 31 mars', text: 'Les congés d’été sont demandés avant le 31 mars de l’année.' }
-  : { id: 'CONGE-003', status: 'proposed', title: 'Summer leave asked before 31 March', text: 'Summer leave is requested before 31 March of the year.' };
-/** The second file: CONGE-002 rewritten, CONGE-003 removed, CONGE-004 added. */
-const BALANCE_2: RuleLine = FRENCH
-  ? { ...BALANCE, text: 'Le manager lit le solde de congés du salarié, et celui de l’équipe, avant de donner son avis.', version: 2, approvedOn: '2026-11-20' }
-  : { ...BALANCE, text: 'The manager reads the leave balance of the employee, and that of the team, before giving an opinion.', version: 2, approvedOn: '2026-11-20' };
-const CARRY: RuleLine = FRENCH
-  ? { id: 'CONGE-004', status: 'proposed', title: 'Report des congés non pris', text: 'Cinq jours non pris au 31 mai se reportent sur l’année suivante.' }
-  : { id: 'CONGE-004', status: 'proposed', title: 'Carry-over of leave not taken', text: 'Five days not taken by 31 May carry over to the next year.' };
-/** A number the sheets cite and the rule set does not hold: « Règle à définir ». */
-const UNKNOWN = 'CONGE-009';
-
-const FIRST = rulesFile(FRENCH ? 'regles-conges.json' : 'leave-rules.json', [NOTICE, BALANCE, SUMMER]);
-const SECOND = rulesFile(FRENCH ? 'regles-conges-v2.json' : 'leave-rules-v2.json', [NOTICE, BALANCE_2, CARRY]);
+/** The rules of the file of the language: two rule sets, two rules cited, and a number no rule set holds (« Règle à définir »). */
+const { notice: NOTICE, balance: BALANCE, unknown: UNKNOWN, first: FIRST, second: SECOND } = RULES;
 
 /** The panel of the rules from the header, its dialog of loading, the file given to it and its preview; the load sent or given up. */
-async function load(page: Page, file: typeof FIRST, send: boolean, then: () => Promise<void> = () => Promise.resolve()): Promise<void> {
+async function load(page: Page, file: RulesFile, send: boolean, then: () => Promise<void> = () => Promise.resolve()): Promise<void> {
   await page.getByTestId('rules-panel').getByTestId('rules-load').click();
   const dialog = page.getByTestId('rules-load-dialog');
   await expect(dialog.getByTestId('rules-load-choose')).toBeVisible();

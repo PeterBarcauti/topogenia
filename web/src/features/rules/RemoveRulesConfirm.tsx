@@ -29,7 +29,7 @@ export function RemoveRulesConfirm({ view, remove, reread, onRemoved, onClose }:
       onRemoved(await remove());
     } catch (failure) {
       const conflict = isApiError(failure, 'CONFLIT_VERSION');
-      setError(conflict ? t('rules.conflict') : messageOf(failure));
+      setError(conflict ? t('rules.remove_conflict') : messageOf(failure));
       if (conflict) await reread().catch(() => undefined);
     } finally {
       setSending(false);

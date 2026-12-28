@@ -1,5 +1,5 @@
 // snapshots.ts
-// What the panel « Analysis » tells of the photos of a project and of its target state (Makigami M6, M8, plan 3.1): each indicator named, its values and its gain written in the unit of the indicator. Nothing is computed here but the words: the core gives every figure and which way is better.
+// What the panel « Analysis » tells of the photos of a project and of its target state (Makigami M6, M8, plan 3.1): each indicator named, its values and its gain written in the unit of the indicator. Nothing is computed here but the words: the core gives every figure and which way is better. And the near-zero gap, read on the written text (ADR 136 point 5, ADR 156 point 3): a gain written with the zero of the formatter of its language only is the true zero, unsigned and unchanged.
 
 import type { Schema } from '../../../api/client.ts';
 import { hoursText, leadQuantity, percentText, workQuantity, type StreamWriting } from './valueStream.ts';
@@ -62,9 +62,12 @@ function written(kind: IndicatorKind, value: number, writing: StreamWriting): st
   }
 }
 
+/** What a gain of nothing moved is written, whatever the unit and the language: a plain zero. */
+const UNMOVED = '0';
+
 /** A gain: its sign, then its value in the unit of the indicator; nothing moved is a plain zero, whatever the unit. */
 function signed(kind: IndicatorKind, gain: number, writing: StreamWriting): string {
-  if (gain === 0) return '0';
+  if (gain === 0) return UNMOVED;
   return `${gain > 0 ? '+' : '−'}${written(kind, Math.abs(gain), writing)}`;
 }
 
@@ -79,6 +82,53 @@ export function changeRowsOf(changes: readonly IndicatorChange[], writing: Strea
       better: change.better,
     };
   });
+}
+
+/** An indicator of one state in words: its name, whether it is a part of the lead time, its value (null: unknown); no gain, no way. */
+export interface IndicatorValueRow {
+  readonly code: string;
+  readonly name: string;
+  readonly part: boolean;
+  readonly value: string | null;
+}
+
+/**
+ * The twelve indicators of one state, in the order of the core (`KINDS` follows `IndicatorComparison.Indicators`), each
+ * written as changeRowsOf writes a value (ADR 156 point 6, the situation of a proposal). A null member is an unknown
+ * value, kept on its row; a member missing is no value at all: nothing is written, null, rather than a figure invented.
+ */
+export function indicatorValuesOf(indicators: Schema<'StreamIndicators'>, writing: StreamWriting): IndicatorValueRow[] | null {
+  const figures: Readonly<Record<string, number | null | undefined>> = indicators;
+  const codes = Object.keys(KINDS);
+  if (codes.some((code) => figures[code] === undefined)) return null;
+  return codes.map((code) => {
+    const figure = figures[code] ?? null;
+    return {
+      code, name: writing.t(NAMES[code] ?? code), part: PARTS.has(code), value: figure === null ? null : written(KINDS[code] ?? 'ratio', figure, writing),
+    };
+  });
+}
+
+/** A row of changeRowsOf, or of a list built on it (a row of the gap of two states), told unchanged or not. */
+export type SettledRow<Row extends ChangeRow> = Row & { readonly unchanged: boolean };
+
+/** The digits of a text: the characters of the Unicode category Nd, of any numbering system. */
+const DIGITS = /\p{Nd}/gu;
+
+/**
+ * A row read on its written gain (ADR 136 point 5, ADR 156 point 3): the gain is nothing moved when it is the plain zero
+ * changeRowsOf writes for a true zero, or when it holds at least one digit and each of its digits is the zero the
+ * formatter of the language writes. The row then gets the plain zero, unsigned, neither better nor worse, and the
+ * indicator is unchanged, so that one fact is written one way. A gain without any digit is never read as zero (nothing
+ * to read: a numbering whose digits are no Nd has the true zero only), nor a row without a gain. Every other member is
+ * kept, the state and the share of a row of the gap included. No list of digits: the zero comes from the formatter.
+ */
+export function settledChangeOf<Row extends ChangeRow>(row: Row, language: string): SettledRow<Row> {
+  if (row.gain === null) return { ...row, unchanged: false };
+  const [zero] = new Intl.NumberFormat(language).format(0).match(DIGITS) ?? [];
+  const digits = row.gain.match(DIGITS) ?? [];
+  const settled = row.gain === UNMOVED || (digits.length > 0 && digits.every((digit) => digit === zero));
+  return settled ? { ...row, gain: UNMOVED, better: null, unchanged: true } : { ...row, unchanged: false };
 }
 
 /** A date of a photo in the language of the interface, without its hour. */

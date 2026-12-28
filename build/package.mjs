@@ -1,6 +1,7 @@
 // package.mjs
-// Builds the ZIP of a mode, the single entry point of the packages (spec 5.4, 6.1, 6.2, ADR 048, ADR 049, ADR 071 to 074, ADR 076): the interface built, the notices checked, the publication of its profile against the package of the core, signed when a certificate is given, then the ZIP with its readme, licences and SBOM, written and read back by the SDK, its content checked, and its SHA-256. Store: the desktop mode as an MSIX package for the Microsoft Store instead of a ZIP (ADR 088).
-// node build/package.mjs <Desktop|Server|Store> [--certificate <file.pfx> [--certificate-password <password>] [--timestamp-url <address>]]
+// Builds the ZIP of a mode, the single entry point of the packages (spec 5.4, 6.1, 6.2, ADR 048, ADR 049, ADR 071 to 074, ADR 076): the interface built, the notices checked, the publication of its profile against the package of the core, signed when a certificate is given, then the ZIP with its readme, licences and SBOM, written and read back by the SDK, its content checked, and its SHA-256. Store: the desktop mode as an MSIX package for the Microsoft Store instead of a ZIP (ADR 088). Desktop and Store: the local voice (its engines, the libraries of Visual C++ beside them, its three packs, the library of VOICEVOX and the notices of its ONNX Runtime, 3.6, lot 12), taken from the folder given by --voice and checked against the tables of the host; never in the server package.
+// node build/package.mjs <Desktop|Server|Store> [--voice <folder>] [--certificate <file.pfx> [--certificate-password <password>] [--timestamp-url <address>]] [--trial]
+// --trial (Desktop, Server): a trial build, never published: the host compiled with the mark of a trial, the marker file beside its executable, and a name of its own; it refuses to start on the folder of the real data of a person. Without it the mark is refused by name (-p:TrialBuild=false) and the marker file is refused in the package.
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -9,15 +10,17 @@ import { basename, delimiter, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { normalize, otherLastModified, releaseDay, withLastModified } from './archive-dates.mjs';
 import { root } from './components.mjs';
+import { helpPagesOf, lackingHelpPages } from './help-pages.mjs';
 import { microsoftNotices } from './licence-texts.mjs';
+import { carriesVoice, stageVoice, voiceFaults, voiceTableOf } from './voice-files.mjs';
 
 const fail = (message) => {
   console.error(message);
   process.exit(1);
 };
 
-const USAGE = 'node build/package.mjs <Desktop|Server|Store> [--certificate <file.pfx> [--certificate-password <password>] [--timestamp-url <address>]]';
-const OPTIONS = { certificate: { type: 'string' }, 'certificate-password': { type: 'string' }, 'timestamp-url': { type: 'string' } };
+const USAGE = 'node build/package.mjs <Desktop|Server|Store> [--voice <folder>] [--certificate <file.pfx> [--certificate-password <password>] [--timestamp-url <address>]] [--trial]';
+const OPTIONS = { voice: { type: 'string' }, certificate: { type: 'string' }, 'certificate-password': { type: 'string' }, 'timestamp-url': { type: 'string' }, trial: { type: 'boolean' } };
 const parsed = (() => {
   try {
     return parseArgs({ allowPositionals: true, options: OPTIONS });
@@ -28,19 +31,26 @@ const parsed = (() => {
 const { positionals: [mode, ...extra], values: signing } = parsed;
 if (!['Desktop', 'Server', 'Store'].includes(mode) || extra.length > 0) fail(USAGE);
 if (!signing.certificate && (signing['certificate-password'] || signing['timestamp-url'])) fail(`A password or a timestamp server without a certificate\n${USAGE}`);
+// A trial build is tried from a folder, never installed: the Store gets the published version alone.
+const trial = signing.trial === true;
+if (trial && mode === 'Store') fail(`The package of the Store is never a trial build\n${USAGE}`);
+/** The file beside the executable of a trial build (Desktop/DesktopTrialGuard.cs, MarkerFileName); in no other package. */
+const TRIAL_MARKER = 'essai-isole.txt';
 // ADR 088: the MSIX package of the Store is the publication of the desktop mode.
 const profile = mode === 'Store' ? 'Desktop' : mode;
 
 // ADR 076: the tools this script starts, each one directly, never through a shell nor an interpreter of scripts of the
 // system: node itself (TypeScript, Vite and the scripts of build/), dotnet (MSBuild, NuGet, the archives of
 // build/archive.proj), and signtool of the Windows SDK when a certificate is given; for the Store (ADR 088), makepri and
-// makeappx of the Windows SDK. No archiver nor hasher of Windows.
+// makeappx of the Windows SDK. No archiver nor hasher of Windows. And the executable just published, asked for its mark
+// alone (--trial-status): it answers and exits, before it reads a setting or resolves a folder.
 const env = { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' };
 
-/** A tool judged on its exit code alone (a warning of Vite on its error output does not stop the build), its output shown as it comes, or kept (capture: the version of MSBuild, the list of files of makeappx). */
+/** A tool judged on its exit code alone (a warning of Vite on its error output does not stop the build), its output shown as it comes, or kept, and stopped when it does not end in the time given, if any (capture: the version of MSBuild, the list of files of makeappx). */
 function run(what, command, args, options = {}) {
   const stdio = options.capture ? ['ignore', 'pipe', 'inherit'] : 'inherit';
-  const result = spawnSync(command, args, { cwd: options.cwd ?? root, env, stdio, encoding: 'utf8', shell: false, windowsHide: true });
+  const result = spawnSync(command, args, { cwd: options.cwd ?? root, env, stdio, encoding: 'utf8', shell: false, windowsHide: true, timeout: options.timeout });
+  if (result.error?.code === 'ETIMEDOUT') fail(`${what} did not end within ${options.timeout} ms and was stopped`);
   if (result.error) fail(`${what} could not start: ${result.error.message}`);
   if (result.status !== 0) fail(`${what} failed (${result.status})`);
   return result.stdout;
@@ -55,6 +65,23 @@ const coreVersion = new RegExp(`<PackageVersion Include="${CORE_PACKAGE}" Versio
 const corePackage = join(artifacts, 'core-feed', `${CORE_PACKAGE}.${coreVersion}.nupkg`);
 const packCommand = 'node build/core/licence.mjs pack --key <key of the holder> --secret <secret of the marks> --archive <archive of the core> (ADR 087)';
 const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+// 3.6, lot 12: the local voice of the desktop packages. Its files are no sources (two engines, the four libraries of
+// Visual C++ beside them, three packs, the two files of the library of VOICEVOX and the notices of its ONNX Runtime, some
+// 620 MB): they are handed to the build in a folder laid as in the package (engines/, voicevox/, licenses/,
+// packs/<language>/), artifacts/voice unless --voice names another. No library of a third party is kept in the sources:
+// their terms allow their distribution in the application built, not in a public tree of sources (ADR 160). The tables
+// of the host say which files, their sizes and their digests; the server package takes none, and the option is refused
+// for it.
+if (signing.voice && !carriesVoice(mode)) fail(`The server package carries no local voice\n${USAGE}`);
+const VOICE_TABLE = (() => {
+  try {
+    return voiceTableOf(root);
+  } catch (error) {
+    return fail(error.message);
+  }
+})();
+const voiceGiven = signing.voice ?? join(artifacts, 'voice');
+if (carriesVoice(mode) && !existsSync(join(voiceGiven, 'engines'))) fail(`The files of the local voice are missing (${voiceGiven}): --voice <folder that holds engines/, voicevox/, licenses/ and packs/>`);
 
 /** The files under a folder, but the outputs of the builds. */
 function filesOf(folder) {
@@ -178,7 +205,7 @@ function checkLogos(index, manifest, dump) {
 
 /** The folder of the package: the publication, its readme and its files, the licences (the bundles of the interface have no banner), the SBOM. */
 function stageOf(published, deps, core, product, version) {
-  const stage = join(artifacts, `${product}-${version}-${{ Desktop: 'portable', Server: 'server', Store: 'store' }[mode]}`);
+  const stage = join(artifacts, `${product}-${version}-${{ Desktop: 'portable', Server: 'server', Store: 'store' }[mode]}${trial ? '-essai' : ''}`);
   rmSync(stage, { recursive: true, force: true });
   cpSync(published, stage, { recursive: true });
   // The endpoints of the static assets carry the hour each file of wwwroot was built: the release day instead, as the
@@ -203,6 +230,12 @@ function stageOf(published, deps, core, product, version) {
   // The licence of the core: the one its package carries, as the core that ships.
   cpSync(join(core, 'LICENSE.md'), join(licenses, 'CORE-LICENSE.md'));
   cpSync(join(root, 'web', 'node_modules', 'inter-font', 'LICENSE.md'), join(licenses, 'Inter-OFL-1.1.md'));
+  // ADR 139 (point 3): each font served reduced ships with the text of its licence, the file of its package that holds it.
+  for (const { id, source, file } of REDUCED_FONT_LICENCES) {
+    const from = join(root, 'web', 'node_modules', ...id.split('/'), source);
+    if (!readFileSync(from, 'utf8').includes('SIL OPEN FONT LICENSE')) fail(`${id}: ${source} is not the text of the OFL (the licence of the wrapper is another file)`);
+    cpSync(from, join(licenses, file));
+  }
   cpSync(join(root, 'web', 'node_modules', 'lucide-react', 'LICENSE'), join(licenses, 'Lucide-ISC.txt'));
   // The notices of the packages of Microsoft the publication carries, and the licence of the runtime of .NET the desktop
   // embeds (pre-audit 68, P2-05): THIRD-PARTY-NOTICES.md names them, the folder holds them.
@@ -217,12 +250,29 @@ function stageOf(published, deps, core, product, version) {
   run('The SBOM', process.execPath, [join(root, 'build', 'sbom.mjs'), mode, deps, runtime, sbom]);
   cpSync(sbom, join(stage, 'sbom.cdx.json'));
   if (mode === 'Store') storeFiles(stage, product, version);
+  // A trial build says what it is beside its executable: the file turns the guard on by itself, and a person reads it.
+  if (trial) writeFileSync(join(stage, TRIAL_MARKER), 'Version d\'essai : ne s\'ouvre que sur un dossier d\'essai séparé.\nTrial version: opens a separate trial folder only.\n');
+  // The local voice last, each file read again where it stands in the package: nothing above changes it, and no
+  // executable of it is ever signed here, which would make it a file that the host refuses.
+  if (carriesVoice(mode)) {
+    try {
+      stageVoice({ table: VOICE_TABLE, given: voiceGiven, stage });
+    } catch (error) {
+      fail(error.message);
+    }
+  }
   return stage;
 }
 
+/** The fonts served reduced (web/served-packages.json, "reason"): the package, the file of it that holds the licence of the font, the name it ships under. */
+const REDUCED_FONT_LICENCES = [
+  { id: '@expo-google-fonts/noto-sans-jp', source: 'LICENSE_FONT', file: 'NotoSansJP-OFL-1.1.txt' },
+];
+
 /** What each package must carry, and never carry (no script, no symbols, no source, no key, nothing of the test bench). */
 const REQUIRED = ['sbom.cdx.json', 'appsettings.json', 'wwwroot/index.html', 'licenses/LICENSE.txt', 'licenses/NOTICE.txt',
-  'licenses/THIRD-PARTY-NOTICES.md', 'licenses/CORE-LICENSE.md', 'licenses/Inter-OFL-1.1.md', 'licenses/Lucide-ISC.txt'];
+  'licenses/THIRD-PARTY-NOTICES.md', 'licenses/CORE-LICENSE.md', 'licenses/Inter-OFL-1.1.md',
+  'licenses/Lucide-ISC.txt', ...REDUCED_FONT_LICENCES.map(({ file }) => `licenses/${file}`)];
 const REQUIRED_BY_MODE = {
   Desktop: (name) => ['README.txt', `${name}.exe`, 'e_sqlite3.dll', 'Microsoft.Data.SqlClient.SNI.dll'],
   Server: (name) => ['README.txt', `${name}.dll`, `${name}.exe`, 'Topogenia.Domain.dll', 'web.config', 'appsettings.Production.example.json', 'exploitation-serveur.md'],
@@ -230,7 +280,25 @@ const REQUIRED_BY_MODE = {
   Store: (name) => [`${name}.exe`, 'e_sqlite3.dll', 'Microsoft.Data.SqlClient.SNI.dll', 'AppxManifest.xml', 'resources.pri', 'Assets/StoreLogo.scale-100.png',
     'Assets/Square44x44Logo.scale-100.png', 'Assets/Square44x44Logo.targetsize-256.png', 'Assets/Square150x150Logo.scale-100.png', 'Assets/Wide310x150Logo.scale-100.png'],
 };
-const FORBIDDEN = /\.(pdb|ps1|psm1|bat|cmd|vbs|wsf|cs|csproj|snk)$|EndToEnd|appsettings\.Development/i;
+// ADR 159: the help each package must carry, in every mode, read in the sources of the interface before anything is
+// built: the page of the default language, the English one, and the page of each other value of locale.help.
+const HELP_PAGES = (() => {
+  try {
+    return helpPagesOf(join(root, 'web'));
+  } catch (error) {
+    return fail(error.message);
+  }
+})();
+// What an engine of the local voice writes beside its model (`.cpu.opt.onnx`, its marker, a temporary file) is refused too:
+// in a package it could be neither checked nor removed, and the voice of its language would be refused (3.6, lot 12).
+const FORBIDDEN = /\.(pdb|ps1|psm1|bat|cmd|vbs|wsf|cs|csproj|snk)$|EndToEnd|appsettings\.Development|\.opt\.onnx/i;
+
+/** The voice of a package against the table of the host: every file of it in the desktop packages and no other, none at all in the server package. */
+function checkVoice(what, names) {
+  const { missing, unexpected } = voiceFaults(names, mode, VOICE_TABLE);
+  if (missing.length > 0) fail(`${what} lacks ${missing.join(', ')}`);
+  if (unexpected.length > 0) fail(`${what} carries ${unexpected.join(', ')}`);
+}
 
 /** The ZIP written by the SDK (the ZipDirectory task of MSBuild), its entries dated by convention, then read back by it: it must give the staged files, byte for byte. */
 function zip(stage, product) {
@@ -247,10 +315,12 @@ function zip(stage, product) {
   const changed = hashes.filter(([name, hash]) => hash !== digest(join(stage, name))).map(([name]) => name);
   if (changed.length > 0) fail(`The ZIP gives back other bytes for ${changed.join(', ')}`);
   rmSync(back, { recursive: true, force: true });
-  const missing = [...REQUIRED, ...REQUIRED_BY_MODE[mode](product)].filter((name) => !names.includes(name));
+  const missing = [...REQUIRED, ...REQUIRED_BY_MODE[mode](product)].filter((name) => !names.includes(name)).concat(lackingHelpPages(names, HELP_PAGES));
   if (missing.length > 0) fail(`The ZIP lacks ${missing.join(', ')}`);
   const forbidden = names.filter((name) => FORBIDDEN.test(name));
   if (forbidden.length > 0) fail(`The ZIP carries ${forbidden.join(', ')}`);
+  if (names.some((name) => basename(name).toLowerCase() === TRIAL_MARKER) !== trial) fail(`The ZIP ${trial ? 'lacks' : 'carries'} ${TRIAL_MARKER}`);
+  checkVoice('The ZIP', names);
   // ADR 076: the SHA-256 of each file of the ZIP beside it, for the allow-list of an antivirus or an EDR (the executable first of all).
   writeFileSync(`${stage}.files.sha256`, hashes.map(([name, hash]) => `${hash}  ${name}\n`).join(''));
   return file;
@@ -283,10 +353,12 @@ function msix(stage, product, version) {
   if (changed.length > 0) fail(`The MSIX package gives back other bytes for ${changed.join(', ')}`);
   if (!readFileSync(join(back, 'AppxManifest.xml'), 'utf8').includes(`Executable="${product}.exe"`)) fail('The manifest of the MSIX package does not name its executable');
   rmSync(back, { recursive: true, force: true });
-  const missing = [...REQUIRED, ...REQUIRED_BY_MODE[mode](product)].filter((name) => !names.includes(name));
+  const missing = [...REQUIRED, ...REQUIRED_BY_MODE[mode](product)].filter((name) => !names.includes(name)).concat(lackingHelpPages(names, HELP_PAGES));
   if (missing.length > 0) fail(`The MSIX package lacks ${missing.join(', ')}`);
   const forbidden = names.filter((name) => FORBIDDEN.test(name));
   if (forbidden.length > 0) fail(`The MSIX package carries ${forbidden.join(', ')}`);
+  if (names.some((name) => basename(name).toLowerCase() === TRIAL_MARKER)) fail(`The MSIX package carries ${TRIAL_MARKER}`);
+  checkVoice('The MSIX package', names);
   writeFileSync(`${stage}.files.sha256`, hashes.map(([name, hash]) => `${hash}  ${name}\n`).join(''));
   return file;
 }
@@ -342,6 +414,20 @@ run('The check of THIRD-PARTY-NOTICES.md (to rewrite: node build/third-party-not
 const locks = prepare();
 const published = join(artifacts, profile.toLowerCase());
 rmSync(published, { recursive: true, force: true });
-run('dotnet publish', 'dotnet', ['publish', host, `-p:PublishProfile=${profile}`, '-p:UseCorePackage=true', '-p:NuGetLockFilePath=obj/packages.publish.lock.json', '-p:DebugType=none']);
+// The mark of a trial build is always named, never left to a default nor to the environment: false unless --trial.
+// The attributes of the assembly that an earlier build generated are removed first: the SDK writes them again when
+// their hash changes (Microsoft.NET.GenerateAssemblyInfo.targets), and here they are written again whatever it holds,
+// so that a published build after a trial build in the same folder never keeps the mark, nor the reverse.
+const generated = join(root, 'src', 'Topogenia.Host', 'obj', 'Release', target, 'win-x64');
+if (existsSync(generated)) {
+  for (const name of readdirSync(generated).filter((name) => /\.AssemblyInfo(Inputs\.cache|\.cs)$/.test(name))) rmSync(join(generated, name));
+}
+run('dotnet publish', 'dotnet', ['publish', host, `-p:PublishProfile=${profile}`, '-p:UseCorePackage=true', '-p:NuGetLockFilePath=obj/packages.publish.lock.json', '-p:DebugType=none',
+  trial ? '-p:TrialBuild=true' : '-p:TrialBuild=false']);
+// The proof on the executable itself, whatever the build did: it must answer what this package is, in its two lines
+// (the mark, then no marker file, which is written later in the folder of a trial package alone), else no package.
+const expectedMark = trial ? 'ESSAI' : 'PUBLIE';
+const answeredMark = run('The question of the mark of a trial build', join(published, `${product}.exe`), ['--trial-status'], { capture: true, cwd: published, timeout: 60000 }).replace(/\r\n/g, '\n');
+if (answeredMark !== `${expectedMark}\nTEMOIN_ABSENT\n`) fail(`The executable published answers ${JSON.stringify(answeredMark)} to --trial-status: ${expectedMark} then TEMOIN_ABSENT is expected for this package`);
 if (signing.certificate && mode !== 'Store') sign(join(published, `${product}.exe`));
 assemble(published, locks, product, version);

@@ -3,6 +3,9 @@
 
 import { api, apiForFile, type Schema } from '../../../api/client.ts';
 import { ApiError, INVALID_REPLY } from '../../../api/errors.ts';
+import { i18next } from '../../../shared/i18n/i18n.ts';
+import { localizedName } from '../../../shared/i18n/localizedName.ts';
+import { languageShownOf } from '../../../shared/state/openProject.ts';
 import type { FilePreview, SharingApi } from './model.ts';
 
 /** The members of the package are never taken: the shared file carries no people (ADR 129 point 10). */
@@ -89,7 +92,7 @@ export const sharingApi: SharingApi = {
     const detail = await api.get('/api/projects/{id}', { path: { id: projectId } });
     const structureVersion: unknown = detail.structure_version;
     if (typeof structureVersion !== 'number' || !Number.isInteger(structureVersion)) throw invalidReply();
-    return { code: detail.code, name: detail.name, version: detail.version, structureVersion };
+    return { code: detail.code, name: localizedName(detail, languageShownOf(projectId, i18next.language)), version: detail.version, structureVersion };
   },
 
   projectByCode: async (code) => {

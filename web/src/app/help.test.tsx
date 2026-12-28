@@ -1,14 +1,16 @@
 // help.test.tsx
-// The help in the header: a button « Aide » on every screen opening the Help menu under it, with the online help served beside the interface in the language of the interface (French for French, English for any other), in a new tab that is not given the window of the application, and the keyboard shortcuts; F1 opens the same help, wherever the focus is.
+// The help in the header: a button « Aide » on every screen opening the Help menu under it, with the online help served beside the interface in the language of the help key of the interface (French for French, English for the others while their key is English, ADR 149), in a new tab that is not given the window of the application, and the keyboard shortcuts; F1 opens the same help, wherever the focus is.
 
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { i18next, loadLanguage } from '../shared/i18n/i18n.ts';
+import { DEFAULT_LANGUAGE, i18next, loadLanguage } from '../shared/i18n/i18n.ts';
 import { shortcutsPanel } from '../shared/state/shortcutsPanel.ts';
 import { fakeApi } from '../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { App } from './App.tsx';
-import { HELP_URL_EN, HELP_URL_FR, helpUrl } from './help.ts';
+import { HELP_URL_EN, HELP_URL_FR, helpAddress, helpUrl } from './help.ts';
 import { readSheet } from './ShortcutsOnDemand.tsx';
 
 // The sheet of the shortcuts is read after the page (F-26): read before the tests, as a browser has it a moment after the page, so that vitest transforming it is not in a test that opens it at once.
@@ -99,5 +101,30 @@ describe('the help of the application (manuel, aide en ligne)', () => {
   it('chooses the French help for French alone, a regional French included', () => {
     expect(['fr', 'fr-CA', 'en', 'de', 'zh', 'fy', 'pt'].map(helpUrl))
       .toEqual([HELP_URL_FR, HELP_URL_FR, HELP_URL_EN, HELP_URL_EN, HELP_URL_EN, HELP_URL_EN, HELP_URL_EN]);
+  });
+
+  it('the help follows the help key: the default language unprefixed, another key its folder, a language without a file the English help', () => {
+    expect([helpAddress(DEFAULT_LANGUAGE), helpAddress('en'), helpAddress('ja'), helpAddress(null)]).toEqual(['/aide/index.html', '/aide/en/index.html', '/aide/ja/index.html', HELP_URL_EN]);
+    // The key is the one the file of the language writes under locale, read by its short code; no file, no key.
+    const written = (short: string): string | null => {
+      const file = join(import.meta.dirname, '..', 'shared', 'i18n', 'locales', `${short}.json`);
+      return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { locale?: { help?: string } }).locale?.help ?? null : null;
+    };
+    expect(['fr-CA', 'JA', 'ja-JP', 'de', 'fy'].map((language) => helpUrl(language)))
+      .toEqual([helpAddress(written('fr')), helpAddress(written('ja')), helpAddress(written('ja')), helpAddress(written('de')), HELP_URL_EN]);
+  });
+});
+
+describe('the help of an interface in Japanese (decision 149, lot 8)', () => {
+  it('leads an interface in Japanese to the help in Japanese, by the menu and by F1, its label and its tooltip naming no other language', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const online = within(await openMenu(await start('ja'), 'ヘルプメニュー')).getByRole('menuitem', { name: 'オンラインヘルプ' });
+    expect(online).toHaveAttribute('title', 'ヘルプを新しいタブで開く（F1）');
+    await userEvent.click(online);
+    fireEvent.keyDown(document.body, { key: 'F1' });
+    expect(open.mock.calls).toEqual([['/aide/ja/index.html', '_blank', 'noopener'], ['/aide/ja/index.html', '_blank', 'noopener']]);
+    expect(helpUrl('ja')).toBe('/aide/ja/index.html');
   });
 });

@@ -1,9 +1,10 @@
 // translate.test.tsx
-// A translation of the whole process by the assistant (ADR 083): asked from the dialog of the translations into a language of the list, on the root map; its preview shows its texts in place on the map, in its language, sums them up and lists them beside their originals, nothing written; « Écarter » gives the map back; its application takes only the translations into that language; once applied the process is shown in it.
+// A translation of the whole process by the assistant in one exchange (ADR 083), the panel asked on the root map into a language of the list (the dialog of the translations runs the translation by batches from the lot 13, never this exchange); its preview shows its texts in place on the map, in its language, sums them up and lists them beside their originals, nothing written; « Écarter » gives the map back; its application takes only the translations into that language; once applied the process is shown in it.
 
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
+import frTexts from '../../../shared/i18n/fragments/36-lot13-t15.fr.json';
 import { i18next } from '../../../shared/i18n/i18n.ts';
 import { processLanguage } from '../../../shared/state/processLanguage.ts';
 import { memoryStorage, renderMapScreen, sourceOf } from '../../../test/editor.tsx';
@@ -22,10 +23,10 @@ const preview: Schema<'ProposalPreviewView'> = {
   structure_version: 41, empty: false, warnings: ['translation_kept:VIS-E001'], mode: 'in_place', reasons: [], missing: [],
   changes: [{ kind: 'step', code: 'VIS-E002', id: 's2', text: 'Vérifier la demande', action: 'changed', fields: ['translations'] }],
   translations: [
-    { kind: 'lane', id: 'l1', code: 'VIS-C01', original: 'Commercial', text: 'Comercial', kept: false },
-    { kind: 'step', id: 's1', code: 'VIS-E001', original: 'Demande reçue', text: 'Pedido recebido à mão', kept: true },
-    { kind: 'step', id: 's2', code: 'VIS-E002', original: 'Vérifier la demande', text: 'Verificar o pedido', kept: false },
-    { kind: 'flow', id: 'f3', code: 'VIS-E003 > VIS-E004', original: 'oui', text: 'sim', kept: false },
+    { kind: 'lane', field: 'name', id: 'l1', code: 'VIS-C01', original: 'Commercial', text: 'Comercial', kept: false },
+    { kind: 'step', field: 'label', id: 's1', code: 'VIS-E001', original: 'Demande reçue', text: 'Pedido recebido à mão', kept: true },
+    { kind: 'step', field: 'label', id: 's2', code: 'VIS-E002', original: 'Vérifier la demande', text: 'Verificar o pedido', kept: false },
+    { kind: 'flow', field: 'label', id: 'f3', code: 'VIS-E003 > VIS-E004', original: 'oui', text: 'sim', kept: false },
   ],
 };
 
@@ -44,14 +45,26 @@ function translationApi(more: Parameters<typeof fakeApi>[0] = {}) {
   });
 }
 
-/** The editor of the sample map in French, a translation into Portuguese asked from the dialog and its proposal received. */
+const REQUEST = 'Traduire tout le processus en Português.';
+
+/**
+ * The panel opened by its button on the ribbon, then the whole process asked in Portuguese, on the root map, as the
+ * exchange of a translation. No control of the screen asks this exchange any more since the dialog translates by batches
+ * (lot 13): it is given to the panel itself, everything after it (the proposal, its preview, its application, « Réessayer »)
+ * being done by the gestures of the person.
+ */
+async function askTranslation(editor: ReturnType<typeof createMapEditor>) {
+  await userEvent.click(screen.getByTestId('ribbon-assistant'));
+  await screen.findByTestId('assistant-people');
+  await act(() => editor.assistant.getState().send(REQUEST, 'translate', [], { language: 'pt', mapId: MAP_ID }));
+}
+
+/** The editor of the sample map in French, a translation into Portuguese asked of the panel and its proposal received. */
 async function askedIntoPortuguese() {
   const editor = createMapEditor({ source: sourceOf(sampleMap()), storage: memoryStorage(), languages: ['fr', 'en', 'pt'], admin: true });
   renderMapScreen({ mapId: MAP_ID, editor });
   await screen.findByTestId('map-canvas');
-  editor.floating.getState().open({ kind: 'translations' });
-  await userEvent.click(await screen.findByTestId('translations-assistant-pt'));
-  await userEvent.click(screen.getByRole('button', { name: 'Traduire en Português' }));
+  await askTranslation(editor);
   await screen.findByTestId('assistant-proposal');
   return editor;
 }
@@ -59,6 +72,8 @@ async function askedIntoPortuguese() {
 const labels = () => screen.getAllByTestId('step-label').map((label) => label.textContent);
 
 beforeEach(async () => {
+  // The texts of this task are still in its fragment: read as their merge will write them.
+  i18next.addResourceBundle('fr', 'translation', frTexts, true, false);
   await i18next.changeLanguage('fr');
   processLanguage.setState({ chosen: {} });
 });
@@ -69,7 +84,23 @@ afterEach(() => {
 });
 
 describe('a translation by the assistant (ADR 083)', () => {
-  it('asked into Portuguese from the dialog, previewed and applied with its language on the root map, then the process is shown in Portuguese', async () => {
+  it('asked from the dialog of the translations, runs by batches (lot 13): the exchange of a whole process is never sent', async () => {
+    const batches = `/api/maps/${MAP_ID}/assistant/translations`;
+    const nothing: Schema<'TranslationRunResult'> = { failure: null, detail: null, batches: 0, texts: 0, written: 0, unchanged: 0, kept: 0, changed: 0, failed: [], cost: null, duration_milliseconds: 0 };
+    const sent = translationApi({ [`POST ${batches}`]: { text: JSON.stringify({ type: 'result', result: nothing }) } });
+    const editor = createMapEditor({ source: sourceOf(sampleMap()), storage: memoryStorage(), languages: ['fr', 'en', 'pt'], admin: true });
+    renderMapScreen({ mapId: MAP_ID, editor });
+    await screen.findByTestId('map-canvas');
+    act(() => { editor.floating.getState().open({ kind: 'translations' }); });
+    await userEvent.click(await screen.findByTestId('translations-assistant-pt'));
+    await userEvent.click(screen.getByRole('button', { name: 'Traduire en Português' }));
+    await screen.findByTestId('translation-run-summary');
+    expect(callsTo(sent, 'POST', batches).map((call) => call.body)).toEqual([{ language: 'pt', scope: 'missing' }]);
+    expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/exchanges`)).toEqual([]);
+    await userEvent.click(screen.getByTestId('translation-run-close'));
+  }, 15_000);
+
+  it('asked into Portuguese of the panel, previewed and applied with its language on the root map, then the process is shown in Portuguese', async () => {
     const translated = sampleMap({ languages: { origin: 'fr', total: 9, written: { fr: 9, en: 3, pt: 9 } } });
     const sent = translationApi({
       [`POST /api/maps/${MAP_ID}/assistant/apply`]: {
@@ -79,7 +110,7 @@ describe('a translation by the assistant (ADR 083)', () => {
     const editor = await askedIntoPortuguese();
     expect(editor.assistant.getState().open).toBe(true);
     expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/exchanges`)[0]?.body)
-      .toMatchObject({ intent: 'translate', request: 'Traduire tout le processus en Português.', selection: [], language: 'pt' });
+      .toMatchObject({ intent: 'translate', request: REQUEST, selection: [], language: 'pt' });
     await userEvent.click(screen.getByTestId('assistant-preview'));
     await screen.findByTestId('assistant-translation');
     expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/preview`)[0]?.body).toEqual({ pmap: PMAP, language: 'pt' });
@@ -106,15 +137,13 @@ describe('a translation that failed (audit 5.2)', () => {
     const editor = createMapEditor({ source: sourceOf(sampleMap()), storage: memoryStorage(), languages: ['fr', 'en', 'pt'], admin: true });
     renderMapScreen({ mapId: MAP_ID, editor });
     await screen.findByTestId('map-canvas');
-    editor.floating.getState().open({ kind: 'translations' });
-    await userEvent.click(await screen.findByTestId('translations-assistant-pt'));
-    await userEvent.click(screen.getByRole('button', { name: 'Traduire en Português' }));
+    await askTranslation(editor);
     await userEvent.click(await screen.findByTestId('assistant-retry'));
     await waitFor(() => {
       expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/exchanges`)).toHaveLength(2);
     });
     expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/exchanges`)[1]?.body)
-      .toMatchObject({ intent: 'translate', request: 'Traduire tout le processus en Português.', selection: [], language: 'pt' });
+      .toMatchObject({ intent: 'translate', request: REQUEST, selection: [], language: 'pt' });
   }, 15_000);
 });
 
@@ -188,6 +217,33 @@ describe('the preview of a translation by the assistant (ADR 083)', () => {
   });
 });
 
+describe('the contents a translation brings (3.6)', () => {
+  it('reads the texts of the sheets, the notes and the project beside those of the map, counts them apart and renames nothing on the map with them (3.6)', async () => {
+    const contents: Schema<'ProposalTranslatedView'>[] = [
+      { kind: 'project', field: 'name', id: PROJECT_ID, code: 'VIS', original: 'Visites', text: 'Visitas', kept: false },
+      { kind: 'project', field: 'description', id: PROJECT_ID, code: 'VIS', original: 'Du premier appel au relevé.', text: 'Da primeira chamada ao registo.', kept: false },
+      { kind: 'sheet', field: 'actor', id: 'h1', code: 'VIS-E001', original: 'Technicien', text: 'Técnico', kept: false },
+      { kind: 'sheet', field: 'purpose', id: 'h1', code: 'VIS-E001', original: 'Relever la cote.', text: 'Medir a cota.', kept: true },
+      { kind: 'note', field: 'text', id: 'n1', code: 'VIS-E002', original: 'Voir le classeur', text: 'Ver o dossier', kept: false },
+      { kind: 'tool', field: 'name', id: 't1', code: 'VIS', original: 'Tableur', text: 'Folha de cálculo', kept: false },
+    ];
+    translationApi({ [`POST /api/maps/${MAP_ID}/assistant/preview`]: { json: { ...preview, translations: [...(preview.translations ?? []), ...contents] } } });
+    const editor = await askedIntoPortuguese();
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    const card = await screen.findByTestId('assistant-translation');
+    expect(editor.store.getState().previewed?.texts).toEqual({ l1: 'Comercial', s1: 'Pedido recebido à mão', s2: 'Verificar o pedido', f3: 'sim', [PROJECT_ID]: 'Visitas' });
+    expect(within(card).getByText('5 textes traduits en Português, affichés sur la carte.')).toBeTruthy();
+    expect(screen.getByTestId('assistant-translation-contents').textContent).toBe('Fiches, notes et autres textes : 5');
+    expect(screen.queryByTestId('assistant-translation-comments')).toBeNull();
+    await userEvent.click(screen.getByTestId('assistant-translation-review'));
+    const rows = within(card).getAllByRole('row').slice(1).map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent));
+    expect(rows.slice(4)).toEqual([
+      ['VIS Visites', 'Visitas'], ['VIS Du premier appel au relevé.', 'Da primeira chamada ao registo.'], ['VIS-E001 Technicien', 'Técnico'],
+      ['VIS-E001 Relever la cote.', 'Medir a cota.saisie à la main, gardée'], ['VIS-E002 Voir le classeur', 'Ver o dossier'], ['VIS Tableur', 'Folha de cálculo'],
+    ]);
+  }, 15_000);
+});
+
 describe('the comments of presentation a translation brings (ADR 099 revised)', () => {
   const comment = { step_id: 's2', code: 'VIS-E002', original: 'Le commercial vérifie la demande.', text: 'O comercial verifica o pedido.' };
   const kept = { step_id: 's1', code: 'VIS-E001', original: 'La demande arrive.', text: 'O pedido chega.' };
@@ -196,8 +252,8 @@ describe('the comments of presentation a translation brings (ADR 099 revised)', 
     ...preview,
     translations: [
       ...(preview.translations ?? []),
-      { kind: 'presentation_comment', id: 's2', code: 'VIS-E002', original: comment.original, text: comment.text, kept: false },
-      { kind: 'presentation_comment', id: 's1', code: 'VIS-E001', original: kept.original, text: 'Escrito à mão.', kept: true },
+      { kind: 'presentation_comment', field: 'text', id: 's2', code: 'VIS-E002', original: comment.original, text: comment.text, kept: false },
+      { kind: 'presentation_comment', field: 'text', id: 's1', code: 'VIS-E001', original: kept.original, text: 'Escrito à mão.', kept: true },
     ],
   };
 
@@ -240,7 +296,10 @@ describe('the comments of presentation a translation brings (ADR 099 revised)', 
         text: [{ type: 'started', destination: null }, { type: 'reply', reply: { ...proposal, comments: [comment] } }].map((line) => JSON.stringify(line)).join('\n'),
       },
       [`POST /api/maps/${MAP_ID}/assistant/preview`]: {
-        json: { ...preview, changes: [], translations: [{ kind: 'presentation_comment', id: 's2', code: 'VIS-E002', original: comment.original, text: comment.text, kept: false }] },
+        json: { ...preview, changes: [], translations: [{ kind: 'presentation_comment', field: 'text', id: 's2', code: 'VIS-E002', original: comment.original, text: comment.text, kept: false }] },
+      },
+      [`POST /api/maps/${MAP_ID}/assistant/apply`]: {
+        json: { id: null, code: null, ids: [], operation_id: null, warnings: [], structure_version: 42, map: sampleMap(), history: { undo: [], redo: [] } },
       },
     });
     await askedIntoPortuguese();
@@ -250,7 +309,14 @@ describe('the comments of presentation a translation brings (ADR 099 revised)', 
     expect(within(card).queryByText('sur la carte', { exact: false })).toBeNull();
     expect(screen.getByTestId('assistant-translation-comments').textContent).toBe('Commentaires de présentation : 1');
     expect(labels()).toEqual(['Demande reçue', 'Vérifier la demande', 'Conforme ?', 'Facture émise']);
-    expect(screen.getByTestId('assistant-apply')).toBeInTheDocument();
+    // The comments are outside the history of the map: Ctrl+Z would undo the operation before, and is not promised.
+    await userEvent.click(screen.getByTestId('assistant-apply'));
+    expect((await screen.findByTestId('assistant-applied')).textContent).toBe('Commentaires de présentation enregistrés : 1');
+    // The panel closed then opened again: the card says the same.
+    await userEvent.click(screen.getByTestId('ribbon-assistant'));
+    await waitFor(() => { expect(screen.queryByTestId('assistant-applied')).toBeNull(); });
+    await userEvent.click(screen.getByTestId('ribbon-assistant'));
+    expect((await screen.findByTestId('assistant-applied')).textContent).toBe('Commentaires de présentation enregistrés : 1');
   }, 15_000);
 });
 
@@ -259,7 +325,7 @@ describe('the comments of presentation of the flows a translation brings (ADR 09
   // The flow whose label the preview translates too (`oui`, `sim`): its comment has the same identifier, another kind.
   const onFlow = { flow_id: 'f3', source_code: 'VIS-E003', target_code: 'VIS-E004', original: 'Le dossier conforme part à la facturation.', text: 'O processo conforme segue para a faturação.' };
   const flowsBack = [{ flow_id: onFlow.flow_id, original: onFlow.original, text: onFlow.text }];
-  const flowText = { kind: 'flow_presentation_comment', id: 'f3', code: 'VIS-E003 > VIS-E004', original: onFlow.original, text: onFlow.text, kept: false };
+  const flowText = { kind: 'flow_presentation_comment', field: 'text', id: 'f3', code: 'VIS-E003 > VIS-E004', original: onFlow.original, text: onFlow.text, kept: false };
   const applied = { json: { id: null, code: null, ids: [], operation_id: null, warnings: [], structure_version: 42, map: sampleMap(), history: { undo: [], redo: [] } } };
   const exchange = (reply: Schema<'AssistantReplyView'>) =>
     ({ text: [{ type: 'started', destination: null }, { type: 'reply', reply }].map((line) => JSON.stringify(line)).join('\n') });
@@ -269,7 +335,7 @@ describe('the comments of presentation of the flows a translation brings (ADR 09
       [`POST /api/maps/${MAP_ID}/assistant/exchanges`]: exchange({ ...proposal, comments: [comment], flow_comments: [onFlow] }),
       [`POST /api/maps/${MAP_ID}/assistant/preview`]: { json: { ...preview, translations: [
         ...(preview.translations ?? []),
-        { kind: 'presentation_comment', id: 's2', code: 'VIS-E002', original: comment.original, text: comment.text, kept: false },
+        { kind: 'presentation_comment', field: 'text', id: 's2', code: 'VIS-E002', original: comment.original, text: comment.text, kept: false },
         flowText,
       ] } },
       [`POST /api/maps/${MAP_ID}/assistant/apply`]: applied,
@@ -313,7 +379,7 @@ describe('the comments of presentation of the flows a translation brings (ADR 09
     expect(editor.store.getState().previewed?.texts).toEqual({});
     expect(screen.getByTestId('assistant-translation-comments').textContent).toBe('Commentaires de présentation : 1');
     await userEvent.click(screen.getByTestId('assistant-apply'));
-    await screen.findByTestId('assistant-applied');
+    expect((await screen.findByTestId('assistant-applied')).textContent).toBe('Commentaires de présentation enregistrés : 1');
     expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/assistant/apply`)[0]?.body).toEqual({ pmap: PMAP, language: 'pt', flow_comments: flowsBack });
   }, 15_000);
 

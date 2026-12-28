@@ -376,3 +376,10 @@ rend `SheetContent.Differences`, dans l'ordre de la fiche, `rules` en dernier.
   sa `MapRef`). Une flèche ne touche ni son départ ni son arrivée, faute de `Step` (`StateDifferences.Structure.cs`).
 - « Avant et après » d'un état cible : la même fonction, entre le contenu du jalon que rend `MilestoneRules.OriginOf` et
   l'état actuel, avec le rôle de la personne qui présente ; sans jalon d'origine, rien n'est proposé.
+
+## Révision (3.6, lot 13, ADR 161)
+
+- **Points 3, 5 et 7.** Une fiche, un document ou un irritant écrit dans deux langues d'origine : ses textes ne sont plus
+  comparés, comme ceux des autres objets traduits ; ses autres champs le restent. Un document s'apparie d'une langue à
+  l'autre.
+- Les notes, les pièces jointes et les marques « à vérifier » ne sont pas comparées.

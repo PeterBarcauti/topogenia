@@ -1,0 +1,10 @@
+{
+  "file": "themeFonts.json",
+  "description": "The font the theme of a PowerPoint file written by the product gives to each East Asian script the format knows (decision 157, point 7), read by web/src/features/map/pptx/pptxParts.ts: the same table for every file, never chosen by the language of a map; PowerPoint takes the font of a script by the language each portion declares. The names are those the default theme of PowerPoint writes itself, in their own writing, measured at lot 0 of version 3.6 (measure M13); their exact writing passes the double control (a wrong sign, and PowerPoint finds no font without saying it).",
+  "scripts": {
+    "Jpan": "游ゴシック",
+    "Hang": "맑은 고딕",
+    "Hans": "微软雅黑",
+    "Hant": "微軟正黑體"
+  }
+}

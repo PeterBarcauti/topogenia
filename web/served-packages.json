@@ -4,6 +4,11 @@
     "bundled": []
   },
   {
+    "path": "node_modules/@expo-google-fonts/noto-sans-jp",
+    "bundled": [],
+    "reason": "served reduced to the repertoire of the PDF (ADR 139)"
+  },
+  {
     "path": "node_modules/@fontsource-variable/inter",
     "bundled": []
   },

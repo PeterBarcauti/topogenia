@@ -1,5 +1,5 @@
 // ReplySchemaTests.cs
-// The schema of the reply of an exchange: the fields of the forms the exchange allows and no other, for each list of forms the application sends; a reply of those fields alone read; the instruction of a practice naming no other field; each text sent pinned by its SHA-256.
+// The schema of the reply of an exchange: the fields of the forms the exchange allows and no other, for each list of forms the application sends; the sheet proposed, its sections and the lines of its procedure; a reply of those fields alone read; the instruction of a practice naming no other field; each text sent pinned by its SHA-256.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -55,6 +55,7 @@ public sealed class ReplySchemaTests
     [InlineData("report", false, "form,message,cited,report", "report", "")]
     [InlineData("summaries", false, "form,message,cited,summaries", "summaries", "")]
     [InlineData("questions,proposal,answer", false, "form,message,cited,questions,pmap", "answer,questions,proposal", "pmap")]
+    [InlineData("sheet", false, "form,message,cited,sheet", "sheet", "")]
     public void The_schema_of_an_exchange_holds_the_fields_of_its_forms_alone_all_required_in_closed_objects(string forms, bool comments, string fields, string allowed,
         string nullable)
     {
@@ -64,9 +65,9 @@ public sealed class ReplySchemaTests
         Assert.Equal(fields.Split(','), Names(schema.RootElement.GetProperty("required")));
         Assert.Equal(allowed.Split(','), Names(properties.GetProperty("form").GetProperty("enum")));
         Assert.Equal(nullable.Split(',', StringSplitOptions.RemoveEmptyEntries), properties.EnumerateObject().Where(property => AdmitsNull(property.Value)).Select(property => property.Name));
-        // A field that does not admit null is its value itself: the report its object, a list its array.
+        // A field that does not admit null is its value itself: the report and the sheet their object, a list its array.
         Assert.All(properties.EnumerateObject().Where(property => !AdmitsNull(property.Value)), property =>
-            Assert.Equal(property.Name is "form" or "message" ? "string" : property.Name == "report" ? "object" : "array", property.Value.GetProperty("type").GetString()));
+            Assert.Equal(property.Name is "form" or "message" ? "string" : property.Name is "report" or "sheet" ? "object" : "array", property.Value.GetProperty("type").GetString()));
         Closed(schema.RootElement);
     }
 
@@ -85,12 +86,77 @@ public sealed class ReplySchemaTests
     }
 
     [Fact]
+    public void The_sheet_admits_null_beside_another_form_as_the_report()
+    {
+        using var alone = JsonDocument.Parse(ReplySchema.For([AssistantForm.Sheet], false));
+        Assert.False(AdmitsNull(Properties(alone).GetProperty("sheet")));
+        Assert.Equal("object", Properties(alone).GetProperty("sheet").GetProperty("type").GetString());
+        using var beside = JsonDocument.Parse(ReplySchema.For([AssistantForm.Sheet, AssistantForm.Answer], false));
+        Assert.True(AdmitsNull(Properties(beside).GetProperty("sheet")));
+        Assert.Equal(["answer", "sheet"], Names(Properties(beside).GetProperty("form").GetProperty("enum")));
+        // The schema of every form asks no sheet of a reply of another genre: null is admitted there.
+        using var whole = JsonDocument.Parse(ReplySchema.For(Enum.GetValues<AssistantForm>(), true));
+        Assert.True(AdmitsNull(Properties(whole).GetProperty("sheet")));
+        Closed(whole.RootElement);
+    }
+
+    /// <summary>
+    /// The sections of the sheet proposed, in the order, with the types and the nulls of the schema the real trial of the
+    /// genre measured (decision 143, point 8): a text, a code of the frequency, three numbers of minutes and a lead time,
+    /// or null; three lists of texts and the lines of the procedure, never null.
+    /// </summary>
+    [Fact]
+    public void The_sheet_holds_its_sections_in_the_order_and_the_types_the_trial_measured()
+    {
+        using var schema = JsonDocument.Parse(ReplySchema.For([AssistantForm.Sheet], false));
+        var sheet = Properties(schema).GetProperty("sheet").GetProperty("properties");
+        Assert.Equal(["actor", "purpose", "tools", "frequency", "duration_minutes", "duration_min_minutes", "duration_max_minutes", "lead_time", "procedure", "documents",
+            "pain_points", "uncertainties"], sheet.EnumerateObject().Select(section => section.Name));
+        Assert.Equal(["actor", "purpose", "tools", "frequency", "duration_minutes", "duration_min_minutes", "duration_max_minutes", "lead_time"],
+            sheet.EnumerateObject().Where(section => AdmitsNull(section.Value)).Select(section => section.Name));
+        JsonElement Value(string name) => sheet.GetProperty(name).GetProperty("anyOf")[0];
+        Assert.Equal(["string", "string", "string", "string", "number", "number", "number", "object"],
+            sheet.EnumerateObject().Where(section => AdmitsNull(section.Value)).Select(section => Value(section.Name).GetProperty("type").GetString()));
+        Assert.Equal(ReplySchema.Frequencies, Names(Value("frequency").GetProperty("enum")));
+        var lead = Value("lead_time").GetProperty("properties");
+        Assert.Equal(("number", "string"), (lead.GetProperty("value").GetProperty("type").GetString(), lead.GetProperty("unit").GetProperty("type").GetString()));
+        Assert.Equal(ReplySchema.LeadTimeUnits, Names(lead.GetProperty("unit").GetProperty("enum")));
+        Assert.All(new[] { "documents", "pain_points", "uncertainties" }, list => Assert.Equal("string", sheet.GetProperty(list).GetProperty("items").GetProperty("type").GetString()));
+        Closed(schema.RootElement);
+    }
+
+    [Fact]
+    public void A_line_of_the_procedure_requires_its_text_and_admits_a_null_tool_and_a_null_nature()
+    {
+        using var schema = JsonDocument.Parse(ReplySchema.For([AssistantForm.Sheet], false));
+        var procedure = Properties(schema).GetProperty("sheet").GetProperty("properties").GetProperty("procedure");
+        Assert.Equal("array", procedure.GetProperty("type").GetString());
+        var line = procedure.GetProperty("items");
+        Assert.Equal(["text", "tool", "nature"], line.GetProperty("properties").EnumerateObject().Select(field => field.Name));
+        Assert.Equal(["text", "tool", "nature"], Names(line.GetProperty("required")));
+        var text = line.GetProperty("properties").GetProperty("text");
+        Assert.False(AdmitsNull(text));
+        Assert.Equal("string", text.GetProperty("type").GetString());
+        // An ordinary task has no nature and many gestures have no tool: without null, the structured output would make the model invent them.
+        var tool = line.GetProperty("properties").GetProperty("tool");
+        var nature = line.GetProperty("properties").GetProperty("nature");
+        Assert.True(AdmitsNull(tool));
+        Assert.True(AdmitsNull(nature));
+        Assert.Equal("string", tool.GetProperty("anyOf")[0].GetProperty("type").GetString());
+        Assert.Equal(ReplySchema.Natures, Names(nature.GetProperty("anyOf")[0].GetProperty("enum")));
+    }
+
+    [Fact]
     public void The_words_of_the_schema_are_those_the_application_reads()
     {
         Assert.Equal(Codes.All<FindingKind>(), ReplySchema.FindingKinds);
         Assert.Equal(Codes.All<AssistantForm>(), ReplySchema.Forms);
         Assert.Equal(AssistantReportReader.Sources, ReplySchema.Sources);
         Assert.Equal(AssistantReportReader.Waves, ReplySchema.Waves);
+        // The codes of the sheet proposed are those the reading of a sheet takes (frequencies, natures of a line, units of the lead time).
+        Assert.Equal(Codes.All<Frequency>(), ReplySchema.Frequencies);
+        Assert.Equal(Codes.All<OperationNature>(), ReplySchema.Natures);
+        Assert.Equal(Codes.All<LeadTimeUnit>(), ReplySchema.LeadTimeUnits);
     }
 
     [Theory]
@@ -103,6 +169,8 @@ public sealed class ReplySchemaTests
     [InlineData("report", false, "report",
         """{"form":"report","message":"Le rapport.","cited":[],"report":{"summary":"La facture part de la commande.","actors":"","chapters":[],"journey":[],"problems":[],"actions":[],"conclusion":""}}""")]
     [InlineData("summaries", false, "summaries:1", """{"form":"summaries","message":"Une carte.","cited":[],"summaries":[{"map":"FAC","text":"La comptabilité facture la commande."}]}""")]
+    [InlineData("sheet", false, "cited:1,sheet",
+        """{"form":"sheet","message":"Rubriques rangées.","cited":["FAC-E001"],"sheet":{"actor":"Comptable","purpose":null,"tools":"Tableur","frequency":"per_case","duration_minutes":15,"duration_min_minutes":null,"duration_max_minutes":null,"lead_time":{"value":1,"unit":"day"},"procedure":[{"text":"Vérifier la facture","tool":null,"nature":"check"}],"documents":["Facture"],"pain_points":[],"uncertainties":[]}}""")]
     public void A_reply_that_holds_the_fields_of_its_schema_alone_is_read(string forms, bool comments, string brought, string text)
     {
         using var schema = JsonDocument.Parse(ReplySchema.For(FormsOf(forms), comments));
@@ -127,6 +195,8 @@ public sealed class ReplySchemaTests
             read.Add($"summaries:{summaries.Count}");
         if (reply.Comments is { } translated)
             read.Add($"comments:{translated.Count}");
+        if (reply.Sheet is { ValueKind: JsonValueKind.Object })
+            read.Add("sheet");
         Assert.Equal(brought, string.Join(',', read));
     }
 
@@ -138,6 +208,7 @@ public sealed class ReplySchemaTests
     [InlineData(AssistantIntent.Report, "report", false)]
     [InlineData(AssistantIntent.Summaries, "summaries", false)]
     [InlineData(AssistantIntent.Translate, "proposal,answer", true)]
+    [InlineData(AssistantIntent.Notes, "sheet", false)]
     public void The_instruction_of_a_practice_names_no_field_that_the_schema_of_its_exchange_does_not_hold(AssistantIntent intent, string forms, bool comments)
     {
         using var schema = JsonDocument.Parse(ReplySchema.For(FormsOf(forms), comments));

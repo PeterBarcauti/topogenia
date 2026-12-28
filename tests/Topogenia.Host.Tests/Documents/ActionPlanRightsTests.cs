@@ -83,7 +83,7 @@ public sealed class ActionPlanRightsTests(ApiHosts hosts) : IClassFixture<ApiHos
         using var reader = project.Reader;
         var line = Lines(await PlanAsync(reader, project.RootMapId))[0];
         Assert.Equal(["pain_point_id", "code", "description", "status", "lost_hours_per_month", "action", "owner", "due_date", "map_id", "map",
-            "step_id", "step_code", "step", "lane", "open", "receiving_step_id", "receiving_map_id", "document_id", "can_fill", "status_step_id", "version", "status_changed_at"], line.EnumerateObject().Select(property => property.Name));
+            "step_id", "step_code", "step", "lane", "open", "receiving_step_id", "receiving_map_id", "document_id", "can_fill", "status_step_id", "version", "status_changed_at", "language", "translations"], line.EnumerateObject().Select(property => property.Name));
         Assert.Equal(JsonValueKind.String, line.GetProperty("document_id").ValueKind);
     }
 

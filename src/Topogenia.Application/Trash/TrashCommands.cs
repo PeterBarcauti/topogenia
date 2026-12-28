@@ -14,7 +14,11 @@ using Topogenia.Domain.Workspace;
 namespace Topogenia.Application.Trash;
 
 /// <summary>A project of the trash (1.x `ProjetCorbeille`): deleted when and by whom, purged for good when.</summary>
-public sealed record TrashItem(Guid Id, string Code, string Name, DateTime DeletedAt, string? DeletedBy, DateTime PurgeAt, int StepCount);
+public sealed record TrashItem(Guid Id, string Code, string Name, DateTime DeletedAt, string? DeletedBy, DateTime PurgeAt, int StepCount)
+{
+    /// <summary>The language of origin of the project, the one of its name (decision 148, B8), as the list of the projects gives it. Always given.</summary>
+    public string? SourceLanguage { get; init; }
+}
 
 /// <summary>The trash as the home page shows it (1.x `CorbeilleVue`): the retention in days and the projects, last deleted first.</summary>
 public sealed record TrashView(int RetentionDays, IReadOnlyList<TrashItem> Projects);
@@ -70,7 +74,7 @@ public sealed class ListTrashQuery : UserRequest<TrashView>
         ArgumentNullException.ThrowIfNull(scope);
         var rows = await scope.Ports.Projects.TrashAsync(scope.Visibility, cancellationToken);
         var items = rows.Select(row => new TrashItem(row.Project.Id, row.Project.Code, row.Project.Name, row.Project.DeletedAt!.Value, row.DeletedByName,
-                TrashRules.PurgeDate(row.Project, scope.Settings)!.Value, row.StepCount))
+                TrashRules.PurgeDate(row.Project, scope.Settings)!.Value, row.StepCount) { SourceLanguage = row.Project.SourceLanguage })
             .OrderByDescending(item => item.DeletedAt)
             .ThenBy(item => item.Code, StringComparer.Ordinal)
             .ToList();

@@ -1,0 +1,17 @@
+{
+  "translations": {
+    "manual": {
+      "confirm": "翻訳を確認済みにする",
+      "stale": "要見直し：この翻訳の後に原文が変更されました。"
+    }
+  },
+  "sheet": {
+    "translated": {
+      "banner": "シートを {{language}} で表示中です。原文は {{origin}} で編集します。",
+      "stale": "要見直し",
+      "correct": "翻訳を修正：{{text}}",
+      "confirm": "翻訳を確認済みにする：{{text}}",
+      "follows_lane": "レーンの名前に従います。翻訳はマップで行います。"
+    }
+  }
+}

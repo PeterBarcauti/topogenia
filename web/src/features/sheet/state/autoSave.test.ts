@@ -171,3 +171,20 @@ describe('a send that fails (B-4-43, B-4-44)', () => {
     expect([save.version(), save.unsaved(), failures]).toEqual([3, true, [conflict]]);
   });
 });
+
+describe('a send saved, told apart (ADR 144 point 5)', () => {
+  it('tells a successful send, never a reading after a conflict', async () => {
+    const refused = new ApiError(503, 'HTTP_503', 'Indisponible', {});
+    const conflict = new ApiError(409, 'CONFLIT_VERSION', 'Modifiée par ailleurs', {});
+    const { save, seen } = queueOf([refused, conflict, 8], 7);
+    const told: (number | null)[] = [];
+    save.listen({ onView: (view) => seen.push(view.version), onFailure: () => undefined, onSaved: (view) => told.push(view.version) });
+    save.change(body('a'));
+    await save.flush();
+    await save.flush();
+    // The sheet read again after the conflict is shown, never told as saved.
+    expect([seen, told, save.unsaved()]).toEqual([[7], [], true]);
+    await save.flush();
+    expect([seen, told, save.unsaved()]).toEqual([[7, 8], [8], false]);
+  });
+});

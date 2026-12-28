@@ -1,5 +1,5 @@
 // StateComparison.cs
-// The comparison of two states of a project and the map of one state (3.5, ADR 121 and 127, points 5 to 7): a state named `current` or by a milestone, each milestone thawed for the request and never kept, the role of the person alone, and the comments of presentation of the map shown.
+// The comparison of two states of a project and the map of one state (3.5, ADR 121 and 127, points 5 to 7): a state named `current` or by a milestone, each milestone thawed for the request and never kept, the role of the person alone, the pain points of each side (3.6, ADR 155), and the comments of presentation of the map shown.
 
 using System.Globalization;
 using Topogenia.Application.Authorization;
@@ -65,7 +65,14 @@ public sealed record StateComparisonView(
     MemberRole Role,
     SheetsCompared Sheets,
     StateDifference Difference,
-    IReadOnlyList<IndicatorChange>? Indicators);
+    IReadOnlyList<IndicatorChange>? Indicators)
+{
+    /// <summary>The pain points of the side before (3.6, ADR 155), always given, with or without the indicators: the same lines for every role.</summary>
+    public IReadOnlyList<StatePainPointLine> BeforePainPoints { get; init; } = [];
+
+    /// <summary>The pain points of the side after (3.6, ADR 155), always given, with or without the indicators: the same lines for every role.</summary>
+    public IReadOnlyList<StatePainPointLine> AfterPainPoints { get; init; } = [];
+}
 
 /// <summary>
 /// The map of one side (contract D, 1.9): the side, the reference of the map, its view read-only and seen by the role
@@ -211,7 +218,12 @@ public sealed class CompareStatesQuery(MilestonePorts ports, Guid projectId, str
         var role = context.Role;
         var difference = StateDifferences.Of(beforeState, afterState, role);
         var gaps = withIndicators ? StateDifferences.Indicators(beforeState, afterState, role) : null;
-        return new StateComparisonView(beforeSide.ViewOf(beforeState, role), afterSide.ViewOf(afterState, role), role, StateRequest.SheetsOf(role), difference, gaps);
+        // The pain points of both sides, always, from the two states already in memory (ADR 155, point 6).
+        return new StateComparisonView(beforeSide.ViewOf(beforeState, role), afterSide.ViewOf(afterState, role), role, StateRequest.SheetsOf(role), difference, gaps)
+        {
+            BeforePainPoints = StatePainPoints.Of(beforeState),
+            AfterPainPoints = StatePainPoints.Of(afterState),
+        };
     }
 
     private (StateSide First, StateSide Second) Sides =>

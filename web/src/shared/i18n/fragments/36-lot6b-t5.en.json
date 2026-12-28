@@ -1,0 +1,19 @@
+{
+  "sheet": {
+    "notes_sort": "Sort into sections (AI)…",
+    "notes_sort_help": "The AI reads these notes and proposes the sections of the sheet. Nothing is applied without your consent.",
+    "notes_sort_empty": "Write some notes first."
+  },
+  "assistant": {
+    "notes": {
+      "request": "Propose the sections of the sheet of this step from its notes."
+    },
+    "panel": {
+      "tiles": {
+        "notes": {
+          "title": "Sort the notes"
+        }
+      }
+    }
+  }
+}

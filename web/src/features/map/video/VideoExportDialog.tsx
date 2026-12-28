@@ -1,5 +1,5 @@
 // VideoExportDialog.tsx
-// Modal dialog for exporting the presentation as a subtitled video (ADR 131, S-4.1-08, lot 13): memoized estimated duration computed only when settings change (never in a render loop or during encoding), 30-minute ceiling, localized speed options, the box « With the voice » in desktop mode for a voice of the computer (unticked at first, the estimate made again once the sentences are said, the silent video said by a notice), accessible progress status, direct `.dialog-foot` button spacing, focus preserved inside the dialog on start, translated export errors, and instant cancellation.
+// Modal dialog for exporting the presentation as a subtitled video (ADR 131, S-4.1-08, lot 13): memoized estimated duration computed only when settings change (never in a render loop or during encoding), 30-minute ceiling, localized speed options, the box « With the voice » in desktop mode for a voice of the computer (unticked at first, the estimate made again once the sentences are said, how far they are shown meanwhile, the silent video said by a notice), the notes of the map hidden on option (3.6, lot 13), accessible progress status, direct `.dialog-foot` button spacing, focus preserved inside the dialog on start, translated export errors, and instant cancellation.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,9 @@ import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { Field } from '../../../shared/ui/Field.tsx';
 import { EXPORT_TOAST_KEY } from '../../../shared/ui/toasts.ts';
 import { SPEEDS } from '../presenter/model/player.ts';
+import { ExportNoteOptions, useNotesBox } from '../panels/ExportNoteOptions.tsx';
 import { useEditor } from '../state/EditorContext.tsx';
+import { hostVideoVoices } from './nemoVoices.ts';
 import { useCodecProbe, useDialogVoice, useEstimatedDuration, videoFailureMessage } from './videoDialogHooks.ts';
 import { exportPresentationVideo, saveVideoExportFiles, type VideoRuntimeDeps } from './videoExporter.ts';
 import { formatVideoDuration } from './videoTimeline.ts';
@@ -79,6 +81,22 @@ function VideoExportFormFields(props: FormFieldsProps) {
   );
 }
 
+/**
+ * What the box tells before the export: the steps not translated into the language shown, when there are some and the
+ * video is asked with the voice, in desktop mode (3.6, lot 13, task 13.29: the video may play another voice or stay
+ * silent on their sentences; the export stays open; a video without voice has nothing of it to tell), and the
+ * estimated duration.
+ */
+function VideoForecast({ untranslatedSteps, estimatedMs }: { untranslatedSteps: number; estimatedMs: number | null }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {untranslatedSteps > 0 && <p className="field-hint" data-testid="export-video-untranslated">{t('video.untranslated', { count: untranslatedSteps })}</p>}
+      {estimatedMs !== null && <p className="dialog-note" data-testid="export-video-estimate">{t('video.estimated_duration', { duration: formatVideoDuration(estimatedMs) })}</p>}
+    </>
+  );
+}
+
 export function VideoExportDialog({ map, onClose, deps }: VideoExportDialogProps) {
   const { t } = useTranslation();
   const editor = useEditor();
@@ -90,6 +108,7 @@ export function VideoExportDialog({ map, onClose, deps }: VideoExportDialogProps
   const [stepMessages, setStepMessages] = useState<boolean>(initialPrefs.presenterStepMessages);
   const [flowMessages, setFlowMessages] = useState<boolean>(initialPrefs.presenterFlowMessages);
   const { voice, withVoice, setWithVoice, setVoiceName } = useDialogVoice();
+  const notes = useNotesBox(); // out of the settings the duration is estimated from: a note takes no time and is not said
   const [activeAbort, setActiveAbort] = useState<AbortController | null>(null);
   const [progress, setProgress] = useState<VideoProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -97,15 +116,13 @@ export function VideoExportDialog({ map, onClose, deps }: VideoExportDialogProps
   const running = activeAbort !== null;
   const settings = useMemo<VideoExportSettings>(() => ({ resolution, speed, stepMessages, flowMessages, fromStepId }), [resolution, speed, stepMessages, flowMessages, fromStepId]);
   const { checking, selection } = useCodecProbe(resolution, deps?.probeEnv);
-  const { estimatedMs, withinLimit, voice: voiceState } = useEstimatedDuration(map, settings, running, voice, deps);
+  const { estimatedMs, withinLimit, voice: voiceState, voiceProgress, untranslatedSteps } = useEstimatedDuration(map, settings, running, voice, deps);
   const unsupported = !checking && selection === null;
   const canStart = !running && !checking && selection !== null && map.steps.length > 0 && withinLimit && estimatedMs !== null && voiceState !== 'preparing';
   const maxMinutes = Math.round(VIDEO_MAX_DURATION_MS / 60_000);
 
   useEffect(() => () => { activeAbort?.abort(); }, [activeAbort]);
-  useEffect(() => {
-    if (running) document.querySelector<HTMLButtonElement>('[data-testid="export-video-cancel"]')?.focus();
-  }, [running]);
+  useEffect(() => { if (running) document.querySelector<HTMLButtonElement>('[data-testid="export-video-cancel"]')?.focus(); }, [running]);
 
   const handleClose = () => { activeAbort?.abort(); onClose(); };
 
@@ -115,7 +132,7 @@ export function VideoExportDialog({ map, onClose, deps }: VideoExportDialogProps
     setError(null);
     setActiveAbort(controller);
     setProgress({ phase: 'preparing', completedFrames: 0, totalFrames: 1, sceneIndex: 0, sceneCount: 1 });
-    exportPresentationVideo({ editor, map, settings, signal: controller.signal, deps, onProgress: setProgress, ...(voice === null ? {} : { voice }) }).then((files) => {
+    exportPresentationVideo({ editor, map, settings: { ...settings, ...notes.asked }, signal: controller.signal, deps, onProgress: setProgress, ...(voice === null ? {} : { voice }) }).then((files) => {
       if (controller.signal.aborted) return;
       saveVideoExportFiles(files);
       editor.notify(t('export.done'), 'success', undefined, EXPORT_TOAST_KEY);
@@ -145,8 +162,10 @@ export function VideoExportDialog({ map, onClose, deps }: VideoExportDialogProps
       {selection?.fallbackNotice === true && <p className="field-hint" data-testid="export-video-webm">{t('video.webm_fallback')}</p>}
       <VideoExportFormFields resolution={resolution} speed={speed} stepMessages={stepMessages} flowMessages={flowMessages}
         running={running} onResolution={setResolution} onSpeed={setSpeed} onStepMessages={setStepMessages} onFlowMessages={setFlowMessages} />
-      {editor.desktop && <VideoVoiceField map={map} checked={withVoice} running={running} state={voiceState} onChecked={setWithVoice} onVoice={setVoiceName} />}
-      {estimatedMs !== null && <p className="dialog-note" data-testid="export-video-estimate">{t('video.estimated_duration', { duration: formatVideoDuration(estimatedMs) })}</p>}
+      <ExportNoteOptions map={map} box={notes} disabled={running} />
+      {editor.desktop && <VideoVoiceField map={map} checked={withVoice} running={running} state={voiceState} progress={voiceProgress} onChecked={setWithVoice} onVoice={setVoiceName}
+        videoVoices={deps?.videoVoices ?? hostVideoVoices} />}
+      <VideoForecast untranslatedSteps={editor.desktop && withVoice ? untranslatedSteps : 0} estimatedMs={estimatedMs} />
       {!withinLimit && <p className="message-error" role="alert" data-testid="export-video-too-long">{t('video.too_long', { max: maxMinutes })}</p>}
       {running && progress !== null && (
         <div data-testid="export-video-progress">

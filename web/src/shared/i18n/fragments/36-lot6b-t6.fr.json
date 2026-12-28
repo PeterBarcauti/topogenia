@@ -1,0 +1,34 @@
+{
+  "assistant": {
+    "panel": {
+      "forms": {
+        "sheet": "Fiche proposée"
+      }
+    },
+    "notes": {
+      "intro": "Cochez les rubriques à reprendre, corrigez-les au besoin.",
+      "step": "Étape {{code}} : {{label}}",
+      "current": "Actuel : {{value}}",
+      "duration": "Durée et ses bornes",
+      "documents": "Documents cités dans les notes, à saisir dans la fiche.",
+      "pain_points": "Irritants cités dans les notes, à saisir dans la fiche.",
+      "uncertainties": "Points à vérifier",
+      "dropped_line": "Ligne {{rank}} du déroulé écartée",
+      "dropped_field": "Rubrique écartée : {{field}}",
+      "reason": {
+        "empty": "Sans texte.",
+        "too_long": "Trop long.",
+        "invalid": "Valeur que la fiche refuse."
+      },
+      "nothing": "Rien à ranger : aucune rubrique proposée.",
+      "notes_stay": "Les notes restent dans la fiche. Une fois la fiche validée, elles sont lues avec elle, par les lecteurs et dans les exports.",
+      "remove_notes": "Retirer les notes de la fiche",
+      "remove_warning": "Ce qui n’a pas été rangé sera perdu.",
+      "back_to_draft": "Fiche validée : elle repassera en brouillon.",
+      "changed": "La fiche a changé depuis sa lecture : rien n’est écrit.",
+      "changed_since_copy": "La fiche a changé depuis la copie de la consigne. Redemandez.",
+      "apply": "Appliquer à la fiche",
+      "applied": "Appliqué à la fiche."
+    }
+  }
+}

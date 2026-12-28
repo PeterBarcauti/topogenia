@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { CheckCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { sentences } from '../../shared/i18n/assembly.ts';
 import { formatDate } from '../../shared/i18n/formatDate.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { sendTypedUses } from './documents/UseEditor.tsx';
@@ -40,8 +41,8 @@ export function SheetFoot() {
   // A fault held back keeps the validation away, its reason said as under its field (second reading, A).
   const held = heldBack(sheet.draft);
   const reasonId = useId();
-  const reason = held === null ? null : [held.bounds ? t('sheet.duration_unsaved') : null,
-    held.rules.length > 0 ? t('sheet.rules_unsaved', { count: held.rules.length, list: held.rules.join(', ') }) : null].filter((part) => part !== null).join(' ');
+  const reason = held === null ? null : sentences([held.bounds ? t('sheet.duration_unsaved') : null,
+    held.rules.length > 0 ? t('sheet.rules_unsaved', { count: held.rules.length, list: held.rules.join(', ') }) : null].filter((part): part is string => part !== null), t);
   const validate = async () => {
     setBusy(true);
     await sendTypedUses(sheet);

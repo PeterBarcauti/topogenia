@@ -63,6 +63,12 @@ public sealed class StoreSession : IAsyncDisposable
 
     internal bool InUnit => Transaction is not null;
 
+    /// <summary>
+    /// True while a consistent read is open on the context (<see cref="Loading.ConsistentRead"/>): a store that reads
+    /// meanwhile reads in its transaction, and no unit of work may start.
+    /// </summary>
+    internal bool InRead { get; set; }
+
     /// <summary>The projects whose lock the current unit of work holds (<see cref="UnitOfWork.LockProjectAsync"/>), empty outside a unit.</summary>
     internal HashSet<Guid> LockedProjects { get; } = [];
 

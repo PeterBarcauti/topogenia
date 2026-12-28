@@ -21,10 +21,38 @@ public enum EngineKind
     SqlServer,
 }
 
-/// <summary>The theory data of the matrix.</summary>
+/// <summary>
+/// The theory data of the matrix, and the switch of the tools that leaves SQL Server aside for a run: the variable
+/// <see cref="Variable"/> set to <see cref="SqliteOnly"/>. The lists of the engines do not change with it (the guards that
+/// count them stay true): <see cref="TestServer.Server"/>, through which every base of SQL Server is named, skips the test
+/// that asks for it, so no base of SQL Server is created nor reached and each such case is reported as skipped. Without
+/// the variable, both engines run. Any other value is refused: a mistyped value must not run both engines unseen.
+/// </summary>
 public static class Engines
 {
+    /// <summary>The environment variable of the switch.</summary>
+    public const string Variable = "TOPOGENIA_TEST_ENGINES";
+
+    /// <summary>Its only value: the tests of SQLite alone.</summary>
+    public const string SqliteOnly = "sqlite";
+
+    /// <summary>What a skipped test says.</summary>
+    public const string SkipReason = "SQL Server is left aside: TOPOGENIA_TEST_ENGINES=sqlite. Unset the variable to run both engines.";
+
     public static TheoryData<EngineKind> All => [EngineKind.Sqlite, EngineKind.SqlServer];
+
+    /// <summary>Whether this run leaves SQL Server aside.</summary>
+    public static bool SqlServerLeftAside => LeavesSqlServerAside(Environment.GetEnvironmentVariable(Variable));
+
+    /// <summary>Whether a value of the variable leaves SQL Server aside: absent or empty, no; <see cref="SqliteOnly"/>, yes; anything else is refused.</summary>
+    public static bool LeavesSqlServerAside(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+        if (string.Equals(value.Trim(), SqliteOnly, StringComparison.OrdinalIgnoreCase))
+            return true;
+        throw new InvalidOperationException($"{Variable} accepts only '{SqliteOnly}' (or nothing, for both engines), not '{value}'.");
+    }
 }
 
 /// <summary>

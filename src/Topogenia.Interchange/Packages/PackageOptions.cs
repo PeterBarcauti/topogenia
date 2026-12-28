@@ -49,6 +49,19 @@ public sealed record PackageOptions(bool WithoutPeople)
     /// rules.json and the draft. False for every export.
     /// </summary>
     public bool WithoutRules { get; init; }
+
+    /// <summary>
+    /// The bytes of the contents of attachments of the project (format 2.6, lot 13), by their mark, kept beside the core
+    /// and read by the application: the writer takes those the entries cite, each one checked as the reader checks it.
+    /// </summary>
+    public IReadOnlyDictionary<string, byte[]> AttachmentContents { get; init; } = System.Collections.ObjectModel.ReadOnlyDictionary<string, byte[]>.Empty;
+
+    /// <summary>
+    /// « Compatible 3.5 »: nothing the format 2.6 adds is written, each thing left out is counted
+    /// (<c>WrittenPackage.LeftOut</c>); the package is then one the version 3.5 reads. False for the standard export, which
+    /// writes the oldest format that holds the whole content.
+    /// </summary>
+    public bool Compatible35 { get; init; }
 }
 
 /// <summary>When and by whom the package was exported (manifest metadata, outside the compared content, spec 7.4).</summary>

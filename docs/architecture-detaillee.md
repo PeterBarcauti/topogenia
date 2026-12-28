@@ -7,9 +7,9 @@ Ce document numérote chaque élément du logiciel (E01, E02...), dit à quoi il
 phases il a été construit. Il se lit après `architecture-simple.md` ; la référence technique complète reste
 `architecture.md`.
 
-État au 11/11/2026 (version 3.2.0) : les huit phases de la construction de la 2.0 (0 à 7) sont terminées. Les versions
-3.0 à 3.2 ont ajouté l'assistant IA (E26), le flux de valeur et l'analyse, puis le mode présentateur, sans changer ce
-découpage.
+État au 11/11/2026 (version 3.2.0 ; la version courante est dans `Directory.Build.props`) : les huit phases de la
+construction de la 2.0 (0 à 7) sont terminées. Les versions 3.0 à 3.2 ont ajouté l'assistant IA (E26), le flux de valeur
+et l'analyse, puis le mode présentateur, sans changer ce découpage.
 
 **Légende des états** : **Fait** (construit et contrôlé par une porte) ; **En cours** (construit, porte en cours) ;
 **À faire** ; **Squelette** (le dossier existe, le contenu viendra plus tard).
@@ -122,7 +122,7 @@ et signé par la chaîne `build/core/` (non publié) (ADR 074), et le dépôt pu
 | N° | Élément | Rôle (en clair) | Où | Phases | État |
 |---|---|---|---|---|---|
 | E20 | Interface web | L'application dans le navigateur : accueil, carte, ruban, fiches, traductions, exports, assistant, présentation | `web/` | 1 (charte et maquette), 6 | Fait |
-| E21 | Échange | Paquets `.topogenia` (un projet complet, avec empreintes) et fichiers `.pmap` (versions 1.1 à 1.4 : structure et fiches, captés d'un récit) | `src/Topogenia.Interchange` | 5 | Fait |
+| E21 | Échange | Paquets `.topogenia` (un projet complet, avec empreintes) et fichiers `.pmap` (versions 1.1 à 1.7 : structure et fiches, captés d'un récit) | `src/Topogenia.Interchange` | 5 | Fait |
 | E22 | Tests | Un projet de tests par couche, plus les règles d'architecture ; les tests de données tournent sur les deux moteurs | `tests/` | 1 à 7 | Fait |
 | E23 | Construction et intégration continue | Versions centralisées, avertissements traités comme erreurs, CI GitHub, notices tierces | `Directory.*.props`, `.github/`, `build/` | 1, 7 | Fait |
 | E24 | Paquets livrés | ZIP du mode Poste (exécutable autonome), paquet MSIX du Store (ADR 088), ZIP du mode Serveur (IIS), SBOM, empreintes, cœur fermé en paquet | `build/package.mjs`, `build/core/` (non publié) | 7 | Fait |

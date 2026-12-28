@@ -1,10 +1,11 @@
 // mermaid.ts
-// The diagrams of a map written in Mermaid by the code, never by a model, so that their syntax always holds (plan 3.1, L3 and L4): one font fixed for the measure and the display, texts cut into lines and never cut short, short titles for the boxes of fixed size, no identifier read from a text.
+// The diagrams of a map written in Mermaid by the code, never by a model, so that their syntax always holds (plan 3.1, L3 and L4): one font fixed for the measure and the display, texts cut into lines by the one rule of the lines (decision 147) and never cut short, short titles for the boxes of fixed size, no identifier read from a text.
 
 import type { Schema } from '../../../api/client.ts';
+import { BREAK_WITHOUT_SPACE, graphemesOf, layRows, piecesOf, takesHyphen } from '../../../shared/text/lineBreak.ts';
 import { flowText, laneName, stepLabel } from '../model/mapLayout.ts';
 import { laneRanks, readingOrder } from '../model/readingOrder.ts';
-import { arialMeasure, graphemes, WIDE_CHARACTER } from './arialWidth.ts';
+import { arialMeasure, graphemes } from './arialWidth.ts';
 import { LINE_MAX } from './lineMax.ts';
 
 type MapView = Schema<'MapView'>;
@@ -30,27 +31,19 @@ export interface MermaidLook {
   readonly problem: { readonly fill: string; readonly stroke: string } | null;
 }
 
-/** A text in lines of `max` characters at most, cut at the spaces; a word longer than a line cut with a hyphen; nothing dropped. */
+/**
+ * A text in lines of `max` graphemes at most, cut by the one rule of the lines (decision 147): at its spaces, or between
+ * two characters of a writing without spaces, the zero width space then ending the line so that its reading back joins it
+ * without a space; a word of a writing with spaces longer than a line cut with a hyphen, at the end of a full line as in
+ * 3.5, or, cut away from the hyphen of a code, on a line not full, the zero width space before its hyphen; nothing dropped.
+ */
 export function lines(text: string, max = LINE_MAX): string[] {
-  const out: string[] = [];
-  let line = '';
-  for (const whole of text.replace(/\s+/g, ' ').trim().split(' ').filter((word) => word !== '')) {
-    let word = whole;
-    while (word.length > max) {
-      if (line !== '') out.push(line);
-      line = '';
-      out.push(`${word.slice(0, max - 1)}-`);
-      word = word.slice(max - 1);
-    }
-    if (line === '') line = word;
-    else if (line.length + 1 + word.length <= max) line = `${line} ${word}`;
-    else {
-      out.push(line);
-      line = word;
-    }
-  }
-  if (line !== '') out.push(line);
-  return out;
+  const rows = layRows(text, max, (line) => graphemesOf(line).length, { hyphen: '-' });
+  return rows.map((row, index) => {
+    if (index === rows.length - 1) return row.text;
+    if (row.end === 'none') return `${row.text}${BREAK_WITHOUT_SPACE}`;
+    return row.end === 'hyphen' && graphemesOf(row.text).length !== max ? `${row.text.slice(0, -1)}${BREAK_WITHOUT_SPACE}-` : row.text;
+  });
 }
 
 /**
@@ -187,23 +180,25 @@ const [BOX_WIDTH, BOX_GAP] = [150, 50];
 /** The most lines of a text in a box of a journey: two hold in its 50 px whatever the height of the lines of the page. */
 const BOX_ROWS = 2;
 
-/** A run of characters of a wide script, one by one, or of other characters, whole. */
-const RUNS = new RegExp(`${WIDE_CHARACTER.source}|(?:(?!${WIDE_CHARACTER.source}).)+`, 'gu');
-
-/** The pieces a line may break between: a word, a word too wide cut after a hyphen, each character of a wide script alone. */
-function piecesOf(text: string, width: number): { readonly piece: string; readonly glue: string }[] {
+/**
+ * The pieces a line of a box may break between, by the one rule of the lines (decision 147), each with the space before it
+ * or none: a piece too wide cut after a hyphen in a word of a writing with spaces, without one in a writing without them.
+ */
+function boxPieces(text: string, width: number): { readonly piece: string; readonly glue: string }[] {
   const out: { piece: string; glue: string }[] = [];
-  for (const word of text.split(' ').filter((item) => item !== ''))
-    (word.match(RUNS) ?? []).forEach((run, index) => {
-      let [rest, glue] = [run, index === 0 ? ' ' : ''];
-      while (arialMeasure(rest, BOX_FONT) > width) {
-        let head = graphemes(rest).slice(0, -1).join('');
-        while (graphemes(head).length > 1 && arialMeasure(`${head}-`, BOX_FONT) > width) head = graphemes(head).slice(0, -1).join('');
-        out.push({ piece: `${head}-`, glue });
-        [rest, glue] = [rest.slice(head.length), ''];
-      }
-      out.push({ piece: rest, glue });
-    });
+  let glue = ' ';
+  for (const { text: whole, space } of piecesOf(text)) {
+    const hyphen = takesHyphen(whole) ? '-' : '';
+    let rest = whole;
+    while (arialMeasure(rest, BOX_FONT) > width) {
+      let head = graphemes(rest).slice(0, -1).join('');
+      while (graphemes(head).length > 1 && arialMeasure(`${head}${hyphen}`, BOX_FONT) > width) head = graphemes(head).slice(0, -1).join('');
+      out.push({ piece: `${head}${hyphen}`, glue });
+      [rest, glue] = [rest.slice(head.length), ''];
+    }
+    out.push({ piece: rest, glue });
+    glue = space ? ' ' : '';
+  }
   return out;
 }
 
@@ -215,7 +210,7 @@ function piecesOf(text: string, width: number): { readonly piece: string; readon
 export function boxText(text: string, width = BOX_LINE): string {
   const fits = (line: string) => arialMeasure(line, BOX_FONT) <= width;
   let [done, last, rows] = ['', '', 1];
-  for (const { piece, glue } of piecesOf(cleaned(text), width)) {
+  for (const { piece, glue } of boxPieces(cleaned(text), width)) {
     if (last === '' || fits(`${last}${glue}${piece}`)) last = last === '' ? piece : `${last}${glue}${piece}`;
     else if (rows < BOX_ROWS) [done, last, rows] = [`${done}${last}${glue}`, piece, rows + 1];
     else {

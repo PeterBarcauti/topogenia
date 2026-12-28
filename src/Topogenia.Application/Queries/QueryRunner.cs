@@ -12,10 +12,11 @@ namespace Topogenia.Application.Queries;
 /// <summary>
 /// Runs every read of a project in the same order as the commands, without the lock nor any writing: the user must be
 /// authenticated, the declared right is applied to the project of the target (INTROUVABLE for a non-member, ACCES_REFUSE
-/// for a weaker role, the administrator as facilitator), the workspace is read in one consistent transaction (snapshot
-/// in SQL Server, read transaction in SQLite, ADR 031) and projected by the query, with the history of the reader on a map
-/// when the query asks for it. The access, the workspace and the history are separate reads: a member removed between
-/// them still gets the state he was allowed to read an instant before.
+/// for a weaker role, the administrator as facilitator), the workspace and what the query reads beside it (the comments,
+/// the bytes of an attachment) are read in one consistent transaction (snapshot in SQL Server, read transaction in SQLite,
+/// ADR 031 and 164) and projected by the query, with the history of the reader on a map when the query asks for it. The
+/// access, that state and the history are separate reads: a member removed between them still gets the state he was
+/// allowed to read an instant before.
 /// </summary>
 public sealed class QueryRunner
 {
@@ -25,10 +26,12 @@ public sealed class QueryRunner
     private readonly IMapViewBuilder views;
     private readonly ICurrentUser currentUser;
     private readonly Presentation.BesidePorts beside;
+    private readonly IReadSnapshot snapshot;
 
     public QueryRunner(IAccessReader access, IWorkspaceStore store, IOperationLog log, IMapViewBuilder views, ICurrentUser currentUser,
-        Presentation.BesidePorts beside)
+        Presentation.BesidePorts beside, IReadSnapshot snapshot)
     {
+        this.snapshot = snapshot;
         this.beside = beside;
         this.access = access;
         this.store = store;
@@ -64,10 +67,15 @@ public sealed class QueryRunner
         var role = AccessPolicy.Demand(requirement, user, found, query.TargetsTrash);
         query.CheckRequest();
         var content = query.ReadsMapView ? query.Content | views.Content : query.Content;
-        var workspace = await store.LoadAsync(found!.ProjectId, content, cancellationToken) ?? throw DomainException.NotFound();
-        if (requirement is RequiresSheetFillAttribute)
-            AccessPolicy.DemandSheetFill(workspace, query.SheetStepId!.Value, role, user.Id);
-        await query.ReadBesideAsync(workspace, beside, cancellationToken);
+        // One state for the records and for what is kept beside them: a content purged between two reads would be told damaged.
+        var workspace = await snapshot.RunAsync(async token =>
+        {
+            var loaded = await store.LoadAsync(found!.ProjectId, content, token) ?? throw DomainException.NotFound();
+            if (requirement is RequiresSheetFillAttribute)
+                AccessPolicy.DemandSheetFill(loaded, query.SheetStepId!.Value, role, user.Id);
+            await query.ReadBesideAsync(loaded, beside, token);
+            return loaded;
+        }, cancellationToken);
         var history = query.HistoryMap is { } mapId ? OperationStack.History(await log.EntriesAsync(mapId, user.Id, cancellationToken)) : null;
         return query.Read(workspace, new QueryContext(user.Id, role, views, history));
     }

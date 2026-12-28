@@ -68,6 +68,7 @@ export function MapSidePanel() {
   const remainder = useStore(editor.floating, (state) => state.floating?.kind === 'remainder');
   const map = useMapState((state) => state.map);
   const openSheet = useMapState((state) => state.openSheet);
+  const reading = useMapState((state) => state.sheetReading);
   const project = useSheetProject(map?.project_id ?? '', openSheet !== null);
   const assistant = useStore(editor.assistant, (state) => state.open);
   const stream = useStore(editor.preferences, (state) => state.showValueStream);
@@ -104,11 +105,12 @@ export function MapSidePanel() {
   }
   if (openSheet !== null) {
     const code = map.steps.find((step) => step.id === openSheet)?.code ?? '';
-    // A new key for each step: the panel starts again, what the previous step left is sent as it closes (B-4-06, B-4-45).
+    // A new key for each step: the panel starts again, what the previous step left is sent as it closes (B-4-06, B-4-45);
+    // and for each write of the map that changed the sheet, which is read again (a note filed into it, 3.6).
     return (
       <SideDock key="sheet" panel="sheet" title={t('sheet.title', { code })} icon={FileText}>
         <ReportTargets.Provider value={mayReport}>
-          <SheetDock key={openSheet} map={map} stepId={openSheet} project={project}
+          <SheetDock key={`${openSheet} ${String(reading)}`} map={map} stepId={openSheet} project={project}
             report={{ focus: pain?.stepId === openSheet ? pain.documentId : null, onReport: report, onFocused: focused }} />
         </ReportTargets.Provider>
       </SideDock>

@@ -15,12 +15,30 @@ namespace Topogenia.Interchange.Packages;
 /// </summary>
 public static class ContentMarks
 {
-    /// <summary>The documents of a frozen content in the order of the format; the last one, rules.json, is the only optional one.</summary>
+    /// <summary>
+    /// The documents of a frozen content in the order of the format, fixed once and for all: the six required ones, then
+    /// rules.json (2.5), then notes.json and attachments.json (2.6), each of the three absent without its content. A
+    /// document the 2.6 adds is never a document of a content of the format 2.5.
+    /// </summary>
     public static IReadOnlyList<string> Documents { get; } =
-        [PackageFormat.Project, PackageFormat.Maps, PackageFormat.Sheets, PackageFormat.Documents, PackageFormat.PainPoints, PackageFormat.Translations, PackageFormat.Rules];
+    [
+        PackageFormat.Project, PackageFormat.Maps, PackageFormat.Sheets, PackageFormat.Documents, PackageFormat.PainPoints, PackageFormat.Translations,
+        PackageFormat.Rules, PackageFormat.Notes, PackageFormat.Attachments,
+    ];
 
-    /// <summary>The versions of the format a frozen content may follow: those that write milestones.</summary>
-    public static IReadOnlyList<string> ContentVersions { get; } = [PackageFormat.Version];
+    /// <summary>The documents every frozen content holds; the others are optional.</summary>
+    private static readonly string[] Required =
+        [PackageFormat.Project, PackageFormat.Maps, PackageFormat.Sheets, PackageFormat.Documents, PackageFormat.PainPoints, PackageFormat.Translations];
+
+    /// <summary>The documents only a content of the format 2.6 may hold.</summary>
+    private static readonly string[] Since26 = [PackageFormat.Notes, PackageFormat.Attachments];
+
+    /// <summary>
+    /// The versions of the format a frozen content may follow: those that write milestones. A content follows the oldest
+    /// that holds it, 2.5 without anything the 3.6 adds (a milestone set by the version 3.5 stays readable, and a project
+    /// without novelty still exports a package the 3.5 reads), 2.6 otherwise.
+    /// </summary>
+    public static IReadOnlyList<string> ContentVersions { get; } = [PackageFormat.VersionWithoutNotes, PackageFormat.Version];
 
     private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -42,8 +60,10 @@ public static class ContentMarks
             if (document is null || !Documents.Contains(document.Path, StringComparer.Ordinal) || string.IsNullOrEmpty(document.Content)
                 || !byName.TryAdd(document.Path, document.Content))
                 throw Fault();
+            if (content.FormatVersion == PackageFormat.VersionWithoutNotes && Since26.Contains(document.Path, StringComparer.Ordinal))
+                throw Fault();
         }
-        if (Documents.Take(Documents.Count - 1).Any(name => !byName.ContainsKey(name)))
+        if (Required.Any(name => !byName.ContainsKey(name)))
             throw Fault();
         var lines = new StringBuilder();
         long bytes = 0;

@@ -7,6 +7,7 @@ using Topogenia.Application.Tests.Support;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Selection;
+using Topogenia.Domain.Values;
 using static Topogenia.Application.Tests.Selection.SelectionFixture;
 
 namespace Topogenia.Application.Tests.Selection;
@@ -96,6 +97,61 @@ public sealed class SelectionCommandsTests
         await RedoAsync(project);
         Assert.Equal(pasted, LiveSteps(project));
         Assert.Equal([(pasted[0], pasted[1])], LiveFlows(project));
+    }
+
+    /// <summary>
+    /// A copy names each step by the one it was made of: the copy keeps the translations of the label, with their source and
+    /// their witness, and its language (a detail inserted from an English file), and its inner flow those of its own; undone
+    /// with the paste, brought back with it.
+    /// </summary>
+    [Fact]
+    public async Task A_pasted_copy_keeps_the_language_and_the_translations_of_the_labels_copied()
+    {
+        var project = new TestProject();
+        var (a, b) = (project.Step(0), project.Step(1));
+        var flow = Flow(project, a, b);
+        project.Database.Add(StepOf(project, a) with { Label = "Weigh the letter", SourceLanguage = "en" });
+        project.Database.Add(project.Database.Get<Flow>(Topogenia.Domain.Model.Flow.KeyOf(flow)) with { Label = "ready" });
+        Say(TranslationObject.Step, a, "fr", "Peser le pli", TranslationSource.Manual, stale: false);
+        Say(TranslationObject.Step, b, "en", "Step 1 in English", TranslationSource.Auto, stale: true);
+        Say(TranslationObject.Flow, flow, "fr", "prêt", TranslationSource.Manual, stale: false);
+        var request = new PasteRequest(
+            [new PastedStep(a.ToString(), "Weigh the letter", null, project.LaneId, 3), new PastedStep(b.ToString(), StepOf(project, b).Label, null, project.LaneId, 4)],
+            [new PastedFlow(a.ToString(), b.ToString(), "ready")]);
+
+        var pasted = (await project.Runner.RunAsync(new PasteCommand(project.RootMapId, request), Token)).Result.Ids;
+
+        var inner = project.Database.All<Flow>().Single(found => found.SourceStepId == pasted[0]);
+        Assert.Equal(["en", "fr"], pasted.Select(id => StepOf(project, id).SourceLanguage));
+        string[] carried = ["fr Peser le pli Manual False", "en Step 1 in English Auto True", "fr prêt Manual False"];
+        Assert.Equal(carried, new[] { pasted[0], pasted[1], inner.Id }.SelectMany(Texts));
+
+        await UndoAsync(project);
+        Assert.Empty(new[] { pasted[0], pasted[1], inner.Id }.SelectMany(Texts));
+        await RedoAsync(project);
+        Assert.Equal(carried, new[] { pasted[0], pasted[1], inner.Id }.SelectMany(Texts));
+
+        void Say(TranslationObject type, Guid id, string language, string text, TranslationSource source, bool stale) =>
+            project.Database.Add(new Translation(type, id, TranslationField.Label, language, text, source, TestProject.Now, project.Facilitator.Id) { Stale = stale });
+        IEnumerable<string> Texts(Guid id) => project.Database.All<Translation>().Where(found => found.ObjectId == id)
+            .Select(found => $"{found.Language} {found.Text} {found.Source} {found.Stale}");
+    }
+
+    /// <summary>A label written again since the copy, a key that names no step of the project: the text pasted is a new one, in the language of the project, without a translation that would be of another text.</summary>
+    [Fact]
+    public async Task A_pasted_label_that_is_no_longer_the_one_of_its_step_takes_no_translation()
+    {
+        var project = new TestProject();
+        var a = project.Step(0);
+        project.Database.Add(StepOf(project, a) with { SourceLanguage = "en" });
+        project.Database.Add(new Translation(TranslationObject.Step, a, TranslationField.Label, "fr", "Peser", TranslationSource.Manual, TestProject.Now, project.Facilitator.Id));
+        var request = new PasteRequest([new PastedStep(a.ToString(), "Ancien libellé", null, project.LaneId, 3),
+            new PastedStep(Guid.CreateVersion7().ToString(), StepOf(project, a).Label, null, project.LaneId, 4), new PastedStep("c0", StepOf(project, a).Label, null, project.LaneId, 5)], null);
+
+        var pasted = (await project.Runner.RunAsync(new PasteCommand(project.RootMapId, request), Token)).Result.Ids;
+
+        Assert.All(pasted, id => Assert.Equal("fr", StepOf(project, id).SourceLanguage));
+        Assert.Equal([a], project.Database.All<Translation>().Select(found => found.ObjectId));
     }
 
     [Fact]

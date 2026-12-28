@@ -43,8 +43,8 @@ public abstract class FrameCommand<TResult> : ProjectCommand<TResult>
     {
     }
 
-    /// <summary>The documents, usages and pain points of the remainder, and the sheet of the dissolved step of its view.</summary>
-    public override WorkspaceContent Content => WorkspaceContent.Documents | WorkspaceContent.Sheets;
+    /// <summary>The documents, usages and pain points of the remainder with their translations, which one removed takes with it, and the sheet of the dissolved step of its view.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Documents | WorkspaceContent.Sheets | WorkspaceContent.Translations;
 
     /// <summary>The map of the frame; INTROUVABLE for an unknown dissolution.</summary>
     public override Guid? MapOf(ProjectWorkspace workspace)

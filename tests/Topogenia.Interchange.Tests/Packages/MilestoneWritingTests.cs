@@ -74,7 +74,7 @@ public sealed class MilestoneWritingTests
 
         var content = Frozen(sample);
 
-        Assert.Equal(PackageFormat.Version, content.FormatVersion);
+        Assert.Equal(PackageFormat.VersionWithoutNotes, content.FormatVersion);
         Assert.Equal(export.Select(entry => (entry.Path, Encoding.UTF8.GetString(entry.Content))), content.Documents.Select(document => (document.Path, document.Content)));
         Assert.Equal(ContentMarks.Documents.Take(6), content.Documents.Select(document => document.Path));
     }
@@ -162,7 +162,7 @@ public sealed class MilestoneWritingTests
         AssertHash(() => Format.Mark(content with { Documents = [.. content.Documents.Skip(1)] }));
         AssertHash(() => Format.Mark(content with { Documents = [.. content.Documents.Take(5), new PackageText(PackageFormat.Translations, "")] }));
         AssertHash(() => Format.Mark(content with { Documents = [.. content.Documents.Take(5), new PackageText(PackageFormat.Translations, "{\"a\":\"\uD800\"}")] }));
-        Assert.Equal(ErrorCodes.PackageTooRecent, Assert.Throws<DomainException>(() => Format.Mark(content with { FormatVersion = "2.6" })).Code);
+        Assert.Equal(ErrorCodes.PackageTooRecent, Assert.Throws<DomainException>(() => Format.Mark(content with { FormatVersion = "2.7" })).Code);
         Assert.Equal(ErrorCodes.InvalidPackage, Assert.Throws<DomainException>(() => Format.Mark(content with { FormatVersion = "2.4" })).Code);
     }
 
@@ -244,7 +244,7 @@ public sealed class MilestoneWritingTests
 
         var package = Written(sample, contents);
 
-        Assert.Equal(PackageFormat.Version, new PackageFiles(package).Json(PackageFormat.Manifest)["formatVersion"]!.GetValue<string>());
+        Assert.Equal(PackageFormat.VersionWithoutNotes, new PackageFiles(package).Json(PackageFormat.Manifest)["formatVersion"]!.GetValue<string>());
         Assert.Equal(PackageFormat.Milestones, new PackageFiles(package).Paths[^1]);
     }
 

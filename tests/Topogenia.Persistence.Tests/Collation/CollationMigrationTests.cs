@@ -73,7 +73,12 @@ public sealed class CollationMigrationTests
         {
             var lower = graph.Owner.LoginNormalized.ToLowerInvariant();
             Assert.False(await context.Set<AppUser>().AnyAsync(user => user.LoginNormalized == lower, Token));
-            Assert.Equal(graph.Records.Count, await CountAsync(context));
+            // Every row but the entries of the journal of the undo, which the 3.6 empties (lot 13, Q13), and with them the
+            // names of tools the sheets cite, which the 3.6 gives the project that had none (E-DD-3).
+            var tools = graph.Sheets.Select(sheet => sheet.Tools!).Concat(graph.Operations.Select(operation => operation.Tool).OfType<string>())
+                .Distinct().Order(StringComparer.Ordinal).ToList();
+            Assert.Equal(tools, (await context.Set<ProjectTool>().Select(tool => tool.Name).ToListAsync(Token)).Order(StringComparer.Ordinal));
+            Assert.Equal(graph.Records.Count(record => record is not OperationLogEntry) + tools.Count, await CountAsync(context));
         }
         await UseAsync(database, graph);
         await MigrateAsync(database, PreviousMigration);

@@ -1,0 +1,22 @@
+{
+  "locale": {
+    "headers": {
+      "id": "Code|Step ID|Process Step ID",
+      "label": "Step|Label|Description|Name|Process Step Description|Activity|Task",
+      "lane": "Function|Swimlane|Lane|Actor|Role|Responsible",
+      "next": "Next|Next step|Next Step ID",
+      "connector": "Connector Label|Flow label|Condition",
+      "type": "Type|Shape Type|Shape",
+      "work": "Work|Work time|Working time|Work duration|Duration per run|Work minutes|Work per execution|Work per execution (min)|Processing time",
+      "work_min": "Duration min|Min duration|Minimum duration|Shortest duration|Work min|Min work",
+      "work_max": "Duration max|Max duration|Maximum duration|Longest duration|Work max|Max work",
+      "time": "Lead time|Time|Duration",
+      "raci_a": "Accountable",
+      "raci_s": "Supportive",
+      "raci_c": "Consulted",
+      "raci_i": "Informed",
+      "wait": "Wait|Waiting time|Wait time"
+    },
+    "own_scripts": "none"
+  }
+}

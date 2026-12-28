@@ -50,7 +50,7 @@ public sealed class TestProject
         Runner = new CommandRunner(Unit, new InMemoryAccessReader(Database), new InMemoryWorkspaceStore(Database),
             new InMemoryOperationLog(Database), new MapViewBuilder(AppSettings.Default), CurrentUser, Clock, AppSettings.Default, Versions, Beside);
         Queries = new QueryRunner(new InMemoryAccessReader(Database), new InMemoryWorkspaceStore(Database), new InMemoryOperationLog(Database),
-            new MapViewBuilder(AppSettings.Default), CurrentUser, Beside);
+            new MapViewBuilder(AppSettings.Default), CurrentUser, Beside, new InMemoryReadSnapshot());
         CurrentUser.User = Facilitator;
     }
 

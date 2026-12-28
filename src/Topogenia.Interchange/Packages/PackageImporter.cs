@@ -52,12 +52,16 @@ public sealed class PackageImporter(PackageLimits limits, PackageChain chain) : 
         return new ReadPackage(entries, code, [.. logins.Values.Select(item => item.Login)], Members(entries), CountsOf(trial), BaselineCode(entries));
     }
 
-    /// <summary>What a trial rebuild counts, for the preview: the records, the live steps only.</summary>
+    /// <summary>
+    /// What a trial rebuild counts, for the preview: the records, the live steps only. The translations are the live ones
+    /// and those deposited for a validated version: the import writes both, and leaves out both for a language not
+    /// configured (<see cref="ImportedRecords.IgnoreTranslations"/> counts both, so that the preview never goes below zero).
+    /// </summary>
     internal static PackageCounts CountsOf(PackageBuild trial) =>
         new(trial.Count<ProcessMap>(), trial.Count<Lane>(), trial.LiveSteps, trial.Count<Flow>(), trial.Count<StepSheet>(), trial.Count<Document>(),
-            trial.Count<PainPoint>(), trial.Count<Translation>())
+            trial.Count<PainPoint>(), trial.Count<Translation>() + trial.Count<StepSheetVersionTranslation>())
         {
-            Rules = trial.Count<Rule>(), Milestones = trial.Count<Milestone>(),
+            Rules = trial.Count<Rule>(), Milestones = trial.Count<Milestone>(), Notes = trial.Count<MapNote>(), Attachments = trial.Count<MapAttachment>(),
         };
 
     /// <summary>The content fingerprint of a package read up to its manifest only, nothing rebuilt (lot 7, ADR 129).</summary>
@@ -110,5 +114,7 @@ public sealed class PackageImporter(PackageLimits limits, PackageChain chain) : 
         public PackageCounts Counts { get; } = counts;
 
         public string? ContentSha256 => Entries.ContentSha256;
+
+        public IReadOnlyDictionary<string, byte[]> AttachmentContents => Entries.Contents;
     }
 }

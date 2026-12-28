@@ -8,6 +8,7 @@ using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
 using Topogenia.Interchange.Pmap;
 using Topogenia.Interchange.Schemas;
+using Topogenia.Interchange.Tests.Schemas;
 using Topogenia.Interchange.Tests.Support;
 using static Topogenia.Interchange.Tests.Pmap.PmapBuildTests;
 using static Topogenia.Interchange.Tests.Pmap.PmapReaderTests;
@@ -103,6 +104,54 @@ public sealed partial class PmapDocumentationTests
         Assert.Empty(new SchemaValidator(JsonDocument.Parse(copy).RootElement).Validate(example));
     }
 
+    /// <summary>
+    /// The copy of the schema a prompt gives an AI refuses two tools in one name as the published schema does, and the prompt
+    /// says it in words; the format no longer lists it among what the schema takes and the reader refuses.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PmapSchemaTests.ToolNames), MemberType = typeof(PmapSchemaTests))]
+    public void The_prompt_for_a_sketch_and_the_format_say_that_a_name_of_tool_is_one_tool(string entry, string? refused)
+    {
+        var copy = new SchemaValidator(JsonDocument.Parse(Assert.Single(PromptBlocks().Schema)).RootElement);
+        Assert.Equal(refused is null ? [] : [$"/project/tool_translations/0/{refused}"],
+            copy.Validate(JsonSerializer.SerializeToElement(PmapSchemaTests.WithToolName(entry))).Select(error => error.Path));
+
+        var prompt = Text("docs", "pmap", "PROMPT_croquis_vers_pmap.md");
+        var spoken = prompt[..prompt.IndexOf(SchemaSection, StringComparison.Ordinal)];
+        Assert.All(["`project.tool_translations`", "un seul outil par nom", "`\u3001`", "`\uFF0C`", "`\uFF1B`", "`U+FF64`"], words => Assert.Contains(words, spoken, StringComparison.Ordinal));
+        var format = Text("docs", "format-pmap.md");
+        var taken = format[format.IndexOf("### 14.3 ", StringComparison.Ordinal)..format.IndexOf("### 14.4 ", StringComparison.Ordinal)];
+        Assert.DoesNotContain("séparateur", taken, StringComparison.Ordinal);
+        Assert.Contains("**Aucun séparateur dans un nom d'outil.**", format, StringComparison.Ordinal);
+    }
+
+    /// <summary>The half-day example converts with the workday of the project (7 h by default), never with a fixed 8 h day (3.6, lot 0).</summary>
+    [Theory]
+    [InlineData("docs/pmap/PMAP_GUIDE_IA.md")]
+    [InlineData("src/Topogenia.Assistant/Formats/PMAP_GUIDE_IA-1.5.md")]
+    public void The_half_day_example_of_each_guide_converts_with_the_workday_of_the_project(string path)
+    {
+        var line = Assert.Single(Text(path.Split('/')).Split('\n'), row => row.StartsWith("| `duration_minutes` |", StringComparison.Ordinal));
+
+        Assert.Contains("210", line, StringComparison.Ordinal);
+        Assert.Contains("225", line, StringComparison.Ordinal);
+        Assert.Contains("7,5", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("\u2192 240", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>Every letter of the RACI is told to an AI, whatever the setting of an installation, which it does not know (T-FICR-09 revised, ADR 105 point 7).</summary>
+    [Theory]
+    [InlineData("docs/pmap/PMAP_GUIDE_IA.md")]
+    [InlineData("src/Topogenia.Assistant/Formats/PMAP_GUIDE_IA-1.5.md")]
+    public void Each_guide_gives_every_letter_of_the_raci_without_a_condition(string path)
+    {
+        var guide = Text(path.Split('/'));
+        var section = guide[guide.IndexOf("## 5. RACI", StringComparison.Ordinal)..guide.IndexOf("## 6. ", StringComparison.Ordinal)];
+
+        Assert.All(Domain.Raci.RaciRules.KnownLetters, letter => Assert.Contains($"`{letter}`", section, StringComparison.Ordinal));
+        Assert.DoesNotContain("RASCI", section, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_example_of_the_format_is_the_minimal_sample()
     {
@@ -115,13 +164,13 @@ public sealed partial class PmapDocumentationTests
     {
         var schema = Schema();
         var texts = Examples("docs", "pmap", "PMAP_GUIDE_IA.md").Concat(PromptBlocks().Examples)
-            .Concat([Examples("docs", "format-pmap.md")[0], Sample("minimal.pmap"), Sample("cloture-mensuelle.pmap")]).ToList();
+            .Concat([Examples("docs", "format-pmap.md")[0], Sample("minimal.pmap"), Sample("cloture-mensuelle.pmap"), Sample("demande-achat.pmap")]).ToList();
         var (_, workspace) = Build(Read(Sample("cloture-mensuelle.pmap")));
         texts.Add(PmapWriter.Write(PmapOutline.Of(workspace, new PmapOutlineOptions(true, _ => new Domain.Sheets.SheetViewer(false, true))).Document, "Test",
             new DateTime(2026, 10, 25, 0, 0, 0, DateTimeKind.Utc)));
 
         Assert.All(texts, text => Assert.Empty(SchemaOf(text).Validate(JsonDocument.Parse(text).RootElement)));
-        Assert.Equal(["1.2", "1.5", "1.6"], texts.Select(text => JsonNode.Parse(text)!["version"]!.GetValue<string>()).Distinct().Order(StringComparer.Ordinal));
+        Assert.Equal(["1.2", "1.5", "1.6", "1.7"], texts.Select(text => JsonNode.Parse(text)!["version"]!.GetValue<string>()).Distinct().Order(StringComparer.Ordinal));
         var unknown = Sample("minimal.pmap").Replace("\"label\": \"Saisir la demande\"", "\"label\": \"Saisir\", \"lable\": \"x\"", StringComparison.Ordinal);
         Assert.NotEmpty(schema.Validate(JsonDocument.Parse(unknown).RootElement));
         Assert.NotEmpty(schema.Validate(JsonDocument.Parse(Sample("minimal.pmap").Replace("\"1.2\"", "\"1.0\"", StringComparison.Ordinal)).RootElement));
@@ -135,7 +184,8 @@ public sealed partial class PmapDocumentationTests
     public void The_description_of_the_version_of_each_schema_names_every_content_that_makes_it_written()
     {
         var pmap = JsonNode.Parse(Text("schemas", PublishedSchemas.For(PmapFormat.VersionWithoutRules)))!["properties"]!["version"]!["description"]!.GetValue<string>();
-        var rules = JsonNode.Parse(Text("schemas", PublishedSchemas.PmapFile))!["properties"]!["version"]!["description"]!.GetValue<string>();
+        var rules = JsonNode.Parse(Text("schemas", PublishedSchemas.For(PmapFormat.VersionWithoutNotes)))!["properties"]!["version"]!["description"]!.GetValue<string>();
+        var notes = JsonNode.Parse(Text("schemas", PublishedSchemas.PmapFile))!["properties"]!["version"]!["description"]!.GetValue<string>();
         var package = JsonNode.Parse(Text("schemas", "topogenia-package-2.3.schema.json"))!["description"]!.GetValue<string>();
         string[] makigami = ["classe de valeur", "support", "bornes de la durée", "plan d'actions"];
         // The additions of a whole copy (1.5, `PmapWriter.CarriesExtras`) are named too.
@@ -143,6 +193,10 @@ public sealed partial class PmapDocumentationTests
         Assert.All(makigami.Append("résumé").Concat(extras), content => Assert.Contains(content, pmap, StringComparison.Ordinal));
         // The 1.6 is written for a rule set or a number cited by a sheet (`PmapWriter`, ADR 128), and names the older versions.
         Assert.All(["référentiel de règles", "numéro de règle", "1.5 à 1.2"], content => Assert.Contains(content, rules, StringComparison.Ordinal));
+        // The 1.7 is written for a note, a mark, a translation of the 3.6 or a name of tool translated (`PmapAdditions.In`, lot 13
+        // cadrage 5.2), never for the identifier of a line alone, and names the older versions.
+        Assert.All(["une note", "marque « à vérifier »", "traduction d'un texte que la 3.6 traduit", "nom d'outil traduit", "identifiant d'une ligne", "1.6 à 1.2"],
+            content => Assert.Contains(content, notes, StringComparison.Ordinal));
         Assert.All(makigami.Append("résumé").Append("photos"), content => Assert.Contains(content, package, StringComparison.Ordinal));
     }
 }

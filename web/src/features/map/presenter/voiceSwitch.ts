@@ -2,10 +2,11 @@
 // The voice of a presentation turned on and off (essai J2 of 3.2): asked once which voice where the browser has online ones and the classification of the project lets its texts leave (the voice of the computer, nothing leaves; a natural one, the text leaves for the maker of the browser; F-137); the subtitles hidden while a voice reads them, shown again when it stops.
 
 import type { MapEditor } from '../state/editor.ts';
+import type { ReaderVoice } from './model/voice.ts';
 import type { PresenterVoice } from './usePresenterVoice.ts';
 
 /** The natural voice offered first: one said « Natural » (Edge), else one of the country of the language (`fr-FR`), else the first. */
-export function naturalOf(voices: readonly SpeechSynthesisVoice[], language: string): SpeechSynthesisVoice | null {
+export function naturalOf(voices: readonly ReaderVoice[], language: string): ReaderVoice | null {
   const home = `${language.toLowerCase()}-${language.toUpperCase()}`.toLowerCase();
   return voices.find((voice) => /natural/i.test(voice.name)) ?? voices.find((voice) => voice.lang.toLowerCase() === home) ?? voices[0] ?? null;
 }

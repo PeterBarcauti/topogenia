@@ -16,6 +16,7 @@ public sealed class FormatFilesTests
         ("schemas/regles-1.0.schema.json", "f592d719f978c4ea301ed7ebdd6c0041f23bfa899206920d4dafeb0da4650a34"),
         ("schemas/topogenia-collection-1.0.schema.json", "e24eff7abd11d1ad82480471e4d3ce50e17fc253ab904b6b213d622045c136ba"),
         ("schemas/topogenia-package-2.5.schema.json", "ac9e2518377659782ec43253600e761a655022e3862eb2e7a7e00f615a9de457"),
+        ("schemas/topogenia-package-2.6.schema.json", "9e27a356cbb90b82a96e653648f195c1c588b4d4261fa5332337064df241edd1"),
         ("schemas/canonique/table-echappement.json", "ae1c2f46a286472d1a92d2cc67268824a2114c6076de3310d1aad991df6a72f8"),
         ("schemas/canonique/vecteur.json", "c4f6171835a55446be266b6ba49bae26766e567fa38dbd42f6d2e777a6b8997e"),
         ("schemas/canonique/reels.attendu.txt", "886b22ead48db83d1e935a21b83eb7d7f91be8575aa55eb98eabbeb893660364"),

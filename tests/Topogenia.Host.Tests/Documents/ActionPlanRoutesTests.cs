@@ -2,7 +2,9 @@
 // The bounds of the duration of a sheet and the action plan of a pain point through the whole host on both databases (Makigami M5 and M7, plan 3.1): written, read back, refused, gathered by map.
 
 using System.Text.Json;
+using Topogenia.Host.Tests.Api;
 using Topogenia.Host.Tests.Infrastructure;
+using Topogenia.Host.Tests.Ported;
 using Topogenia.Host.Tests.Sheets;
 using Topogenia.Persistence.Tests.Infrastructure;
 
@@ -52,6 +54,33 @@ public sealed class ActionPlanRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
         Assert.Equal((producer, "Extraire", project.RootMapId), (line.GetProperty("step_id").GetGuid(), line.GetProperty("step").GetProperty("text").GetString(),
             line.GetProperty("map_id").GetGuid()));
         Assert.Equal(JsonValueKind.Object, line.GetProperty("lane").ValueKind);
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_line_of_the_action_plan_takes_the_language_of_its_pain_point(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        var (producer, consumer, document) = await UsedAsync(project);
+        using var facilitator = project.Facilitator;
+        using var contributor = project.Contributor;
+        using var reader = project.Reader;
+        (await facilitator.PutAsync(Uses(consumer, document), new { pain_point = "Saisie en double", action = "Lire l'extraction" }, StepSheets.NoRecord)).Ok();
+        // The steps go to English with the project, and the pain point with them, its texts exchanged with their translations (task 13.14).
+        await ProjectTranslations.TranslateAllAsync(facilitator, project.Id, "en");
+        (await facilitator.PutAsync($"/api/projects/{project.Id}/origin-language", new { language = "en" }, await project.ProjectVersionAsync())).Ok();
+        var report = await DissolutionPortedPlan.OutputAsync(facilitator, producer, "Report");
+        (await facilitator.PutAsync(Uses(consumer, report), new { pain_point = "Typed twice", action = "Read the report" }, StepSheets.NoRecord)).Ok();
+
+        foreach (var client in new[] { facilitator, contributor, reader })
+        {
+            var lines = (await client.GetAsync($"/api/maps/{project.RootMapId}/action-plan")).Ok().GetProperty("lines").EnumerateArray()
+                .OrderBy(line => line.GetProperty("description").GetString(), StringComparer.Ordinal).ToList();
+            // The description, the action and the owner are texts of the pain point: the line takes its language, not the one of its step.
+            Assert.Equal([("Typed twice", "Read the report", "en"), (ProjectTranslations.Of("en", "Saisie en double"), ProjectTranslations.Of("en", "Lire l'extraction"), "en")],
+                lines.Select(line => (line.GetProperty("description").GetString(), line.GetProperty("action").GetString(), line.GetProperty("language").GetString())));
+            Assert.All(lines, line => Assert.Equal("en", line.GetProperty("step").GetProperty("source_language").GetString()));
+        }
     }
 
     [Theory]

@@ -284,6 +284,32 @@ describe('a file reply and the headers it carries, from a closed list (D3)', () 
     expect(errors.map((error) => [error.status, error.code])).toEqual(wrong.map(() => [0, 'REPONSE_INVALIDE']));
   });
 
+  it('gives the version of the format of a package and what it leaves out, by kind (m-13.22-2)', async () => {
+    const left = 'translations=0, stale_marks=1, notes=2, attachments=12, review_marks=0, tools=3, milestones=0';
+    answer(zip({ 'X-Package-Content-Sha256': HASH, 'X-Package-Format-Version': '2.5', 'X-Package-Left-Out': left }));
+    const reply = await sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: { compatible_35: true } });
+    expect(reply.headers).toEqual({
+      contentSha256: HASH, formatVersion: '2.5',
+      packageLeftOut: { translations: 0, stale_marks: 1, notes: 2, attachments: 12, review_marks: 0, tools: 3, milestones: 0 },
+    });
+  });
+
+  it('gives what the copy of a map and a duplication leave out, whose count no other route says before (m-13.22-2)', async () => {
+    const headers = { 'X-Pmap-Left-Out': 'attachments=1, stale_marks=1, notes=0, review_marks=0, translations=0' };
+    const pmapLeftOut = { attachments: 1, stale_marks: 1, notes: 0, review_marks: 0, translations: 0 };
+    answer(new Response('{"format":"pmap"}', { headers }), new Response('{"id":"p2"}', { status: 201, headers }));
+    expect(await sendForFile('get', '/api/maps/{id}/pmap', { path: { id: 'm1' }, query: { purpose: 'copy' } })).toEqual({ content: '{"format":"pmap"}', headers: { pmapLeftOut } });
+    expect(await sendForFile('post', '/api/projects/{id}/duplicate', { path: { id: 'p1' }, body: {} })).toEqual({ content: { id: 'p2' }, headers: { pmapLeftOut } });
+  });
+
+  it('refuses as an invalid reply a count or a version that has not its form, never a loss left unsaid', async () => {
+    const wrong = [['X-Pmap-Left-Out', ''], ['X-Pmap-Left-Out', 'attachments'], ['X-Pmap-Left-Out', 'attachments=-1'], ['X-Pmap-Left-Out', 'attachments=1; notes=2'],
+      ['X-Package-Left-Out', 'attachments=1,'], ['X-Package-Left-Out', 'attachments=1.5'], ['X-Package-Format-Version', '2'], ['X-Package-Format-Version', 'v2.6']] as const;
+    answer(...wrong.map(([name, value]) => zip({ [name]: value })));
+    for (const [name, value] of wrong)
+      expect([name, value, (await refusal(sendForFile('post', '/api/projects/{id}/export', { path: { id: 'p1' }, body: {} }))).code]).toEqual([name, value, 'REPONSE_INVALIDE']);
+  });
+
   it('a refusal of a file reply is thrown as by send: its code, the network, a cancellation', async () => {
     const controller = new AbortController();
     controller.abort();

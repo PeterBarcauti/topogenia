@@ -1,0 +1,41 @@
+{
+  "improvement_sheet": {
+    "blocks": {
+      "theme": "Theme",
+      "situation": "Current situation",
+      "causes": "Causes",
+      "measures": "Countermeasures",
+      "effect": "Effect",
+      "next": "Next steps"
+    },
+    "none": "None: improvement proposal",
+    "photo_side": "Snapshot “{{label}}” of {{date}}",
+    "no_map_photo": "Before map not available for a snapshot.",
+    "photo_regard": "Snapshot taken as a facilitator sees the project, drafts included.",
+    "reference_refreshed": "Reference refreshed on {{date}} on the source project, as the person who refreshed it saw it; drafts count according to their role on the source, which the reference does not keep.",
+    "causes_photo_one": "{{count}} open pain point, {{hours}} lost a month. Their list is not available for a snapshot.",
+    "causes_photo_other": "{{count}} open pain points, {{hours}} lost a month. Their list is not available for a snapshot.",
+    "measures_photo": "Countermeasures of removed pain points not available for a snapshot.",
+    "effect_photo": "Hours saved, effect in money, closed pain points and step counts not available for a snapshot.",
+    "removed": "removed",
+    "detached": "detached",
+    "and_more_one": "and {{count}} more",
+    "and_more_other": "and {{count}} more",
+    "charge": "Workload: before {{before}}, after {{after}}",
+    "hours_saved": "Hours saved: {{month}} a month, {{year}} a year",
+    "hours_saved_at_least": "Hours saved: at least {{month}} a month, {{year}} a year",
+    "charge_increase": "Workload increase: {{month}} a month, {{year}} a year",
+    "money_saved": "Saving: {{amount}} a year, at {{rate}} an hour",
+    "money_saved_at_least": "Saving: at least {{amount}} a year, at {{rate}} an hour",
+    "cost_increase": "Cost increase: {{amount}} a year, at {{rate}} an hour",
+    "not_established": {
+      "before": "Hours saved not established: the workload before is incomplete.",
+      "after": "Hours saved not established: the workload after is incomplete.",
+      "both": "Hours saved not established: both workloads are incomplete."
+    },
+    "pain_points": "Pain points closed: {{closed}}; reopened: {{reopened}}; new: {{added}}; still open: {{open}}",
+    "steps": "Steps removed: {{removed}}; added: {{added}}; changed: {{changed}}",
+    "quantitative": "Quantitative effect",
+    "qualitative": "Qualitative effect"
+  }
+}

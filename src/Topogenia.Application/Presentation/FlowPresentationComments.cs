@@ -88,6 +88,8 @@ public sealed class ReadFlowPresentationCommentsQuery(Guid mapId) : UserRequest<
 {
     public override AccessTarget? Target => AccessTarget.Map(mapId);
 
+    public override bool ReadsInSnapshot => true;
+
     public override async Task<IReadOnlyList<FlowPresentationCommentView>> RunAsync(UserScope scope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);

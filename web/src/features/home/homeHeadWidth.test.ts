@@ -1,5 +1,5 @@
 // homeHeadWidth.test.ts
-// The head of the column of the projects holds in its column at 1366 px (NF02): its style sheet lets it wrap and keeps the grid in the window; measured as estimates, its first row (title, count, filter, « Describe with the AI », « New project ») and its row of the ways to bring a project in each fit the column, in French and in English. The real layout is the journey screens.spec.ts.
+// The head of the column of the projects holds in its column at 1366 px (NF02): its style sheet lets it wrap and keeps the grid in the window; measured as estimates, its first row (title, count, filter, « Whiteboard photo », « Describe with the AI », « New project ») and its row of the ways to bring a project in each fit the column, in French and in English. The real layout is the journey screens.spec.ts.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,7 +29,7 @@ describe('the head of the column of the projects at 1366 px (NF02)', () => {
   it.each(['fr', 'en'])('in %s, the first row and the row of the ways to bring a project in each fit the column, not the two together', async (language) => {
     await i18next.changeLanguage(language);
     const t = (key: string) => i18next.t(key);
-    const first = row([estimateMeasure(t('home.projects'), { size: 15, weight: 600 }), estimateMeasure('12', { size: 12, weight: 500 }), 200, button(t('assistant.panel.describe_button')), button(t('home.new_project'), true)]);
+    const first = row([estimateMeasure(t('home.projects'), { size: 15, weight: 600 }), estimateMeasure('12', { size: 12, weight: 500 }), 200, button(t('home.capture')), button(t('assistant.panel.describe_button')), button(t('home.new_project'), true)]);
     const others = row([t('files.open'), t('package.import'), t('sharing.command.open')].map((label) => button(label)));
     expect([first < COLUMN, others < COLUMN, first + GAP + others > COLUMN]).toEqual([true, true, true]);
   });

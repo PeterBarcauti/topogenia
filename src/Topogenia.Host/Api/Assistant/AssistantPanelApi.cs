@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
 using Topogenia.Application.Assistant;
 using Topogenia.Application.Ports;
+using Topogenia.Application.Queries;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Values;
 using Topogenia.Host.Errors;
@@ -25,10 +26,11 @@ public sealed record AssistantTurnBody(string? Request, string? Reply, List<Assi
 /// <summary>
 /// `POST /api/maps/{id}/assistant/exchanges` and its kin: the practice of the tile (`free` without one), the request, the
 /// codes of the steps selected, the former turns of the panel, the files joined to the request, the language of a
-/// translation (practice `translate`, ADR 083), and the maps whose summary is asked (practice `summaries`, plan 3.1, lot R).
+/// translation (practice `translate`, ADR 083), the maps whose summary is asked (practice `summaries`, plan 3.1, lot R),
+/// and the step whose notes are sorted into its sheet (practice `notes`, ADR 143).
 /// </summary>
 public sealed record AssistantAskBody(string? Intent, string? Request, List<string>? Selection, List<AssistantTurnBody>? History,
-    List<AssistantFileBody>? Files = null, string? Language = null, List<Guid>? Maps = null)
+    List<AssistantFileBody>? Files = null, string? Language = null, List<Guid>? Maps = null, Guid? Step = null)
 {
     /// <summary>The ask of the application, the files decoded with the turn they belong to; VALEUR_INVALIDE for a content that is no base64.</summary>
     public AssistantAsk ToAsk()
@@ -37,7 +39,7 @@ public sealed record AssistantAskBody(string? Intent, string? Request, List<stri
             .Concat((Files ?? []).Select(file => Decoded(file, null))).ToList();
         return new(Intent, Request, Selection, History?.Select(turn => new AssistantTurn(turn?.Request ?? "", turn?.Reply ?? "")).ToList())
         {
-            Files = files.Count == 0 ? null : files, Language = Language, Maps = Maps,
+            Files = files.Count == 0 ? null : files, Language = Language, Maps = Maps, Step = Step,
         };
     }
 
@@ -58,28 +60,31 @@ public sealed record AssistantAskBody(string? Intent, string? Request, List<stri
 
 /// <summary>
 /// `POST /api/maps/{id}/assistant/replies`: the exchange as for a model, and the reply pasted from the AI of the person;
-/// its files are not read again (the person joined them in their AI).
+/// its files are not read again (the person joined them in their AI). For the practice `notes`, the step and the version
+/// of the sheet copied with the prompt (ADR 143).
 /// </summary>
 public sealed record AssistantPasteBody(string? Intent, string? Request, List<string>? Selection, List<AssistantTurnBody>? History, string? Reply,
-    string? Language = null, List<Guid>? Maps = null)
+    string? Language = null, List<Guid>? Maps = null, Guid? Step = null, int? SheetVersion = null)
 {
     /// <summary>
     /// The ask the reply answers, rebuilt as it was sent: its language for a translation (ADR 083), its maps for summaries
-    /// (plan 3.1, lot R); without them the prompt read again is not the one copied.
+    /// (plan 3.1, lot R), its step for the notes; without them the prompt read again is not the one copied.
     /// </summary>
     public AssistantAsk ToAsk() =>
-        new AssistantAskBody(Intent, Request, Selection, History?.Select(turn => turn with { Files = null }).ToList(), Language: Language, Maps: Maps).ToAsk();
+        new AssistantAskBody(Intent, Request, Selection, History?.Select(turn => turn with { Files = null }).ToList(), Language: Language, Maps: Maps, Step: Step).ToAsk()
+            with { SheetVersion = SheetVersion };
 }
 
-/// <summary>The whole prompt of an exchange, to copy into the AI of the person.</summary>
-public sealed record AssistantPromptView(string Prompt);
+/// <summary>The whole prompt of an exchange, to copy into the AI of the person; for the practice `notes`, the version of the sheet read with it, to give back at the paste (ADR 143).</summary>
+public sealed record AssistantPromptView(string Prompt, int? SheetVersion = null);
 
 /// <summary>The reply pasted as the panel shows it, or the reason it cannot be read.</summary>
 public sealed record AssistantPastedView(AssistantReplyView? Reply, string? Failure, string? Detail);
 
 /// <summary>
 /// A line of the stream of an exchange (`application/x-ndjson`): `started` with where the data go, `progress` with the
-/// phase, the last thought of the model, the characters written and the time, then one `reply` or one `failure`.
+/// phase, the last thought of the model, the characters written and the time, then one `reply` or one `failure`. The
+/// reply of a capture of a whiteboard (3.6) is the text of the model as it wrote it (`raw_text`), read by the page.
 /// </summary>
 public sealed record AssistantEvent(
     string Type,
@@ -91,50 +96,90 @@ public sealed record AssistantEvent(
     AssistantReplyView? Reply = null,
     string? Failure = null,
     string? Detail = null,
-    AssistantCostView? Cost = null);
+    AssistantCostView? Cost = null,
+    string? RawText = null);
 
 /// <summary>
 /// The panel of the assistant (<see cref="AssistantExchanges"/>). An exchange is checked before anything is written: a
 /// refusal (right, connector, classification, size) is an ordinary error. Then the reply is a stream of JSON lines: the
 /// line `started`, the progress of the model, a line at least every <see cref="Heartbeat"/> so that nothing on the way (a
 /// proxy, IIS) cuts a long exchange, and the reply or the failure. The person who stops the exchange closes the request:
-/// the call to the model is cancelled.
+/// the call to the model is cancelled. The body of each route, whose former turns and files may be large, is read once the
+/// right is granted (<see cref="GrantedBody"/>): the one of a member on a map, of the administrator for a project yet to
+/// create. What only the facilitator may ask is known by the practice, which the body says: checked by the exchange.
 /// </summary>
-public sealed class AssistantPanelApi(AssistantExchanges exchanges, ErrorMessages messages, ICurrentUser currentUser, LanguageSettings languages,
+public sealed partial class AssistantPanelApi(AssistantExchanges exchanges, QueryRunner queries, ErrorMessages messages, ICurrentUser currentUser, LanguageSettings languages,
     IOptions<JsonOptions> json, ILogger<AssistantPanelApi> logger)
 {
     /// <summary>The media type of the stream of an exchange.</summary>
     public const string StreamType = "application/x-ndjson";
 
-    /// <summary>The longest body of an exchange: the former turns may hold proposals, the files of the conversation go in base64 (20 MB at most, a third larger).</summary>
-    public const long BodyLimit = 64L * 1024 * 1024;
+    /// <summary>
+    /// The largest body of an exchange or of a prompt to copy, 40 MiB: the files of the conversation in base64 (20 MB at most,
+    /// a third larger) and the longest prompt (<see cref="AssistantBounds.PromptMax"/>), three bytes a character.
+    /// </summary>
+    public const long BodyLimit = 40L * 1024 * 1024;
+
+    /// <summary>
+    /// The largest body of a reply pasted, 20 MiB: the reply (<see cref="AssistantBounds.PastedMax"/>) and the longest prompt,
+    /// three bytes a character; its files stay in the AI of the person.
+    /// </summary>
+    public const long PastedLimit = 20L * 1024 * 1024;
 
     /// <summary>The longest silence of the stream.</summary>
     public static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(2);
 
     public Task<AssistantStatusView> StatusAsync(Guid mapId, CancellationToken cancellationToken) => exchanges.StatusAsync(mapId, cancellationToken);
 
-    public async Task<AssistantPromptView> PromptAsync(Guid? mapId, AssistantAskBody body, CancellationToken cancellationToken)
+    public async Task<AssistantPromptView> PromptAsync(Guid? mapId, HttpRequest request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(body);
-        return new AssistantPromptView(await exchanges.CopyPromptAsync(mapId, body.ToAsk(), cancellationToken));
+        var body = await BodyAsync<AssistantAskBody>(mapId, request, cancellationToken);
+        var copied = await exchanges.CopyPromptAsync(mapId, body.ToAsk(), cancellationToken);
+        return new AssistantPromptView(copied.Prompt, copied.SheetVersion);
     }
 
-    public async Task<AssistantPastedView> PastedAsync(Guid? mapId, AssistantPasteBody body, CancellationToken cancellationToken)
+    public async Task<AssistantPastedView> PastedAsync(Guid? mapId, HttpRequest request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(body);
+        var body = await BodyAsync<AssistantPasteBody>(mapId, request, cancellationToken);
         var result = await exchanges.ReadPastedAsync(mapId, body.ToAsk(), body.Reply, cancellationToken);
         return new AssistantPastedView(Messages(result.Reply), result.Failure, result.Detail);
     }
 
     /// <summary>An exchange on a map, or on a project yet to create when <paramref name="mapId"/> is null, written to the response as a stream.</summary>
-    public async Task ExchangeAsync(Guid? mapId, AssistantAskBody body, HttpContext http, CancellationToken cancellationToken)
+    public async Task ExchangeAsync(Guid? mapId, HttpContext http, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(http);
+        var body = await BodyAsync<AssistantAskBody>(mapId, http.Request, cancellationToken);
         var prepared = mapId is { } map
             ? await exchanges.PrepareAsync(map, body.ToAsk(), cancellationToken)
             : await exchanges.PrepareCreationAsync(body.ToAsk(), cancellationToken);
+        await RunStreamAsync(http, prepared.Destination, async progress =>
+        {
+            var result = await exchanges.RunAsync(prepared, progress, cancellationToken);
+            return result.Reply is { } reply
+                ? new AssistantEvent("reply", Reply: Messages(reply), Cost: result.Cost, ElapsedMilliseconds: result.DurationMilliseconds)
+                : new AssistantEvent("failure", Failure: result.Failure, Detail: result.Detail, Cost: result.Cost, ElapsedMilliseconds: result.DurationMilliseconds);
+        }, cancellationToken);
+    }
+
+    /// <summary>The body read once the right is granted: that of any member on the map, whose schema an exchange reads, or that of the administrator without one.</summary>
+    private Task<TBody> BodyAsync<TBody>(Guid? mapId, HttpRequest request, CancellationToken cancellationToken) => mapId is { } map
+        ? GrantedBody.ReadAsync<TBody>(request, queries, typeof(AssistantContextQuery), AccessTarget.Map(map), cancellationToken)
+        : GrantedBody.ReadAsync<TBody>(request, () =>
+        {
+            exchanges.DemandCreation();
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    /// <summary>
+    /// Writes a run that was checked as the stream of an exchange: the line `started` with where the data go, the progress
+    /// and the heartbeats, then the line the run ends with (its reply or its failure). The run is given the progress to tell.
+    /// </summary>
+    public async Task RunStreamAsync(HttpContext http, AssistantDestinationView destination, Func<IProgress<AssistantProgress>, Task<AssistantEvent>> ending,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(ending);
         var response = http.Response;
         response.ContentType = StreamType + "; charset=utf-8";
         response.Headers.CacheControl = "no-store";
@@ -142,18 +187,14 @@ public sealed class AssistantPanelApi(AssistantExchanges exchanges, ErrorMessage
         response.Headers["X-Accel-Buffering"] = "no";
         http.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
         var clock = Stopwatch.StartNew();
-        await WriteAsync(response, new AssistantEvent("started", Destination: prepared.Destination), cancellationToken);
+        await WriteAsync(response, new AssistantEvent("started", Destination: destination), cancellationToken);
         var lines = Channel.CreateUnbounded<AssistantEvent>(new UnboundedChannelOptions { SingleReader = true });
         var progress = new LineProgress(lines.Writer);
         var run = Task.Run(async () =>
         {
             try
             {
-                var result = await exchanges.RunAsync(prepared, progress, cancellationToken);
-                lines.Writer.TryWrite(result.Reply is { } reply
-                    ? new AssistantEvent("reply", Reply: Messages(reply), Cost: result.Cost, ElapsedMilliseconds: result.DurationMilliseconds)
-                    : new AssistantEvent("failure", Failure: result.Failure, Detail: result.Detail, Cost: result.Cost,
-                        ElapsedMilliseconds: result.DurationMilliseconds));
+                lines.Writer.TryWrite(await ending(progress));
                 lines.Writer.TryComplete();
             }
             catch (Exception failure)
@@ -203,7 +244,7 @@ public sealed class AssistantPanelApi(AssistantExchanges exchanges, ErrorMessage
         catch (Exception failure) when (failure is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             // A failure of the code once the stream has started cannot become an error of HTTP: the panel reads a failure.
-            logger.LogError(failure, "The exchange of the assistant failed after its start.");
+            LogFailed(logger, failure.GetType().FullName ?? failure.GetType().Name);
             await WriteAsync(response, new AssistantEvent("failure", Failure: AssistantFailures.Other, ElapsedMilliseconds: Elapsed(clock)), CancellationToken.None);
         }
     }
@@ -224,6 +265,10 @@ public sealed class AssistantPanelApi(AssistantExchanges exchanges, ErrorMessage
         await response.Body.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken);
         await response.Body.FlushAsync(cancellationToken);
     }
+
+    /// <summary>By its type only, never by its message nor its stack, as `ErrorMiddleware` logs an internal error (ADR 036).</summary>
+    [LoggerMessage(Level = LogLevel.Error, Message = "The exchange of the assistant failed after its start: {Type}.")]
+    private static partial void LogFailed(ILogger logger, string type);
 
     private static int Elapsed(Stopwatch clock) => (int)Math.Min(int.MaxValue, clock.ElapsedMilliseconds);
 

@@ -15,6 +15,7 @@ import { concernedByRaci, raciLetters, rolesOf } from '../model/raci.ts';
 import { lanesInOrder } from '../model/readingOrder.ts';
 import { setRaci } from '../state/actions/raci.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 type LaneView = Schema<'LaneView'>;
 
@@ -83,7 +84,7 @@ export function RaciPanel({ map, stepId, at, onClose }: RaciPanelProps) {
   const label = stepLabel(step, language);
   return (
     <div ref={panel} className="raci-panel" role="dialog" aria-label={t('raci.title', { label })} data-testid="raci-panel" tabIndex={-1} style={{ left: at.x, top: at.y }}>
-      <p className="raci-panel-title">{`${step.code} · ${label}`}</p>
+      <p className="raci-panel-title">{facts([step.code, label], t)}</p>
       <table>
         <tbody>
           {own !== undefined && (

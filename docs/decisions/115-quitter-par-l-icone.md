@@ -146,3 +146,5 @@ Hôte : `DesktopWritesRoutesTests.A_form_not_validated_is_counted_apart_and_a_ta
 `DesktopWindowedTests` (boîte en moins d'une seconde avec sa question ; Non laisse ouvert ; Oui avec une écriture en
 route l'attend ; Oui seul arrête aussitôt ; formulaire resté après les écritures, demandé) ; vus rouges avec un
 `Unsaved` toujours nul. Parcours `web\e2e\quit.spec.ts` (écrit, non lancé).
+
+**Prolongée par la décision 142** (06/12/2026, 3.6, lot 5) : toute écriture de la personne dans le profil (la fin de la visite guidée, la langue) est une écriture en attente, que « Quitter », la fermeture de l'onglet et l'icône près de l'horloge attendent ; le dernier projet ouvert n'en est pas une (amendement 1 de la décision 142, 19/12/2026).

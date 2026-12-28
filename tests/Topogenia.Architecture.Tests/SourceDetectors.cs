@@ -93,7 +93,11 @@ internal static partial class SourceDetectors
     private static partial Regex SystemDatabase();
 
     // The namespaces of the W3C and of the specifications of the OMG (BPMN 2.0.2, ADR 106) are names that no reader fetches.
-    [GeneratedRegex(@"(https?|wss?|ftp)://(?!(localhost|127\.0\.0\.1)([:/""'\s]|$)|www\.w3\.org/|www\.omg\.org/spec/)|(?<![\w:])//[a-z0-9-]+\.[a-z]{2,}(\.[a-z]{2,})?/", RegexOptions.IgnoreCase)]
+    // So are, in http only and under their own paths, those of the parts of an Open XML package (ECMA-376, its 2006 names)
+    // and the Dublin Core names of its core properties, which the PowerPoint export writes (decision 158).
+    [GeneratedRegex(@"(https?|wss?|ftp)://(?!(localhost|127\.0\.0\.1)([:/""'\s]|$)|www\.w3\.org/|www\.omg\.org/spec/|" +
+        @"(?<=http://)(schemas\.openxmlformats\.org/(package|officeDocument|drawingml|presentationml)/2006/|purl\.org/dc/(elements/1\.1|terms|dcmitype)/))" +
+        @"|(?<![\w:])//[a-z0-9-]+\.[a-z]{2,}(\.[a-z]{2,})?/", RegexOptions.IgnoreCase)]
     private static partial Regex ExternalUrl();
 
     private static SyntaxNode Parse(string text) =>

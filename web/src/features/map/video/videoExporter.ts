@@ -7,17 +7,24 @@ import { download, exportFileName } from '../../../shared/download.ts';
 import { i18next } from '../../../shared/i18n/i18n.ts';
 import { localizedName } from '../../../shared/i18n/localizedName.ts';
 import { fontFaces } from '../export/capture.ts';
-import { svgIcons } from '../export/svgIcons.ts';
+import type { SvgAnalysis } from '../export/svg.ts';
+import { svgIcons, type SvgIcons } from '../export/svgIcons.ts';
+import { mapInLanguage } from '../export/translatedMap.ts';
 import { analysisMarksOf } from '../model/analysis.ts';
 import { layoutMap } from '../model/mapLayout.ts';
+import { layoutNotes } from '../model/noteLayout.ts';
 import { canvasMeasure } from '../model/textSize.ts';
 import type { AnyComment, CommentSource } from '../presenter/comments.ts';
-import type { CommentLine } from '../presenter/model/script.ts';
-import { analysisLook, classificationText, setupOf } from '../state/actions/exports.ts';
+import { otherLanguagesOf, type CommentLine } from '../presenter/model/script.ts';
+import { otherTextsOf, textsAre } from '../presenter/otherTexts.ts';
+import { analysisLook, classificationText, noteLook, setupOf, type SvgSetup } from '../state/actions/exports.ts';
 import type { MapEditor } from '../state/editor.ts';
 import { shownTexts } from '../state/shownTexts.ts';
 import { createVideoMuxer, encoderConfigOf, selectVideoCodec, type EncoderProbeEnvironment } from './videoCodecs.ts';
-import { buildSceneBitmap, defaultSceneRasterizer, drawVideoFrame, readVideoPalette, type RasterizedScene, type SceneRasterizer, type VideoPalette } from './videoStageCanvas.ts';
+import { CREDIT_FRAMES, CREDIT_MS, creditLinesOf, encodeCredits, type CreditLines } from './videoCredits.ts';
+import {
+  buildSceneBitmap, defaultSceneRasterizer, drawVideoFrame, readVideoPalette, type RasterizedScene, type SceneRasterizer, type SceneSvgInputs, type VideoPalette,
+} from './videoStageCanvas.ts';
 import type { EncodedSoundTrack } from './videoSound.ts';
 import { buildVideoTimeline, buildWebVtt, frameStateAt, type VideoTimeline } from './videoTimeline.ts';
 import {
@@ -130,12 +137,13 @@ function asExportError(failure: unknown): unknown {
   return new VideoEncodingError(failure instanceof Error ? failure.message : String(failure), failure);
 }
 
-/** Reads and merges step and flow presentation comments by subject id before computing the video schedule (`P2-3`). */
-export async function loadMapComments(source: CommentSource, mapId: string, signal: AbortSignal): Promise<Record<string, CommentLine[]>> {
-  const [stepComments, flowComments] = await Promise.all([
-    source.read(mapId, signal).catch((): readonly AnyComment[] => []),
-    source.readFlows(mapId, signal).catch((): readonly AnyComment[] => []),
-  ]);
+/**
+ * Reads and merges step and flow presentation comments by subject id before computing the video schedule (`P2-3`): the
+ * video goes without those it cannot read; a strict reading (the slides, lot 10) stops with the error of the host.
+ */
+export async function loadMapComments(source: CommentSource, mapId: string, signal: AbortSignal, strict = false): Promise<Record<string, CommentLine[]>> {
+  const kept = (reading: Promise<readonly AnyComment[]>): Promise<readonly AnyComment[]> => (strict ? reading : reading.catch((): readonly AnyComment[] => []));
+  const [stepComments, flowComments] = await Promise.all([kept(source.read(mapId, signal)), kept(source.readFlows(mapId, signal))]);
   const grouped: Record<string, CommentLine[]> = {};
   for (const item of [...stepComments, ...flowComments]) {
     const id = 'flow_id' in item ? item.flow_id : item.step_id;
@@ -146,24 +154,65 @@ export async function loadMapComments(source: CommentSource, mapId: string, sign
   return grouped;
 }
 
-/** Builds a timeline for the dialog estimator or for the export itself after loading translated texts and comments; with the time of each sentence said when the video speaks (lot 13). */
+/**
+ * Builds a timeline for the dialog estimator or for the export itself after loading translated texts and comments; with the time of each sentence said when the video speaks (lot 13).
+ * The pain points and the documents of the map are turned here towards the language shown where they are translated, for the subtitles, the voice, its forecast and
+ * the labels of the light at once; a map turned before, that of the slides, is the same turned twice.
+ */
 export async function prepareVideoTimeline(
   editor: MapEditor,
-  map: MapView,
+  asWritten: MapView,
   settings: VideoExportSettings,
   comments: Readonly<Record<string, readonly CommentLine[]>>,
   voiceMs?: ReadonlyMap<string, number>,
 ): Promise<VideoTimeline> {
   if ('fonts' in document) await document.fonts.ready;
   const language = editor.store.getState().shown?.language ?? i18next.language;
+  const map = mapInLanguage(asWritten, language);
   const t = await shownTexts(language);
-  const setup = setupOf(editor);
+  // The texts of the languages the map is written in beside the one shown, for the voice alone: a text not translated is said in its own, and
+  // what the video and the slides write stays in the language shown, with or without them (3.6, lot 13, task 13.29).
+  const texts = await otherTextsOf(otherLanguagesOf(map, language));
+  const setup = setupOf(editor, settings.hideNotes);
   const measure = canvasMeasure();
   const stream = setup.preferences.showValueStream
-    ? { language: i18next.language, workdayHours: map.value_stream.work_time.workday_hours, t }
+    ? { language, workdayHours: map.value_stream.work_time.workday_hours, t }
     : null;
   const layout = layoutMap(map, language, measure, stream, setup.rows);
-  return buildVideoTimeline({ map, layout, language, t, settings, comments, ...(voiceMs === undefined ? {} : { voiceMs }) });
+  const notes = setup.preferences.hideNotes === true ? null : layoutNotes(map.notes, layout, language, measure);
+  return buildVideoTimeline({ map, layout, notes, language, t, settings, comments, texts, shownTexts: textsAre(t, language), ...(voiceMs === undefined ? {} : { voiceMs }) });
+}
+
+/**
+ * What an export reads once, before its first image, to draw its stage: the icons, the fonts embedded ('' when they could
+ * not be read), the palette of the charter, the view of the person (codes, pictograms, RACI) and the analysis when shown;
+ * a pass made again draws with the same.
+ */
+export interface StageAssets {
+  readonly icons: SvgIcons;
+  readonly fonts: string;
+  readonly palette: VideoPalette;
+  readonly setup: SvgSetup;
+  readonly analysis: SvgAnalysis | null;
+}
+
+/** The name of the map in the language of a timeline, as its title and its files say it. */
+const mapTitleOf = (map: MapView, language: string): string =>
+  localizedName({ name: map.name, source_language: map.source_language, name_translations: map.translations }, language);
+
+/**
+ * What the stage of a timeline is drawn with (lot 10): its layout and its texts, the palette, the measure, the icons, the
+ * codes, the pictograms, the RACI and the analysis read once by the export, the workshop notes of the timeline, the fonts, and the title « CODE - name »; the
+ * video and the slides draw with the same.
+ */
+export function stageInputsOf(map: MapView, timeline: VideoTimeline, assets: StageAssets): SceneSvgInputs {
+  const { setup } = assets;
+  return {
+    layout: timeline.layout, palette: assets.palette, t: timeline.t, measure: canvasMeasure(), icons: assets.icons,
+    codes: setup.preferences.showCodes, pictos: setup.preferences.alwaysShowPictos, raci: setup.preferences.showRaci,
+    analysis: assets.analysis, fonts: assets.fonts === '' ? null : assets.fonts, title: `${map.project_code} - ${mapTitleOf(map, timeline.language)}`,
+    ...(timeline.notes === undefined ? {} : { notes: { layout: timeline.notes, look: noteLook() } }),
+  };
 }
 
 interface LoopContext {
@@ -289,6 +338,8 @@ interface EncodeRunInput {
   readonly muxer: VideoMuxer;
   readonly sound: EncodedSoundTrack | null;
   readonly voiceNotice?: VideoVoiceFallback;
+  /** The credits of a voice of the video alone that speaks (3.6, lot 12, A3), after the last image. */
+  readonly credits?: CreditLines;
 }
 
 async function runEncoderSession(run: EncodeRunInput): Promise<VideoExportFiles> {
@@ -325,6 +376,13 @@ async function runEncoderSession(run: EncodeRunInput): Promise<VideoExportFiles>
       },
       getError: readFailure,
     });
+    const encodeFrame = deps.encodeCanvasFrame ?? defaultEncodeCanvasFrame;
+    if (run.credits !== undefined) {
+      await encodeCredits({
+        canvas, ctx, queue: () => encoder.encodeQueueSize, encode: (shown, at, lasting, key) => { encodeFrame(encoder, shown, at, lasting, key); },
+        firstFrame: timeline.totalFrames, lines: run.credits, stopped: () => signal.aborted || readFailure() !== null,
+      });
+    }
     throwIfAborted(signal);
     const firstFailure = readFailure();
     if (firstFailure !== null) throw firstFailure;
@@ -347,8 +405,8 @@ async function runEncoderSession(run: EncodeRunInput): Promise<VideoExportFiles>
       vttFileName: exportFileName(map.project_code, mapTitle, '.vtt'),
       container: selection.container,
       fallbackNotice: selection.fallbackNotice,
-      durationMs: timeline.totalDurationMs,
-      frameCount: timeline.totalFrames,
+      durationMs: timeline.totalDurationMs + (run.credits === undefined ? 0 : CREDIT_MS),
+      frameCount: timeline.totalFrames + (run.credits === undefined ? 0 : CREDIT_FRAMES),
       ...(voiceNotice === undefined ? {} : { voiceNotice }),
     };
   } catch (failure: unknown) {
@@ -390,25 +448,23 @@ export async function exportPresentationVideo(options: ExportVideoOptions): Prom
   const timeline = withSound && voiced !== null ? voiced.timeline : silent;
   const sound = withSound ? (voiced?.track ?? null) : null;
   const voiceNotice = voiced === null ? undefined : voiced.track === null ? voiced.notice : withSound ? undefined : 'failed';
+  // The credits only when a voice of the video alone really speaks in it (3.6, lot 12, A3), once at least, whatever the other
+  // sentences, said by the voice of another language or shown in silence (task 13.29); the silent video has none.
+  const credits = withSound && voiced !== null && voiced.track !== null && voiced.credited ? creditLinesOf() : undefined;
   const setup = setupOf(editor);
   const palette = readVideoPalette();
   const analysis = editor.preferences.getState().showAnalysis
     ? { marks: analysisMarksOf(map.value_stream, map.steps), look: analysisLook() }
     : null;
-  const session = (shown: VideoTimeline, opened: VideoMuxer, track: EncodedSoundTrack | null, notice: VideoVoiceFallback | undefined) => {
-    const mapTitle = localizedName({ name: map.name, source_language: map.source_language, name_translations: map.translations }, shown.language);
-    const sceneInputs = {
-      layout: shown.layout, palette, t: shown.t, measure: canvasMeasure(), icons,
-      codes: setup.preferences.showCodes, pictos: setup.preferences.alwaysShowPictos, raci: setup.preferences.showRaci,
-      analysis, fonts: fonts === '' ? null : fonts, title: `${map.project_code} - ${mapTitle}`,
-    };
+  const session = (shown: VideoTimeline, opened: VideoMuxer, track: EncodedSoundTrack | null, notice: VideoVoiceFallback | undefined, ending?: CreditLines) => {
+    const sceneInputs = stageInputsOf(map, shown, { icons, fonts, palette, setup, analysis });
     return runEncoderSession({
-      timeline: shown, selection, classification, map, mapTitle, sceneInputs, signal, onProgress, deps, muxer: opened, sound: track,
-      ...(notice === undefined ? {} : { voiceNotice: notice }),
+      timeline: shown, selection, classification, map, mapTitle: mapTitleOf(map, shown.language), sceneInputs, signal, onProgress, deps, muxer: opened, sound: track,
+      ...(notice === undefined ? {} : { voiceNotice: notice }), ...(ending === undefined ? {} : { credits: ending }),
     });
   };
   try {
-    return await session(timeline, muxer, sound, voiceNotice);
+    return await session(timeline, muxer, sound, voiceNotice, credits);
   } catch (failure) {
     if (!(failure instanceof SoundRefusedError)) throw failure;
   }

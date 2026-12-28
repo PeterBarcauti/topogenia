@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "remove_conflict": "The project changed in the meantime. Check the counts, then confirm again."
+  }
+}

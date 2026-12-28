@@ -3,6 +3,8 @@
 
 import { FileOutput, FolderOpen, Link, RefreshCcw, Save, Unlink } from 'lucide-react';
 import type { Command } from '../../../shared/commands/commands.ts';
+import { i18next } from '../../../shared/i18n/i18n.ts';
+import { shownProjectOf } from '../../map/state/actions/files.ts';
 import type { MapContext } from '../../map/state/commands/context.ts';
 import { fileAccess } from './fileAccess.ts';
 import { sharingBusy, type SharedProject } from './sharingGestures.ts';
@@ -16,10 +18,8 @@ const linked = (context: MapContext): boolean => sharing.linkedShown(context.map
 
 const whenLinked = (context: MapContext) => offered(context) && linked(context);
 
-/** The project of the map: its name is the one of its root map, first of the breadcrumb (the file suggested). */
-const projectOf = (context: MapContext): SharedProject => ({
-  id: context.map.project_id, code: context.map.project_code, name: context.map.breadcrumb[0]?.name ?? context.map.name,
-});
+/** The project of the map: its name is the one of its root map in the language shown (the file suggested). */
+const projectOf = (context: MapContext): SharedProject => shownProjectOf(context.map, context.state.shown?.language ?? i18next.language);
 
 export const SHARED_FILE_COMMANDS: readonly Command<MapContext>[] = [
   // Ctrl+S is heard by the shell (B-2.5-05): shown here, not run by the keyboard of the map.

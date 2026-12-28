@@ -1,5 +1,5 @@
 // PackageBuild.Milestones.cs
-// Rebuilds the milestones of a read package (milestones.json, 2.5) under the new project: each content rewritten at the margin and checked against its mark, read as the entries of its version with every login refused, its header passed to the core.
+// Rebuilds the milestones of a read package (milestones.json, 2.5 and 2.6) under the new project: each content rewritten at the margin and checked against its mark, read as the entries of its version with every login refused, its header passed to the core.
 
 using System.Text;
 using System.Text.Json.Nodes;
@@ -39,11 +39,12 @@ internal sealed partial class PackageBuild
             var mark = ContentMarks.Mark(frozen);
             if (!string.Equals(mark.Sha256, json.Text(node, "contentSha256"), StringComparison.Ordinal))
                 throw PackageReader.Invalid("hash", PackageFormat.Milestones);
-            FrozenContentFormat.Checked(frozen);
+            var read = FrozenContentFormat.Checked(frozen);
             var id = context.NewId();
             records.Add(new Milestone(id, projectId, json.Text(node, "name"), json.OptionalText(node, "note"), json.Code<MilestoneKind>(node, "kind"),
                 mark.Sha256, mark.Bytes, json.Date(node, "createdAt"), Author(node, "createdBy"), json.OptionalDate(node, "updatedAt"),
                 Updater(node, "updatedBy"), 1));
+            Link(id, read.Entries);
             milestoneContents[id] = frozen;
         }
     }

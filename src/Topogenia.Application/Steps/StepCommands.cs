@@ -32,8 +32,11 @@ public sealed class CreateStepCommand(CreateStepRequest request) : ProjectComman
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class UpdateStepCommand(UpdateStepRequest request) : ProjectCommand<StepResult>(AccessTarget.Step(request.StepId))
 {
-    /// <summary>The assignee must be a member (A-2.4-25); a new label drops the automatic translations.</summary>
-    public override WorkspaceContent Content => WorkspaceContent.Members | WorkspaceContent.Translations;
+    /// <summary>
+    /// The assignee must be a member (A-2.4-25); a new label drops the automatic translations; the actor of a sheet that
+    /// is the name of the lane its step arrives in follows the translations of that lane (lot 13, cadrage 2.5).
+    /// </summary>
+    public override WorkspaceContent Content => WorkspaceContent.Members | WorkspaceContent.Sheets | WorkspaceContent.Translations;
 
     public override string? LogKind => OperationKinds.UpdateStep;
 
@@ -57,7 +60,7 @@ public sealed class InsertStepCommand(InsertStepRequest request) : ProjectComman
 
     public override Guid? MapOf(ProjectWorkspace workspace) => workspace.LiveStep(Target.Id).MapId;
 
-    public override StepResult Execute(ProjectWorkspace workspace, OperationContext context) => StepInsertion.Insert(workspace, context, request);
+    public override StepResult Execute(ProjectWorkspace workspace, OperationContext context) => MarkedCuts.Insert(workspace, context, request);
 }
 
 /// <summary>

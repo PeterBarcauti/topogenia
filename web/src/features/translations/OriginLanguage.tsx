@@ -6,20 +6,23 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.ts';
 import { messageOf } from '../../shared/i18n/errorMessage.ts';
 import { ownName, titleIn } from '../../shared/i18n/languageNames.ts';
-import type { ProjectLanguages } from '../../shared/state/processLanguage.ts';
+import { isTranslatedInto, type ProjectLanguages } from '../../shared/state/processLanguage.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Confirm } from '../../shared/ui/Confirm.tsx';
-import { commentsIn } from './model/workbook.ts';
+import { commentsIn } from './model/workbookRows.ts';
 import type { Status } from './useGlossary.ts';
 
-/** The texts of the project that are not written in a language yet: none, and it may become the language of origin. */
+/** The three parts the host counts apart since the 3.6: the map, the sheets and the notes; together, every text a change of the language of origin asks for. */
+const partsOf = (coverage: ProjectLanguages) => [coverage, coverage.sheets, coverage.notes];
+
+/** The texts of the project that are not written in a language yet, sheets and notes with those of the map: none, and it may become the language of origin. */
 export function missingIn(coverage: ProjectLanguages, language: string): number {
-  return Math.max(0, coverage.total - (coverage.written[language] ?? 0));
+  return partsOf(coverage).reduce((sum, counts) => sum + (counts ? Math.max(0, counts.total - (counts.written[language] ?? 0)) : 0), 0);
 }
 
-/** The languages the project is translated into: those that may be asked as its language of origin, in the order of the configuration. */
+/** The languages the project is translated into, were it in its sheets or its notes only: those that may be asked as its language of origin, in the order of the configuration. */
 export function translatedOf(languages: readonly string[], coverage: ProjectLanguages): string[] {
-  return languages.filter((code) => code !== coverage.origin && (coverage.written[code] ?? 0) > 0);
+  return languages.filter((code) => isTranslatedInto(coverage, code));
 }
 
 /**

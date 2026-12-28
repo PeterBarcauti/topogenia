@@ -1,0 +1,10 @@
+{
+  "note_export": {
+    "hide": "Hide the notes",
+    "copy_keeps": "The editable copy keeps the notes.",
+    "to_review_one": "{{count}} item still to check.",
+    "to_review_other": "{{count}} items still to check.",
+    "to_review_shown_one": "{{count}} item still to check on the map shown.",
+    "to_review_shown_other": "{{count}} items still to check on the map shown."
+  }
+}

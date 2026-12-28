@@ -39,7 +39,7 @@ d'enregistré ni de journalisé.
    128 Mo, image de 10 Mo en base64 ; Bedrock : requête de 20 Mo, image de 5 Mo en base64, document de 4,5 Mo) : API
    d'Anthropic et copier-coller, 10 Mo par fichier, 7 Mo par image, 20 Mo en tout ; Bedrock, 4 Mo, 3,5 Mo, 10 Mo ;
    **5 fichiers par conversation**. L'hôte les donne au volet (état du volet, paramètres de l'IA) et les vérifie à son
-   tour ; le corps d'un échange admet 64 Mo (les fichiers vont en base64).
+   tour ; le corps d'un échange admet 64 Mo (les fichiers vont en base64) ; 40 Mio depuis la 3.6 (ADR 161, « Révision »).
 4. **Les fichiers restent avec leur demande dans la conversation** : la page les garde le temps de la conversation et
    les renvoie avec le tour qui les portait, à la même place ; le modèle les relit au tour suivant (« Générer quand
    même » après des questions, une précision) et le fournisseur les sert de son cache (un point de cache suit les

@@ -1,0 +1,34 @@
+{
+  "assistant": {
+    "panel": {
+      "forms": {
+        "sheet": "Proposed sheet"
+      }
+    },
+    "notes": {
+      "intro": "Tick the sections to take, correct them if needed.",
+      "step": "Step {{code}}: {{label}}",
+      "current": "Current: {{value}}",
+      "duration": "Duration and its bounds",
+      "documents": "Documents mentioned in the notes, to enter in the sheet.",
+      "pain_points": "Pain points mentioned in the notes, to enter in the sheet.",
+      "uncertainties": "Points to check",
+      "dropped_line": "Procedure line {{rank}} left out",
+      "dropped_field": "Section left out: {{field}}",
+      "reason": {
+        "empty": "No text.",
+        "too_long": "Too long.",
+        "invalid": "A value the sheet refuses."
+      },
+      "nothing": "Nothing to sort: no section proposed.",
+      "notes_stay": "The notes stay in the sheet. Once it is validated, they are read with it, by the readers and in the exports.",
+      "remove_notes": "Remove the notes from the sheet",
+      "remove_warning": "What was not sorted will be lost.",
+      "back_to_draft": "Validated sheet: it will go back to draft.",
+      "changed": "The sheet changed since it was read: nothing is written.",
+      "changed_since_copy": "The sheet changed since the prompt was copied. Ask again.",
+      "apply": "Apply to the sheet",
+      "applied": "Applied to the sheet."
+    }
+  }
+}

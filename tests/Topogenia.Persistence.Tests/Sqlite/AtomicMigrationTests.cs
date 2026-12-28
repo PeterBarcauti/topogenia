@@ -225,12 +225,15 @@ public sealed class AtomicMigrationTests
             return copy;
         }
 
-        /// <summary>Every row of the graph is there, each type with its count, and the file is sound.</summary>
+        /// <summary>
+        /// Every row of the graph is there, each type with its count, and the file is sound. The journal of the undo is the
+        /// exception: the 3.6 empties it (lot 13, Q13), its entries naming the operations by their rank.
+        /// </summary>
         public async Task AssertIntactAsync(SqliteFiles copy)
         {
             await using var context = copy.Engine.CreateContext();
             foreach (var group in Graph.Records.GroupBy(record => record.GetType()))
-                Assert.Equal(group.Count(), await CountAsync(context, group.Key));
+                Assert.Equal(group.Key == typeof(OperationLogEntry) ? 0 : group.Count(), await CountAsync(context, group.Key));
             Assert.Equal([Graph.Project.Id], await context.Set<Project>().Select(project => project.Id).ToListAsync(Token));
             await context.Database.OpenConnectionAsync(Token);
             Assert.Empty(await SqlitePragmas.IntegrityProblemsAsync(context.Database.GetDbConnection(), Token));

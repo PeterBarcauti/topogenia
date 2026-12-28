@@ -13,8 +13,9 @@ const nugetRoot = process.env.NUGET_PACKAGES ?? join(homedir(), '.nuget', 'packa
 const SHIPPED = ['src/Topogenia.Host'];
 // The tests of the core stay with it: the public repository has neither them nor the domain (ADR 074).
 const CORE_TESTS = 'tests/Topogenia.Domain.Tests';
-const TESTS = ['tests/Topogenia.Architecture.Tests', CORE_TESTS, 'tests/Topogenia.Application.Tests',
-  'tests/Topogenia.Persistence.Tests', 'tests/Topogenia.Host.Tests', 'tests/Topogenia.Interchange.Tests', 'tests/Topogenia.EndToEnd.Host']
+export const TESTS = ['tests/Topogenia.Architecture.Tests', CORE_TESTS, 'tests/Topogenia.Application.Tests',
+  'tests/Topogenia.Persistence.Tests', 'tests/Topogenia.Host.Tests', 'tests/Topogenia.Interchange.Tests', 'tests/Topogenia.LocalVoice.Tests',
+  'tests/Topogenia.EndToEnd.Host']
   .filter((project) => project !== CORE_TESTS || existsSync(join(root, 'src', 'Topogenia.Domain')));
 /** The package of the core, restored by the public repository: a component of the product, not of a third party. */
 const CORE_PACKAGE = 'Topogenia.Core';

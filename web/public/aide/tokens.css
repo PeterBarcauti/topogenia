@@ -86,6 +86,12 @@
   --analysis-work: #2F9E44;
   --analysis-wait: #C9CBD1;
 
+  /* the workshop notes (3.6, lot 13): one colour that belongs to them alone, on the canvas and in every export; the text
+     15.5:1 on its ground, the border 4.1:1 at least on the notes and on the lanes. Plain values, no alias: an export writes them */
+  --note-bg: #FFF7C2;
+  --note-border: #8F7400;
+  --note-text: #1D1D1F;
+
   /* presentation (ADR 097): the dark glass of the caption and the bar, read on any map from afar; the screens black and white */
   --presenter-glass: rgba(20, 22, 32, .84);
   --presenter-glass-border: rgba(255, 255, 255, .14);

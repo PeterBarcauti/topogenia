@@ -1,6 +1,7 @@
 // procedure.ts
-// The lines of the procedure as typed: at least one shown, a line inserted, removed or moved (annex B 4, AR-89).
+// The lines of the procedure as typed: at least one shown, a line inserted, removed or moved (annex B 4, AR-89), the identifiers the host gave to the lines saved.
 
+import type { Schema } from '../../../api/client.ts';
 import type { ProcedureLine } from './draft.ts';
 
 export const EMPTY_LINE: ProcedureLine = { text: '', tool: '', nature: null };
@@ -29,4 +30,23 @@ export function moveLine(lines: readonly ProcedureLine[], from: number, to: numb
 
 export function isBlank(line: ProcedureLine): boolean {
   return line.text === '' && line.tool === '' && line.nature === null;
+}
+
+/**
+ * The lines typed with the identifiers of the operations saved: a line whose operation the host does not hold, new or
+ * gone, takes the first operation of its text no other line has; the others stay as they are, and so does the list when
+ * nothing changes. A line retyped since the send keeps none: its operation has no translation yet.
+ */
+export function withIdentifiers(lines: readonly ProcedureLine[], saved: Schema<'SheetContent'>['procedure']): readonly ProcedureLine[] {
+  const held = new Set(saved.flatMap((task) => (task.id == null ? [] : [task.id])));
+  const taken = new Set(lines.flatMap((line) => (line.id != null && held.has(line.id) ? [line.id] : [])));
+  const next = lines.map((line) => {
+    const text = line.text.trim();
+    if (text === '' || (line.id != null && held.has(line.id))) return line;
+    const id = saved.find((task) => task.id != null && !taken.has(task.id) && task.text.trim() === text)?.id;
+    if (id == null) return line;
+    taken.add(id);
+    return { ...line, id };
+  });
+  return next.some((line, index) => line !== lines[index]) ? next : lines;
 }

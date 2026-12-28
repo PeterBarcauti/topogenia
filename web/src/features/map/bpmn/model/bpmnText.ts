@@ -1,7 +1,9 @@
 // bpmnText.ts
 // The texts of a BPMN diagram: a text of the .pmap in the language shown (its original otherwise, said untranslated), the name of a flow with its share, and a duration of a sheet in ISO 8601 for a timer.
 
+import type { Translate } from '../../../../shared/i18n/i18n.ts';
 import type { PmapSheet, PmapTranslations } from '../../../../shared/pmap.ts';
+import { facts } from '../../../../shared/i18n/assembly.ts';
 
 /** A text in the language shown, and whether it is written in it (the original of another language otherwise). */
 export interface ShownText {
@@ -23,10 +25,10 @@ export function shown(original: string, translations: PmapTranslations | undefin
 export const plainNumber = (value: number): string => String(Number(value.toFixed(6)));
 
 /** The share of a flow after its label, as the map writes it (« non · 15 % », `labelWithShare`). */
-export function flowName(label: string, share: number | undefined): string | null {
+export function flowName(label: string, share: number | undefined, t: Translate): string | null {
   const percent = share === undefined ? '' : `${plainNumber(share)} %`;
   if (label === '' && percent === '') return null;
-  return label === '' ? percent : percent === '' ? label : `${label} · ${percent}`;
+  return label === '' ? percent : percent === '' ? label : facts([label, percent], t);
 }
 
 /**

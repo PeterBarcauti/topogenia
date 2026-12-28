@@ -1,16 +1,19 @@
 // insertPmap.test.tsx
 // A .pmap file inserted as a detailed step of the map, or replacing the detail of a step (3.3, F-208): the entries of the File menu, of the menu of the map and of the menu of a step, the preview read before anything is written, the place and the label sent with the version read, a refusal with the faults of the file.
 
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import frTexts from '../../../shared/i18n/fragments/36-lot13-t16.fr.json';
+import jaTexts from '../../../shared/i18n/fragments/36-lot13-t16.ja.json';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { memoryStorage, renderMapScreen, sourceOf } from '../../../test/editor.tsx';
-import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
+import { callsTo, fakeApi, heldReply } from '../../../test/fakeApi.ts';
 import { MAP_ID, replyOf, sampleMap, stepOf } from '../../../test/maps.ts';
 import { chooseFileEntry } from '../../../test/fileMenu.ts';
 import { createMapEditor } from '../state/editor.ts';
 import type { MenuTarget } from '../state/floating.ts';
+import { PreviewSummary } from './InsertPmapParts.tsx';
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
@@ -25,7 +28,7 @@ const INSERT = `POST /api/maps/${MAP_ID}/insert-pmap`;
 
 const preview = (overrides: Partial<Schema<'PmapInsertionPreview'>> = {}): Schema<'PmapInsertionPreview'> => ({
   project_code: 'ACHA', project_name: 'Achats', language: 'fr', maps: 2, lanes: 3, steps: 4, flows: 2, sheets: 2, depth: 2, room: 11,
-  uncertainties: ['Le délai est à confirmer.'], remote_locations: 2, dropped_languages: ['eo'], label: 'Achats', structure_version: 7, ...overrides,
+  uncertainties: ['Le délai est à confirmer.'], remote_locations: 2, dropped_languages: ['eo'], shared_tools: [], label: 'Achats', structure_version: 7, ...overrides,
 });
 
 /** The map shown by an editor of a facilitator, a menu opened on it; gives the notifications and the editor. */
@@ -103,6 +106,47 @@ describe('the insertion of a file as a detailed step (F-208)', () => {
   });
 });
 
+describe('the tools of the file that would share a name in the project (3.6, ADR 163 point 5)', () => {
+  const shared_tools = [{ name: 'Balance', tools: ['Scale', 'Weighbridge'] }, { name: 'Jauge', tools: ['Gauge', 'Jauge'] }];
+
+  beforeEach(async () => {
+    // The text of this task is still in its fragment: read as its merge will write it.
+    await loadLanguage('ja');
+    i18next.addResourceBundle('fr', 'translation', frTexts, true, false);
+    i18next.addResourceBundle('ja', 'translation', jaTexts, true, false);
+  });
+
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  it('are said one name after the other while the sheets are taken, and no more once they are not', async () => {
+    fakeApi({ [PREVIEW]: { json: preview({ shared_tools }) } });
+    await shown({ kind: 'file' });
+    await chooseFileEntry('file.insert');
+    const dialog = screen.getByRole('dialog');
+    await paste('{"map":1}');
+    await within(dialog).findByTestId('insert-pmap-preview', {}, { timeout: 2000 });
+    expect(within(dialog).getAllByTestId('insert-pmap-shared-tools').map((line) => line.textContent)).toEqual([
+      'Plusieurs outils du fichier auraient le même nom (Balance : Scale, Weighbridge). Ils gardent leur nom d’origine.',
+      'Plusieurs outils du fichier auraient le même nom (Jauge : Gauge, Jauge). Ils gardent leur nom d’origine.',
+    ]);
+    // Said, never an obstacle: the file can be inserted as it is.
+    expect(within(dialog).getByTestId('insert-pmap-confirm')).toBeEnabled();
+
+    await userEvent.click(within(dialog).getByTestId('insert-pmap-sheets'));
+    expect(within(dialog).queryByTestId('insert-pmap-shared-tools')).toBeNull();
+  });
+
+  it('are listed with the punctuation of the language of the screen, and nothing is said of a file that has none', async () => {
+    await i18next.changeLanguage('ja');
+    const { rerender } = render(<PreviewSummary preview={preview({ shared_tools: [{ name: '秤', tools: ['Scale', 'Weighbridge'] }] })} withSheets />);
+    expect(screen.getByTestId('insert-pmap-shared-tools')).toHaveTextContent('ファイル内の複数のツールが同じ名前になるため、元の名前のまま取り込みます（秤：Scale、Weighbridge）。');
+    rerender(<PreviewSummary preview={preview()} withSheets />);
+    expect(screen.queryByTestId('insert-pmap-shared-tools')).toBeNull();
+  });
+});
+
 describe('the file chosen for an insertion (audit of the copy 64, P2-06)', () => {
   it('a file too large is refused before it is read, a package of exchange before it is sent: nothing goes to the host', async () => {
     const sent = fakeApi({ [PREVIEW]: { json: preview() } });
@@ -121,6 +165,47 @@ describe('the file chosen for an insertion (audit of the copy 64, P2-06)', () =>
     await new Promise((resolve) => { setTimeout(resolve, 600); });
     expect(callsTo(sent, 'POST', `/api/maps/${MAP_ID}/insert-pmap/preview`)).toHaveLength(0);
     expect(within(dialog).getByTestId('insert-pmap-content')).toHaveValue('');
+  });
+});
+
+describe('the dialog while the file is sent, as the dialog « Ouvrir un fichier… » (C4-02)', () => {
+  /** A table written in Windows-1252 chosen, read, then sent: the answer of the host is held. */
+  async function sending() {
+    const held = heldReply();
+    fakeApi({ [PREVIEW]: { json: preview() }, [INSERT]: held.reply });
+    await shown({ kind: 'file' });
+    await chooseFileEntry('file.insert');
+    const bytes = Uint8Array.from('ID;Étape;Couloir;Suivant\n1;Vérifier le solde;Équipe;\n', (char) => char.charCodeAt(0));
+    await userEvent.upload(screen.getByTestId('insert-pmap-file'), new File([bytes], 'tableau.csv'));
+    await screen.findByTestId('insert-pmap-preview', {}, { timeout: 2000 });
+    await userEvent.click(screen.getByTestId('insert-pmap-confirm'));
+    return held;
+  }
+
+  it('is left neither by its button, its cross nor Escape, and its file, its text and its encoding stay those sent', async () => {
+    const held = await sending();
+    for (const id of ['cancel', 'choose', 'file', 'content', 'encoding']) expect(screen.getByTestId(`insert-pmap-${id}`), id).toBeDisabled();
+    const content = screen.getByTestId<HTMLTextAreaElement>('insert-pmap-content');
+    const text = content.value;
+    fireEvent.drop(content, { dataTransfer: { files: [new File(['{"other":1}'], 'autre.pmap')] } });
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(within(screen.getByTestId('insert-pmap')).getByRole('button', { name: 'Fermer' }));
+    expect(content).toHaveValue(text);
+    expect(screen.getByText('tableau.csv')).toBeInTheDocument();
+
+    held.give({ json: replyOf(sampleMap()) });
+    await waitFor(() => { expect(screen.queryByTestId('insert-pmap')).toBeNull(); });
+  });
+
+  it('says the refusal of the host whatever was tried meanwhile, and is then free again', async () => {
+    const held = await sending();
+    await userEvent.selectOptions(screen.getByTestId('insert-pmap-encoding'), 'shift_jis');
+    held.give({ refused: 400, code: 'NOTES_PROJET_LIMITE', message: 'Ce projet a déjà trop de notes.' });
+
+    expect(await screen.findByTestId('insert-pmap-error')).toHaveTextContent('Ce projet a déjà trop de notes.');
+    for (const id of ['cancel', 'choose', 'content', 'encoding', 'confirm']) expect(screen.getByTestId(`insert-pmap-${id}`), id).toBeEnabled();
+    await userEvent.click(screen.getByTestId('insert-pmap-cancel'));
+    expect(screen.queryByTestId('insert-pmap')).toBeNull();
   });
 });
 
@@ -214,5 +299,52 @@ describe('the replacement of a detail and the rights (F-208)', () => {
     await userEvent.click(screen.getByTestId('menu-file-cascade-project'));
     expect(screen.getByTestId('menu-file-file.download')).toBeInTheDocument();
     expect(screen.queryByTestId('menu-file-file.insert')).toBeNull();
+  });
+});
+
+describe('the project of the file previewed, by the language of the screen (task 2.22, reprise b)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The name of the project the preview gives, with its code or without, in a language. */
+  async function projectIn(language: string, code: string | null): Promise<string | null> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    const { container, unmount } = render(<PreviewSummary preview={preview({ project_code: code })} withSheets />);
+    const name = container.querySelector('strong')?.textContent ?? null;
+    unmount();
+    return name;
+  }
+
+  it('gives its code between full-width parentheses without a space in Japanese, in the English form in Chinese, the name alone without a code', async () => {
+    expect([await projectIn('ja', 'ACHA'), await projectIn('zh', 'ACHA'), await projectIn('ja', null), await projectIn('fr', 'ACHA')]).toEqual(['Achats（ACHA）', 'Achats (ACHA)', 'Achats', 'Achats (ACHA)']);
+  });
+});
+
+describe('the steps to follow and the facts of the file, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The steps the file may follow, as the field of the dialog names them, the preview read. */
+  async function stepsToFollow(): Promise<(string | null)[]> {
+    fakeApi({ [PREVIEW]: { json: preview() } });
+    await shown({ kind: 'file' });
+    await chooseFileEntry('file.insert');
+    await paste('{"map":1}');
+    await screen.findByTestId('insert-pmap-preview', {}, { timeout: 2000 });
+    return [...screen.getByTestId<HTMLSelectElement>('insert-pmap-after').options].filter((option) => option.value.startsWith('s')).map((option) => option.textContent);
+  }
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    expect(await stepsToFollow()).toEqual(['VIS-E001 · Demande reçue', 'VIS-E002 · Vérifier la demande', 'VIS-E003 · Conforme ?']);
+  });
+
+  it('the Japanese middle dot without a space in Japanese, between the steps of a choice and the facts of the file', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    expect(await stepsToFollow()).toEqual(['VIS-E001・Demande reçue', 'VIS-E002・Vérifier la demande', 'VIS-E003・Conforme ?']);
+    expect(screen.getByTestId('insert-pmap-preview').querySelector('p')?.textContent).toBe('Achats（ACHA）・ステップ：4・レーン：3・矢印：2・マップ：2・シート：2');
   });
 });

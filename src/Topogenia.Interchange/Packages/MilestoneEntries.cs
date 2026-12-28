@@ -1,5 +1,5 @@
 // MilestoneEntries.cs
-// milestones.json of the package 2.5: the milestones of the project with their frozen contents, absent without one (format 2.3).
+// milestones.json of the package (2.5, 2.6): the milestones of the project with their frozen contents, each in its own version of the format, absent without one (format 2.3).
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -7,6 +7,7 @@ using Topogenia.Application.Ports;
 using Topogenia.Domain.Milestones;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
+using Topogenia.Domain.Workspace;
 using Topogenia.Interchange.Json;
 
 namespace Topogenia.Interchange.Packages;
@@ -33,13 +34,57 @@ internal static class MilestoneEntries
         ArgumentNullException.ThrowIfNull(people);
         if (contents is null)
             return null;
-        var headers = MilestoneRules.Of(scope.Workspace).Where(header => header.ProjectId == scope.Workspace.ProjectId).ToList();
+        var headers = HeadersOf(scope.Workspace);
         if (contents.Keys.FirstOrDefault(id => headers.All(header => header.Id != id)) is var unknown && contents.ContainsKey(unknown))
             throw new ArgumentException($"The frozen content {unknown} has no milestone header in the workspace.", nameof(contents));
-        var written = headers.Where(header => contents.ContainsKey(header.Id)).Select(header => HeaderOf(header, contents[header.Id], people)).ToList();
+        var carried = headers.Where(header => contents.ContainsKey(header.Id)).ToList();
+        // A content frozen in the format 2.6 cannot go in a package the version 3.5 reads, and is never rewritten (its
+        // mark would change): that export leaves its milestone out and counts it.
+        if (scope.Compatible)
+        {
+            var later = carried.RemoveAll(header => !Is25(contents[header.Id]));
+            scope.Leave(left => left with { Milestones = left.Milestones + later });
+        }
+        var written = carried.Select(header => HeaderOf(header, contents[header.Id], people)).ToList();
         if (written.Count == 0)
             return null;
+        foreach (var content in carried.Select(header => contents[header.Id]).Where(content => !Is25(content)))
+        {
+            scope.Mark26();
+            Cite(scope, content);
+        }
         return new JsonObject { ["milestones"] = new JsonArray([.. Ordered(written)]) };
+    }
+
+    /// <summary>
+    /// Names to <paramref name="people"/> the authors of every milestone of the project, as their entry writes them
+    /// (<see cref="Authors"/>), without their contents: an administrator who is no member, or a former member, may be
+    /// named by a milestone alone.
+    /// </summary>
+    public static void NameAuthors(ProjectWorkspace workspace, People people)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(people);
+        foreach (var header in HeadersOf(workspace))
+            Authors(new JsonObject(), header, people);
+    }
+
+    private static List<Milestone> HeadersOf(ProjectWorkspace workspace) =>
+        [.. MilestoneRules.Of(workspace).Where(header => header.ProjectId == workspace.ProjectId)];
+
+    private static bool Is25(FrozenContent content) => string.Equals(content.FormatVersion, PackageFormat.VersionWithoutNotes, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The contents of attachments a frozen content cites by their mark (format 2.6), noted for the binary entries of the
+    /// package: its milestone keeps them beside the core, and the package must bring them for it to open elsewhere.
+    /// </summary>
+    private static void Cite(ExportScope scope, FrozenContent content)
+    {
+        if (content.Documents.FirstOrDefault(document => document.Path == PackageFormat.Attachments) is not { } document
+            || JsonNode.Parse(document.Content, null, Strict) is not JsonObject attachments)
+            return;
+        foreach (var cited in NoteEntries.Cited(attachments, new ImportJson(PackageFormat.Milestones)))
+            scope.CitedContents[cited.Sha256] = Math.Max(scope.CitedContents.GetValueOrDefault(cited.Sha256), cited.Bytes);
     }
 
     /// <summary>The milestones by date, then mark, then name, ordinal; at equal name, the order given is kept (a stable sort).</summary>
@@ -75,11 +120,17 @@ internal static class MilestoneEntries
             ["content"] = ContentOf(content),
         };
         StructureEntries.Optional(node, "note", header.Note);
+        Authors(node, header, people);
+        return node;
+    }
+
+    /// <summary>Who set a milestone, then when it was changed and by whom: the only people a milestone names, its content being frozen without them.</summary>
+    private static void Authors(JsonObject node, Milestone header, People people)
+    {
         people.Write(node, "createdBy", header.CreatedBy);
         if (header.UpdatedAt is { } updatedAt)
             node["updatedAt"] = CanonicalJson.Date(updatedAt);
         people.Write(node, "updatedBy", header.UpdatedBy);
-        return node;
     }
 
     /// <summary>

@@ -22,11 +22,13 @@ interface RowProps {
   readonly onMove: (to: number) => void;
   readonly onRemove: () => void;
   readonly register: (field: HTMLInputElement | null) => void;
+  /** The language the text and the tool are typed in, when it differs from the page. */
+  readonly language: string | undefined;
   readonly drag: { readonly start: (event: DragEvent) => void; readonly over: (event: DragEvent) => void; readonly drop: () => void; readonly end: () => void };
 }
 
 /** A line: the handle left of its number, its text, its buttons shown on hover and focus, its tool and its nature; « Contrôler » in green (B-4-30 to B-4-34, B-4-38). */
-function ProcedureRow({ line, index, count, target, onChange, onKeyDown, onMove, onRemove, register, drag }: RowProps) {
+function ProcedureRow({ line, index, count, target, onChange, onKeyDown, onMove, onRemove, register, language, drag }: RowProps) {
   const { t } = useTranslation();
   const n = index + 1;
   const classes = ['procedure-line', line.nature === 'check' ? 'is-check' : '', target ? 'is-target' : ''].filter((name) => name !== '').join(' ');
@@ -41,7 +43,7 @@ function ProcedureRow({ line, index, count, target, onChange, onKeyDown, onMove,
       </span>
       <span className="procedure-number" aria-hidden="true">{n}</span>
       <input ref={register} type="text" className="procedure-text" aria-label={t('sheet.operation.text', { n })} maxLength={1000}
-        placeholder={index === 0 ? t('sheet.operation.example') : undefined} value={line.text} data-testid={`procedure-text-${String(n)}`}
+        placeholder={index === 0 ? t('sheet.operation.example') : undefined} value={line.text} lang={language} data-testid={`procedure-text-${String(n)}`}
         onChange={(event) => { onChange({ text: event.target.value }); }} onKeyDown={onKeyDown} />
       <span className="procedure-buttons">
         {button(t('sheet.operation.up', { n }), ArrowUp, index === 0, () => { onMove(index - 1); }, `procedure-up-${String(n)}`)}
@@ -50,7 +52,7 @@ function ProcedureRow({ line, index, count, target, onChange, onKeyDown, onMove,
       </span>
       <span className="procedure-meta">
         <input type="text" className="procedure-tool" list={TOOLS_LIST} aria-label={t('sheet.operation.tool', { n })} placeholder={t('sheet.operation.tool_example')}
-          maxLength={200} value={line.tool} data-testid={`procedure-tool-${String(n)}`} onChange={(event) => { onChange({ tool: event.target.value }); }} />
+          maxLength={200} value={line.tool} lang={language} data-testid={`procedure-tool-${String(n)}`} onChange={(event) => { onChange({ tool: event.target.value }); }} />
         <select className="procedure-nature" aria-label={t('sheet.operation.nature', { n })} value={line.nature ?? ''} data-testid={`procedure-nature-${String(n)}`}
           onChange={(event) => { onChange({ nature: event.target.value === '' ? null : event.target.value as Nature }); }}>
           <option value="">{t('sheet.operation.nature_none')}</option>
@@ -73,7 +75,7 @@ function keyAction(event: KeyboardEvent<HTMLInputElement>, index: number, lines:
 }
 
 /** The lines, always one at least (B-4-29); the focus follows a line inserted, removed or moved (B-4-37). */
-export function Procedure({ lines: given, onChange }: { lines: readonly ProcedureLine[]; onChange: (lines: readonly ProcedureLine[]) => void }) {
+export function Procedure({ lines: given, onChange, language }: { lines: readonly ProcedureLine[]; onChange: (lines: readonly ProcedureLine[]) => void; language?: string | undefined }) {
   const { t } = useTranslation();
   const lines = shownLines(given);
   const fields = useRef<(HTMLInputElement | null)[]>([]);
@@ -114,7 +116,7 @@ export function Procedure({ lines: given, onChange }: { lines: readonly Procedur
     <div className="procedure">
       <ol className="procedure-lines" data-testid="procedure-lines">
         {lines.map((line, index) => (
-          <ProcedureRow key={index} line={line} index={index} count={lines.length} target={target === index && dragged !== index} drag={dragOf(index)}
+          <ProcedureRow key={index} line={line} index={index} count={lines.length} target={target === index && dragged !== index} drag={dragOf(index)} language={language}
             register={(field) => { fields.current[index] = field; }}
             onChange={(part) => { change(lines.map((one, at) => (at === index ? { ...one, ...part } : one)), null); }}
             onMove={(to) => { change(moveLine(lines, index, to), to); }} onRemove={() => { change(removeLine(lines, index), Math.max(0, index - 1)); }}

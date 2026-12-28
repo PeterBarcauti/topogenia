@@ -45,8 +45,19 @@ public sealed class ImpersonatedConnections(string user) : DbConnectionIntercept
     {
         ArgumentNullException.ThrowIfNull(database);
         await using var context = database.Context();
+        return await MemberOfAsync(context, role, name);
+    }
+
+    /// <summary>The same through a context of the test database, for the tests of the host, whose test bases are of their own type.</summary>
+    public static async Task<ImpersonatedConnections> MemberOfAsync(AppDbContext context, string role, string name)
+    {
+        ArgumentNullException.ThrowIfNull(context);
         await context.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await SqlServerAccessProbe.CreateMemberAsync(context.Database.GetDbConnection(), name, role, TestContext.Current.CancellationToken);
         return new ImpersonatedConnections(name);
     }
+
+    /// <summary>Reads a report view whole with the rights of the connection: the application holds none on it (ADR 032).</summary>
+    public static Task ReadReportAsync(DbConnection connection, string view, CancellationToken cancellationToken) =>
+        SqlServerAccessProbe.ReadViewAsync(connection, view, cancellationToken);
 }

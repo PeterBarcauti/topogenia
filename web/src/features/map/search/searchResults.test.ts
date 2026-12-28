@@ -40,6 +40,15 @@ describe('the list of the results', () => {
     expect(lead('lane', { lane_id: 'l1' })).toEqual({ mapId: 'detail', stepId: null, laneId: 'l1' });
   });
 
+  it('a note leads to itself beside the step or the flow that bears it, one of the map to itself alone, the description of the project to the map (3.6)', () => {
+    const lead = (kind: Hit['kind'], extra: Partial<Hit>) => subjectOf({ mapId: 'detail', hit: hit(kind, 'x', 0, 1, extra) });
+    expect(lead('note', { step_id: 's9', note_id: 'n1' })).toEqual({ mapId: 'detail', stepId: 's9', laneId: null, flowId: null, noteId: 'n1' });
+    expect(lead('note', { flow_id: 'f3', note_id: 'n2' })).toEqual({ mapId: 'detail', stepId: null, laneId: null, flowId: 'f3', noteId: 'n2' });
+    expect(lead('note', { note_id: 'n3' })).toEqual({ mapId: 'detail', stepId: null, laneId: null, flowId: null, noteId: 'n3' });
+    expect(lead('description', {})).toEqual({ mapId: 'detail', stepId: null, laneId: null });
+    expect(lead('actor', { step_id: 's9' })).toEqual({ mapId: 'detail', stepId: 's9', laneId: null });
+  });
+
   it('names a map or a step in the language shown, its own name without a translation', () => {
     expect([namedIn(named('Congés', { en: 'Leave' }), 'en'), namedIn(named('Congés', { en: 'Leave' }), 'fr'), namedIn(named('Congés'), 'de')]).toEqual(['Leave', 'Congés', 'Congés']);
   });

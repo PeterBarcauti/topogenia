@@ -1,15 +1,18 @@
 // PresenterLight.tsx
-// The light of a passage (ADR 097): a point that runs along each flow travelled at once, the stroke lit behind it, the documents it carries beside the point of the flow followed; the flow lit whole at once under prefers-reduced-motion. Drawn over the steps, it is masked by their boxes and their rings: born at the outer frame of the step it leaves, never on it (essais J2 and J3).
+// The light of a passage (ADR 097): a point that runs along each flow travelled at once, the stroke lit behind it, the documents it carries beside the point of the flow followed, named in the language shown where they are translated, their language declared (lot 13); the flow lit whole at once under prefers-reduced-motion. Drawn over the steps, it is masked by their boxes and their rings: born at the outer frame of the step it leaves, never on it (essais J2 and J3).
 
 import { useId } from 'react';
 import { ViewportPortal } from '@xyflow/react';
 import { FileText } from 'lucide-react';
 import { useStore } from 'zustand';
+import { useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import type { MapEditor } from '../state/editor.ts';
+import { cargoLanguage } from './model/cargo.ts';
 import { lightHoles, pointOn } from './model/route.ts';
 import { flightMs } from './model/timing.ts';
 import type { Presentation } from './usePresentation.ts';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 /** Slow at the start and the end, fast in the middle, as a thing that takes off and lands. */
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -32,6 +35,7 @@ const MASK_MARGIN = 64;
 export function PresenterLight({ editor, presentation, still }: { editor: MapEditor; presentation: Presentation; still: boolean }) {
   const mask = `presenter-light-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const progress = useFlight(editor, presentation);
+  const tag = useTextLanguage();
   const scene = useStore(editor.presenter, (state) => presentation.scenes[state.player.scene]);
   if (progress < 0 || scene?.kind !== 'passage') return null;
   const flows = presentation.tour.stops[scene.stop]?.next?.flows ?? [];
@@ -77,7 +81,7 @@ export function PresenterLight({ editor, presentation, still }: { editor: MapEdi
       {!still && at < 1 && cargos.map((cargo) => (
         <div key={cargo.id} className="presenter-cargo" style={{ transform: `translate(${String(cargo.point.x)}px, ${String(cargo.point.y)}px)` }} data-testid="presenter-cargo">
           <Icon icon={FileText} size={13} />
-          <span>{cargo.documents.join(' · ')}</span>
+          <span lang={tag(cargoLanguage(presentation, cargo.id))}>{facts(cargo.documents, presentation.t)}</span>
         </div>
       ))}
     </ViewportPortal>

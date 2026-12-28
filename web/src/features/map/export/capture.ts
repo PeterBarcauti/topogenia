@@ -108,7 +108,7 @@ export function captureFrame(bounds: Bounds, caption = false, captionWidth = 0):
 export const captionPosition = (bounds: Bounds): { readonly x: number; readonly y: number } => ({ x: bounds.x, y: bounds.y + bounds.height + EXTRA_HEIGHT });
 
 /** The longest side of the image of an export, in pixels: under the limit of the canvases of the browsers (B-2.14-06). */
-const EXPORT_MAXIMUM = 12_000;
+export const EXPORT_MAXIMUM = 12_000;
 
 /**
  * Twice the resolution, never under half, bounded last to stay under the limit of the canvases of the browsers
@@ -128,6 +128,17 @@ export const LEFT_OUT: readonly string[] = ['quick-add', 'quick-add-bridge', 're
  */
 export const keptInCapture = (node: Node): boolean =>
   !(node instanceof Element && node.classList.contains(LEFT_OUT_CLASS)) && !(node instanceof HTMLElement && LEFT_OUT.some((name) => node.classList.contains(name)));
+
+/**
+ * Makes an element copied into the image in one piece, its children with it. html-to-image copies every element alone,
+ * with each of its hundreds of computed styles: five hundred notes took most of a minute (3.6, lot 13). Only for a
+ * drawing whose colours and sizes are all in its own attributes, and whose fonts are those of the element itself.
+ */
+export function copiedWhole(element: Element): void {
+  const copy = element.cloneNode.bind(element);
+  element.cloneNode = () => copy(true);
+  Object.defineProperty(element, 'childNodes', { configurable: true, value: [] });
+}
 
 /** The clock of the wait: the page's by default, the tests give theirs. */
 export interface WaitClock {

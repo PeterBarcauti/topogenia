@@ -43,7 +43,7 @@ public sealed record DocumentUseBody(decimal? WaitHours, int? PercentCompleteAcc
 public sealed record PainPointStatusBody(string? Status);
 
 /// <summary>The "Other" window: the outputs of the other steps of the map, grouped by step (1.x `DisponiblesVue[]`).</summary>
-public sealed class AvailableDocuments(IList<AvailableOutputs> outputs) : ReadOnlyCollection<AvailableOutputs>(outputs);
+public sealed class AvailableDocuments(IList<AvailableOutputsView> outputs) : ReadOnlyCollection<AvailableOutputsView>(outputs);
 
 /// <summary>
 /// Reads the bodies of the document and use routes into the requests of the domain and runs them. Every write answers the

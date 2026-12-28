@@ -5,10 +5,11 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Schema } from '../../../api/client.ts';
 import type { ReplacedProject } from '../../project/package/ImportPackageDialog.tsx';
 import type { GridCell, Point } from '../model/geometry/grid.ts';
+import type { NoteAnchor } from '../model/notes.ts';
 
 /**
  * What a menu acts on: a step (and the point of the window it was opened at, where its RACI panel opens), the steps chosen,
- * the background at a cell, a flow, a lane, the project (File menu) (annex B 2.4).
+ * the background at a cell, a flow, a lane, a workshop note, the project (File menu) (annex B 2.4).
  */
 export type MenuTarget =
   | { readonly kind: 'step'; readonly stepId: string; readonly at?: Point }
@@ -16,6 +17,7 @@ export type MenuTarget =
   | { readonly kind: 'pane'; readonly point: Point }
   | { readonly kind: 'flow'; readonly flowId: string; readonly at: Point }
   | { readonly kind: 'lane'; readonly laneId: string; readonly at?: Point }
+  | { readonly kind: 'note'; readonly noteId: string; readonly at?: Point }
   | { readonly kind: 'file' };
 
 export type Floating =
@@ -55,13 +57,19 @@ export type Floating =
   | { readonly kind: 'insert-pmap'; readonly stepId?: string; readonly cell?: GridCell; readonly flowId?: string }
   // The export of the map as an image SVG, its copy on option (plan 3.1, L7).
   | { readonly kind: 'export-svg' }
+  // The export of the map as a PNG, a PDF, a workbook or a Markdown, when it has notes to hide or marks left to say (3.6, lot 13).
+  | { readonly kind: 'export-image'; readonly format: 'png' | 'pdf' | 'xlsx' | 'md' }
   | { readonly kind: 'export-bpmn' }
   // The presentation of the map as a silent subtitled video (ADR 131).
   | { readonly kind: 'export-video' }
+  // The presentation of the map as the slides of a PowerPoint file (decision 158).
+  | { readonly kind: 'export-pptx' }
   // The poster of the map for a wall: its paper, its pages across, the marks of the analysis (Makigami M9).
   | { readonly kind: 'wall-print' }
   // The whole project, or the map shown and its levels, as one PDF (lot 5 of the 3.4, ADR 113).
   | { readonly kind: 'project-pdf' }
+  // The summary sheet of an improvement on one page: its state before, its paper, its rate and currency (§ 2.9 of the lot 6).
+  | { readonly kind: 'improvement-sheet' }
   /** The panel of the summary of the map: its sentence, its state, write it, ask it again (plan 3.1, lot R). */
   | { readonly kind: 'summary' }
   | { readonly kind: 'replace'; readonly replaced: ReplacedProject }
@@ -73,7 +81,16 @@ export type Floating =
    */
   | { readonly kind: 'rules-load'; readonly reveal?: boolean }
   | { readonly kind: 'rules-remove' }
-  /** The manual translations of the label of a step or a flow, or of the name of a lane (B-5-28, spec 10). */
+  /** A workshop note read whole, or its text edited, next to it; a new note on an object of the map; the questions before it goes or hangs elsewhere (3.6, lot 13). */
+  | { readonly kind: 'note'; readonly noteId: string; readonly editing?: boolean; readonly at?: Point }
+  | { readonly kind: 'note-new'; readonly anchor: NoteAnchor; readonly at?: Point }
+  | { readonly kind: 'note-delete'; readonly noteId: string }
+  | { readonly kind: 'note-reanchor'; readonly noteId: string }
+  /** The images joined to the map (cadrage 2.10). */
+  | { readonly kind: 'attachments' }
+  /** The .pmap copy of the project or of the map shown, on option for the version 3.5 (cadrage 6.3). */
+  | { readonly kind: 'pmap-copy'; readonly scope: 'project' | 'map' }
+  /** The manual translations of the label of a step or a flow, of the name of a lane, or of the text of a note (B-5-28, spec 10). */
   | { readonly kind: 'translate'; readonly object: TranslatedObject }
   /** An entry of the value stream at the point of its menu: the volume of a start, the share of an exit, the headcount of a lane (spec 14.6). */
   | { readonly kind: 'stream-entry'; readonly entry: StreamEntry; readonly at: Point };
@@ -86,7 +103,7 @@ export type StreamEntry =
 
 /** An object whose name is translated by hand: its kind and identifier. */
 export interface TranslatedObject {
-  readonly kind: 'step' | 'flow' | 'lane';
+  readonly kind: 'step' | 'flow' | 'lane' | 'note';
   readonly id: string;
 }
 

@@ -5,6 +5,7 @@ import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { setRequestLanguage } from '../../api/request.ts';
 import defaults from './locales/fr.json';
+import { OnePass } from './onePass.ts';
 
 type Messages = Record<string, unknown>;
 
@@ -47,7 +48,8 @@ export const PACKAGE_EXTENSION = `.${productName.toLowerCase()}`;
 /** A text of the interface by its key (i18next `t`), for the modules that build files: defined once for all of them (B-8.1-26). */
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-void i18next.use(initReactI18next).init({
+// Each template is written in one pass (task 2.23): a text given as a value is never read again as a template.
+void i18next.use(initReactI18next).use(OnePass).init({
   resources: { [DEFAULT_LANGUAGE]: { translation: defaults } },
   lng: DEFAULT_LANGUAGE,
   fallbackLng: DEFAULT_LANGUAGE,

@@ -7,6 +7,7 @@ import {
   Maximize, MessageSquare, MessageSquareOff, Pause, Pencil, Play, Route, RouteOff, SkipBack, X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { aside } from '../../../shared/i18n/assembly.ts';
 import { useStore } from 'zustand';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { useShortcutLabel } from '../../../shared/ui/useShortcutLabel.ts';
@@ -56,10 +57,11 @@ function useMessageButtons(editor: MapEditor, scenes: Presentation['scenes']): B
 }
 
 function BarButtonItem({ button, pencil }: { button: BarButton; pencil: RefObject<HTMLButtonElement | null> }) {
+  const { t } = useTranslation();
   return (
     <button ref={button.id === 'comment' ? pencil : undefined} type="button"
       className={['presenter-button', button.id === 'play' && 'presenter-button--play', button.unavailable === true && 'is-unavailable'].filter(Boolean).join(' ')}
-      title={button.keys === null ? button.label : `${button.label} (${button.keys})`} aria-label={button.label}
+      title={button.keys === null ? button.label : aside(button.label, button.keys, t)} aria-label={button.label}
       aria-pressed={button.pressed} aria-disabled={button.unavailable === true ? true : undefined} data-testid={`presenter-${button.id}`}
       onClick={button.run}>
       <Icon icon={button.icon} size={button.id === 'play' ? 22 : 18} />
@@ -153,7 +155,7 @@ export function PresenterBar({ editor, presentation, fullscreen, voice }: { edit
         {stop < 0 ? t('presenter.bar.overview') : stop >= total ? t('presenter.bar.summary') : t('presenter.bar.progress', { current: toldUpTo(presentation, markOf(presentation, stop)), total: toldUpTo(presentation, total - 1) })}
       </span>
       <div className="presenter-bar-group">
-        <button type="button" className="presenter-button presenter-speed" title={`${t('presenter.bar.speed')} (+ −)`} aria-label={t('presenter.bar.speed')} data-testid="presenter-speed"
+        <button type="button" className="presenter-button presenter-speed" title={aside(t('presenter.bar.speed'), '+ −', t)} aria-label={t('presenter.bar.speed')} data-testid="presenter-speed"
           onClick={() => {
             if (speed >= (SPEEDS[SPEEDS.length - 1] ?? 1)) for (let index = 0; index < SPEEDS.length; index++) presenter().slower();
             else presenter().faster();

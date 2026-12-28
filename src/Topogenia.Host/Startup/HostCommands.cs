@@ -28,8 +28,10 @@ namespace Topogenia.Host.Startup;
 /// <item><c>--export</c> and <c>--import</c> (both modes, ADR 055): one package written or read under the rights of the
 /// account that runs the command (`ExchangeCommands.cs`).</item>
 /// </list>
-/// Exit codes: <see cref="Success"/>, <see cref="Problem"/>, <see cref="Usage"/> (more than one command). The logs get
-/// codes, numbers of the engine and types, never a path nor a message of an exception (ADR 036).
+/// Exit codes: <see cref="Success"/>, <see cref="Problem"/>, <see cref="Usage"/> (more than one command),
+/// <see cref="TrialRefused"/> (a trial build refused the folder of the real data, and that alone). The logs get
+/// codes, numbers of the engine and types, never a path nor a message of an exception (ADR 036). Beside the commands,
+/// <see cref="TrialStatus"/> tells whether the executable is a trial build, and builds nothing.
 /// </summary>
 public static partial class HostCommands
 {
@@ -42,6 +44,18 @@ public static partial class HostCommands
     public const int Problem = 1;
 
     public const int Usage = 2;
+
+    /// <summary>
+    /// The exit code of the refusal of a trial build (<see cref="StartupCodes.TrialDefaultFolderRefused"/>) and of
+    /// nothing else (78, the configuration error of the exit codes of BSD): no failure of another kind gives it.
+    /// </summary>
+    public const int TrialRefused = 78;
+
+    /// <summary>
+    /// The option that asks whether the executable is a trial build. It is answered before anything else, whatever the
+    /// other arguments, and is no command: no application is built, no folder resolved, no setting read.
+    /// </summary>
+    public const string TrialStatus = "--trial-status";
 
     private static readonly string[] Commands = [Migrate, Check, Export, Import];
 
@@ -56,12 +70,62 @@ public static partial class HostCommands
         return commands.Count == 0 ? null : (commands, [.. SplitExchange(args).Others.Where(arg => !Commands.Contains(arg, StringComparer.OrdinalIgnoreCase))]);
     }
 
+    /// <summary>True when <paramref name="args"/> hold <see cref="TrialStatus"/>, in any case.</summary>
+    public static bool AsksTrialStatus(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        return args.Contains(TrialStatus, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Answers <see cref="TrialStatus"/>: a first line, <see cref="DesktopTrialGuard.TrialAnswer"/> when the assembly was
+    /// compiled as a trial, else <see cref="DesktopTrialGuard.PublishedAnswer"/>; a second line for the marker file beside
+    /// the executable. Nothing but the folder of the executable is looked at.
+    /// </summary>
+    public static int TellTrialStatus(TextWriter output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        foreach (var line in DesktopTrialGuard.Status())
+            output.WriteLine(line);
+        return Success;
+    }
+
+    /// <summary>
+    /// Tells the refusal of a trial build, thrown while the application was built (nothing has said it yet), in the
+    /// language of the system: without a console, the sentence in a box of Windows; with one, the sentence then a line
+    /// that holds the stable code alone, which a script reads with the exit code <see cref="TrialRefused"/>.
+    /// </summary>
+    public static int RefuseTrial(StartupRefusedException refused, TextWriter output, IStartupWindow? window)
+    {
+        ArgumentNullException.ThrowIfNull(refused);
+        ArgumentNullException.ThrowIfNull(output);
+        var console = new StartupConsole(new LanguageOptions().ToSettings(), output, TextReader.Null, interactive: false);
+        if (window is not null)
+        {
+            window.Show([console.Messages.Format(refused.MessageKey, console.Language, refused.Details)], problem: true);
+            return TrialRefused;
+        }
+        console.Write(refused.MessageKey, refused.Details);
+        output.WriteLine(StartupCodes.TrialDefaultFolderRefused);
+        return TrialRefused;
+    }
+
     /// <summary>Runs the commands of <paramref name="args"/> (see <see cref="Parse"/>); <paramref name="configure"/> lets a test add its configuration.</summary>
     public static async Task<int> RunAsync(string[] args, TextWriter output, Action<WebApplicationBuilder>? configure, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(output);
         var parsed = Parse(args) ?? throw new ArgumentException("No command in the arguments.", nameof(args));
-        await using var application = HostApplication.Build(parsed.Others, configure);
+        WebApplication built;
+        try
+        {
+            built = HostApplication.Build(parsed.Others, configure);
+        }
+        catch (StartupRefusedException refused) when (refused.Code == StartupCodes.TrialDefaultFolderRefused)
+        {
+            // A trial build on the folder of the real data: refused before any service exists, with its own exit code.
+            return RefuseTrial(refused, output, null);
+        }
+        await using var application = built;
         var services = application.Services;
         var console = new StartupConsole(services.GetRequiredService<LanguageSettings>(), output, TextReader.Null, interactive: false);
         if (parsed.Commands.Distinct().Count() > 1)

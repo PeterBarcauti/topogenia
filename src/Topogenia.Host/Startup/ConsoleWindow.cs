@@ -67,7 +67,8 @@ public sealed class ConsoleWindow : IStartupWindow
         ArgumentNullException.ThrowIfNull(args);
         if (!OperatingSystem.IsWindows() || !Environment.UserInteractive)
             return false;
-        var command = HostCommands.Parse(args) is not null;
+        // The question of the mark of a trial build is answered at the console, as a command is.
+        var command = HostCommands.Parse(args) is not null || HostCommands.AsksTrialStatus(args);
         if (NativeMethods.GetConsoleWindow() == IntPtr.Zero && !NativeMethods.AttachConsole(ParentProcess) && command)
             // A command started without a terminal (a shortcut) still says its result.
             NativeMethods.AllocConsole();

@@ -65,6 +65,28 @@ public sealed class TrashRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_project_in_the_trash_carries_its_language(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        using var facilitator = project.Facilitator;
+        using var contributor = project.Contributor;
+        using var reader = project.Reader;
+        using var admin = project.Admin;
+        // A project whose language of origin became English, not the default language of the host: its name goes with it.
+        await ProjectTranslations.TranslateAllAsync(facilitator, project.Id, "en");
+        (await facilitator.PutAsync($"/api/projects/{project.Id}/origin-language", new { language = "en" }, await project.ProjectVersionAsync())).Ok();
+        await MoveToTrashAsync(project);
+
+        var item = Listed((await facilitator.GetAsync("/api/trash")).Ok(), project)!.Value;
+        Assert.Equal((ProjectTranslations.Of("en", $"Projet {project.Code}"), "en"), (item.GetProperty("name").GetString(), item.GetProperty("source_language").GetString()));
+        Assert.Equal("en", Listed((await admin.GetAsync("/api/trash")).Ok(), project)!.Value.GetProperty("source_language").GetString());
+        // The trash lists a project to its facilitators alone, as before: the contributor and the reader read neither its name nor its language.
+        Assert.Null(Listed((await contributor.GetAsync("/api/trash")).Ok(), project));
+        Assert.Null(Listed((await reader.GetAsync("/api/trash")).Ok(), project));
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task The_move_to_the_trash_needs_the_exact_code_and_a_facilitator(EngineKind kind)
     {
         var project = await ProjectAsync(kind);

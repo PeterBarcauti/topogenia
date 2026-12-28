@@ -160,3 +160,49 @@ describe('the change of the language of origin asked from the dialog (ADR 100)',
     expect([callsTo(sent, 'GET', LIST_PATH).length, imported.mock.calls.length]).toEqual([2, 1]);
   });
 });
+
+describe('the language of origin counts every text of the project (3.6, lot 13, cadrage 3.4)', () => {
+  /** The dialog of a French project whose map, sheets and notes are covered as given. */
+  function openWith(coverage: Parameters<typeof missingIn>[0]) {
+    fakeApi({ [`GET /api/projects/${PROJECT}`]: detailOf(null, 7), [LIST]: lacking(0) });
+    render(
+      <KeyboardProvider>
+        <TranslationsDialog project={{ id: PROJECT, code: 'VIS' }} languages={['fr', 'en', 'de', 'es']} coverage={coverage}
+          onImported={vi.fn()} onClose={vi.fn()} onOriginChanged={vi.fn()} />
+      </KeyboardProvider>,
+    );
+  }
+
+  it('a language whose map is whole but whose sheets and notes lack texts says them missing and offers nothing', async () => {
+    openWith({
+      origin: 'fr', total: 3, written: { fr: 3, en: 3 },
+      sheets: { total: 8, written: { fr: 8 } }, notes: { total: 2, written: { fr: 2, en: 1 } },
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('translations-origin-en').textContent).toBe('EnglishTextes manquants : 9');
+    });
+    expect(within(screen.getByTestId('translations-origin-en')).queryByRole('button')).toBeNull();
+  });
+
+  it('a language written only in the sheets or in the notes is listed with what it lacks', async () => {
+    openWith({
+      origin: 'fr', total: 3, written: { fr: 3 },
+      sheets: { total: 8, written: { fr: 8, de: 8 } }, notes: { total: 2, written: { fr: 2, es: 2 } },
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('translations-origin-de').textContent).toBe('DeutschTextes manquants : 5');
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('translations-origin-es').textContent).toBe('EspañolTextes manquants : 11');
+    });
+    expect(screen.queryByTestId('translations-origin-en')).toBeNull();
+  });
+
+  it('a language whole in the map, the sheets and the notes offers to become the language of origin', async () => {
+    openWith({
+      origin: 'fr', total: 3, written: { fr: 3, en: 3 },
+      sheets: { total: 8, written: { fr: 8, en: 8 } }, notes: { total: 2, written: { fr: 2, en: 2 } },
+    });
+    expect(await within(screen.getByTestId('translations-origin-en')).findByRole('button', { name: 'Faire de cette langue la langue d’origine' })).toBeEnabled();
+  });
+});

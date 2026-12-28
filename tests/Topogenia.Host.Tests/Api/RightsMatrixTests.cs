@@ -36,6 +36,7 @@ public sealed partial class RightsMatrixTests(ApiHosts hosts) : IClassFixture<Ap
     {
         Authenticated,
         Reader,
+        Contributor,
         SheetFill,
         Facilitator,
         Admin,
@@ -142,6 +143,7 @@ public sealed partial class RightsMatrixTests(ApiHosts hosts) : IClassFixture<Ap
         (Right.Admin, _) => 403,
         (_, Role.Stranger) => 404,
         (Right.Reader, _) => null,
+        (Right.Contributor, Role.Contributor) => null,
         (_, Role.Facilitator) => null,
         _ => 403,
     };
@@ -159,7 +161,7 @@ public sealed partial class RightsMatrixTests(ApiHosts hosts) : IClassFixture<Ap
         using var client = ClientOf(targets, role);
         var routes = targets.Project.Host.Routes;
         var before = routes.Count;
-        var reply = await client.SendAsync(new HttpMethod(entry.Method), entry.Url(targets), entry.Body(targets), version);
+        var reply = await client.SendAsync(new HttpMethod(entry.Method), entry.Url(targets), entry.Body(targets), version, entry.Headers ?? []);
         var reached = routes.Since(before);
         Assert.True(reached is [var route] && route == entry.Name, $"The request of {entry.Name} as {role} reached {string.Join(", ", reached)}");
         return reply;
@@ -250,7 +252,7 @@ public sealed partial class RightsMatrixTests(ApiHosts hosts) : IClassFixture<Ap
             targets = targets with { PainPoint = sheet.GetProperty("pain_points").EnumerateArray().Single().GetProperty("id").GetGuid() };
         }
         await PrepareSheetAsync(targets, entry.Sheet);
-        return targets;
+        return await NoteAndImageAsync(targets, entry);
     }
 
     /// <summary>

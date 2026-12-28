@@ -1,6 +1,8 @@
 // SheetView.cs
 // The sheet of a step as its reader may see it, with its documents, rights, responsible and suggestions (annex A 2.10, 2.11).
 
+using System.Collections.ObjectModel;
+using Topogenia.Application.Documents;
 using Topogenia.Domain.Documents;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Sheets;
@@ -37,7 +39,36 @@ public sealed record SheetView(
     IReadOnlyList<PainPoint> StepPainPoints,
     DateTime? UpdatedAt,
     Guid? UpdatedBy,
-    int? Version);
+    int? Version)
+{
+    /// <summary>
+    /// The language of the sheet read (decision 148, B8): the language of the sheet when the viewer reads its draft or one
+    /// of its versions, else the language of the step (a step without a sheet, a draft he may not read). Always given.
+    /// </summary>
+    public string? Language { get; init; }
+
+    /// <summary>The identifier of the sheet, which names it to translate its texts (3.6); null for a step without a sheet and for whoever does not see its draft.</summary>
+    public Guid? SheetId { get; init; }
+
+    /// <summary>The sheet read, by language it has a translation in (3.6, lot 13): of the draft for whoever sees it, else of the validated version, never a word of a draft.</summary>
+    public IReadOnlyDictionary<string, SheetTranslationView> Translations { get; init; } = ReadOnlyDictionary<string, SheetTranslationView>.Empty;
+
+    /// <summary>The names of tools of the project the sheet read cites, with their translations (3.6, lot 13).</summary>
+    public IReadOnlyList<SheetToolView> CitedTools { get; init; } = [];
+
+    /// <summary>The translations of the names of the documents shown, by identifier (3.6, lot 13); a document without translation is not named.</summary>
+    public IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, TextTranslationView>> DocumentTranslations { get; init; } =
+        ReadOnlyDictionary<Guid, IReadOnlyDictionary<string, TextTranslationView>>.Empty;
+
+    /// <summary>The translations of the pain points shown, by identifier (3.6, lot 13); one without translation is not named.</summary>
+    public IReadOnlyDictionary<Guid, PainPointTranslationView> PainPointTranslations { get; init; } = ReadOnlyDictionary<Guid, PainPointTranslationView>.Empty;
+
+    /// <summary>Whether the viewer may correct the translations of the sheet, of its documents and of its pain points (Q6).</summary>
+    public bool CanTranslate { get; init; }
+
+    /// <summary>Whether the viewer may correct the translation of a name of tool, which holds for the whole project (Q6).</summary>
+    public bool CanTranslateTools { get; init; }
+}
 
 /// <summary>Projects a workspace into the <see cref="SheetView"/> of a reader, with the rules of the domain only.</summary>
 public static class SheetProjection
@@ -55,15 +86,37 @@ public static class SheetProjection
             : new SheetSuggestionList(null, []);
         var inputs = DocumentFlows.InputsOf(workspace, stepId);
         var outputs = DocumentFlows.OutputsOf(workspace, stepId);
-        var draft = visible.IsDraft ? SheetQueries.SheetOf(workspace, stepId) : null;
+        var painPoints = PainPointsOf(workspace, inputs, outputs);
+        var stepPainPoints = StepPainPointsOf(workspace, stepId);
+        var sheet = SheetQueries.SheetOf(workspace, stepId);
+        var draft = visible.IsDraft ? sheet : null;
         var validated = visible.Version is { } version ? new SheetVersionView(version.VersionNumber, version.ValidatedAt, version.ValidatedBy) : null;
         return new SheetView(stepId, visible.Status, summary.Completeness, visible.Content, visible.IsDraft, validated,
             visible.ClarificationRequest, SheetRights.ResponsibleOf(workspace, step), SheetRights.PermissionsOf(viewer), suggestions,
-            inputs, outputs, PainPointsOf(workspace, inputs, outputs), StepPainPointsOf(workspace, stepId),
+            inputs, outputs, painPoints, stepPainPoints,
             draft is null ? validated?.ValidatedAt : draft.UpdatedAt ?? draft.CreatedAt,
             draft is null ? validated?.ValidatedBy : draft.UpdatedBy ?? draft.CreatedBy,
-            draft?.Version);
+            draft?.Version)
+        {
+            Language = LanguageOf(visible, step.SourceLanguage),
+            SheetId = draft?.Id,
+            Translations = SheetTranslationProjection.Of(workspace, stepId, viewer, visible),
+            CitedTools = SheetTranslationProjection.ToolsOf(workspace, visible.Content),
+            DocumentTranslations = SheetTranslationProjection.DocumentsOf(workspace, DocumentBearers.ShownIn(inputs, outputs)),
+            PainPointTranslations = SheetTranslationProjection.PainPointsOf(workspace, painPoints.Concat(stepPainPoints)),
+            CanTranslate = SheetRights.CanTranslate(viewer),
+            CanTranslateTools = SheetRights.CanTranslateTool(role),
+        };
     }
+
+    /// <summary>
+    /// The language of the sheet a viewer reads (decision 148, B8), the same rule for the sheet of a step and for the one
+    /// of a remainder: the language of the content he reads (<see cref="VisibleSheet.SourceLanguage"/>), the one of the
+    /// sheet for its draft, the one of the version for a validated version, which keeps its own when the language of
+    /// origin of the project changes (3.6, lot 13 cadrage 2.6); else the language of the step, for a step without a sheet
+    /// and for a draft he may not read, whose language he does not learn (PR-09).
+    /// </summary>
+    internal static string LanguageOf(VisibleSheet visible, string stepLanguage) => visible.SourceLanguage ?? stepLanguage;
 
     /// <summary>The pain points of the uses shown on the sheet (the inputs ticked by the step, the uses of its outputs).</summary>
     private static List<PainPoint> PainPointsOf(ProjectWorkspace workspace, IReadOnlyList<ProposedInput> inputs, IReadOnlyList<StepOutput> outputs) =>

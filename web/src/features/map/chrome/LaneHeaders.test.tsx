@@ -50,11 +50,11 @@ describe('the lane headers (B-2.12-01 to B-2.12-10)', () => {
 
 describe('the lane bodies (B-3.1-20, B-2.12-25, spec 9.3)', () => {
   it('alternate white and grey from the first lane, and repeat name and type in the margin under the headers', async () => {
-    await showMap(mapOf({ lanes: [laneOf('l1', 0, { name: 'Achats' }), laneOf('l2', 1), laneOf('l3', 2, { type: 'system', name: 'ERP' })] }));
+    await showMap(mapOf({ lanes: [laneOf('l1', 0, { name: 'Achats' }), laneOf('l2', 1), laneOf('l3', 2, { type: 'system', name: 'Calc' })] }));
     expect(['VIS-C01', 'VIS-C02', 'VIS-C03'].map((code) => screen.getByTestId(`lane-body-${code}`).className)).toEqual([
       'lane-body lane-body--odd', 'lane-body lane-body--even', 'lane-body lane-body--odd',
     ]);
     const margin = screen.getByTestId('lane-body-VIS-C03').querySelector('.lane-body-margin');
-    expect([margin?.textContent, margin?.getAttribute('aria-hidden')]).toEqual(['ERPSystème', 'true']);
+    expect([margin?.textContent, margin?.getAttribute('aria-hidden')]).toEqual(['CalcSystème', 'true']);
   });
 });

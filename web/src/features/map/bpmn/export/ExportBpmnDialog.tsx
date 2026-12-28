@@ -1,5 +1,5 @@
 // ExportBpmnDialog.tsx
-// Exports the map shown in BPMN 2.0 (ADR 106): its detailed steps as sub-processes carried, ticked when the map has one, and its documents and pain points drawn as in the view; the documentation of the file says everything whatever is drawn.
+// Exports the map shown in BPMN 2.0 (ADR 106): its detailed steps as sub-processes carried, ticked when the map has one, and its documents and pain points drawn as in the view; its notes hidden on option (3.6, lot 13); the documentation of the file says everything of the sheets whatever is drawn.
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { useStore } from 'zustand';
 import type { Schema } from '../../../../api/client.ts';
 import { Button } from '../../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../../shared/ui/Dialog.tsx';
+import { ExportNoteOptions, useNotesBox } from '../../panels/ExportNoteOptions.tsx';
 import { useEditor } from '../../state/EditorContext.tsx';
 import { exportBpmn } from './exportBpmn.ts';
 
@@ -22,10 +23,11 @@ export function ExportBpmnDialog({ map, onClose }: ExportBpmnDialogProps) {
   const viewDetails = useStore(editor.preferences, (state) => state.showBpmnDetails);
   const [withSubProcesses, setWithSubProcesses] = useState(detailed);
   const [withDetails, setWithDetails] = useState(viewDetails);
+  const notes = useNotesBox();
 
   const submit = () => {
     onClose();
-    void exportBpmn(editor, { withSubProcesses: detailed && withSubProcesses, withDetails });
+    void exportBpmn(editor, { withSubProcesses: detailed && withSubProcesses, withDetails, ...notes.asked });
   };
 
   const footer = (
@@ -49,6 +51,8 @@ export function ExportBpmnDialog({ map, onClose }: ExportBpmnDialogProps) {
         <span>{t('bpmn.export_details')}</span>
       </label>
       <p id="export-bpmn-details-help" className="field-hint">{t('bpmn.export_details_help')}</p>
+      {/* The maps carried below the one shown may hold notes too. */}
+      <ExportNoteOptions map={map} box={notes} manyMaps={detailed && withSubProcesses} />
     </Dialog>
   );
 }

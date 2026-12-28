@@ -1,5 +1,5 @@
 // ProjectCodeProposalRoutesTests.cs
-// The code proposed from the name of a new project through the whole host on both databases (ADR 111 point 7): free among the live projects and the trash, the name kept in the body and out of the log, the administrator alone, the bounds of the name and of the body.
+// The code proposed from the name of a new project through the whole host on both databases (ADR 111 point 7; decision 137): free among the live projects and the trash, PROC for a name in another script, the name kept in the body and out of the log, the administrator alone, the bounds of the name and of the body.
 
 using System.Net.Http.Headers;
 using System.Text;
@@ -52,6 +52,40 @@ public sealed class ProjectCodeProposalRoutesTests(ApiHosts hosts) : IClassFixtu
         await CreateAsync(admin, "ZEPHYB");
         Assert.Equal(["ZEPHYB", "ZEPHYR"], (await admin.GetAsync("/api/projects")).Ok().EnumerateArray().Select(item => item.GetProperty("code").GetString())
             .Where(code => code!.StartsWith("ZEPHY", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// Decision 137 through the whole host: a name whose letters A to Z give no code and that holds a letter the fold leaves
+    /// outside A to Z receives PROC, made free among the live projects and the trash by the rule of the trash (PROCA, then
+    /// PROCB); a name the rule reads keeps its code, a Latin name too short stays without proposal, French and English names
+    /// keep theirs. No other test of the class uses the starts PROC, ACHA, RESH and ORDC, on a base of its own per engine.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_name_in_another_script_receives_PROC_free_among_live_projects_and_the_trash(EngineKind kind)
+    {
+        using var admin = (await hosts.OfAsync(kind)).As(Logins.Admin);
+        Assert.Equal("PROC", await ProposeAsync(admin, "発注"));
+        Assert.Equal("PROC", await ProposeAsync(admin, "Закупки"));
+        Assert.Equal("PROC", await ProposeAsync(admin, "IT資産管理"));
+        Assert.Equal("ACHATS", await ProposeAsync(admin, "発注 Achats"));
+        Assert.Equal(("RESHUM", "ORDCAS"), (await ProposeAsync(admin, "Ressources humaines"), await ProposeAsync(admin, "Order to cash")));
+        Assert.Null(await ProposeAsync(admin, "rh"));
+
+        // A live project holds PROC: the next code of the rule of the trash.
+        await CreateAsync(admin, "PROC");
+        Assert.Equal("PROCA", await ProposeAsync(admin, "采购流程"));
+
+        // A project in the trash still holds its code.
+        var trashed = await CreateAsync(admin, "PROCA");
+        var version = (await admin.GetAsync($"/api/projects/{trashed}")).Ok().GetProperty("version").GetInt32();
+        (await admin.DeleteAsync($"/api/projects/{trashed}?confirmation=PROCA", version)).Ok(204);
+        Assert.Equal("PROCB", await ProposeAsync(admin, "発注"));
+
+        // The code proposed is one the creation takes; a proposal wrote nothing (the codes are those the test created).
+        await CreateAsync(admin, "PROCB");
+        Assert.Equal(["PROC", "PROCB"], (await admin.GetAsync("/api/projects")).Ok().EnumerateArray().Select(item => item.GetProperty("code").GetString())
+            .Where(code => code!.StartsWith("PROC", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
     }
 
     /// <summary>

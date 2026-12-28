@@ -8,8 +8,10 @@ as the package Topogenia.Core, whose LICENSE.md holds its licence, copied as
 licenses/CORE-LICENSE.md in the packages of the product.
 
 Third-party components and their licences are listed in THIRD-PARTY-NOTICES.md.
-The Microsoft components included in the packages of the product remain under their
-Microsoft Software License Terms, reproduced there.
+The Microsoft components, the local voice engines and libraries (including their
+MPL-2.0 and VOICEVOX components), and the voice models included in the packages of the
+product remain under their respective licences and terms, reproduced there; none of
+them is licensed under the Apache License, Version 2.0 of the product.
 
 The source repository holds, in web/src/test/oracle/bpmn-2.0.2, the five XML schemas of
 the Business Process Model and Notation (BPMN) 2.0.2 specification, copied unchanged.

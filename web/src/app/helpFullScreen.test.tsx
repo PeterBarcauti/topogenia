@@ -6,6 +6,7 @@ import { i18next } from '../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../shared/keyboard/KeyboardContext.tsx';
 import { fakeSource, profileOf } from '../test/profiles.ts';
 import { HelpMenu } from './HelpMenu.tsx';
+import { onHelpHeld } from './help.ts';
 import { ProfileProvider } from './profile/ProfileProvider.tsx';
 
 beforeEach(async () => {
@@ -40,5 +41,28 @@ describe('F1 in the full screen of a presentation (audit I-13 a)', () => {
     await renderHelp();
     fireEvent.keyDown(document.body, { key: 'F1' });
     expect(open.mock.calls).toEqual([['/aide/index.html', '_blank', 'noopener']]);
+  });
+
+  it('F1 in full screen tells that the help is held, once a press, and still opens nothing', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await renderHelp();
+    const held = vi.fn();
+    const stop = onHelpHeld(held);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => document.body });
+    fireEvent.keyDown(document.body, { key: 'F1' });
+    fireEvent.keyDown(document.body, { key: 'F1' });
+    stop();
+    fireEvent.keyDown(document.body, { key: 'F1' });
+    expect([held.mock.calls.length, open.mock.calls]).toEqual([2, []]);
+  });
+
+  it('says nothing out of the full screen, and nothing to a listener that has left', async () => {
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    await renderHelp();
+    const held = vi.fn();
+    const stop = onHelpHeld(held);
+    fireEvent.keyDown(document.body, { key: 'F1' });
+    stop();
+    expect(held).not.toHaveBeenCalled();
   });
 });

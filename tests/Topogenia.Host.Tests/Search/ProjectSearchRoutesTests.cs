@@ -120,7 +120,7 @@ public sealed class ProjectSearchRoutesTests(ApiHosts hosts) : IClassFixture<Api
         // Two words found in one text, in any order (R9): the place is the first mark, the word « Tableur »; each word
         // found is marked, in the order of the text (R9b).
         var hit = HitsOf((await SearchAsync(reader, project.Id, "VALIDE TABLEUR")).GetProperty("maps")[0]).First();
-        Assert.Equal(["kind", "step_id", "lane_id", "text", "language", "start", "length", "marks", "step_code", "step", "status", "flow_id"],
+        Assert.Equal(["kind", "step_id", "lane_id", "text", "language", "start", "length", "marks", "step_code", "step", "status", "flow_id", "note_id"],
             hit.EnumerateObject().Select(property => property.Name));
         Assert.Equal([(0, 7), (8, 6)], hit.GetProperty("marks").EnumerateArray()
             .Select(mark => (mark.GetProperty("start").GetInt32(), mark.GetProperty("length").GetInt32())));

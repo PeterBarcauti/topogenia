@@ -41,7 +41,7 @@ public sealed class AccessReader : IAccessReader
         return new ProjectAccess(id, project.DeletedAt is not null, role);
     }
 
-    /// <summary>The project of the target, by the map that holds it: one query, whatever the kind.</summary>
+    /// <summary>The project of the target, by the map that holds it, or by the project it carries itself: one query, whatever the kind.</summary>
     private static IQueryable<Guid?> ProjectOf(AppDbContext context, AccessTarget target)
     {
         var maps = context.Set<ProcessMap>().AsNoTracking();
@@ -58,6 +58,10 @@ public sealed class AccessReader : IAccessReader
                 .Join(maps, flow => flow.MapId, map => map.Id, (_, map) => (Guid?)map.ProjectId),
             TargetKind.Dissolution => context.Set<Dissolution>().AsNoTracking().Where(dissolution => dissolution.Id == id)
                 .Join(maps, dissolution => dissolution.MapId, map => map.Id, (_, map) => (Guid?)map.ProjectId),
+            // A note and an attachment carry the project themselves (3.6): their anchor may be in the trash or gone.
+            TargetKind.Note => context.Set<MapNote>().AsNoTracking().Where(note => note.Id == id).Select(note => (Guid?)note.ProjectId),
+            TargetKind.Attachment => context.Set<MapAttachment>().AsNoTracking().Where(attachment => attachment.Id == id)
+                .Select(attachment => (Guid?)attachment.ProjectId),
             _ => throw new ArgumentOutOfRangeException(nameof(target), target.Kind, "Unknown kind of target."),
         };
     }

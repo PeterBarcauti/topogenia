@@ -172,6 +172,8 @@ mark { background: color-mix(in srgb, var(--warning) 30%, transparent); color: i
 .lang-switch:hover { border-color: var(--accent); background: var(--accent-soft); }
 .lang-switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .lang-switch .ico { color: var(--accent-strong); }
+/* Several other languages: their links side by side, closer to each other than to the rest of the bar. */
+.lang-switch + .lang-switch { margin-left: -8px; }
 
 /* The layout: the summary on the left, the text on the right. */
 .layout { display: grid; grid-template-columns: var(--help-sidebar) minmax(0, 1fr); }
@@ -431,6 +433,22 @@ kbd {
 .portrait .zoom img { width: auto; height: 560px; max-width: 100%; object-fit: contain; }
 .zoom:hover img { transform: translateY(-3px); box-shadow: var(--help-shadow-pop), var(--help-shadow-shot); }
 .shot figcaption { margin-top: 12px; text-align: center; font-size: 13.5px; color: var(--text-muted); }
+/* A script without italics (its language file says so): emphasis and captions stay upright. */
+.no-italics em, .no-italics figcaption { font-style: normal; }
+
+/* Japanese, in a run marked lang="ja" or on a whole Japanese page: Japanese system faces (Windows, macOS, Linux) before any
+   generic family, and no system-ui, which on a Chinese or Korean system is a Chinese or Korean face that holds the
+   ideographs before lang can choose. The Latin head of each stack stays, so Latin letters and digits keep their drawing;
+   for code it is named Latin faces without ideographs, not ui-monospace, which a Chinese Linux may resolve to a Chinese
+   face. No font is shipped for this. */
+:lang(ja) {
+  /* no small kana nor long vowel mark at the head of a line */
+  line-break: strict;
+  font-family: 'Inter Variable', 'Yu Gothic UI', 'Yu Gothic', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Noto Sans JP', 'Meiryo', sans-serif;
+}
+code:lang(ja), pre:lang(ja), code :lang(ja), pre :lang(ja) {
+  font-family: 'Cascadia Mono', Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', 'Liberation Mono', 'BIZ UDGothic', 'MS Gothic', 'Yu Gothic', 'Hiragino Sans', 'Noto Sans Mono CJK JP', monospace;
+}
 
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 60px; }
 .pager a {

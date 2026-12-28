@@ -17,15 +17,25 @@ public sealed partial class NativeCodeRulesTests
 
     private const string IdentityFile = "src/Topogenia.Persistence.Sqlite/Files/FileIdentity.cs";
 
+    private const string PlaceFile = "src/Topogenia.Persistence.Sqlite/Files/PlaceIdentity.cs";
+
+    private const string JobFile = "src/Topogenia.LocalVoice/ProcessJob.cs";
+
+    private const string EngineOwnersFile = "src/Topogenia.LocalVoice/LoopbackOwners.cs";
+
     private const string SampleFile = "src/Topogenia.Host/Sample.cs";
+
+    private const string VoicevoxFile = "src/Topogenia.LocalVoice/VoicevoxNative.cs";
 
     private static IEnumerable<string> In(string file, string library, params string[] functions) => functions.Select(function => $"{file}: {library}!{function}");
 
     /// <summary>
     /// Every native function of the shipped code, as « file: library!function » (<see cref="NativeCodeDetectors.NativeFunctions"/>),
-    /// grouped by file. Two of them are given a path, and no file but theirs gives one to native code: the function
-    /// that reads the image of the icon, given the executable of the process itself and no other, and the one of the
-    /// shell. The identity of the data file is read on a handle already open, never on a path.
+    /// grouped by file. Four of them are given a path, and no file but theirs gives one to native code: the function
+    /// that reads the image of the icon, given the executable of the process itself and no other, the one of the
+    /// shell, the one that loads the library of the voice of the video, and the one that opens a folder of the settings
+    /// for its attributes alone (the guard of a trial build). The identity of the data file is read on a handle already
+    /// open, never on a path.
     /// </summary>
     private static readonly string[] NativeFunctions =
     [
@@ -53,9 +63,35 @@ public sealed partial class NativeCodeRulesTests
         .. In(TrayFile, "shell32.dll", "ExtractIconExW"),
         // The data file of the desktop mode: the identity of a file on its volume, read on a handle already open.
         .. In(IdentityFile, "kernel32.dll", "GetFileInformationByHandle"),
+        // The guard of a trial build: a folder or a file of the settings of the operator opened to be identified, with
+        // the right to read its attributes and no other, nothing created (`OPEN_EXISTING`), every sharing left; its
+        // identity is then read on that handle by the function above. Never a path entered in a map.
+        .. In(PlaceFile, "kernel32.dll", "CreateFileW"),
         // « Open the folder » of a document (ADR 104): the shell asked to show a folder, the one function that is given
         // a path entered in a map, held to what it is given by `SourceRulesTests`.
         .. In(SourceRulesTests.FolderShell, "shell32.dll", "ShellExecuteExW"),
+        // The engines of the local voice (3.6, lot 12): the Job object of Windows that ends them with the host, even
+        // killed. An object without a name, its limits, and a process this code started put in it by its handle: no
+        // function is given a path nor a name.
+        .. In(JobFile, "kernel32.dll", "CreateJobObjectW", "SetInformationJobObject", "AssignProcessToJobObject"),
+        // The same engines (review of the code): the table of the TCP connections of Windows, which tells that the
+        // other end of a connection of the loopback opened to an engine belongs to the process started, before any
+        // text is sent on it. The function that the desktop mode already calls (ADR 075), given neither a path nor a
+        // name; the module has no reference to the host, hence its own declaration.
+        .. In(EngineOwnersFile, "iphlpapi.dll", "GetExtendedTcpTable"),
+        // The optional voice VOICEVOX Nemo, for the video (3.6, lot 12, A3): its library loaded in the process from the
+        // path of its file checked by its digest and held open (`VoiceStore`, the table of `VoicevoxNemoFiles`), the
+        // libraries it needs looked for beside it and in the folder of the system only; then its functions declared by
+        // their name in that library, never taken by their address. Its ONNX Runtime, its dictionary and its model are
+        // given to it by the paths of their files checked and held the same way.
+        .. In(VoicevoxFile, "kernel32.dll", "LoadLibraryExW"),
+        .. In(VoicevoxFile, "voicevox_core.dll", "voicevox_onnxruntime_get", "voicevox_onnxruntime_load_once", "voicevox_open_jtalk_rc_new", "voicevox_open_jtalk_rc_delete",
+            "voicevox_make_default_initialize_options", "voicevox_synthesizer_new", "voicevox_synthesizer_delete", "voicevox_voice_model_file_open",
+            "voicevox_voice_model_file_delete", "voicevox_make_default_load_voice_model_options", "voicevox_synthesizer_load_voice_model",
+            "voicevox_synthesizer_create_audio_query", "voicevox_make_default_synthesis_options", "voicevox_synthesizer_synthesis", "voicevox_string_free",
+            "voicevox_json_free", "voicevox_wav_free", "voicevox_error_result_to_message",
+            // The newer name of the function that gives a sound back (0.17.1 deprecates the older one, kept for an older library).
+            "voicevox_bytes_free"),
     ];
 
     /// <summary>A declaration of a native function as the text writes it, the word of the detector aside.</summary>
@@ -75,7 +111,11 @@ public sealed partial class NativeCodeRulesTests
     {
         var declared = SemanticSources.Production.SelectMany(NativeCodeDetectors.NativeFunctions).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(NativeFunctions.Order(StringComparer.Ordinal), declared);
-        Assert.Equal([$"{TrayFile}: shell32.dll!ExtractIconExW", $"{SourceRulesTests.FolderShell}: shell32.dll!ShellExecuteExW"], declared.Where(NativeCodeDetectors.TakesPath));
+        // The third (3.6, lot 12, A3): the library of the voice of the video, loaded from its checked file and no other.
+        // The fourth: the place of a path of the settings, opened for its attributes alone by the guard of a trial build.
+        Assert.Equal([$"{TrayFile}: shell32.dll!ExtractIconExW", $"{SourceRulesTests.FolderShell}: shell32.dll!ShellExecuteExW", $"{VoicevoxFile}: kernel32.dll!LoadLibraryExW",
+            $"{PlaceFile}: kernel32.dll!CreateFileW"],
+            declared.Where(NativeCodeDetectors.TakesPath));
         var written = RepositoryFiles.ProductionCSharp().Where(file => ImportInText().IsMatch(File.ReadAllText(file))).Select(RepositoryFiles.Relative);
         Assert.Equal(written.Order(StringComparer.Ordinal), declared.Select(function => function.Split(": ")[0]).Distinct(StringComparer.Ordinal));
     }

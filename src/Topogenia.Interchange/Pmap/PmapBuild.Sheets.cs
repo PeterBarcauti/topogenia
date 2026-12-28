@@ -4,6 +4,7 @@
 using Topogenia.Domain.Documents;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Sheets;
+using Topogenia.Domain.Translations;
 using Topogenia.Domain.Values;
 
 namespace Topogenia.Interchange.Pmap;
@@ -21,7 +22,10 @@ public static partial class PmapBuild
         public void Sheets()
         {
             var outputs = new Dictionary<string, Guid>(StringComparer.Ordinal);
-            var withSheet = built.Where(item => item.Step.Sheet is not null).ToList();
+            // The translations of the 3.6 wait for the language of the file to be the one of their objects (InFileLanguage).
+            var translations = new List<Action>();
+            // A sheet kept of which the proposal left nothing (its only output moved, its only use let go) is not one of those opened.
+            var withSheet = built.Where(item => item.Step.Sheet is { IsEmpty: false }).ToList();
             foreach (var (step, id, path) in withSheet)
             {
                 var sheet = step.Sheet!;
@@ -42,23 +46,37 @@ public static partial class PmapBuild
                 };
                 Rule(place, () => SheetWorkflow.Save(workspace, context, id, input));
                 SheetCount++;
+                Cite(sheet);
+                translations.Add(() => TranslateSheet(id, sheet, place));
                 foreach (var (output, index) in sheet.Outputs.Select((output, index) => (output, index)))
                 {
                     var documentId = Rule($"{place}.outputs[{index}]", () => DocumentEdits.Add(workspace, context, id,
                         new DocumentInput(Codes.Of(DocumentDirection.Output), output.Name, output.Location, null, output.ShareConfirmed) { Medium = output.Medium }));
                     if (output.Id is not null)
                         outputs[output.Id] = documentId;
+                    var at = $"{place}.outputs[{index}].translations";
+                    translations.Add(() => Translate(at, TranslationObject.Document, documentId, TranslationField.Name, output.Translations));
                 }
                 foreach (var (entry, index) in sheet.Inputs.Select((entry, index) => (entry, index)))
-                    Rule($"{place}.inputs[{index}]", () => DocumentEdits.Add(workspace, context, id,
+                {
+                    var documentId = Rule($"{place}.inputs[{index}]", () => DocumentEdits.Add(workspace, context, id,
                         new DocumentInput(Codes.Of(DocumentDirection.Input), entry.Name, entry.Location, entry.WaitHours, entry.ShareConfirmed) { Medium = entry.Medium }));
+                    var at = $"{place}.inputs[{index}].translations";
+                    translations.Add(() => Translate(at, TranslationObject.Document, documentId, TranslationField.Name, entry.Translations));
+                }
             }
             foreach (var (step, id, path) in withSheet)
             {
                 foreach (var (use, index) in step.Sheet!.Uses.Select((use, index) => (use, index)))
-                    Rule($"{path}.sheet.uses[{index}]", () => Use(id, outputs[use.Document], use));
+                {
+                    var at = $"{path}.sheet.uses[{index}]";
+                    if (Rule(at, () => Use(id, outputs[use.Document], use)).PainPointId is { } painPointId)
+                        translations.Add(() => TranslatePainPoint(painPointId, use, at));
+                }
             }
             InFileLanguage();
+            foreach (var write in translations)
+                write();
         }
 
         /// <summary>
@@ -77,6 +95,8 @@ public static partial class PmapBuild
         /// The sheets, documents and pain points of the steps built, in the language of the file: the rules of the core write
         /// the language of the project, which is that of the file when the file opens a project, but not when it is inserted
         /// into a project of another language (3.3, F-208; audit of the copy 64, P1-04). Their texts are those of the file.
+        /// An actor that is the name of its lane follows it from then on (lot 13, cadrage 2.5): saved in the language of the
+        /// project, its sheet took no translation of the lane into that language; what the file gives it comes after.
         /// </summary>
         private void InFileLanguage()
         {
@@ -89,6 +109,8 @@ public static partial class PmapBuild
                 workspace.Put(document with { SourceLanguage = language });
             foreach (var pain in workspace.All<PainPoint>().Where(pain => pain.StepId is { } step && steps.Contains(step) && pain.SourceLanguage != language).ToList())
                 workspace.Put(pain with { SourceLanguage = language });
+            foreach (var (_, id, _) in built.Where(item => item.Step.Sheet is not null))
+                TranslationRules.FollowLane(workspace, context, id);
         }
     }
 }

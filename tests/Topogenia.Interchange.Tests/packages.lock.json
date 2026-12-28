@@ -377,36 +377,39 @@
       "topogenia.application": {
         "type": "Project",
         "dependencies": {
-          "Topogenia.Core": "[3.5.0, )"
+          "Topogenia.Domain": "[2.0.0, )"
         }
+      },
+      "topogenia.domain": {
+        "type": "Project"
       },
       "topogenia.interchange": {
         "type": "Project",
         "dependencies": {
-          "Topogenia.Application": "[3.5.0, )",
-          "Topogenia.Core": "[3.5.0, )"
+          "Topogenia.Application": "[2.0.0, )",
+          "Topogenia.Domain": "[2.0.0, )"
         }
       },
       "topogenia.persistence": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.13, )",
-          "Topogenia.Application": "[3.5.0, )",
-          "Topogenia.Core": "[3.5.0, )"
+          "Topogenia.Application": "[2.0.0, )",
+          "Topogenia.Domain": "[2.0.0, )"
         }
       },
       "topogenia.persistence.sqlite": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.13, )",
-          "Topogenia.Persistence": "[3.5.0, )"
+          "Topogenia.Persistence": "[2.0.0, )"
         }
       },
       "topogenia.persistence.sqlserver": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.13, )",
-          "Topogenia.Persistence": "[3.5.0, )"
+          "Topogenia.Persistence": "[2.0.0, )"
         }
       },
       "Microsoft.Data.SqlClient": {
@@ -485,12 +488,6 @@
         "requested": "[10.0.13, )",
         "resolved": "10.0.13",
         "contentHash": "a+EovgC1fBnwdlQ6cn3j4JFBfKqiFaFvoAhjisOoSvazLAcIznaBzPQP0oYnvccmeXfqUH1KebVZOxSeH6rMaw=="
-      },
-      "Topogenia.Core": {
-        "type": "CentralTransitive",
-        "requested": "[3.5.0, )",
-        "resolved": "3.5.0",
-        "contentHash": "hXNUuP7Jn8ydmn/jw3n0Lrms8M5IWhxNKCrFk868X61j3o0fBf9AsZxCmyNhnm4hk4Q3NBplRJ3lgzY5uXV+9A=="
       }
     }
   }

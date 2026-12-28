@@ -1,0 +1,91 @@
+{
+  "menu": {
+    "note": "メモのメニュー"
+  },
+  "ribbon": {
+    "notes": "メモ（{{count}}）",
+    "notes_help": "この端末でメモを表示または非表示にします。削除はされません。"
+  },
+  "notes": {
+    "add": "メモを追加…",
+    "edit": "編集…",
+    "check": "確認済みにする",
+    "check_all": "すべて確認済みにする",
+    "file": "シートに転記",
+    "file_help": "テキストはステップのシートに移り、メモはマップから消えます。",
+    "reanchor": "関連付け先を変更…",
+    "reanchor_title": "メモの関連付け",
+    "reanchor_to": "関連付け先",
+    "reanchor_confirm": "関連付ける",
+    "steps": "ステップ",
+    "flows": "矢印",
+    "earlier": "順序を前へ",
+    "later": "順序を後へ",
+    "delete": "削除",
+    "delete_title": "このメモを削除しますか？",
+    "delete_final": "削除すると元に戻せません。",
+    "title": "メモ",
+    "new_title": "新しいメモ",
+    "edit_title": "メモの編集",
+    "text": "メモのテキスト",
+    "save": "保存",
+    "save_keys": "Ctrl+Enter で保存します。",
+    "length_other": "{{shown}} / {{max}} 文字",
+    "saved_meanwhile": "その間に保存されたテキスト",
+    "card": "{{object}} のメモ：{{text}}",
+    "on_map": "マップ全体",
+    "on_flow": "矢印 {{source}} → {{target}}",
+    "strip": "マップのメモ、画像、要確認",
+    "on_map_list": "マップのメモ",
+    "hidden_count_other": "非表示のメモ {{count}} 件：表示",
+    "drop_on_map": "ここにドロップするとマップ全体に関連付けます",
+    "to_check": "要確認",
+    "to_check_count_other": "要確認 {{count}} 件",
+    "carried_other": "削除すると、メモ {{count}} 件も削除されます。",
+    "carried_with_steps_other": "ステップを削除すると、メモ {{count}} 件も削除されます。移動すれば残ります。",
+    "carried_unread": "詳細マップのメモは件数を確認できませんが、これらも削除されます。",
+    "at_least": "{{text}}詳細マップにもある可能性があります。"
+  },
+  "attachments": {
+    "menu": "添付画像（{{count}}）…",
+    "title": "マップの添付画像",
+    "count_other": "添付画像 {{count}} 件",
+    "none": "このマップに添付画像はありません。",
+    "kinds": {
+      "photo": "写真",
+      "diagram": "図"
+    },
+    "join": {
+      "photo": "写真を添付…",
+      "diagram": "図を添付…"
+    },
+    "file": "画像ファイル",
+    "pixels": "{{width}} × {{height}} px",
+    "replace": "差し替え…",
+    "replace_named": "「{{name}}」を差し替え…",
+    "remove": "取り外す",
+    "remove_named": "「{{name}}」を取り外す",
+    "remove_title": "この画像を取り外しますか？",
+    "real_size": "実際のサイズ"
+  },
+  "left_out": {
+    "compatible_35": "3.5 互換",
+    "compatible_35_help": "バージョン 3.5 で開けるファイルです。3.5 が対応していない内容は含まれません。",
+    "title": "ファイルに含まれないもの：",
+    "sentence": "含まれないもの：{{list}}。",
+    "notes_other": "メモ {{count}} 件",
+    "attachments_other": "添付画像 {{count}} 件",
+    "review_marks_other": "「要確認」マーク {{count}} 件",
+    "translations_other": "翻訳 {{count}} 件",
+    "stale_marks_other": "翻訳の「要見直し」マーク {{count}} 件",
+    "tools_other": "ツール名 {{count}} 件",
+    "milestones_other": "マイルストーン {{count}} 件",
+    "duplicate_notes": "メモはコピーされます。添付画像は元のプロジェクトに残ります。",
+    "duplicate_images_other": "添付画像 {{count}} 件はコピーされません。"
+  },
+  "pmap_copy": {
+    "project": "プロジェクトのすべてのマップ（シートは含まれません）。",
+    "map": "開いているマップ、その詳細マップ、それらのシート。",
+    "save": "ダウンロード"
+  }
+}

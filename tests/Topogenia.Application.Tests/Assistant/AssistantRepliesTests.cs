@@ -1,6 +1,7 @@
 // AssistantRepliesTests.cs
-// The reply of the model read as data: its four forms, a reply pasted with words or a fence around it, a .pmap alone, the texts and lists bounded, the replies refused; the rules of a request; the cost estimated (spec 3.0 sections 3.4, 5, 6).
+// The reply of the model read as data: its four forms, a reply pasted with words or a fence around it, a .pmap alone, the texts and lists bounded, the replies refused, the sheet proposed read as its object; the rules of a request; the cost estimated (spec 3.0 sections 3.4, 5, 6).
 
+using System.Text.Json;
 using Topogenia.Application.Assistant;
 using Topogenia.Application.Ports;
 using Topogenia.Domain.Errors;
@@ -60,6 +61,42 @@ public sealed class AssistantRepliesTests
     {
         Assert.Null(AssistantReplyReader.Read(text, out var reason));
         Assert.False(string.IsNullOrEmpty(reason));
+    }
+
+    [Theory]
+    [InlineData("""{"form":"sheet","message":"Rien à ranger.","cited":[]}""")]
+    [InlineData("""{"form":"sheet","message":"Rien à ranger.","cited":[],"sheet":null}""")]
+    [InlineData("""{"form":"sheet","message":"Rien à ranger.","cited":[],"sheet":"actor: Comptable"}""")]
+    [InlineData("""{"form":"sheet","message":"Rien à ranger.","cited":[],"sheet":[{"actor":"Comptable"}]}""")]
+    public void A_sheet_reply_without_its_object_is_refused(string text)
+    {
+        Assert.Null(AssistantReplyReader.Read(text, out var reason));
+        Assert.Equal("sheet without sheet", reason);
+    }
+
+    /// <summary>
+    /// The sheet proposed is read as its object, as written (decision 143, point 9): its sections are read one by one by
+    /// the reading of the sheet proposed, which leaves out and names what the sheet refuses, a value of a type the form does
+    /// not expect among them. Notes in any writing read alike.
+    /// </summary>
+    [Theory]
+    [InlineData("Comptable", "Vérifier la facture", "Facture d'achat")]
+    [InlineData("Accountant", "Check the invoice", "Purchase invoice")]
+    [InlineData("経理係", "領収書を確認する", "精算書")]
+    [InlineData("会计", "核对发票", "报销单")]
+    public void A_sheet_reply_is_read_as_its_object(string actor, string line, string document)
+    {
+        var sheet = $$"""{"actor":"{{actor}}","duration_minutes":"15 min","lead_time":null,"procedure":[{"text":"{{line}}","tool":null,"nature":"check"}],"documents":["{{document}}"],"other":true}""";
+        var reply = Read($$"""{"form":"sheet","message":"Une fiche.","cited":["PROC-E001"],"sheet":{{sheet}}}""");
+        Assert.Equal((AssistantForm.Sheet, "Une fiche.", (string?)null), (reply.Form, reply.Message, reply.Pmap));
+        Assert.Equal(["PROC-E001"], reply.Cited);
+        var read = Assert.NotNull(reply.Sheet);
+        using var written = JsonDocument.Parse(sheet);
+        Assert.True(JsonElement.DeepEquals(written.RootElement, read));
+        Assert.Equal((actor, "15 min", line), (read.GetProperty("actor").GetString(), read.GetProperty("duration_minutes").GetString(),
+            read.GetProperty("procedure")[0].GetProperty("text").GetString()));
+        // Another form brings no sheet, even written beside it.
+        Assert.Null(Read($$"""{"form":"answer","message":"Une réponse.","sheet":{{sheet}}}""").Sheet);
     }
 
     [Fact]

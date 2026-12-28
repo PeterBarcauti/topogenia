@@ -1,0 +1,21 @@
+{
+  "export": {
+    "improvement_sheet": "Feuille de synthèse…"
+  },
+  "improvement_sheet": {
+    "title": "Feuille de synthèse d’une amélioration",
+    "help": "Une page qui résume l’amélioration : état des lieux, mesures, effet, suite.",
+    "before": "État d’avant",
+    "milestones": "Jalons",
+    "none_help": "Sans état d’avant, la feuille s’arrête aux mesures.",
+    "currency": "Monnaie",
+    "no_currency": "Aucune",
+    "rate": "Taux horaire",
+    "rate_help": "Facultatif, gardé dans ce navigateur seulement. Sans taux, l’effet reste en heures.",
+    "rate_unused": "Taux non retenu : il doit être plus grand que zéro.",
+    "with_signoff": "Avec un cartouche à signer",
+    "effect_text": "Effet qualitatif (facultatif)",
+    "reading": "Lecture des états…",
+    "file": "feuille de synthèse"
+  }
+}

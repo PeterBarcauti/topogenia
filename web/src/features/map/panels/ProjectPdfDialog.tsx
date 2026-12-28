@@ -1,5 +1,5 @@
 // ProjectPdfDialog.tsx
-// Exports the project as one PDF (ADR 113): the scope (the whole project, or the map shown and its levels on a detailed map), four boxes (sheets, RACI matrix, value stream, action plan) that start as the display says and are never remembered, the progress and Cancel while the task runs, the refusals (a bound passed, another export running) said here; Escape and the closing button cancel the task.
+// Exports the project as one PDF (ADR 113): the scope (the whole project, or the map shown and its levels on a detailed map), four boxes (sheets, RACI matrix, value stream, action plan) that start as the display says and are never remembered, the notes of the maps hidden on option (3.6, lot 13), the progress and Cancel while the task runs, the refusals (a bound passed, another export running) and a failure said here; Escape and the closing button cancel the task.
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { branchOffered } from '../export/project/projectWalk.ts';
 import { exportProjectPdf, type ProjectPdfScope, type ProjectPdfStatus } from '../state/actions/projectPdf.ts';
 import { useEditor } from '../state/EditorContext.tsx';
 import type { MapEditor } from '../state/editor.ts';
+import { ExportNoteOptions, useNotesBox } from './ExportNoteOptions.tsx';
 
 /** The boxes as the display says: sheets and plan ticked (the aim is to hand the project over), RACI and value stream as the map shows them. */
 const startingChoice = (editor: MapEditor): ProjectPdfChoice => {
@@ -50,6 +51,7 @@ export function ProjectPdfDialog({ map, onClose }: { map: Schema<'MapView'>; onC
   const editor = useEditor();
   const [scope, setScope] = useState<ProjectPdfScope>('project');
   const [choice, setChoice] = useState(() => startingChoice(editor));
+  const notes = useNotesBox();
   const [status, setStatus] = useState<ProjectPdfStatus | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [task, setTask] = useState<AbortController | null>(null);
@@ -78,12 +80,10 @@ export function ProjectPdfDialog({ map, onClose }: { map: Schema<'MapView'>; onC
     setTask(controller);
     setRefusal(null);
     setStatus({ text: '', value: null, max: null });
-    const progress = (next: ProjectPdfStatus) => {
-      if (alive.current) setStatus(next);
-    };
-    void exportProjectPdf(editor, { scope, choice }, { signal: controller.signal, progress }).then((outcome) => {
+    const progress = (next: ProjectPdfStatus) => { if (alive.current) setStatus(next); };
+    void exportProjectPdf(editor, { scope, choice, ...notes.asked }, { signal: controller.signal, progress }).then((outcome) => {
       if (!alive.current) return;
-      if (outcome.kind === 'refused') {
+      if (outcome.kind === 'refused' || outcome.kind === 'failed') {
         setStatus(null);
         setRefusal(outcome.message);
       } else onClose();
@@ -114,6 +114,7 @@ export function ProjectPdfDialog({ map, onClose }: { map: Schema<'MapView'>; onC
         ))}
       </fieldset>
       <ProjectPdfBoxes choice={choice} disabled={running} onChange={change} />
+      <ExportNoteOptions map={map} box={notes} manyMaps disabled={running} />
       {refusal !== null && <p className="field-error" role="alert" data-testid="project-pdf-refusal">{refusal}</p>}
       {status !== null && (
         <div data-testid="project-pdf-progress">

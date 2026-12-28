@@ -22,6 +22,8 @@ internal sealed class ImportJson(string entry)
 
     public int Integer(JsonNode node, string property) => node[property] is JsonValue value && value.TryGetValue<int>(out var number) ? number : throw Fault();
 
+    public long Long(JsonNode node, string property) => node[property] is JsonValue value && value.TryGetValue<long>(out var number) ? number : throw Fault();
+
     public int? OptionalInteger(JsonNode node, string property) => node[property] is null ? null : Integer(node, property);
 
     public decimal Decimal(JsonNode node, string property) => OptionalDecimal(node, property) ?? throw Fault();

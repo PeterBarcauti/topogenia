@@ -37,13 +37,15 @@ export function nextIndex(index: number, count: number, direction: 1 | -1): numb
 
 /**
  * Where a result leads: its step (a document, a text of a sheet, a pain point and an action are those of their step), a
- * lane by its steps, a flow to itself, a map or its summary to the map, where nothing is chosen (ADR 132).
+ * lane by its steps, a flow to itself, a map or its summary to the map, where nothing is chosen (ADR 132); a note to itself,
+ * beside the step or the flow that bears it; the description of the project to its root map (3.6).
  */
 export function subjectOf(found: FoundHit): ArrivalSubject {
   const { hit, mapId } = found;
   switch (hit.kind) {
     case 'lane': return { mapId, stepId: null, laneId: hit.lane_id };
     case 'flow': return { mapId, stepId: null, laneId: null, flowId: hit.flow_id ?? null };
+    case 'note': return { mapId, stepId: hit.step_id, laneId: null, flowId: hit.flow_id ?? null, noteId: hit.note_id ?? null };
     case 'map':
     case 'summary': return { mapId, stepId: null, laneId: null };
     default: return { mapId, stepId: hit.step_id, laneId: null };

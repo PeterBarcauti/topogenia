@@ -431,3 +431,19 @@ describe('the dialog of the settings of the assistant: the classifications, the 
     expect(screen.getByTestId('assistant-key')).toHaveValue(KEY);
   });
 });
+
+describe('the families of connectors and the help of the one chosen, by the language of the interface (task 2.22, reprise c)', () => {
+  it('put the Japanese middle dot without a space after the name of a family and of the connector chosen, in Japanese', async () => {
+    fakeApi({ 'GET /api/projects': { json: [] }, 'GET /api/trash': { json: { retention_days: 30, projects: [] } }, [`GET ${SETTINGS}`]: view() });
+    render(<App source={fakeSource([profileOf({ is_admin: true, language: 'ja', effective_language: 'ja' })]).source} />);
+    await screen.findByTestId('app-header');
+    await waitFor(() => {
+      expect(screen.getByTestId('header-assistant')).toBeInTheDocument();
+    });
+    await openDialog();
+    expect(screen.getByTestId('assistant-family-chinese').querySelector('.connector-family-name')?.textContent).toBe('中国の提供元・データは中国の提供元に送られます。');
+    expect(screen.getByTestId('assistant-connector-none').closest('label')?.textContent)
+      .toMatch(/^なし・プロンプトを任意の AI にコピーし、その回答をここに貼り付けます。\S+ からは何も送信されません。$/u);
+  });
+});
+

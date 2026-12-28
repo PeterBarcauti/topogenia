@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "Il percorso del file di dati non è supportato ({place}): scegliere una cartella sul disco della postazione.",
   "FICHIER_LIENS_PHYSIQUES": "Il file di dati ha più nomi (collegamenti fisici): farne una copia semplice sul disco della postazione.",
   "MIGRATION_SANS_SAUVEGARDE": "Il backup precedente all'aggiornamento non è riuscito ({failure}): il file di dati non è stato aggiornato e l'applicazione si arresta. Verificare lo spazio libero e i diritti della cartella dei backup.",
+  "MIGRATION_ECHOUEE": "L'aggiornamento del file di dati non è stato completato: nessuna modifica è stata salvata e subito prima è stato creato un backup in {folder}. Avviare nuovamente l'applicazione.",
+  "MIGRATION_EN_COURS": "Aggiornamento del file di dati in corso: non chiudere l'applicazione.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Questo file di dati si trova in una cartella leggibile dagli altri account di questa postazione ({folder}). L'aggiornamento creerà prima un backup e svuoterà poi la cronologia di annullamento (Ctrl+Z); in seguito, una versione precedente dell'applicazione non potrà più aprire questo file. Aggiornare ora?",
+  "MIGRATION_CONFIRMER": "Aggiornare",
+  "MIGRATION_ANNULER": "Annullare",
   "MODE_SERVEUR_SQLITE": "La modalità Server richiede SQL Server: SQLite è consentito solo in modalità Postazione.",
   "PARAMETRES_INVALIDES": "Il file di impostazioni settings.json non è valido ({property}): correggerlo o eliminarlo.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "Il backup scelto non esiste più.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "Il file {file} esiste già: scegliere un altro nome, l'esportazione non sovrascrive mai un file.",
   "IMPORT_FICHIER_INTROUVABLE": "Il file {file} non è stato trovato.",
   "EXPORT_FAIT": "Progetto {code} esportato in {file}.",
-  "IMPORT_FAIT": "Pacchetto importato: progetto {code} creato."
+  "IMPORT_FAIT": "Pacchetto importato: progetto {code} creato.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Questa versione di prova rifiuta di aprire la cartella abituale dei dati: avviarla solo tramite un programma di avvio di prova, su una cartella separata. Non è stato aperto né modificato nulla."
 }

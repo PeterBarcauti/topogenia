@@ -37,6 +37,7 @@ export function installFlowDom(): void {
   // jsdom does not capture the pointer: the drag of a lane header keeps its events on the header in the tests anyway.
   Object.defineProperty(Element.prototype, 'setPointerCapture', { configurable: true, writable: true, value: () => undefined });
   Object.defineProperty(Element.prototype, 'releasePointerCapture', { configurable: true, writable: true, value: () => undefined });
+  Object.defineProperty(Element.prototype, 'hasPointerCapture', { configurable: true, writable: true, value: () => true });
   // jsdom has no canvas: the measure of the texts falls back to its estimate, without the error jsdom would print.
   Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, writable: true, value: () => null });
 }

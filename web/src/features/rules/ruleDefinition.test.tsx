@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { i18next } from '../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../shared/i18n/i18n.ts';
 import type { Rule } from './model/rulesTypes.ts';
 import { RuleDefinition } from './RuleDefinition.tsx';
 
@@ -94,5 +94,26 @@ describe('the definition of a rule', () => {
     await i18next.changeLanguage('en');
     render(<RuleDefinition rule={{ ...BARE, status: 'retired' }} />);
     expect(screen.getByTestId('rule-status')).toHaveTextContent('Retired');
+  });
+});
+
+describe('the facts of the source of a rule, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The line of the facts under the head of the rule: version, approval, update. */
+  const factsOf = (container: HTMLElement) => container.querySelector('.rule-facts')?.textContent;
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', () => {
+    const { container } = render(<RuleDefinition rule={FULL} />);
+    expect(factsOf(container)).toBe('Version 2 · Approuvée par Conservation le 25/11/2026 · Modifiée le 26/11/2026');
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const { container } = render(<RuleDefinition rule={FULL} />);
+    expect(factsOf(container)).toBe('バージョン 2・2026/11/25 に Conservation が承認・2026/11/26 に変更');
   });
 });

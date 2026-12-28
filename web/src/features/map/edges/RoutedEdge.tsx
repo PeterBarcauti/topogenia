@@ -28,7 +28,7 @@ export function RoutedEdge({ id, data, markerEnd, selected }: EdgeProps<FlowEdge
     <>
       <BaseEdge id={id} path={data.path} markerEnd={markerEnd} interactionWidth={EDGE_HIT_WIDTH} className={className} />
       {data.rankAt !== null && data.handoff !== null && <HandoffRank at={data.rankAt} rank={data.handoff} />}
-      {data.label !== null && <EdgeLabel id={id} box={data.label} text={data.text} untranslated={data.untranslated} documents={data.documents} share={data.share} faded={data.faded} />}
+      {data.label !== null && <EdgeLabel id={id} box={data.label} text={data.text} untranslated={data.untranslated} documents={data.documents} share={data.share} faded={data.faded} texts={data.texts} />}
     </>
   );
 }

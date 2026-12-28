@@ -1,6 +1,7 @@
 // textSize.ts
-// The size of the texts the routing must keep clear: the label box of a flow and the label written under a gateway (B-3.4-35, AR-57); a text held in a width on a few lines, cut by an ellipsis (R8).
+// The size of the texts the routing must keep clear: the label box of a flow and the label written under a gateway (B-3.4-35, AR-57); a text held in a width on a few lines, cut by an ellipsis (R8); the lines cut and abridged by the one rule of the lines, the measure given the language of the text (decision 147).
 
+import { abridge, breakLines, holds, isWide, type Measure } from '../../../shared/text/lineBreak.ts';
 import { EDGE_LABEL, GATEWAY_LABEL } from './geometry/constants.ts';
 import type { Size } from './geometry/routing/model.ts';
 
@@ -10,31 +11,43 @@ export interface TextFont {
   readonly weight: number;
 }
 
-/** The width of a text written in a font, in pixels. */
-export type TextMeasure = (text: string, font: TextFont) => number;
+/** The width of a text written in a font, in pixels; the language of the text, when known, for the forms of its characters. */
+export type TextMeasure = (text: string, font: TextFont, language?: string) => number;
 
 /** The average width of a character, in ems, where no canvas can measure (a page not drawn, the unit tests). */
 const AVERAGE_CHARACTER = 0.56;
 
 /**
- * The characters drawn about one em wide: Hangul jamo and syllables, the CJK punctuation, kana and ideographs, the
- * full-width forms (F-227: a long Japanese label passed the task of the BPMN view, measured as Latin letters).
+ * One em a wide character of the one table of the module of the lines (F-227: a long Japanese label passed the task of
+ * the BPMN view, measured as Latin letters), the average width for the others (counted in code units, as before).
  */
-const WIDE = /[\u1100-\u115F\u2E80-\u303F\u3040-\u9FFF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
-
-/** One em a wide character, the average width for the others (counted in code units, as before for every other text). */
 export const estimateMeasure: TextMeasure = (text, font) => {
   let ems = 0;
-  for (const character of text) ems += WIDE.test(character) ? 1 : character.length * AVERAGE_CHARACTER;
+  for (const character of text) ems += isWide(character) ? 1 : character.length * AVERAGE_CHARACTER;
   return ems * font.size;
 };
 
 /** The family of the texts of the canvas, as the style sheets write it (tokens.css `--font-sans`). */
 const FONT_FAMILY = "'Inter Variable', 'Segoe UI Variable', system-ui, sans-serif";
 
+/** A context of the canvas told the language of its text: `lang` is not yet in the types of the DOM. */
+export type LanguagePen = CanvasRenderingContext2D & { lang: string };
+
 /**
- * The measure of the browser: a canvas writes the text in the font of the page; where the canvas is not available, the
- * estimate. The widths are kept, the same texts coming back at each drawing of the map.
+ * Prepares a canvas context to measure or to draw a text: the font of the page, the legible rendering and the language of the
+ * text ('inherit' when none is given). The one place these three are set, read by the measure and by the drawing of a line of
+ * the PDF, so that the width measured is that of the picture. A canvas gives its state back when its size is set: call it again then.
+ */
+export function preparePen(pen: LanguagePen, font: TextFont, language?: string): void {
+  pen.textRendering = 'optimizeLegibility';
+  pen.font = `${String(font.weight)} ${String(font.size)}px ${FONT_FAMILY}`;
+  pen.lang = language ?? 'inherit';
+}
+
+/**
+ * The measure of the browser: a canvas writes the text in the font of the page, in the language of the text when it is
+ * given and with the legible rendering (decision 147); where the canvas is not available, the estimate. The widths are
+ * kept, the same texts coming back at each drawing of the map.
  */
 export function canvasMeasure(): TextMeasure {
   let context: CanvasRenderingContext2D | null;
@@ -45,101 +58,37 @@ export function canvasMeasure(): TextMeasure {
   }
   if (context === null) return estimateMeasure;
   const known = new Map<string, number>();
-  const pen = context;
-  return (text, font) => {
-    const key = `${String(font.weight)}/${String(font.size)}/${text}`;
+  const pen = context as LanguagePen;
+  return (text, font, language) => {
+    const key = `${String(font.weight)}/${String(font.size)}/${language ?? ''}/${text}`;
     const cached = known.get(key);
     if (cached !== undefined) return cached;
-    pen.font = `${String(font.weight)} ${String(font.size)}px ${FONT_FAMILY}`;
+    preparePen(pen, font, language);
     const width = pen.measureText(text).width;
     known.set(key, width);
     return width;
   };
 }
 
-/** Japanese closing and pause punctuation that must not open a wrapped line (F-227). */
-const NO_LINE_START = new Set(['。', '、', '）', '」', '』']);
+/** The measure of a text in a font and a language, as the module of the lines takes it. */
+const measureIn = (measure: TextMeasure, font: TextFont, language: string | undefined): Measure => (text) => measure(text, font, language);
 
-/**
- * Splits a piece before a character that cannot open a line by moving the last allowed character (and any forbidden marks
- * after it) onto the next line, as long as that next piece still holds in the width (F-227).
- */
-function breakBeforeForbidden(piece: readonly string[], next: string, width: number, measure: TextMeasure, font: TextFont): [string, string[]] | null {
-  for (let at = piece.length - 1; at > 0; at--) {
-    const candidate = piece[at];
-    if (candidate === undefined || NO_LINE_START.has(candidate)) continue;
-    const tail = [...piece.slice(at), next];
-    if (measure(tail.join(''), font) > width) return null;
-    return [piece.slice(0, at).join(''), tail];
-  }
-  return null;
-}
-
-/** A word wider than the width, cut into pieces that hold in it, as the style sheet breaks it (`overflow-wrap: anywhere`). */
-function pieces(word: string, width: number, measure: TextMeasure, font: TextFont): string[] {
-  if (measure(word, font) <= width) return [word];
-  const cut: string[] = [];
-  let piece: string[] = [];
-  for (const character of word) {
-    if (piece.length > 0 && measure(piece.join('') + character, font) > width) {
-      const pulled = NO_LINE_START.has(character) ? breakBeforeForbidden(piece, character, width, measure, font) : null;
-      if (pulled !== null) {
-        cut.push(pulled[0]);
-        piece = pulled[1];
-      } else {
-        cut.push(piece.join(''));
-        piece = [character];
-      }
-    } else piece.push(character);
-  }
-  if (piece.length > 0) cut.push(piece.join(''));
-  return cut;
-}
-
-/** The lines of a text wrapped at a width, word by word; a word longer than the width is cut over several lines. */
-export function wrapLines(text: string, width: number, measure: TextMeasure, font: TextFont): string[] {
-  const words = text.trim().split(/\s+/).filter((word) => word !== '').flatMap((word) => pieces(word, width, measure, font));
-  const lines: string[] = [];
-  let line = '';
-  for (const word of words) {
-    const candidate = line === '' ? word : `${line} ${word}`;
-    // Every piece holds in the width: only a line already started can be too long with one more.
-    if (line !== '' && measure(candidate, font) > width) {
-      lines.push(line);
-      line = word;
-    } else line = candidate;
-  }
-  if (line !== '') lines.push(line);
-  return lines;
-}
-
-/** A text cut until it holds in the width with an ellipsis after it; the ellipsis alone at worst. */
-function shortened(text: string, width: number, measure: TextMeasure, font: TextFont): string {
-  let kept = text;
-  while (kept !== '' && measure(`${kept}…`, font) > width) kept = kept.slice(0, -1);
-  return `${kept.trimEnd()}…`;
+/** The lines of a text wrapped at a width by the one rule of the lines; a piece wider than the width is cut over several lines. */
+export function wrapLines(text: string, width: number, measure: TextMeasure, font: TextFont, language?: string): string[] {
+  return breakLines(text, width, measureIn(measure, font, language));
 }
 
 /**
- * A text held in a width on so many lines at most (R8): wrapped word by word, a word wider than the width cut by an
- * ellipsis rather than broken, the last line shown ending with an ellipsis when some text is left out. No line is wider
- * than the width, as measured.
+ * A text held in a width on so many lines at most (R8): wrapped by the one rule of the lines, a piece wider than the width
+ * abridged rather than broken, the last line shown ending with an ellipsis when some text is left out. No line is wider
+ * than the width, as measured, but by the half of a full-width closing bracket at its end.
  */
-export function clampLines(text: string, width: number, most: number, measure: TextMeasure, font: TextFont): string[] {
-  const lines: string[] = [];
-  let line = '';
-  for (const word of text.trim().split(/\s+/).filter((piece) => piece !== '')) {
-    const candidate = line === '' ? word : `${line} ${word}`;
-    if (line === '' || measure(candidate, font) <= width) line = candidate;
-    else {
-      lines.push(line);
-      line = word;
-    }
-  }
-  if (line !== '') lines.push(line);
-  const held = lines.map((each) => (measure(each, font) <= width ? each : shortened(each, width, measure, font)));
+export function clampLines(text: string, width: number, most: number, measure: TextMeasure, font: TextFont, language?: string): string[] {
+  const by = measureIn(measure, font, language);
+  const lines = breakLines(text, width, by, { whole: true });
+  const held = lines.map((each) => (holds(each, width, by) ? each : abridge(each, width, by)));
   if (held.length <= most) return held;
-  return [...held.slice(0, most - 1), shortened(lines[most - 1] ?? '', width, measure, font)];
+  return [...held.slice(0, most - 1), abridge(lines[most - 1] ?? '', width, by)];
 }
 
 const EDGE_FONT: TextFont = { size: EDGE_LABEL.fontSize, weight: EDGE_LABEL.fontWeight };

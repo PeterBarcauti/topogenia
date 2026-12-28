@@ -45,7 +45,7 @@ public sealed class PackageArchiveTests
 
         Assert.Equal("topogenia-package", (string?)manifest["format"]);
         Assert.Equal("2.3", (string?)manifest["formatVersion"]);
-        Assert.Equal("3.5.0", (string?)manifest["appVersion"]);
+        Assert.Equal("3.6.0", (string?)manifest["appVersion"]);
         Assert.Equal("2.3", (string?)manifest["schemaVersion"]);
         Assert.Equal("2026-10-25T18:05:30.1234567Z", (string?)manifest["exportedAt"]);
         Assert.Equal("EXEMPLE\\alice", (string?)manifest["exportedBy"]);
@@ -103,8 +103,8 @@ public sealed class PackageArchiveTests
     {
         Assert.Equal("topogenia-package", PackageFormat.Name);
         Assert.Equal(".topogenia", PackageFormat.Extension);
-        Assert.Equal("topogenia-package-2.5.schema.json", PackageFormat.SchemaFile);
-        Assert.Equal(("2.5", "2.4", "2.3", "2.2", "2.1"), (PackageFormat.Version, PackageFormat.VersionWithoutRules, PackageFormat.VersionWithoutComments,
+        Assert.Equal("topogenia-package-2.6.schema.json", PackageFormat.SchemaFile);
+        Assert.Equal(("2.6", "2.5", "2.4", "2.3", "2.2", "2.1"), (PackageFormat.Version, PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutRules, PackageFormat.VersionWithoutComments,
             PackageFormat.VersionWithoutSummaries, PackageFormat.VersionWithoutRoutes));
         Assert.Equal(PackageFormat.Version, PackageFormat.SchemaVersion);
     }

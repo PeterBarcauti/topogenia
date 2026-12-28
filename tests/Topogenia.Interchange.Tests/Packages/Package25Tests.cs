@@ -90,7 +90,7 @@ public sealed class Package25Tests
         // A voice or a comment of presentation is the content of the format 2.4, which a 3.4 reads (constat P0-1).
         Assert.Equal(PackageFormat.VersionWithoutRules, VersionOf(Written(sample, new PackageOptions(false) { Voices = [voice] })));
         Assert.Equal(PackageFormat.VersionWithoutRules, VersionOf(Written(sample, new PackageOptions(false) { Comments = [comment] })));
-        Assert.Equal(("2.5", "2.4"), (PackageFormat.Version, PackageFormat.VersionWithoutRules));
+        Assert.Equal(("2.6", "2.5", "2.4"), (PackageFormat.Version, PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutRules));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class Package25Tests
 
         var package = Written(sample);
 
-        Assert.Equal(PackageFormat.Version, VersionOf(package));
+        Assert.Equal(PackageFormat.VersionWithoutNotes, VersionOf(package));
         // The draft cites nothing: the sheet carries no rules key, only its frozen version does.
         Assert.All(new PackageFiles(package).Json(PackageFormat.Sheets)["sheets"]!.AsArray(), sheet => Assert.Null(sheet!["rules"]));
         Assert.Contains("PRET-001", new PackageFiles(package).Text(PackageFormat.Sheets), StringComparison.Ordinal);
@@ -165,22 +165,34 @@ public sealed class Package25Tests
     [Fact]
     public void A_package_of_ten_entries_is_read_and_eleven_refused()
     {
+        // A package announced 2.5: its ten entries are all the format 2.5 holds, the manifest with them.
         PackageForge Ten() => new PackageForge(withoutPeople: false)
             .Raw(PackageFormat.Rules, Data("rules.json")).Announce(PackageFormat.Rules)
-            .Raw(PackageFormat.Milestones, Data("milestones.json")).Announce(PackageFormat.Milestones);
+            .Raw(PackageFormat.Milestones, Data("milestones.json")).Announce(PackageFormat.Milestones)
+            .Manifest(manifest => (manifest["formatVersion"], manifest["schemaVersion"]) = (PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutNotes));
 
         Assert.Equal(10, new PackageFiles(Ten().Bytes()).Paths.Count);
         Assert.Equal("CONGES", new PackageImporter().Read(Ten().Bytes()).ProjectCode);
-        AssertInvalid(Refused(Ten().Raw("notes.json", "{}").Bytes()), "entries", null);
-        Assert.Equal(10, PackageLimits.Default.MaxEntries);
+        // An eleventh one is an entry of the 2.6 only (lot 13): foreign to the 2.5, slipped in or announced, it is refused.
+        AssertInvalid(Refused(Ten().Raw(PackageFormat.Notes, "{}").Bytes()), "entries", PackageFormat.Notes);
+        AssertInvalid(Refused(Ten().Raw(PackageFormat.Notes, "{\"notes\":[]}").Announce(PackageFormat.Notes).Bytes()), "schema", PackageFormat.Manifest);
+        AssertInvalid(Refused(Ten().Raw("autre.json", "{}").Bytes()), "entries", "autre.json");
+        // The archive of the 2.6 holds the manifest, eleven JSON entries and 620 contents of attachments at most.
+        Assert.Equal(632, PackageLimits.Default.MaxEntries);
     }
 
     [Fact]
     public void Rules_and_milestones_are_optional_in_2_5_only()
     {
         string[] optional25 = [PackageFormat.Members, PackageFormat.Rules, PackageFormat.Milestones];
+        var format25 = new Package25To26().From;
 
-        Assert.Equal(optional25, PackageDefinition.Current.Optional);
+        Assert.Equal(("2.5", "2.6"), (format25.Version, new Package25To26().To));
+        Assert.Equal(optional25, format25.Optional);
+        Assert.Equal(PackageFormat.EntriesOf25, format25.Entries);
+        // The 2.6 adds its two entries at the end, optional as well.
+        Assert.Equal([.. optional25, PackageFormat.Notes, PackageFormat.Attachments], PackageDefinition.Current.Optional);
+        Assert.Equal([.. PackageFormat.EntriesOf25, PackageFormat.Notes, PackageFormat.Attachments], PackageFormat.Entries);
         Assert.Equal(PackageFormat.Entries, PackageDefinition.Current.Entries);
         foreach (var converter in new IPackageConverter[] { new Package20To21(), new Package21To22(), new Package22To23(), new Package23To24(), new Package24To25() })
         {
@@ -194,20 +206,20 @@ public sealed class Package25Tests
     }
 
     private static Topogenia.Interchange.Schemas.SchemaValidator PackageSchemaOf25() =>
-        new(System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(RepositoryRoot.Path, "schemas", PackageFormat.SchemaFile))).RootElement);
+        new(System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(RepositoryRoot.Path, "schemas", "topogenia-package-2.5.schema.json"))).RootElement);
 
     [Fact]
     public void Every_earlier_format_still_reaches_2_5()
     {
-        var chain = new IPackageConverter[] { new Package20To21(), new Package21To22(), new Package22To23(), new Package23To24(), new Package24To25() };
-        Assert.Equal(["2.1", "2.2", "2.3", "2.4", "2.5"], chain.Select(converter => converter.To));
-        Assert.Equal(["2.0", "2.1", "2.2", "2.3", "2.4"], chain.Select(converter => converter.From.Version));
+        var chain = new IPackageConverter[] { new Package20To21(), new Package21To22(), new Package22To23(), new Package23To24(), new Package24To25(), new Package25To26() };
+        Assert.Equal(["2.1", "2.2", "2.3", "2.4", "2.5", "2.6"], chain.Select(converter => converter.To));
+        Assert.Equal(["2.0", "2.1", "2.2", "2.3", "2.4", "2.5"], chain.Select(converter => converter.From.Version));
 
         // The content of the sample without the value stream is that of the format 2.1: announced in each later format, it
         // reads and rebuilds the same project.
         var sample = new SampleProject(valueStream: false);
         var expected = Rebuilt(new PackageForge(sample: sample).Bytes(), sample);
-        foreach (var version in new[] { "2.1", "2.2", "2.3", "2.4" })
+        foreach (var version in new[] { "2.1", "2.2", "2.3", "2.4", "2.5" })
         {
             var forge = new PackageForge(sample: sample).Manifest(manifest =>
             {

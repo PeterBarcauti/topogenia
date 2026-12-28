@@ -1,9 +1,10 @@
 // search-34.spec.ts
-// Journeys of the search of the 3.4 (lot 2, ADR 110): Ctrl+F and the panel « Rechercher » over a project of two maps, Enter and Shift+Enter across the maps, the word without its accents, two words each marked (R9b), the second Ctrl+F left to the browser, the filter of the home page, and the gestures of a reader.
+// Journeys of the search of the 3.4 (lot 2, ADR 110): Ctrl+F and the panel « Rechercher » over a project of two maps, Enter and Shift+Enter across the maps, the word without its accents, two words each marked (R9b), the second Ctrl+F left to the browser, the filter of the home page, the gestures of a reader; on a map far wider than the window, the last step found and a note found while the notes are hidden, brought where they are really seen (3.6, lot 13).
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Api, ProjectRead } from './support/api.ts';
 import { expect, openMap, stepOf, test } from './support/journey.ts';
+import { boxOf, canvas, centreOf, firstLaneHead, laneOf, stepIn, type Box } from './support/map-editing.ts';
 
 /** A route answer dropped because the page gave up its request (a change of map, the page closed): only that is let go. */
 const ignoreDropped = (error: unknown): void => { if (!/already handled|has been closed/.test(String(error))) throw error; };
@@ -252,4 +253,125 @@ test('a reader has the button and Ctrl+F', async ({ page, api }) => {
   await page.getByTestId('search-hit-0').click();
   await expect(page.getByTestId('breadcrumb-level-1')).toHaveAttribute('aria-current', 'page');
   await expect(stepOf(page, project.fill)).toHaveClass(/is-selected/);
+});
+
+/** The steps of the wide map, one a column: more than 6 000 px at 100 %, for a window of 1 366. */
+const COLUMNS = 28;
+const LAST = 'WIDE-E028';
+/** The notes of its header: more than the few rows its strip shows. */
+const TOPICS = 40;
+
+/** One lane of {@link COLUMNS} steps, the last one named apart. */
+async function layOutWide(api: Api): Promise<string> {
+  const { mapId } = await api.project('WIDE', 'Carte large');
+  const lane = await laneOf(api, mapId);
+  for (let column = 0; column < COLUMNS; column++) await api.step(mapId, lane, column, column === COLUMNS - 1 ? 'Archiver le dossier' : `Tâche ${String(column + 1)}`);
+  return mapId;
+}
+
+/** The part of the canvas really seen: right of the fixed headers of the lanes, left of the panel of the search. */
+async function seenCanvas(page: Page): Promise<Box> {
+  const [area, heads, panel] = [await boxOf(canvas(page)), await boxOf(firstLaneHead(page)), await boxOf(page.getByTestId(PANEL))];
+  const [left, right] = [heads.x + heads.width, Math.min(area.x + area.width, panel.x)];
+  return { x: left, y: area.y, width: right - left, height: area.height };
+}
+
+const isInside = (box: Box, frame: Box): boolean =>
+  box.x >= frame.x && box.y >= frame.y && box.x + box.width <= frame.x + frame.width && box.y + box.height <= frame.y + frame.height;
+
+/** An element whole in a frame of the screen, and nothing drawn over its middle. */
+async function expectSeen(element: Locator, frame: () => Promise<Box>): Promise<void> {
+  await expect.poll(async () => isInside(await boxOf(element), await frame())).toBe(true);
+  expect(await element.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  })).toBe(true);
+}
+
+const zoomOf = (page: Page): Promise<number> =>
+  page.locator('.react-flow__viewport').evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
+
+/** The view carried sideways by the wheel and Shift, over the canvas. */
+async function wheelAcross(page: Page, by: number): Promise<void> {
+  const { x, y, width, height } = await seenCanvas(page);
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.keyboard.down('Shift');
+  await page.mouse.wheel(0, by);
+  await page.keyboard.up('Shift');
+}
+
+test('on a map far wider than the window, the last step found comes to the middle of the canvas at 100 %, and the wheel goes on from there', async ({ page, api }) => {
+  const mapId = await layOutWide(api);
+  await openMap(page, mapId, 'WIDE-E001');
+  const last = stepOf(page, LAST);
+  await expect(last).not.toBeInViewport();
+  await openByShortcut(page);
+  // The view moved by hand first: the search leads from where the person is, never from the opening.
+  const start = (await boxOf(stepOf(page, 'WIDE-E001'))).x;
+  await wheelAcross(page, 400);
+  await expect.poll(async () => (await boxOf(stepOf(page, 'WIDE-E001'))).x).toBeCloseTo(start - 400, 0);
+  await expect(last).not.toBeInViewport();
+
+  await page.getByTestId(FIELD).click();
+  await typeWord(page, 'archiver');
+  await page.keyboard.press('Enter');
+  await expect(last).toHaveClass(/is-selected/);
+  await expectSeen(last, () => seenCanvas(page));
+  const found = await boxOf(last);
+  expect(Math.abs(centreOf(found).x - centreOf(await boxOf(canvas(page))).x)).toBeLessThanOrEqual(2);
+  expect(await zoomOf(page)).toBe(1);
+
+  // The canvas itself took the place, not its drawing alone: the wheel starts from it, and the result asked again comes back to it.
+  await wheelAcross(page, -300);
+  await expect.poll(async () => (await boxOf(last)).x).toBeCloseTo(found.x + 300, 0);
+  await wheelAcross(page, -3000);
+  await expect(last).not.toBeInViewport();
+  await page.getByTestId(FIELD).press('Enter');
+  await expect.poll(async () => (await boxOf(last)).x).toBeCloseTo(found.x, 0);
+  expect(await zoomOf(page)).toBe(1);
+});
+
+test('a note found while the notes are hidden shows them again and comes into sight, in the strip as far on the canvas, the field keeping the focus', async ({ page, api }) => {
+  const mapId = await layOutWide(api);
+  const note = async (text: string, place: { step_id?: string; offset_x?: number; offset_y?: number } = {}): Promise<void> => {
+    await api.send('POST', `/api/maps/${mapId}/notes`, { text, step_id: null, flow_id: null, offset_x: null, offset_y: null, ink_color: null, ...place });
+  };
+  for (let rank = 1; rank < TOPICS; rank++) await note(`Sujet ${String(rank)} de l’atelier`);
+  await note('Relancer le fournisseur');
+  // Moved by hand far from the step that bears it: the note itself is to be seen, not its step alone.
+  await note('Relancer le client', { step_id: stepIn(await api.map(mapId), LAST).id, offset_x: -600, offset_y: 0 });
+  await openMap(page, mapId, 'WIDE-E001');
+  const cards = page.getByTestId('note-card');
+  const strip = page.getByTestId('note-strip');
+  const [supplier, client] = [strip.getByTestId('note-card').filter({ hasText: 'Relancer le fournisseur' }), page.getByTestId('note-layer').getByTestId('note-card')];
+  await expect(cards).toHaveCount(TOPICS + 1);
+  await page.getByTestId('ribbon-notes').click();
+  await expect(page.getByTestId('note-strip-show')).toBeVisible();
+  await expect(cards).toHaveCount(0);
+
+  await openByShortcut(page);
+  await typeWord(page, 'relancer fournisseur');
+  await expect(hitsOf(page)).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(cards).toHaveCount(TOPICS + 1);
+  await expect(page.getByTestId('ribbon-notes')).toHaveAttribute('aria-pressed', 'true');
+  await expect(supplier).toHaveAttribute('aria-current', 'true');
+  // The last of a strip that shows a few rows only: the browser had to scroll the strip to it.
+  await expectSeen(supplier, () => boxOf(strip));
+  expect(await strip.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect(page.getByTestId(FIELD)).toBeFocused();
+
+  // Hidden again, the one on the canvas: the focus of the field is enough to walk to it.
+  await page.getByTestId('ribbon-notes').click();
+  await expect(cards).toHaveCount(0);
+  await page.getByTestId(FIELD).click();
+  await typeWord(page, 'relancer client');
+  await expect(hitsOf(page)).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(cards).toHaveCount(TOPICS + 1);
+  await expect(client).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('[data-note-id][aria-current="true"]')).toHaveCount(1);
+  await expectSeen(client, () => seenCanvas(page));
+  expect(await zoomOf(page)).toBe(1);
+  await expect(page.getByTestId(FIELD)).toBeFocused();
 });

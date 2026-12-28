@@ -1,11 +1,12 @@
 // SheetPanel.test.tsx
 // The sheet panel: its head, its closing, the person responsible, the two modes, the saving as typed, the validation, the clarification (annex B 4).
 
-import { fireEvent, screen, within } from '@testing-library/react';
-import { i18next } from '../../shared/i18n/i18n.ts';
-import { callsTo } from '../../test/fakeApi.ts';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { i18next, loadLanguage } from '../../shared/i18n/i18n.ts';
+import { callsTo, heldReply } from '../../test/fakeApi.ts';
 import { mountSheet, renderSheet, STEP } from '../../test/sheetPanel.tsx';
 import { AUTHOR_ID, contentOf, documentOf, documentUseOf, inputOf, OTHER_ID, sheetViewOf } from '../../test/sheets.ts';
+import { createSheetMarks } from '../map/state/sheetMarks.ts';
 
 beforeEach(async () => {
   await i18next.changeLanguage('fr');
@@ -137,12 +138,71 @@ describe('the two modes (B-4-17 to B-4-20)', () => {
   });
 });
 
+describe('the mark of the step, given by the map (ADR 144 point 5)', () => {
+  const DOWN = { refused: 503, code: 'SERVICE_INDISPONIBLE', message: 'Service indisponible.' } as const;
+  /** Waits for what a reply set in motion after the panel closed. */
+  const settled = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 20); }));
+
+  it('a send that fails while the panel is open marks nothing; closed on it, the panel marks its step once the reply of its last send comes', async () => {
+    const marks = createSheetMarks();
+    const last = heldReply();
+    const { record, unmount } = await renderSheet(sheetViewOf(), { 'PUT /api/steps/s2/sheet': [DOWN, last.reply] }, { marks });
+    fireEvent.change(screen.getByTestId('sheet-purpose'), { target: { value: 'Facturer' } });
+    await vi.waitFor(() => { expect(record.notes).toEqual([['Service indisponible.', 'error']]); }, { timeout: 3000 });
+    expect(marks.getState().steps).toEqual([]);
+    unmount();
+    await settled();
+    expect(marks.getState().steps).toEqual([]);
+    last.give(DOWN);
+    await vi.waitFor(() => { expect(marks.getState().steps).toEqual(['s2']); });
+  });
+
+  it('closed with nothing to save, the panel drops the mark of its step once it showed its editable form; read only or never read, it keeps it', async () => {
+    const marks = createSheetMarks();
+    marks.getState().mark('s2');
+    const reading = mountSheet({ 'GET /api/steps/s2/sheet': { json: sheetViewOf() } }, { marks, readOnly: true });
+    await screen.findByTestId('sheet-read');
+    reading.unmount();
+    mountSheet({ 'GET /api/steps/s2/sheet': { pending: true } }, { marks }).unmount();
+    await settled();
+    expect(marks.getState().steps).toEqual(['s2']);
+    (await renderSheet(sheetViewOf(), {}, { marks })).unmount();
+    await vi.waitFor(() => { expect(marks.getState().steps).toEqual([]); });
+  });
+
+  it('a marked step opens on the free text whatever its content; the mark of another step changes nothing', async () => {
+    const marks = createSheetMarks();
+    marks.getState().mark('s3');
+    const filled = sheetViewOf({ content: contentOf({ purpose: 'Facturer' }) });
+    const other = await renderSheet(filled, {}, { marks });
+    expect(screen.getByTestId('sheet-mode-form')).toHaveAttribute('aria-checked', 'true');
+    other.unmount();
+    await settled();
+    marks.getState().mark('s2');
+    await renderSheet(filled, {}, { marks });
+    expect(screen.getByTestId('sheet-mode-free')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('sheet-free-text')).toBeInTheDocument();
+  });
+});
+
 describe('a sheet that is gone or refused', () => {
   it('says the refusal of the reading', async () => {
     const { record } = mountSheet({ 'GET /api/steps/s2/sheet': { refused: 404, code: 'INTROUVABLE', message: 'Étape introuvable.' } });
     await vi.waitFor(() => {
       expect(record.notes).toEqual([['Étape introuvable.', 'error']]);
     });
-    expect(screen.getByTestId('sheet-loading')).toBeInTheDocument();
+    // The panel says it too instead of a reading that never ends (3.6, lot 13, task 13.25).
+    expect(screen.getByRole('alert')).toHaveTextContent('Étape introuvable.');
+    expect(screen.queryByTestId('sheet-loading')).toBeNull();
   });
 });
+
+describe('the title of the sheet, by the language of the screen (task 2.22, reprise c)', () => {
+  it('joins the code and the label of the step by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await renderSheet(sheetViewOf({ status: 'draft', completeness: 60 }));
+    expect(screen.getByTestId('sheet-title').textContent).toBe('VIS-E002・Vérifier la demande');
+  });
+});
+

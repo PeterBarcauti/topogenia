@@ -1,0 +1,22 @@
+{
+  "locale": {
+    "headers": {
+      "id": "Identifiant|Code|ID d’étape|ID de l’étape|ID d’étape du processus|ID de l’étape du processus|Numéro",
+      "label": "Étape|Libellé|Description|Nom|Description de l’étape du processus|Description d’étape du processus|Activité|Tâche",
+      "lane": "Couloir|Fonction|Acteur|Rôle|Responsable|Réalise",
+      "next": "Suivant|Suivants|Suivante|Suivantes|Étape suivante|Étapes suivantes|ID de l’étape suivante|ID d’étape suivante",
+      "connector": "Libellé flèche|Libellé de la flèche|Libellé du lien|Étiquette du connecteur|Étiquette|Condition",
+      "type": "Type|Type de forme|Forme",
+      "work": "Travail|Temps de travail|Durée de travail|Durée par exécution|Travail par exécution|Travail par exécution (min)",
+      "work_min": "Durée min|Durée minimale|Durée la plus courte|Travail min|Temps de travail min",
+      "work_max": "Durée max|Durée maximale|Durée la plus longue|Travail max|Temps de travail max",
+      "time": "Temps|Délai|Durée",
+      "raci_a": "Approuve",
+      "raci_s": "Soutient",
+      "raci_c": "Consulté",
+      "raci_i": "Informé",
+      "wait": "Attente|Temps d’attente"
+    },
+    "own_scripts": "none"
+  }
+}

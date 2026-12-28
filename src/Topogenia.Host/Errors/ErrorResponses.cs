@@ -34,8 +34,9 @@ public sealed class ErrorResponses
         if (refusal.Code == ErrorCodes.NotAuthenticated)
             return 401;
         // No voice of the computer could read the sentence (3.5, lot 13): the service is unavailable, the request was valid.
+        // A request that only waited behind another reading (3.6, lot 12) is told apart: too many at once, to send again.
         if (refusal.Code == Api.Presentation.SpeechErrors.Unavailable)
-            return 503;
+            return Api.Presentation.SpeechBusy.Is(refusal) ? 429 : 503;
         return refusal.Kind switch
         {
             RefusalKind.NotFound => 404,
@@ -139,8 +140,12 @@ public sealed class ErrorResponses
         return element;
     }
 
-    private static string LinePrefixed(int line, string language, string message) =>
-        string.Create(CultureInfo.InvariantCulture, $"L{line}{(language == "fr" ? " : " : ": ")}{message}");
+    /// <summary>The message of a line that does not say its line, behind its number as the language writes it (« L3 : … », « L3: … », « 3 行目：… »).</summary>
+    private string LinePrefixed(int line, string language, string message) =>
+        messages.Format(LinePrefix, language, new Dictionary<string, object?> { ["line"] = line, ["message"] = message });
+
+    /// <summary>The key of the message that puts the number of a line before the message of that line.</summary>
+    public const string LinePrefix = "LIGNE_PREFIXEE";
 
     /// <summary>The body of a failure that is not a refusal: the internal error, without any detail.</summary>
     public ErrorBody InternalError(string language) =>

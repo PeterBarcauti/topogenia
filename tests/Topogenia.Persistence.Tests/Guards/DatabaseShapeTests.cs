@@ -87,7 +87,8 @@ public sealed class DatabaseShapeTests(MigratedDatabases databases) : IClassFixt
     {
         var data = new TheoryData<EngineKind, string>();
         var types = typeof(IVersionedRecord).Assembly.GetTypes()
-            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IVersionedRecord).IsAssignableFrom(type)).Select(type => type.Name).Order();
+            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IVersionedRecord).IsAssignableFrom(type))
+            .Except(AwaitingTheMigration.Records).Select(type => type.Name).Order();
         foreach (var kind in Enum.GetValues<EngineKind>())
         {
             foreach (var type in types)

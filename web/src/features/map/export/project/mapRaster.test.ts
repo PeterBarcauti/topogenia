@@ -4,12 +4,16 @@
 import { i18next } from '../../../../shared/i18n/i18n.ts';
 import { sampleMap } from '../../../../test/maps.ts';
 import { svgText, windowPainter } from '../../state/actions/exports.ts';
+import { EXPORT_MAXIMUM, pixelRatio } from '../capture.ts';
 import { imagePlacement, PDF_MARGIN } from '../pdf.ts';
 import { PAPERS, WALL_DPI, type WallPage } from '../wallPrint.ts';
-import { mapRaster, rasterPage, viewBoxOf } from './mapRaster.ts';
+import { mapRaster, newSheetMemory, rasterPage, sheetPage, sheetRaster, viewBoxOf } from './mapRaster.ts';
 
 /** A white pixel. */
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+/** A JPEG address, as the painter of the sheet gives it. */
+const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 
 /** An image SVG of a size and a viewBox. */
 const svgOf = (viewBox: string, width = 1000, height = 500): string => `<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}" viewBox="${viewBox}"><title>x</title></svg>`;
@@ -110,5 +114,82 @@ describe('the image SVG without an editor', () => {
     expect(first).not.toBe('');
     expect(withCodes.text).toContain(`>${first}<`);
     expect(without.text).not.toContain(`>${first}<`);
+  });
+});
+
+describe('the picture of the sheet « Carte » (B7)', () => {
+  it('the image is never enlarged: a small map keeps its own size, its window the whole viewBox', () => {
+    const page = sheetPage(svgOf('-120 -40 1000 500'));
+    expect(page.window).toEqual({ x: -120, y: -40, width: 1000, height: 500 });
+    expect(page.pixels).toEqual({ width: 1000, height: 500 });
+    expect(page.marks).toEqual([]);
+  });
+
+  it.each([['0 0 24000 6000', { width: 12_000, height: 3000 }], ['0 0 5000 20000', { width: 3000, height: 12_000 }], ['0 0 12000 12000', { width: 12_000, height: 12_000 }]])(
+    'its longest side is at most the maximum of the export, the proportions kept (%s)', (viewBox, pixels) => {
+      expect(EXPORT_MAXIMUM).toBe(12_000);
+      expect(sheetPage(svgOf(viewBox)).pixels).toEqual(pixels);
+    },
+  );
+
+  it('a lower maximum given lowers the side, and never leaves a side without a pixel', () => {
+    expect(sheetPage(svgOf('0 0 1000 500'), 400).pixels).toEqual({ width: 400, height: 200 });
+    expect(sheetPage(svgOf('0 0 100000 10'), 12_000).pixels).toEqual({ width: 12_000, height: 1 });
+  });
+
+  it('the PNG of a French map is the same as before: its ratio is still twice, under the same maximum', () => {
+    expect(pixelRatio(1000, 500)).toBe(2);
+    expect(pixelRatio(24_000, 1000)).toBe(0.5);
+    expect(pixelRatio(30_000, 1000)).toBeCloseTo(0.4, 10);
+    expect(pixelRatio(6000, 1000)).toBe(2);
+    expect(pixelRatio(9000, 1000)).toBeCloseTo(12_000 / 9000, 10);
+  });
+
+  it('asks the painter once with its page and gives the picture with the size of its pixels', async () => {
+    const asked: WallPage[] = [];
+    const picture = await sheetRaster(svgOf('0 0 24000 6000'), (page) => {
+      asked.push(page);
+      return Promise.resolve(JPEG);
+    }, newSheetMemory());
+    expect(asked).toEqual([sheetPage(svgOf('0 0 24000 6000'))]);
+    expect(picture).toEqual({ dataUrl: JPEG, width: 12_000, height: 3000 });
+  });
+
+  it('the image of the last export is taken again only while the SVG text it comes from is the same', async () => {
+    const paint = vi.fn(() => Promise.resolve(JPEG));
+    const memory = newSheetMemory();
+    const first = svgOf('0 0 1000 500');
+    await sheetRaster(first, paint, memory);
+    await sheetRaster(first, paint, memory);
+    expect(paint).toHaveBeenCalledTimes(1);
+    // One byte of the text differs: the image is drawn again.
+    await sheetRaster(`${first}\n`, paint, memory);
+    expect(paint).toHaveBeenCalledTimes(2);
+    // The first text is no longer the last one: only the last image is kept.
+    await sheetRaster(first, paint, memory);
+    expect(paint).toHaveBeenCalledTimes(3);
+    // The same text under another maximum is another image.
+    await sheetRaster(first, paint, memory, 400);
+    expect(paint).toHaveBeenCalledTimes(4);
+  });
+
+  it('a painter that fails keeps nothing: the next export draws again', async () => {
+    const svg = svgOf('0 0 1000 500');
+    const memory = newSheetMemory();
+    await expect(sheetRaster(svg, () => Promise.reject(new Error('broken')), memory)).rejects.toThrow('broken');
+    const paint = vi.fn(() => Promise.resolve(JPEG));
+    await sheetRaster(svg, paint, memory);
+    expect(paint).toHaveBeenCalledTimes(1);
+  });
+
+  it('a picture that is not a JPEG is given back but never kept: the next call draws again', async () => {
+    const memory = newSheetMemory();
+    const svg = svgOf('0 0 1000 500');
+    const paint = vi.fn().mockResolvedValueOnce('data:,').mockResolvedValue(JPEG);
+    expect((await sheetRaster(svg, paint, memory)).dataUrl).toBe('data:,');
+    expect(memory.last).toBeNull();
+    expect((await sheetRaster(svg, paint, memory)).dataUrl).toBe(JPEG);
+    await sheetRaster(svg, paint, memory);
+    expect(paint).toHaveBeenCalledTimes(2);
   });
 });

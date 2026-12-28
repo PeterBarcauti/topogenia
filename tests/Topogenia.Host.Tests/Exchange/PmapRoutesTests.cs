@@ -1,6 +1,7 @@
 // PmapRoutesTests.cs
-// The .pmap routes through the whole host on both databases (ADR 054, A-1.2-15 to 22): opening, faults in two languages, limit, copy, duplication.
+// The .pmap routes through the whole host on both databases (ADR 054, A-1.2-15 to 22): opening, faults in two languages, limit, copy and the name of its download, duplication.
 
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Topogenia.Host.Api.Exchange;
 using Topogenia.Host.Tests.Infrastructure;
@@ -135,6 +136,32 @@ public sealed class PmapRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
             second.GetProperty("steps").EnumerateArray().Select(step => (step.GetProperty("label").GetString(), step.GetProperty("column").GetInt32())));
         (await reader.GetAsync($"/api/projects/{id}/pmap?with_sheets=oui")).Refused(400, "VALEUR_INVALIDE");
     }
+
+    /// <summary>
+    /// ADR 148, point 5: the name of a project in any writing keeps its form in the name of the copy. The header gives it
+    /// in UTF-8 (`filename*`), beside a name in ASCII for the browsers of before.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_download_header_carries_a_japanese_name_in_both_modes(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        using var admin = project.Admin;
+        var opened = await OpenAsync(admin, TestPmaps.WithSheet, name: "受注・出荷");
+
+        var copy = await admin.GetAsync($"/api/projects/{opened.GetProperty("id").GetGuid()}/pmap");
+
+        var header = NameValueWithParametersHeaderValue.Parse(copy.Headers["Content-Disposition"]);
+        var encoded = Parameter("filename*");
+        Assert.StartsWith(Utf8Prefix, encoded, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches($"^{opened.GetProperty("code").GetString()}_受注-出荷_\\d{{4}}-\\d{{2}}-\\d{{2}}\\.pmap$", Uri.UnescapeDataString(encoded[Utf8Prefix.Length..]));
+        Assert.True(Parameter("filename").All(char.IsAscii), Parameter("filename"));
+
+        string Parameter(string name) => header.Parameters.Single(parameter => parameter.Name == name).Value ?? string.Empty;
+    }
+
+    /// <summary>The charset and the empty language that open a parameter in UTF-8 of a header (RFC 5987, `filename*`).</summary>
+    private const string Utf8Prefix = "UTF-8''";
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]

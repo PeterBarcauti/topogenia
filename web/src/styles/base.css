@@ -11,6 +11,8 @@ body {
   color: var(--text);
   background: var(--bg-app);
   -webkit-font-smoothing: antialiased;
+  /* The kana and the punctuation of the writings without spaces broken on screen as the exports break them (decision 147). */
+  line-break: strict;
 }
 
 code, kbd { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

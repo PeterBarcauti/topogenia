@@ -211,7 +211,7 @@ public sealed class FlowPresentationCommentStoreTests(MigratedDatabases database
     public async Task A_trashed_project_is_purged_with_every_line_of_the_comments_of_its_flows_and_of_its_steps_and_another_project_keeps_its_own(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var (purged, other) = (await PurgeBench.GraphAsync(database), await PurgeBench.GraphAsync(database));
+        var (purged, other) = (await PurgeBench.PurgeableGraphAsync(database), await PurgeBench.PurgeableGraphAsync(database));
         // Every flow of the project, the one already in the trash too: its comment waited there for its restoration.
         var mine = purged.Of<Flow>().SelectMany(flow => new[]
         {

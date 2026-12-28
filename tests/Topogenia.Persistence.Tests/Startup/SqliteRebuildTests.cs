@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Topogenia.Application.Ports;
+using Topogenia.Domain.Model;
+using Topogenia.Domain.Workspace;
 using Topogenia.Persistence.Model;
 using Topogenia.Persistence.Schema;
 using Topogenia.Persistence.Tests.Infrastructure;
@@ -31,7 +33,9 @@ public sealed class SqliteRebuildTests
         [TableNames.AssistantSettings, TableNames.MapSummary, TableNames.StreamSnapshot, TableNames.PresentationComment, TableNames.FlowPresentationComment,
             TableNames.PresentationVoice,
             TableNames.ProjectRuleSet, TableNames.ProjectRule,
-            TableNames.Milestone, TableNames.MilestoneContent];
+            TableNames.Milestone, TableNames.MilestoneContent,
+            TableNames.MapNote, TableNames.MapAttachment, TableNames.AttachmentContent, TableNames.MilestoneAttachment, TableNames.ProjectTool,
+            TableNames.StepSheetVersionTranslation];
 
     private const string InitialMigration = "20261023074737_Initial";
 
@@ -82,6 +86,20 @@ public sealed class SqliteRebuildTests
         return graph;
     }
 
+    /// <summary>
+    /// The records before the descent, each operation under the identifier the way up gave it: the 3.6 gives every
+    /// existing operation a new identifier (lot 13, cadrage 2.2), the descent below it having dropped the column; the rest
+    /// of an operation is kept, matched by its sheet and its rank. With them, the names of tools the way up gave the
+    /// project, which had none (E-DD-3): the caller checks them against the sheets.
+    /// </summary>
+    private static ProjectWorkspace WhatTheWayUpGave(ProjectWorkspace before, ProjectWorkspace after)
+    {
+        var identifiers = after.All<SheetOperation>().ToDictionary(operation => (operation.SheetId, operation.Position), operation => operation.Id);
+        return new ProjectWorkspace(before.ProjectId, [.. WorkspaceRecords.Of(before).Values.Select(record =>
+            record is SheetOperation operation ? operation with { Id = identifiers[(operation.SheetId, operation.Position)] } : record),
+            .. after.All<ProjectTool>()]);
+    }
+
     private static async Task TakeDownToInitialAsync(TestDatabase database)
     {
         await using (var context = database.Engine.CreateMigrationContext())
@@ -101,12 +119,21 @@ public sealed class SqliteRebuildTests
         var state = await new SchemaMigrations(database.Engine, new FixedClock()).MigrateAsync(Token);
 
         Assert.Equal(SchemaStatus.UpToDate, state.Status);
-        WorkspaceRecords.AssertSame(before, (await PurgeBench.LoadAsync(database, graph.Project.Id))!);
-        foreach (var record in graph.Records)
+        var after = (await PurgeBench.LoadAsync(database, graph.Project.Id))!;
+        WorkspaceRecords.AssertSame(WhatTheWayUpGave(before, after), after);
+        Assert.Empty(before.All<ProjectTool>());
+        Assert.Equal(graph.Sheets.Select(sheet => sheet.Tools!).Concat(graph.Operations.Select(operation => operation.Tool).OfType<string>()).Distinct().Order(StringComparer.Ordinal),
+            after.All<ProjectTool>().Select(tool => tool.Name).Order(StringComparer.Ordinal));
+        Assert.All(before.All<SheetOperation>(), operation => Assert.DoesNotContain(after.All<SheetOperation>(), other => other.Id == operation.Id));
+        // The journal of the undo is emptied by the 3.6 (lot 13, Q13), its entries naming the operations by their rank.
+        foreach (var record in graph.Records.Where(record => record is not SheetOperation and not OperationLogEntry))
             Assert.True(await PurgeBench.ExistsAsync(database, record));
+        Assert.Equal(0, await PurgeBench.LogEntriesAsync(database, graph.Project.Id));
         var rebuilt = await DescribeAsync(database);
-        // The indexes of the tables created after the initial migration (the summaries of the maps, plan 3.1, lot R) are new.
-        Assert.Equal(Indexes(described), [.. Indexes(rebuilt).Where(line => !CreatedAfterTheInitial.Contains(line.Split('|')[2], StringComparer.Ordinal))]);
+        // The indexes of the tables created after the initial migration (the summaries of the maps, plan 3.1, lot R) are new,
+        // and so is the index of the operations on their sheet and rank, their key until the 3.6 (lot 13, cadrage 2.2).
+        Assert.Equal(Indexes(described), [.. Indexes(rebuilt).Where(line => !CreatedAfterTheInitial.Contains(line.Split('|')[2], StringComparer.Ordinal)
+            && line.Split('|')[1] != "IX_step_operation_sheet_id_position")]);
         var (old, tables) = (Tables(described), Tables(rebuilt));
         Assert.Equal(old.Keys.Concat(CreatedAfterTheInitial).Order(StringComparer.Ordinal), tables.Keys.Order(StringComparer.Ordinal));
         await using (var context = database.Context())

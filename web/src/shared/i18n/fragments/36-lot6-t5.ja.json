@@ -1,0 +1,39 @@
+{
+  "improvement_sheet": {
+    "blocks": {
+      "theme": "テーマ",
+      "situation": "現状把握",
+      "causes": "主な問題点",
+      "measures": "対策",
+      "effect": "効果",
+      "next": "今後の進め方"
+    },
+    "none": "なし（改善提案）",
+    "photo_side": "スナップショット「{{label}}」（{{date}}）",
+    "no_map_photo": "前のマップは、スナップショットでは表示できません。",
+    "photo_regard": "このスナップショットはファシリテーターから見た状態で、下書きを含みます。",
+    "reference_refreshed": "この基準は {{date}} に元のプロジェクトをもとに更新されたもので、更新した人から見た状態です。下書きがどう含まれるかは、元のプロジェクトでのその人の役割によりますが、その役割は基準に残りません。",
+    "causes_photo_other": "未解決の問題点は {{count}} 件、損失時間は月あたり {{hours}} です。スナップショットには一覧がありません。",
+    "measures_photo": "削除された問題点の対策は、スナップショットでは表示できません。",
+    "effect_photo": "削減工数、金額での効果、解決した問題点、ステップの削除・追加・変更は、スナップショットでは表示できません。",
+    "removed": "削除済み",
+    "detached": "ステップなし",
+    "and_more_other": "ほか {{count}} 件",
+    "charge": "工数：前 {{before}}、後 {{after}}",
+    "hours_saved": "削減工数：月あたり {{month}}、年あたり {{year}}",
+    "hours_saved_at_least": "削減工数：少なくとも月あたり {{month}}、年あたり {{year}}",
+    "charge_increase": "工数の増加：月あたり {{month}}、年あたり {{year}}",
+    "money_saved": "削減額：年あたり {{amount}}（時間単価 {{rate}}）",
+    "money_saved_at_least": "削減額：少なくとも年あたり {{amount}}（時間単価 {{rate}}）",
+    "cost_increase": "費用の増加：年あたり {{amount}}（時間単価 {{rate}}）",
+    "not_established": {
+      "before": "前の工数が不完全なため、削減工数は算出できません。",
+      "after": "後の工数が不完全なため、削減工数は算出できません。",
+      "both": "前と後の工数がどちらも不完全なため、削減工数は算出できません。"
+    },
+    "pain_points": "問題点：解決 {{closed}} 件、再開 {{reopened}} 件、新規 {{added}} 件、未解決のまま {{open}} 件",
+    "steps": "ステップ：削除 {{removed}}、追加 {{added}}、変更 {{changed}}",
+    "quantitative": "定量効果",
+    "qualitative": "定性効果"
+  }
+}

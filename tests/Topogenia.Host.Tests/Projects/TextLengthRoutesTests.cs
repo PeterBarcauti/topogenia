@@ -13,17 +13,17 @@ public sealed class TextLengthRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task A_display_name_of_128_characters_is_kept_and_one_of_129_is_refused_too_long_naming_the_field_and_its_bound(EngineKind kind)
     {
-        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
-        using var reader = project.Reader;
-        async Task<int> VersionAsync() => (await reader.GetAsync("/api/me")).Ok().GetProperty("version").GetInt32();
+        // A user of its own: the name kept stays on his profile, and the host is shared by the class.
+        using var user = (await hosts.OfAsync(kind)).As($@"TEST\name{Guid.NewGuid():N}"[..21]);
+        async Task<int> VersionAsync() => (await user.GetAsync("/api/me")).Ok().GetProperty("version").GetInt32();
         var longest = new string('é', 128);
 
-        var details = (await reader.PatchAsync("/api/me", new { display_name = longest + "e" }, await VersionAsync())).Refused(400, "TEXTE_TROP_LONG");
+        var details = (await user.PatchAsync("/api/me", new { display_name = longest + "e" }, await VersionAsync())).Refused(400, "TEXTE_TROP_LONG");
         Assert.Equal(("display_name", 128), (details.GetProperty("field").GetString(), details.GetProperty("max").GetInt32()));
-        Assert.NotEqual(longest, (await reader.GetAsync("/api/me")).Ok().GetProperty("display_name").GetString());
+        Assert.NotEqual(longest, (await user.GetAsync("/api/me")).Ok().GetProperty("display_name").GetString());
 
-        Assert.Equal(longest, (await reader.PatchAsync("/api/me", new { display_name = longest }, await VersionAsync())).Ok().GetProperty("display_name").GetString());
-        Assert.Equal(longest, (await reader.GetAsync("/api/me")).Ok().GetProperty("display_name").GetString());
+        Assert.Equal(longest, (await user.PatchAsync("/api/me", new { display_name = longest }, await VersionAsync())).Ok().GetProperty("display_name").GetString());
+        Assert.Equal(longest, (await user.GetAsync("/api/me")).Ok().GetProperty("display_name").GetString());
     }
 
     [Theory]

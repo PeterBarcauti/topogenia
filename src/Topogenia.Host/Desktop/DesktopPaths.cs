@@ -42,15 +42,26 @@ public sealed record DesktopPaths(string Folder, string DataFile)
         var dataFile = string.IsNullOrWhiteSpace(options.DataFile)
             ? DesktopDataFile.DefaultPathIn(folder)
             : Path.GetFullPath(options.DataFile, folder);
-        return new DesktopPaths(folder, dataFile);
+        var paths = new DesktopPaths(folder, dataFile);
+        // A trial build never opens the real data file, whatever moved the file there; nothing for the published version.
+        DesktopTrialGuard.EnsurePathsIsolated(paths);
+        return paths;
     }
 
-    /// <summary>The folder of the product of the configuration, else the default one of the user (of the package, if any).</summary>
+    /// <summary>
+    /// The folder of the product of the configuration, else the default one of the user (of the package, if any). A trial
+    /// build refuses here, before anything is read or created, the default folder and any folder that leads to it
+    /// (<see cref="DesktopTrialGuard"/>); the published version goes through unchanged.
+    /// </summary>
     private static string FolderOf(DesktopOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return string.IsNullOrWhiteSpace(options.Folder)
-            ? DesktopPackage.DefaultFolderOf(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DesktopPackage.FamilyName)
-            : Path.GetFullPath(options.Folder);
+        DesktopTrialGuard.EnsureFolderIsolated(options.Folder);
+        if (!string.IsNullOrWhiteSpace(options.Folder))
+            return Path.GetFullPath(options.Folder);
+        // A test gives the folder of the local data it made: none ever resolves the folder of the real data of a person.
+        return DesktopTrialGuard.GivenEnvironment is { } given
+            ? DesktopPackage.DefaultFolderOf(given.LocalApplicationData, given.PackageFamily)
+            : DesktopPackage.DefaultFolderOf(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DesktopPackage.FamilyName);
     }
 }

@@ -6,7 +6,10 @@ using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Persistence.Tests.Infrastructure;
 
-/// <summary>The records of a workspace of every type of the model a workspace can hold (the log and the audit aside).</summary>
+/// <summary>
+/// The records of a workspace of every type of the model a workspace can hold (the log and the audit aside), the records
+/// of the reopening of the core included (3.6, lot 13).
+/// </summary>
 public static class WorkspaceRecords
 {
     private static readonly Func<ProjectWorkspace, IEnumerable<IRecord>>[] Types =
@@ -14,6 +17,7 @@ public static class WorkspaceRecords
         All<AppUser>, All<Project>, All<ProjectCounter>, All<ProjectMember>, All<DeletionBatch>, All<ProcessMap>, All<Lane>, All<Step>,
         All<Flow>, All<StepRaci>, All<Dissolution>, All<DissolutionStep>, All<DissolutionObject>, All<StepSheet>, All<SheetOperation>,
         All<StepSheetVersion>, All<Document>, All<DocumentUse>, All<PainPoint>, All<PainPointStatusChange>, All<Translation>, All<RuleSet>, All<Rule>,
+        All<MapNote>, All<MapAttachment>, All<MilestoneAttachment>, All<ProjectTool>, All<StepSheetVersionTranslation>,
     ];
 
     public static Dictionary<RecordKey, IRecord> Of(ProjectWorkspace workspace)

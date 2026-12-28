@@ -1,14 +1,23 @@
 // draft.test.ts
 // The sheet as typed: the draft read from the content, what is sent of it, the mode at the loading, the summary of the map, the tools offered (annex B 4).
 
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contentOf, sheetViewOf } from '../../../test/sheets.ts';
 import { bodyOf, boundOutOfOrder, citedTools, draftOf, EMPTY_DRAFT, offeredTools, inOrderDraft, onlyFreeText, summaryOf } from './draft.ts';
+
+/** A browser set to Turkish: every locale lower-casing is asked in that language, as the browser would. */
+function inTurkishBrowser(): void {
+  const original: unknown = Reflect.get(String.prototype, 'toLocaleLowerCase');
+  vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (this: string) {
+    return String(Reflect.apply(original as () => string, this, ['tr']));
+  });
+}
 
 describe('what is sent (B-4-47 to B-4-49)', () => {
   it('trims the texts, leaves out the empty fields and the operations without text, sends an empty free text as null', () => {
     const body = bodyOf({
       ...EMPTY_DRAFT, actor: '  ', purpose: '  Facturer le client ', tools: 'Tableur', frequency: 'weekly', duration: '20',
-      procedure: [{ text: ' Extraire ', tool: '  ', nature: 'extract' }, { text: '   ', tool: 'Messagerie', nature: 'send' }, { text: 'Contrôler', tool: ' ERP ', nature: null }],
+      procedure: [{ text: ' Extraire ', tool: '  ', nature: 'extract' }, { text: '   ', tool: 'Messagerie', nature: 'send' }, { text: 'Contrôler', tool: ' Calc ', nature: null }],
       freeText: '   ',
     });
     expect(body).toEqual({
@@ -16,7 +25,7 @@ describe('what is sent (B-4-47 to B-4-49)', () => {
         purpose: { value: 'Facturer le client', number: null }, tools: { value: 'Tableur', number: null }, frequency: { value: 'weekly', number: null },
         duration_minutes: { value: null, number: 20 },
       },
-      procedure: [{ text: 'Extraire', tool: null, nature: 'extract' }, { text: 'Contrôler', tool: 'ERP', nature: null }],
+      procedure: [{ id: null, text: 'Extraire', tool: null, nature: 'extract' }, { id: null, text: 'Contrôler', tool: 'Calc', nature: null }],
       free_text: null, rules: [],
     });
   });
@@ -26,6 +35,16 @@ describe('what is sent (B-4-47 to B-4-49)', () => {
       { fields: { duration_minutes: { value: null, number: 0 } }, procedure: [], free_text: 'Libre', rules: [] },
       { fields: {}, procedure: [], free_text: null, rules: [] },
       { fields: {}, procedure: [], free_text: null, rules: [] },
+    ]);
+  });
+});
+
+describe('the identifiers of the operations (3.6, lot 13, task 13.25)', () => {
+  it('are read with the procedure and sent back with it, null for a line the host never saw', () => {
+    const draft = draftOf(contentOf({ procedure: [{ id: 'o1', text: 'Saisir', tool: null, nature: null }, { text: 'Classer', tool: null, nature: null }] }));
+    expect(draft.procedure).toEqual([{ id: 'o1', text: 'Saisir', tool: '', nature: null }, { text: 'Classer', tool: '', nature: null }]);
+    expect(bodyOf({ ...draft, procedure: [...draft.procedure].reverse() }).procedure).toEqual([
+      { id: null, text: 'Classer', tool: null, nature: null }, { id: 'o1', text: 'Saisir', tool: null, nature: null },
     ]);
   });
 });
@@ -48,11 +67,11 @@ describe('the rules sent (lot 4, B2; contract A, 5.1)', () => {
 describe('the draft read and the mode chosen (B-4-19, B-4-20)', () => {
   it('reads each field, the duration as typed, the procedure with an empty tool for none, the free text', () => {
     const content = contentOf({
-      actor: 'Assistante', purpose: 'Facturer', tools: 'ERP', frequency: 'monthly', duration_minutes: 12.5,
+      actor: 'Assistante', purpose: 'Facturer', tools: 'Calc', frequency: 'monthly', duration_minutes: 12.5,
       procedure: [{ text: 'Saisir', tool: null, nature: 're_enter' }], free_text: 'Notes',
     });
     expect(draftOf(content)).toEqual({
-      actor: 'Assistante', purpose: 'Facturer', tools: 'ERP', frequency: 'monthly', duration: '12.5', durationMin: '', durationMax: '', leadTime: '', leadTimeUnit: 'hour',
+      actor: 'Assistante', purpose: 'Facturer', tools: 'Calc', frequency: 'monthly', duration: '12.5', durationMin: '', durationMax: '', leadTime: '', leadTimeUnit: 'hour',
       procedure: [{ text: 'Saisir', tool: '', nature: 're_enter' }], freeText: 'Notes', rules: [],
     });
     expect(draftOf(contentOf())).toEqual(EMPTY_DRAFT);
@@ -96,7 +115,7 @@ describe('the draft read and the mode chosen (B-4-19, B-4-20)', () => {
 
   it('opens on the free text when the sheet holds only a free text', () => {
     expect([
-      onlyFreeText(contentOf({ free_text: 'Notes' })), onlyFreeText(contentOf()), onlyFreeText(contentOf({ free_text: 'Notes', tools: 'ERP' })),
+      onlyFreeText(contentOf({ free_text: 'Notes' })), onlyFreeText(contentOf()), onlyFreeText(contentOf({ free_text: 'Notes', tools: 'Calc' })),
       onlyFreeText(contentOf({ free_text: 'Notes', procedure: [{ text: 'Saisir', tool: null, nature: null }] })), onlyFreeText(contentOf({ free_text: 'Notes', duration_minutes: 0 })),
     ]).toEqual([true, false, false, false, false]);
   });
@@ -114,10 +133,20 @@ describe('the summary of the map (B-4-50)', () => {
 
 describe('the tools offered (B-4-24)', () => {
   it('reads the tools cited, split on commas, semicolons and line breaks', () => {
-    expect(citedTools(' ERP, Tableur ;Messagerie\n\n Portail ,')).toEqual(['ERP', 'Tableur', 'Messagerie', 'Portail']);
+    expect(citedTools(' Calc, Tableur ;Messagerie\n\n Portail ,')).toEqual(['Calc', 'Tableur', 'Messagerie', 'Portail']);
   });
 
   it('offers the suggestions not cited yet, whatever their case', () => {
-    expect(offeredTools(['ERP', 'Tableur', 'Portail'], 'erp; tableur')).toEqual(['Portail']);
+    expect(offeredTools(['Calc', 'Tableur', 'Portail'], 'calc; tableur')).toEqual(['Portail']);
+  });
+});
+
+describe('the tools offered in a Turkish browser (F-284)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a suggested tool already cited is left out in a Turkish browser', () => {
+    inTurkishBrowser();
+    expect(offeredTools(['Visio', 'Tableur'], 'VISIO; mail')).toEqual(['Tableur']);
+    expect(offeredTools(['VISIO'], 'visio')).toEqual([]);
   });
 });

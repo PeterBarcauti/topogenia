@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "file_read_encoding": "「{{name}}」を入力欄に読み込みました（{{encoding}}）。"
+    }
+  },
+  "locale": {
+    "encoding": "shift_jis"
+  }
+}

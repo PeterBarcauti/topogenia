@@ -1,6 +1,7 @@
 // bpmnDocumentation.ts
 // The documentation a .bpmn carries in its own tags (ADR 106): the context of the project on the collaboration, the whole sheet of a step on its node, its rules with their titles, in Markdown and in the language shown, so that the file says everything without any other file; never the location of a document.
 
+import { aside, clauses, facts, listed } from '../../../../shared/i18n/assembly.ts';
 import type { Translate } from '../../../../shared/i18n/i18n.ts';
 import type { PmapDocument, PmapDocumentEntry, PmapSheet, PmapStep, PmapUse } from '../../../../shared/pmap.ts';
 import { plainNumber } from './bpmnText.ts';
@@ -44,7 +45,7 @@ const join = (lines: readonly (string | null)[]): string => lines.filter((text):
 export function projectDocumentation(document: PmapDocument, context: ProjectContext, t: Translate): string {
   const project = document.project;
   return join([
-    `# ${project.name}${project.code === undefined ? '' : ` (${project.code})`}`,
+    `# ${project.code === undefined ? project.name : aside(project.name, project.code, t)}`,
     t('bpmn.doc.map', { name: context.mapTitle }),
     context.classification === null ? null : t('bpmn.doc.classification', { value: context.classification }),
     t('bpmn.doc.language', { language: context.language }),
@@ -61,7 +62,7 @@ function entry(document: PmapDocumentEntry, t: Translate): string {
     document.medium === undefined ? null : t(`sheet.document.media.${document.medium}`),
     document.wait_hours === undefined ? null : t('bpmn.doc.wait', { hours: plainNumber(document.wait_hours) }),
   ].filter((part): part is string => part !== null);
-  return parts.length === 0 ? document.name : `${document.name} (${parts.join(', ')})`;
+  return parts.length === 0 ? document.name : aside(document.name, listed(parts, t), t);
 }
 
 /** A use of an output of another step: its name, the step that makes it, its wait, its part usable as is. */
@@ -73,7 +74,7 @@ function used(use: PmapUse, context: StepContext, t: Translate): string {
     use.percent_complete_accurate === undefined ? null : t('sheet.document.percent_short', { percent: use.percent_complete_accurate }),
   ].filter((part): part is string => part !== null);
   const name = context.documentName(use.document);
-  return parts.length === 0 ? name : `${name} (${parts.join(', ')})`;
+  return parts.length === 0 ? name : aside(name, listed(parts, t), t);
 }
 
 /** The durations and the frequency of a sheet, on one line each. */
@@ -84,7 +85,7 @@ function timing(sheet: PmapSheet, t: Translate): (string | null)[] {
       : sheet.duration_max_minutes !== undefined ? t('sheet.duration_at_most', { count: sheet.duration_max_minutes, max: plainNumber(sheet.duration_max_minutes) }) : null;
   const duration = sheet.duration_minutes === undefined ? null : t('sheet.duration_value', { count: sheet.duration_minutes });
   return [
-    duration === null && bounds === null ? null : field(t, t('sheet.duration'), [duration, bounds].filter((part) => part !== null).join(', ')),
+    duration === null && bounds === null ? null : field(t, t('sheet.duration'), listed([duration, bounds].filter((part): part is string => part !== null), t)),
     sheet.lead_time === undefined ? null : field(t, t('sheet.lead_time'), t(`sheet.lead_time_value.${sheet.lead_time.unit}`, { count: sheet.lead_time.value })),
     sheet.frequency === undefined ? null : field(t, t('sheet.frequency'), t(`map.frequencies.${sheet.frequency}`)),
   ];
@@ -96,7 +97,7 @@ function procedure(sheet: PmapSheet, t: Translate): string | null {
   if (tasks.length === 0) return null;
   const lines = tasks.map((task, index) => {
     const tags = [task.tool, task.nature === undefined ? undefined : t(`sheet.natures.${task.nature}`)].filter((tag): tag is string => tag !== undefined && tag !== '');
-    return `${String(index + 1)}. ${task.text ?? ''}${tags.length === 0 ? '' : ` [${tags.join(' · ')}]`}`;
+    return `${String(index + 1)}. ${task.text ?? ''}${tags.length === 0 ? '' : ` [${facts(tags, t)}]`}`;
   });
   return field(t, t('sheet.procedure'), `\n${lines.join('\n')}`);
 }
@@ -113,7 +114,7 @@ function painPoint(point: StepPainPoint, t: Translate): string {
     use.owner === undefined ? null : t('sheet.pain_point.plan_owner', { owner: use.owner }),
     use.due_date === undefined ? null : t('sheet.pain_point.plan_due', { date: use.due_date }),
   ].filter((part): part is string => part !== null);
-  return field(t, title, parts.join(' ; '));
+  return field(t, title, clauses(parts, t));
 }
 
 /** The rules the sheet applies, in its order, each with its title; a number without a rule said to define; nothing without one. */
@@ -124,13 +125,13 @@ function rules(sheet: PmapSheet, context: StepContext, t: Translate): string | n
     const title = context.ruleTitle(id);
     return title === null ? t('bpmn.rule_unknown', { id }) : `${id} ${title}`;
   });
-  return t('bpmn.rules_cited', { list: cited.join(' ; ') });
+  return t('bpmn.rules_cited', { list: clauses(cited, t) });
 }
 
 /** The roles of the step: its R, the lane of the step, then the other lanes by their letter. */
 function roles(step: PmapStep, context: StepContext, t: Translate): string {
   const others = Object.entries(step.raci ?? {}).filter(([, letter]) => letter !== 'R').map(([lane, letter]) => field(t, t(`raci.names.${letter}`), context.laneName(lane)));
-  return [field(t, t('raci.names.R'), context.laneName(step.lane)), ...others].join(' ; ');
+  return clauses([field(t, t('raci.names.R'), context.laneName(step.lane)), ...others], t);
 }
 
 /** The documentation of a step: its code and label, its roles, its value, its sheet, its documents, its pain points, its comment. */
@@ -148,8 +149,8 @@ export function stepDocumentation(step: PmapStep, context: StepContext, t: Trans
     line(t, t('sheet.purpose'), sheet.purpose),
     procedure(sheet, t),
     sheet.free_text === undefined ? null : field(t, t('sheet.free_title'), `\n${sheet.free_text}`),
-    line(t, t('sheet.inputs'), [...(sheet.inputs ?? []).map((input) => entry(input, t)), ...(sheet.uses ?? []).map((use) => used(use, context, t))].join(' ; ')),
-    line(t, t('sheet.outputs'), (sheet.outputs ?? []).map((output) => entry(output, t)).join(' ; ')),
+    line(t, t('sheet.inputs'), clauses([...(sheet.inputs ?? []).map((input) => entry(input, t)), ...(sheet.uses ?? []).map((use) => used(use, context, t))], t)),
+    line(t, t('sheet.outputs'), clauses((sheet.outputs ?? []).map((output) => entry(output, t)), t)),
     ...context.painPoints.map((point) => painPoint(point, t)),
     line(t, t('translations.types.presentation_comment'), context.comment),
   ]);

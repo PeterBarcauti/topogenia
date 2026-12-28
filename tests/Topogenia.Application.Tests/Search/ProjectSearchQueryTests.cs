@@ -253,8 +253,9 @@ public sealed class ProjectSearchQueryTests
         }
     }
 
+    /// <summary>A pain point raised on no step was not searched before the 3.6: found since, on the root map alone (lot 13, cadrage 3.14).</summary>
     [Fact]
-    public async Task Deleted_steps_maps_out_of_the_tree_and_pain_points_without_step_are_not_found()
+    public async Task Deleted_steps_and_maps_out_of_the_tree_are_not_found_and_a_pain_point_without_step_is_found_once()
     {
         var project = new TestProject();
         Named(project, project.Step(0), "Facture A");
@@ -275,8 +276,8 @@ public sealed class ProjectSearchQueryTests
         foreach (Guid? asked in new Guid?[] { null, dropped, orphan })
         {
             var view = await SearchAsync(project, "facture", mapId: asked);
-            Assert.Equal([(1, SearchKind.Step, "Facture A")], Found(view));
-            Assert.Equal(1, view.Total);
+            Assert.Equal([(1, SearchKind.Step, "Facture A"), (1, SearchKind.PainPoint, "Facture sans étape")], Found(view));
+            Assert.Equal(2, view.Total);
         }
     }
 
@@ -308,7 +309,7 @@ public sealed class ProjectSearchQueryTests
             // The latest version written first: the order of the records does not make the latest one.
             foreach (var number in new[] { 10, 1, 2, 3, 4, 5, 6, 7, 8, 9 })
                 project.Database.Add(new StepSheetVersion(project.NextId(), sheet, number, number == 10 ? latest : older, null, null,
-                    project.Facilitator.Id, TestProject.Now));
+                    project.Facilitator.Id, TestProject.Now) { SourceLanguage = "fr" });
         }
 
         var steps = await SearchAsync(project, "etape");

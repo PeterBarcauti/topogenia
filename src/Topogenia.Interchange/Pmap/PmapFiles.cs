@@ -31,7 +31,10 @@ public sealed class PmapFiles : IPmapFormat
     {
         var held = Read(new PmapReadSettings(languages, raciLetters) { DropUnknownLanguages = true }, content);
         var document = held.Document;
-        return new PmapInsertionFile(held, document.Project.Language, document.Project.Translations, document.Depth, document.DroppedLanguages);
+        return new PmapInsertionFile(held, document.Project.Language, document.Project.Translations, document.Depth, document.DroppedLanguages)
+        {
+            LanguageDeclared = document.Project.LanguageDeclared,
+        };
     }
 
     /// <summary>
@@ -90,64 +93,85 @@ public sealed class PmapFiles : IPmapFormat
         // A whole copy carries the rule set whole; the same copy given to the assistant (without extras) carries no rule.
         var outlined = PmapOutline.Of(workspace, new PmapOutlineOptions(viewerOf is not null, viewerOf)
         {
-            Extras = extras, Rules = extras is null ? PmapRuleMode.None : PmapRuleMode.Whole,
+            Extras = extras, Rules = extras is null ? PmapRuleMode.None : PmapRuleMode.Whole, WithAdditions = extras is not null,
         });
-        return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
+        return Result(outlined);
     }
 
-    public PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf)
+    public PmapOutlineResult OutlineMap(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, Guid? asWritten)
     {
-        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf, DepthMax: 1, WithRoutes: false));
-        return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
+        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf, DepthMax: 1, WithRoutes: false) { AsWritten = asWritten });
+        return Result(outlined);
     }
 
     public PmapOutlineResult OutlineView(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf)
     {
         var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf, DepthMax: 1)
         {
-            WithLocations = false, WithPainPointStates = true, Rules = PmapRuleMode.SheetsOnly,
+            WithLocations = false, WithPainPointStates = true, Rules = PmapRuleMode.SheetsOnly, WithAdditions = true, Reopened = false,
         });
-        return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
+        return Result(outlined);
     }
 
     public PmapOutlineResult OutlinePrint(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf)
     {
         var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf)
         {
-            WithLocations = false, WithPainPointStates = true, Rules = PmapRuleMode.Cited,
+            WithLocations = false, WithPainPointStates = true, Rules = PmapRuleMode.Cited, WithAdditions = true, Reopened = false,
         });
-        return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
+        return Result(outlined);
     }
 
-    public PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras)
+    public PmapOutlineResult OutlineBranch(ProjectWorkspace workspace, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras? extras, bool reopened = true)
     {
-        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf) { Extras = extras, Rules = PmapRuleMode.Cited });
-        return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
+        var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(true, viewerOf)
+        {
+            Extras = extras, Rules = PmapRuleMode.Cited, WithAdditions = true, Reopened = reopened,
+        });
+        return Result(outlined);
     }
 
     public PmapOutlineResult OutlineTree(ProjectWorkspace workspace, Guid mapId)
     {
         var outlined = PmapOutline.OfMap(workspace, mapId, new PmapOutlineOptions(false, null, ProjectWorkspace.MaxDepth + 1, WithRoutes: false));
-        return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
+        return Result(outlined);
     }
 
     public DesiredMap Desired(IPmapDocument document)
     {
         var read = Of(document);
-        return Desired(read.Map) with { ProjectTranslations = read.Project.Translations };
+        var project = read.Project;
+        return Desired(read.Map) with
+        {
+            ProjectTranslations = project.Translations,
+            ProjectDescription = project.Description,
+            ProjectDescriptionTranslations = project.DescriptionTranslations,
+            // The reader refuses a name given twice, whatever its case (1.7).
+            ToolTranslations = project.ToolTranslations.ToDictionary(tool => tool.Name, tool => tool.Translations, ProjectTools.Comparer),
+        };
     }
 
-    public IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf)
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Roles(IPmapDocument document) =>
+        StepsOf(Of(document).Map).Where(step => step.Raci.Count > 0)
+            .ToDictionary(step => step.Id, IReadOnlyDictionary<string, string> (step) => step.Raci, StringComparer.Ordinal);
+
+    /// <summary>The steps of a map and of every map below it.</summary>
+    private static IEnumerable<PmapStep> StepsOf(PmapMap map) => map.Steps.Concat(map.Steps.Where(step => step.SubMap is not null).SelectMany(step => StepsOf(step.SubMap!)));
+
+    public IPmapDocument Carry(IPmapDocument proposal, ProjectWorkspace origin, Guid mapId, Func<Step, SheetViewer> viewerOf, PmapExtras extras)
     {
         // The sheets of the map of origin are read with the status of each pain point (1.5): every pain point keeps its status
         // in the new project, open or dealt with, as a whole copy opened keeps it (ADR 105, ADR 116 point 10; audit of the
-        // copy 64, P2-05); the proposal adds none of its own. No comment of presentation is carried: the proposal is a new
-        // structure. The sheets carried keep their numbers, and the rule set of the project of origin goes whole (1.6, P1-5).
+        // copy 64, P2-05); the proposal adds none of its own. The comments of presentation follow the steps and the flows kept,
+        // as in place (3.6). The sheets carried keep their numbers, and the rule set of the project of origin goes whole (1.6, P1-5).
+        // The structure is read in the words the assistant read, the sheets and the notes in the language of the project
+        // opened, which the proposal says (ADR 163, point 3).
+        var proposed = Of(proposal);
         var read = PmapOutline.OfMap(origin, mapId, new PmapOutlineOptions(true, viewerOf, ProjectWorkspace.MaxDepth + 1)
         {
-            Extras = new PmapExtras([], []), Rules = PmapRuleMode.Whole,
+            Extras = extras, Rules = PmapRuleMode.Whole, WithAdditions = true, StructureAsWritten = true, Language = proposed.Project.Language,
         });
-        return new Held(PmapCarry.Of(Of(proposal), read.Document) with { Rules = read.Document.Rules });
+        return new Held(PmapCarry.Of(proposed, read.Document) with { Rules = read.Document.Rules });
     }
 
     /// <summary>A map of the document and, through its steps, its sub-maps and their sheets (ADR 082), each map placed on its own.</summary>
@@ -160,7 +184,7 @@ public sealed class PmapFiles : IPmapFormat
         return new DesiredMap(
             [.. map.Lanes.Select(lane => new DesiredLane(lane.Id, lane.Name, Codes.Parse<LaneType>(lane.Type, "type"))
             {
-                Translations = lane.Translations, Headcount = lane.Headcount,
+                Translations = lane.Translations, Headcount = lane.Headcount, NeedsReview = lane.NeedsReview,
             })],
             [.. map.Steps.Select(step => new DesiredStep(step.Id, step.Lane, step.Label, Codes.Parse<StepType>(step.Type, "type"),
                 step.Column ?? placed![step.Id], step.Row, Codes.Parse<AutomationStatus>(step.Automation, "automation"))
@@ -172,16 +196,29 @@ public sealed class PmapFiles : IPmapFormat
                 Volume = step.Volume is { } volume ? IncomingVolume.Parse(volume.Quantity, volume.Period) : null,
                 // The value class the proposal gives (1.4, F-103), read on a step with content only.
                 ValueClass = step.ValueClass is { } value ? Codes.Parse<ValueClass>(value, StepOperations.ValueClassField) : null,
+                NeedsReview = step.NeedsReview,
+                Notes = Notes(step.Notes),
             })],
-            [.. map.Flows.Select(flow => new DesiredFlow(flow.Source, flow.Target, flow.Label) { Translations = flow.Translations, Share = flow.Share })])
+            [.. map.Flows.Select(flow => new DesiredFlow(flow.Source, flow.Target, flow.Label)
+            {
+                Translations = flow.Translations, Share = flow.Share, NeedsReview = flow.NeedsReview, Notes = Notes(flow.Notes),
+            })])
         {
             // The summary of the map (1.4, plan 3.1, lot R): its translations follow a proposal, its sentence stays the person's.
             Summary = map.Summary?.Text,
             SummaryTranslations = map.Summary?.Translations ?? ReadOnlyDictionary<string, string>.Empty,
+            Notes = Notes(map.Notes),
         };
     }
 
-    /// <summary>The sheet block of a step as the domain writes it, the same fields as the opening of a file (`PmapBuild.Sheets`).</summary>
+    /// <summary>The notes of an anchor (1.7), in the order of the file: a proposal adds them, a translation reads their translations.</summary>
+    private static List<DesiredNote> Notes(IReadOnlyList<PmapNote> notes) =>
+        [.. notes.Select(note => new DesiredNote(note.Text, note.InkColor, note.NeedsReview, note.OffsetX, note.OffsetY) { Translations = note.Translations })];
+
+    /// <summary>
+    /// The sheet block of a step as the domain writes it, the same fields as the opening of a file (`PmapBuild.Sheets`), each
+    /// text with its translations and each line with the identifier the file gives it (1.7).
+    /// </summary>
     private static DesiredSheet Sheet(PmapSheet sheet) => new(
         new SheetInput(new Dictionary<string, SheetFieldValue?>
         {
@@ -193,17 +230,42 @@ public sealed class PmapFiles : IPmapFormat
             [SheetContentReader.DurationMinKey] = new(null, sheet.DurationMinMinutes),
             [SheetContentReader.DurationMaxKey] = new(null, sheet.DurationMaxMinutes),
             [SheetContentReader.LeadTimeKey] = new(sheet.LeadTime?.Unit, sheet.LeadTime?.Value),
-        }, [.. sheet.Procedure.Select(task => (ProcedureLine?)new ProcedureLine(task.Text, task.Tool, task.Nature))], sheet.FreeText),
+        }, [.. sheet.Procedure.Select(task => (ProcedureLine?)new ProcedureLine(task.Text, task.Tool, task.Nature, task.Id))], sheet.FreeText),
         [.. sheet.Outputs.Select(output => new DesiredDocument(output.Id,
-            new DocumentInput(Codes.Of(DocumentDirection.Output), output.Name, output.Location, null, output.ShareConfirmed) { Medium = output.Medium }))],
-        [.. sheet.Inputs.Select(entry => new DocumentInput(Codes.Of(DocumentDirection.Input), entry.Name, entry.Location, entry.WaitHours, entry.ShareConfirmed) { Medium = entry.Medium })],
-        [.. sheet.Uses.Select(use => new DesiredUse(use.Document, use.Input))]);
+            new DocumentInput(Codes.Of(DocumentDirection.Output), output.Name, output.Location, null, output.ShareConfirmed) { Medium = output.Medium })
+        {
+            Translations = output.Translations,
+        })],
+        [.. sheet.Inputs.Select(entry => new DesiredDocument(null,
+            new DocumentInput(Codes.Of(DocumentDirection.Input), entry.Name, entry.Location, entry.WaitHours, entry.ShareConfirmed) { Medium = entry.Medium })
+        {
+            Translations = entry.Translations,
+        })],
+        [.. sheet.Uses.Select(use => new DesiredUse(use.Document, use.Input) { PainPointTranslations = use.PainPointTranslations, ActionTranslations = use.ActionTranslations })])
+    {
+        ActorTranslations = sheet.ActorTranslations,
+        PurposeTranslations = sheet.PurposeTranslations,
+        FreeTextTranslations = sheet.FreeTextTranslations,
+        ProcedureTranslations = [.. sheet.Procedure.Select(task => task.Translations)],
+    };
+
+    public PmapCompatible Compatible(IPmapDocument document)
+    {
+        var typed = Of(document);
+        var counts = PmapAdditions.Count(typed);
+        return new PmapCompatible(new Held(PmapAdditions.Without(typed)), new PmapAdditionsLeft(counts.Notes, counts.Marks, counts.Translations));
+    }
 
     public PmapOutlineResult Model(ProjectWorkspace workspace, PmapExtras? extras)
     {
-        // A duplication carries no sheet (AR-10) and the rule set whole, its load kept.
-        var outlined = PmapOutline.Of(workspace, new PmapOutlineOptions(false, null, ProjectWorkspace.MaxDepth + 1) { Extras = extras, Rules = PmapRuleMode.Whole });
-        return new PmapOutlineResult(new Held(outlined.Document), outlined.DepthCut);
+        // A duplication carries no sheet (AR-10) and the rule set whole, its load kept; its notes with their translations,
+        // its marks « to check » and the translations of the description of its project go with it (3.6, lot 13, task 13.20),
+        // and the own names of its sub-maps, which a file has no place for.
+        var outlined = PmapOutline.Of(workspace, new PmapOutlineOptions(false, null, ProjectWorkspace.MaxDepth + 1)
+        {
+            Extras = extras, Rules = PmapRuleMode.Whole, WithAdditions = true, WithMapNames = true,
+        });
+        return Result(outlined);
     }
 
     public string Write(IPmapDocument document, string generatedBy, DateTime generatedAt) => PmapWriter.Write(Of(document), generatedBy, generatedAt);
@@ -225,6 +287,11 @@ public sealed class PmapFiles : IPmapFormat
         return ExportFileName.Of(project.Code, project.Name, exportedAt, PmapFormat.Extension);
     }
 
+    private static PmapOutlineResult Result(PmapOutlined outlined) => new(new Held(outlined.Document), outlined.DepthCut)
+    {
+        StaleMarks = outlined.StaleMarks, StaleMarksOfAdditions = outlined.StaleMarksOfAdditions, TranslationsTooLong = outlined.TranslationsTooLong,
+    };
+
     private static PmapDocument Of(IPmapDocument document) =>
         document is Held held ? held.Document : throw new ArgumentException("The document was not made by this format.", nameof(document));
 
@@ -243,6 +310,8 @@ public sealed class PmapFiles : IPmapFormat
 
         /// <summary>The rules of the rule set the file carries (1.6): an insertion says how many it does not take.</summary>
         public int RuleCount => Document.Rules?.Count ?? 0;
+
+        public IReadOnlyList<SharedToolName> SharedTools(string file, string project) => PmapBuild.SharedTools(Document, file, project);
 
         public Application.Ports.PmapCounts Counts => Count(Document.Map, new Application.Ports.PmapCounts(0, 0, 0, 0, 0));
 

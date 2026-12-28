@@ -37,6 +37,13 @@ internal sealed partial class PmapReading
     private static readonly string[] UseProperties14 = [.. UseProperties, DocumentRules.ActionField, DocumentRules.OwnerField, DocumentRules.DueDateField];
     private static readonly string[] UseProperties15 = [.. UseProperties14, PainPointCodeField, PainPointStatusField];
 
+    // The version 1.7 adds the translations of the texts of a sheet and the identifier of an operation (3.6, lot 13 cadrage 5.2).
+    private static readonly string[] SheetProperties17 = [.. SheetProperties16, ActorTranslationsField, PurposeTranslationsField, FreeTextTranslationsField];
+    private static readonly string[] TaskProperties17 = ["id", .. TaskProperties, "translations"];
+    private static readonly string[] OutputProperties17 = [.. OutputProperties14, "translations"];
+    private static readonly string[] InputProperties17 = [.. InputProperties14, "translations"];
+    private static readonly string[] UseProperties17 = [.. UseProperties15, PainPointTranslationsField, ActionTranslationsField];
+
     /// <summary>The step whose sheet is being read: the owner of the outputs it declares.</summary>
     private string currentStep = string.Empty;
 
@@ -62,7 +69,7 @@ internal sealed partial class PmapReading
             Fault(place, FileErrorCodes.SheetOnStepType);
             return null;
         }
-        Properties(sheet, place, rules ? SheetProperties16 : summaries ? SheetProperties14 : valueStream ? SheetProperties12 : SheetProperties);
+        Properties(sheet, place, additions ? SheetProperties17 : rules ? SheetProperties16 : summaries ? SheetProperties14 : valueStream ? SheetProperties12 : SheetProperties);
         var actor = Text(sheet, SheetContentReader.ActorKey, place, required: false);
         var purpose = Text(sheet, SheetContentReader.PurposeKey, place, required: false);
         var tools = Text(sheet, SheetContentReader.ToolsKey, place, required: false);
@@ -78,10 +85,13 @@ internal sealed partial class PmapReading
         var duration = Number(sheet, SheetContentReader.DurationKey, place);
         var shortest = Number(sheet, SheetContentReader.DurationMinKey, place);
         var longest = Number(sheet, SheetContentReader.DurationMaxKey, place);
-        var procedure = Procedure(sheet, place);
+        var (procedure, lines) = Procedure(sheet, place);
         var freeText = Text(sheet, SheetContentReader.FreeTextKey, place, required: false);
-        var outputs = Documents(sheet, "outputs", place, summaries ? OutputProperties14 : OutputProperties, withWait: false);
-        var inputs = Documents(sheet, "inputs", place, summaries ? InputProperties14 : InputProperties, withWait: true);
+        var outputs = Documents(sheet, "outputs", place, additions ? OutputProperties17 : summaries ? OutputProperties14 : OutputProperties, withWait: false);
+        var inputs = Documents(sheet, "inputs", place, additions ? InputProperties17 : summaries ? InputProperties14 : InputProperties, withWait: true);
+        var actors = Translations17(sheet, ActorTranslationsField, place, TranslationField.Actor);
+        var purposes = Translations17(sheet, PurposeTranslationsField, place, TranslationField.Purpose);
+        var freeTexts = Translations17(sheet, FreeTextTranslationsField, place, TranslationField.FreeText);
         var uses = Uses(sheet, place);
         var cited = SheetRules(sheet, place);
         SheetContent content;
@@ -105,9 +115,11 @@ internal sealed partial class PmapReading
             return null;
         }
         var read = new PmapSheet(content.Actor, content.Purpose, content.Tools, content.Frequency is { } often ? Codes.Of(often) : null,
-            content.DurationMinutes, [.. content.Procedure.Select(task => new PmapTask(task.Text, task.Tool, task.Nature is { } nature ? Codes.Of(nature) : null))],
-            content.FreeText, outputs, inputs, uses)
+            content.DurationMinutes, Tasks(content.Procedure, procedure, lines), content.FreeText, outputs, inputs, uses)
         {
+            ActorTranslations = content.Actor is null ? None : actors,
+            PurposeTranslations = content.Purpose is null ? None : purposes,
+            FreeTextTranslations = content.FreeText is null ? None : freeTexts,
             LeadTime = content.LeadTime is { } lead ? new PmapLeadTime(lead.Value, Codes.Of(lead.Unit)) : null,
             DurationMinMinutes = content.DurationMinMinutes,
             DurationMaxMinutes = content.DurationMaxMinutes,
@@ -126,12 +138,25 @@ internal sealed partial class PmapReading
         return (Number(lead, "value", path), Text(lead, "unit", path, required: false));
     }
 
-    /// <summary>The lines of the procedure as written: a line is an object with a text, a tool and a nature code.</summary>
-    private List<ProcedureLine?> Procedure(JsonElement sheet, string path)
+    private static readonly IReadOnlyDictionary<string, string> None = System.Collections.ObjectModel.ReadOnlyDictionary<string, string>.Empty;
+
+    /// <summary>The translations of a field of the sheet under their property (1.7), read even when the field is absent, then left out by the caller.</summary>
+    private IReadOnlyDictionary<string, string> Translations17(JsonElement sheet, string name, string place, TranslationField field) =>
+        TranslationsOf(sheet, name, place, TranslationObject.Sheet, field, hasOriginal: true);
+
+    /// <summary>What a line of the procedure carries beside its content (1.7): its identifier in the file and the translations of its text.</summary>
+    private sealed record LineExtras(string? Id, IReadOnlyDictionary<string, string> Translations);
+
+    /// <summary>
+    /// The lines of the procedure as written: a line is an object with a text, a tool and a nature code, and in a 1.7 its
+    /// identifier and the translations of its text, kept beside it in the same order.
+    /// </summary>
+    private (List<ProcedureLine?> Lines, List<LineExtras> Extras) Procedure(JsonElement sheet, string path)
     {
         var tasks = new List<ProcedureLine?>();
+        var extras = new List<LineExtras>();
         if (List(sheet, SheetContentReader.ProcedureKey, path, required: false) is not { } list)
-            return tasks;
+            return (tasks, extras);
         var i = 0;
         foreach (var element in list.EnumerateArray())
         {
@@ -141,11 +166,29 @@ internal sealed partial class PmapReading
                 Fault(place, FileErrorCodes.SheetShape);
                 continue;
             }
-            Properties(element, place, TaskProperties);
+            Properties(element, place, additions ? TaskProperties17 : TaskProperties);
             tasks.Add(new ProcedureLine(Text(element, "text", place, required: false), Text(element, "tool", place, required: false),
                 Text(element, "nature", place, required: false)));
+            extras.Add(new LineExtras(OperationId(element, place),
+                TranslationsOf(element, "translations", place, TranslationObject.Operation, TranslationField.Text, hasOriginal: true)));
         }
-        return tasks;
+        return (tasks, extras);
+    }
+
+    /// <summary>
+    /// The lines of the procedure once cleaned by the rules of the sheet, each with its identifier and its translations:
+    /// the reading of the sheet leaves out the lines without text, in their order, so the lines kept are the ones whose
+    /// text is left by the same rule (`TextRules.Optional`).
+    /// </summary>
+    private static List<PmapTask> Tasks(IReadOnlyList<ProcedureTask> cleaned, List<ProcedureLine?> lines, List<LineExtras> extras)
+    {
+        var kept = lines.Select((line, index) => (line, index))
+            .Where(pair => TextRules.Clean(pair.line?.Text) is { Length: > 0 }).Select(pair => extras[pair.index]).ToList();
+        return [.. cleaned.Select((task, rank) => new PmapTask(task.Text, task.Tool, task.Nature is { } nature ? Codes.Of(nature) : null)
+        {
+            Id = kept.Count == cleaned.Count ? kept[rank].Id : null,
+            Translations = kept.Count == cleaned.Count ? kept[rank].Translations : None,
+        })];
     }
 
     /// <summary>
@@ -177,7 +220,8 @@ internal sealed partial class PmapReading
                 var wait = withWait ? DocumentRules.WaitHours(Number(element, DocumentRules.WaitHoursField, place)) : null;
                 var shared = Flag(element, "share_confirmed", place);
                 var medium = summaries ? Enumeration(element, DocumentRules.MediumField, place, Media) : null;
-                documents.Add(new PmapDocumentEntry(id, documentName, location, shared, wait) { Medium = medium });
+                var translations = TranslationsOf(element, "translations", place, TranslationObject.Document, TranslationField.Name, hasOriginal: true);
+                documents.Add(new PmapDocumentEntry(id, documentName, location, shared, wait) { Medium = medium, Translations = translations });
                 if (id is not null && !withWait)
                     outputOwners[id] = currentStep;
             }
@@ -209,7 +253,7 @@ internal sealed partial class PmapReading
                 Fault(place, FileErrorCodes.SheetShape);
                 continue;
             }
-            Properties(element, place, extras ? UseProperties15 : summaries ? UseProperties14 : UseProperties);
+            Properties(element, place, additions ? UseProperties17 : extras ? UseProperties15 : summaries ? UseProperties14 : UseProperties);
             var document = Text(element, "document", place, required: true);
             try
             {
@@ -221,11 +265,14 @@ internal sealed partial class PmapReading
                     Text(element, DocumentRules.OwnerField, place, required: false), Day(element, DocumentRules.DueDateField, place), painPoint is not null);
                 var code = PainPointCode(element, place, painPoint is not null);
                 var status = PainPointStatusOf(element, place, painPoint is not null);
+                var described = TranslationsOf(element, PainPointTranslationsField, place, TranslationObject.PainPoint, TranslationField.Description, painPoint is not null);
+                var actions = TranslationsOf(element, ActionTranslationsField, place, TranslationObject.PainPoint, TranslationField.Action, plan.Action is not null);
                 if (document is null)
                     continue;
                 var use = new PmapUse(document, wait, percent, painPoint, lost)
                 {
                     Action = plan.Action, Owner = plan.Owner, DueDate = plan.DueDate, PainPointCode = code, PainPointStatus = status,
+                    PainPointTranslations = described, ActionTranslations = actions,
                 };
                 uses.Add(use);
                 usePaths[use] = place;

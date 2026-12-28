@@ -3,6 +3,7 @@
 
 import type { Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
+import { aside, facts as assembleFacts, labelled } from '../../../shared/i18n/assembly.ts';
 import { laneName, stepLabel } from '../model/mapLayout.ts';
 import { laneRanks, readingOrder } from '../model/readingOrder.ts';
 import { inertText, inline, mermaidBlock, summaryLines, tableOf } from './markdown.ts';
@@ -98,8 +99,8 @@ function problems(parts: Parts): string {
   const noted = report.noted.map((point) => [point.code, point.step === null ? '' : `${point.step} ${labelOf(parts, point.step)}`.trim(),
     point.description, point.lost_hours_per_month ?? '', t(`sheet.pain_point.statuses.${point.status}`)]);
   const listed = report.problems.map((problem, index) => [`#${String(index + 1)}`,
-    problem.source === 'noted' ? `${t('report.noted')} (${problem.pain_point ?? ''})` : t('report.spotted'), problem.steps.join(', '),
-    `${t(`assistant.panel.kinds.${problem.kind}`)} : ${problem.title}`, problem.detail]);
+    problem.source === 'noted' ? aside(t('report.noted'), problem.pain_point ?? '', t) : t('report.spotted'), problem.steps.join(', '),
+    labelled(t(`assistant.panel.kinds.${problem.kind}`), problem.title, t), problem.detail]);
   return section(t('report.problems'),
     `### ${t('report.noted_title')}`, noted.length === 0 ? t('report.none')
       : tableOf({ headers: [t('report.column_code'), t('report.column_step'), t('report.column_pain_point'), t('report.column_hours'), t('report.column_status')], rows: noted }, language),
@@ -150,7 +151,7 @@ function annexes(parts: Parts): string {
 export function reportMarkdown(map: MapView, language: string, t: Translate, facts: ReportFacts, report: Report, look: MermaidLook, valueStream = false): string {
   const parts: Parts = { map, language, t, report, look };
   const head = [`# ${inline(t('report.title', { title: facts.title }))}`, '', ...summaryLines(map, language), ...(facts.breadcrumb === '' ? [] : [`> ${inline(facts.breadcrumb)}`, '>']),
-    `> ${facts.classification} · ${facts.date}`, '>',
+    `> ${assembleFacts([facts.classification, facts.date], t)}`, '>',
     // In copy and paste, no model of the application wrote it: the AI of the person is not named.
     `> ${facts.model.trim() === '' ? t('report.written_with_pasted') : t('report.written_with', { model: facts.model })}`, ''].join('\n');
   const body = [

@@ -56,7 +56,7 @@
     "REPONSE_INVALIDE": "Onverwacht antwoord van de server. Laad de pagina opnieuw.",
     "ACCES_REFUSE": "Onvoldoende rechten voor deze pagina.",
     "UNKNOWN": "Er is een onverwachte fout opgetreden.",
-    "RESUMES_A_JOUR": "Alle kaarten hebben een actuele samenvatting. Om er een opnieuw te schrijven, open de kaart en klik op ‘i’ naast de titel.",
+    "RESUMES_A_JOUR": "Alle kaarten hebben een actuele samenvatting. Om er een opnieuw te schrijven, open de kaart en klik op “i” naast de titel.",
     "COLLECTION_TROP_DE_PROCESSUS": "De verzameling bevat te veel processen."
   },
   "home": {
@@ -108,6 +108,7 @@
     "start_gallery": "Sjablonengalerij",
     "start_gallery_help": "Opent in de browser.",
     "start_blank": "Lege kaart…",
+    "capture": "Foto van een whiteboard…",
     "new_project_help": "Beginnen met een lege kaart, een voorbeeld of een sjabloon.",
     "new_project_help_no_sample": "Beginnen met een lege kaart of een sjabloon.",
     "new_project_help_no_gallery": "Beginnen met een lege kaart of een voorbeeld.",
@@ -154,13 +155,14 @@
     "workday_hours_help": "Van 1 tot 24 u, standaard 7: zet de doorlooptijden om in werkdagen.",
     "fte_hours": "Uren per fte per maand",
     "fte_hours_help": "Van 1 tot 744 u, standaard 151,67: zet de werklast om in fulltime-equivalenten.",
+    "code_letters": "Een code houdt alleen de letters A tot Z.",
     "code_proposed": "Voorgesteld op basis van de naam.",
     "more_options": "Meer opties"
   },
   "files": {
     "open": "Bestand openen…",
     "open_title": "Bestand openen",
-    "open_help": "Het bestand wordt een nieuw project: een .pmap-bestand (gedownloade kopie of het antwoord van een AI die een schets las), een collectie van modellen (.pmaps), een Excel- of CSV-tabel, een Mermaid-diagram (.mmd, .md) of een SVG-afbeelding die met haar bewerkbare kopie is geëxporteerd.",
+    "open_help": "Het bestand wordt een nieuw project: een .pmap-bestand (gedownloade kopie of het antwoord van een AI die een schets las), een collectie van modellen (.pmaps), een Excel-, CSV- of teksttabel (.tsv, .txt), een Mermaid-diagram (.mmd, .md) of een SVG-afbeelding die met haar bewerkbare kopie is geëxporteerd.",
     "choose": "Bestand kiezen…",
     "or_paste": "Of plak hier de inhoud, bijvoorbeeld het antwoord van een AI:",
     "area": "Plak of sleep hier de inhoud van het .pmap-bestand",
@@ -199,9 +201,15 @@
       "two_approvers": "Rij {{row}}: meer dan één goedkeurder (A); een stap kan er maar één hebben.",
       "raci_letter": "Rij {{row}}: de rol {{letter}} wordt in deze installatie niet gebruikt, hij is weggelaten.",
       "raci_unread": "Rij {{row}}: ‘{{text}}’ is niet te lezen als RACI-rol (schrijf bijvoorbeeld ‘A: Directie’), het is weggelaten.",
-      "unknown_duration": "Regel {{row}}: werkduur “{{duration}}” onleesbaar (bijvoorbeeld 15, 15 min, 0,5 u), deze wordt terzijde gelaten.",
-      "duration_bounds_order": "Regel {{row}}: de duurgrenzen staan niet op volgorde (de kortste hoogstens gelijk aan de duur en aan de langste), de tegenstrijdige grens wordt terzijde gelaten.",
-      "no_duration_for_type": "Regel {{row}}: een begin, een einde of een EN- of inclusieve OF-ruit draagt geen werkduur, deze wordt terzijde gelaten."
+      "unknown_duration": "Rij {{row}}: werkduur “{{duration}}” onleesbaar (bijvoorbeeld 15, 15 min, 0,5 u), deze wordt terzijde gelaten.",
+      "duration_bounds_order": "Rij {{row}}: de duurgrenzen staan niet op volgorde (de kortste hoogstens gelijk aan de duur en aan de langste), de tegenstrijdige grens wordt terzijde gelaten.",
+      "no_duration_for_type": "Rij {{row}}: een begin, een einde of een EN- of inclusieve OF-ruit draagt geen werkduur, deze wordt terzijde gelaten.",
+      "header_unit": "Kolom ‘{{header}}’: getallen zonder eenheid gelezen als {{unit}}.",
+      "wait_column": "Kolom ‘{{header}}’ niet gelezen: het wachten valt binnen de doorlooptijd.",
+      "lane_missing": "Stappen zonder baan (eerste: rij {{row}}), geplaatst in ‘{{lane}}’.",
+      "label_parts": "Rij {{row}}: labels en volgende stappen verschillen in aantal; controleer de labels.",
+      "no_links_sheet": "Geen werkblad met verbindingen: de kolommen {{words}} worden op de eerste rij gezocht.",
+      "links_sheet_unused": "Werkblad ‘{{sheet}}’ niet gelezen: geen rij verbindt twee stappen van de tabel."
     },
     "mermaid": {
       "not_flowchart": "Het Mermaid-diagram moet een stroomdiagram zijn (flowchart of graph).",
@@ -242,6 +250,7 @@
     "insert_too_large": "Dit bestand is groter dan {{max}} MB: het kan niet worden ingevoegd.",
     "insert_package": "Dit is een uitwisselingspakket: het wordt als project geïmporteerd, niet ingevoegd.",
     "insert_dropped": "Weggelaten vertalingen (talen die hier niet zijn ingesteld): {{languages}}",
+    "insert_shared_tools": "Meerdere hulpmiddelen in het bestand zouden dezelfde naam hebben ({{name}}: {{tools}}). Ze behouden hun oorspronkelijke naam.",
     "insert_label": "Naam van de stap",
     "insert_lane": "Baan",
     "insert_after": "Plaatsen na",
@@ -276,8 +285,20 @@
     "remote_locations": "Netwerk- of webadressen in de fiches: {{count}}, te controleren voordat een document wordt geopend.",
     "target_origin_label": "Oorspronkelijke staat",
     "target_origin_help": "Deze staat blijft bewaard als mijlpaal van oorsprong, voor “Ervoor en erna”.",
-    "target_too_large": "Dit project is te groot om de oorspronkelijke staat te bewaren: de doelstaat wordt niet gemaakt.",
-    "milestones": "Mijlpalen…"
+    "target_too_large": "Dit project is te groot om de oorspronkelijke staat te bewaren: de doeltoestand wordt niet gemaakt.",
+    "milestones": "Mijlpalen…",
+    "encoding": {
+      "label": "Tekencodering",
+      "auto": "{{encoding}} (automatisch)",
+      "help": "Geen UTF-8-bestand: als de getoonde tekst fout is, kies dan de bijbehorende codering."
+    },
+    "language": {
+      "recognized": "Taal herkend aan de koppen.",
+      "check": "Te controleren: meerdere talen zijn mogelijk.",
+      "mixed": "Te controleren: de tabel mengt talen.",
+      "declared": "Taal opgegeven door het bestand.",
+      "help": "Taal van de inhoud: bepaalt hoe de koppen worden gelezen en welke standaardnamen gelden."
+    }
   },
   "package": {
     "export": "Project exporteren ({{extension}})…",
@@ -428,7 +449,7 @@
         "hours_per_month": "uren per maand",
         "fte": "fulltime-equivalenten",
         "hours": "uren",
-        "rated": "{{rated}} van de {{receptions}} ontvangsten beoordeeld",
+        "rated": "{{rated}} van de {{receptions}} ontvangsten ingevuld",
         "lost_one": "uren per maand, {{count}} open knelpunt",
         "lost_other": "uren per maand, {{count}} open knelpunten",
         "handoffs": "pijlen waar het dossier van verantwoordelijke wisselt, details inbegrepen",
@@ -469,7 +490,11 @@
     "copied": "Afbeelding gekopieerd: plak ze (Ctrl+V) in een e-mail of dia.",
     "copy_failed": "De afbeelding kon niet worden gekopieerd.",
     "copy_as_png": "Exporteren als PNG",
-    "project_pdf": "Project exporteren als PDF…"
+    "project_pdf": "Project exporteren als PDF…",
+    "sheet_map": "Kaart",
+    "done_without_map_sheet": "Export voltooid: het bestand staat in de map Downloads, zonder het werkblad ‘{{sheet}}’ (de kaart kon niet worden getekend).",
+    "improvement_sheet": "Verbeteroverzicht…",
+    "sheet_notes": "Notities"
   },
   "classification": {
     "internal": "Intern",
@@ -608,7 +633,10 @@
       "refused_duplicate": "Deze stappen zijn in deze richting al gekoppeld."
     },
     "flow_name": "Pijl van {{from}} naar {{to}}",
-    "flow_name_labelled": "Pijl “{{label}}” van {{from}} naar {{to}}"
+    "flow_name_labelled": "Pijl “{{label}}” van {{from}} naar {{to}}",
+    "ime_typing_offer": "Uw invoer loopt via een conversie. Met ‘Invoer via conversie’ wordt de naam van de gekozen stap vanaf de eerste letter getypt.",
+    "ime_typing_on": "Inschakelen",
+    "ime_typing_ready": "Een getypte letter begint de naam, via de conversie."
   },
   "ribbon": {
     "name": "Lint van de kaart",
@@ -644,7 +672,11 @@
     "command": "Opdrachtbalk",
     "matrix": "Matrix",
     "value_stream": "Waardestroom",
-    "analysis": "Analyse"
+    "analysis": "Analyse",
+    "ime_typing": "Invoer via conversie",
+    "ime_typing_help": "Als ‘Invoer via conversie’ aan staat, begint een letter getypt in de gekozen stap de naam via de conversie. Deze instelling zet de invoermethode van het systeem niet aan of uit.",
+    "notes": "Notities ({{count}})",
+    "notes_help": "Toont of verbergt de notities op dit apparaat. Er wordt niets verwijderd."
   },
   "menu": {
     "step": "Menu van de stap",
@@ -737,7 +769,8 @@
       "type": "Type wijzigen"
     },
     "reconnect_source": "Beginstap wijzigen…",
-    "reconnect_target": "Eindstap wijzigen…"
+    "reconnect_target": "Eindstap wijzigen…",
+    "note": "Menu van de notitie"
   },
   "deletion": {
     "lane_title_one": "De baan “{{name}}” bevat {{count}} stap",
@@ -789,7 +822,17 @@
       "retirer_rangee": "rij verwijderen",
       "proposition_ia": "AI-voorstel",
       "inserer_fichier": "invoegen van een bestand",
-      "changer_extremite_lien": "uiteinde van pijl wijzigen"
+      "changer_extremite_lien": "uiteinde van pijl wijzigen",
+      "creer_note": "notitie toevoegen",
+      "modifier_note": "notitie wijzigen",
+      "deplacer_note": "notitie verplaatsen",
+      "ordonner_notes": "volgorde van de notities",
+      "supprimer_note": "notitie verwijderen",
+      "ranger_note": "notitie in de fiche opbergen",
+      "lever_marque": "markering “te controleren” verwijderen",
+      "joindre_image": "afbeelding toevoegen",
+      "retirer_image": "afbeelding verwijderen",
+      "remplacer_image": "afbeelding vervangen"
     }
   },
   "command": {
@@ -896,13 +939,13 @@
     "actor_help": "Wie de stap uitvoert",
     "purpose": "Doel",
     "purpose_help": "Waarom de stap bestaat",
-    "inputs": "Inputs",
-    "inputs_help": "Gebruikte documenten. De outputs van de vorige stappen worden voorgesteld: vink aan welke hier worden gebruikt. Een knelpunt noteert u hier, onder het document dat het veroorzaakt.",
+    "inputs": "Ingangen",
+    "inputs_help": "Gebruikte documenten. De uitgangen van de vorige stappen worden voorgesteld: vink aan welke hier worden gebruikt. Een knelpunt noteert u hier, onder het document dat het veroorzaakt.",
     "procedure": "Werkwijze",
     "procedure_small": "microtaken",
     "procedure_help": "Handelingen in volgorde, één per regel. Enter gaat naar de volgende regel, Alt+↑ en Alt+↓ verplaatsen de regel.",
-    "outputs": "Outputs",
-    "outputs_help": "Geproduceerde documenten. Ze worden voorgesteld als input van de volgende stappen. Een knelpunt bij een document noteert u in de fiche van de stap die het ontvangt.",
+    "outputs": "Uitgangen",
+    "outputs_help": "Geproduceerde documenten. Ze worden voorgesteld als ingang van de volgende stappen. Een knelpunt bij een document noteert u in de fiche van de stap die het ontvangt.",
     "tools": "Hulpmiddelen",
     "tools_help": "Software, bestanden, transacties",
     "frequency": "Frequentie",
@@ -974,10 +1017,10 @@
     "read_validated": "Versie gevalideerd op {{date}} door {{name}}.",
     "read_draft": "Concept in bewerking, nog niet gevalideerd.",
     "document": {
-      "add_output": "Output toevoegen",
-      "new_output": "Nieuwe output",
-      "add_external": "Externe input",
-      "new_external": "Nieuwe externe input",
+      "add_output": "Uitgang toevoegen",
+      "new_output": "Nieuwe uitgang",
+      "add_external": "Externe ingang",
+      "new_external": "Nieuwe externe ingang",
       "edit_title": "“{{name}}” bewerken",
       "name": "Naam van het document",
       "name_example": "Bijv. Extractie van de bezoeken",
@@ -1007,15 +1050,15 @@
       "wait_short": "wachttijd {{hours}} u",
       "shared_short": "gedeeld",
       "declared_by": "opgegeven door {{name}}",
-      "no_input": "Geen input opgegeven.",
-      "no_input_offered": "De outputs van stappen die met een pijl zijn verbonden, verschijnen hier om aan te vinken.",
-      "no_output": "Geen output opgegeven.",
+      "no_input": "Geen ingang opgegeven.",
+      "no_input_offered": "De uitgangen van stappen die met een pijl zijn verbonden, verschijnen hier om aan te vinken.",
+      "no_output": "Geen uitgang opgegeven.",
       "use": "“{{name}}” gebruiken",
       "wait_of": "Wachttijd vóór ontvangst van “{{name}}”, in uren",
       "other": "Andere…",
       "other_title": "Documenten geproduceerd door de andere stappen",
-      "other_help": "Vink de documenten aan die deze stap gebruikt. Ze verschijnen bij de inputs, in een andere kleur.",
-      "other_empty": "Geen enkele andere stap van de kaart heeft een output opgegeven.",
+      "other_help": "Vink de documenten aan die deze stap gebruikt. Ze verschijnen bij de ingangen, in een andere kleur.",
+      "other_empty": "Geen enkele andere stap van de kaart heeft een uitgang opgegeven.",
       "column_step": "Stap",
       "column_document": "Document",
       "column_used": "Gebruikt",
@@ -1131,19 +1174,29 @@
     "rules_count_other": "{{count}} voorschriften",
     "rules_unsaved_one": "Niet opgeslagen: {{list}}.",
     "rules_unsaved_other": "Niet opgeslagen: {{list}}.",
-    "duration_unsaved": "Duur en grenzen worden pas opgeslagen als ze in de juiste volgorde staan."
+    "duration_unsaved": "Duur en grenzen worden pas opgeslagen als ze in de juiste volgorde staan.",
+    "notes_sort": "In rubrieken indelen (AI)…",
+    "notes_sort_help": "De AI leest deze notities en stelt de rubrieken van de fiche voor. Er wordt niets toegepast zonder uw akkoord.",
+    "notes_sort_empty": "Schrijf eerst notities.",
+    "translated": {
+      "banner": "Fiche weergegeven in het {{language}}. De oorspronkelijke tekst wordt in het {{origin}} bewerkt.",
+      "stale": "Te herzien",
+      "correct": "Vertaling corrigeren: {{text}}",
+      "confirm": "Vertaling bevestigen: {{text}}",
+      "follows_lane": "Volgt de naam van de baan, die op de kaart wordt vertaald."
+    }
   },
   "translations": {
     "title": "Project vertalen",
-    "help": "De namen in het project (project, hernoemde kaarten, banen, stappen, pijllabels) kunnen ook worden vertaald met een Excel-werkmap: u downloadt die, laat die invullen en leest die weer in. De vertalingen verschijnen wanneer boven in het venster de taal van het proces is gekozen.",
+    "help": "De teksten van het project (kaarten, fiches en notities) kunnen ook worden vertaald met een Excel-werkmap: u downloadt die, laat die invullen en leest die weer in. De vertalingen verschijnen wanneer boven in het venster de taal van het proces is gekozen.",
     "step1": "1. Te vertalen teksten downloaden",
     "scope": "Op te nemen teksten",
     "scope_missing": "Zonder vertaling",
     "scope_missing_help": "alleen de teksten waarvoor een vertaling ontbreekt",
     "scope_auto": "Zonder handmatige vertaling",
-    "scope_auto_help": "ook teksten die via een werkmap zijn vertaald, om ze opnieuw te doen",
+    "scope_auto_help": "ook de automatische vertalingen, om ze opnieuw te doen, en die gemarkeerd als te herzien",
     "scope_all": "Alles",
-    "scope_all_help": "alle teksten; bij het inlezen worden handmatig ingevoerde vertalingen overschreven",
+    "scope_all_help": "alle teksten met hun vertalingen; een gecorrigeerde cel vervangt zelfs een handmatig ingevoerde vertaling",
     "glossary": "Woordenlijst van het project",
     "glossary_help": "Eén term per regel, bijvoorbeeld “maandafsluiting = monthly closing”. De lijst komt in het werkblad “{{sheet}}” van de werkmap.",
     "glossary_save": "Woordenlijst opslaan",
@@ -1155,7 +1208,7 @@
     "nothing": "Niets te vertalen voor deze keuze.",
     "file_name": "vertalingen",
     "step2": "2. De lege cellen laten invullen",
-    "step2_help": "Open de werkmap in Excel (opgeslagen in OneDrive voor Copilot) en vraag Copilot de instructie in het werkblad “{{sheet}}” te volgen. Zonder Copilot vult u de cellen handmatig of met een ander hulpmiddel in: alleen de lege cellen van de taalkolommen tellen.",
+    "step2_help": "Open de werkmap in Excel (opgeslagen in OneDrive voor Copilot) en vraag Copilot de instructie in het werkblad “{{sheet}}” te volgen. Zonder Copilot vult u de werkmap handmatig of met een ander hulpmiddel in: alleen de taalkolommen tellen.",
     "copy_instruction": "Instructie voor Copilot kopiëren",
     "instruction_copied": "Instructie gekopieerd: plak die in Copilot.",
     "step3": "3. De vertaalde werkmap inlezen",
@@ -1191,10 +1244,16 @@
       "flow": "Pijl",
       "summary": "Kaartsamenvatting",
       "presentation_comment": "Presentatieopmerking",
-      "flow_presentation_comment": "Overdrachtsopmerking"
+      "flow_presentation_comment": "Overdrachtsopmerking",
+      "sheet": "Fiche",
+      "operation": "Handeling",
+      "document": "Document",
+      "pain_point": "Knelpunt",
+      "note": "Notitie",
+      "tool": "Hulpmiddel"
     },
     "instruction_title": "Instructie voor Copilot (of een andere AI)",
-    "instruction": "In het werkblad “{{sheet}}” heeft elke rij een tekst in een van de taalkolommen ({{languages}}) en zijn de andere taalkolommen leeg.\nVul alleen deze lege cellen in door de tekst van dezelfde rij te vertalen naar de taal van de kolom.\nWijzig geen andere cellen; voeg geen rijen toe en verwijder, verplaats of sorteer geen rijen; wijzig de namen van de werkbladen niet.\nHet gaat om namen van bedrijfsprocessen: houd de labels kort. Stappen: werkwoord en object (“Bestelling goedkeuren” wordt “Approve the order”). Kolommen Element, Code en Context: alleen ter informatie.\nMaximaal 150 tekens, 200 voor het project en de kaarten, 60 voor de pijlen. Presentatieopmerkingen: maximaal 500 tekens, met behoud van de regeleinden.",
+    "instruction": "In het werkblad “{{sheet}}” bevat elke rij de oorspronkelijke tekst in een van de taalkolommen ({{languages}}).\nVul de lege taalcellen in door de oorspronkelijke tekst van dezelfde rij te vertalen naar de taal van de kolom.\nWijzig noch de oorspronkelijke tekst noch de kolommen buiten de talen; voeg geen rijen toe en verwijder, verplaats of sorteer geen rijen; wijzig de namen van de werkbladen niet.\nHet gaat om namen van bedrijfsprocessen: houd de labels kort. Stappen: werkwoord en object (“Bestelling goedkeuren” wordt “Approve the order”). Kolommen Element, Code en Context: alleen ter informatie.\nMaximaal 150 tekens, 200 voor het project en de kaarten, 60 voor de pijlen. Presentatieopmerkingen: maximaal 500 tekens, met behoud van de regeleinden.",
     "instruction_glossary": "Respecteer de woordenlijst van het project, die na deze instructie staat.",
     "manual": {
       "title": "Vertalingen van “{{name}}”",
@@ -1203,12 +1262,14 @@
       "field": "Vertaling ({{language}})",
       "save": "Opslaan",
       "add": "Taal toevoegen",
-      "add_choose": "Taal kiezen…"
+      "add_choose": "Taal kiezen…",
+      "confirm": "Vertaling bevestigen",
+      "stale": "Te herzien: de oorspronkelijke tekst is sindsdien gewijzigd."
     },
     "report_line": "{{reason}}: {{lines}}",
     "workbook_title": "Of met een Excel-werkmap",
     "assistant_title": "Vertalen met de assistent",
-    "assistant_help": "De assistent vertaalt het hele proces, inclusief subkaarten en de naam van het project, naar de gekozen taal. De oorspronkelijke versie ({{origin}}) verandert niet, een handmatig ingevoerde vertaling blijft behouden en u ziet eerst een voorbeeld voordat u iets toepast.",
+    "assistant_help": "De assistent vertaalt het hele project naar de gekozen taal: inclusief detailkaarten, de naam van het project, fiches, knelpunten, notities en presentatieopmerkingen. De oorspronkelijke versie ({{origin}}) verandert niet, een handmatig ingevoerde vertaling blijft behouden en elke vertaalde reeks wordt meteen opgeslagen: het vertalen kan worden gestopt en hervat. Namen van hulpmiddelen blijven handmatig te vertalen.",
     "assistant_languages": "Taal van de vertaling",
     "assistant_choose": "Taal kiezen",
     "assistant_run": "Vertalen naar {{language}}",
@@ -1225,7 +1286,112 @@
     "origin_title": "Oorspronkelijke taal: {{language}}",
     "nothing_changed": "Er is niets veranderd: 0 vertalingen geschreven.",
     "unchanged_one": "1 gekozen vertaling was al zo opgeslagen: ongewijzigd.",
-    "unchanged_other": "{{count}} gekozen vertalingen waren al zo opgeslagen: ongewijzigd."
+    "unchanged_other": "{{count}} gekozen vertalingen waren al zo opgeslagen: ongewijzigd.",
+    "run": {
+      "title": "Vertaling naar het {{language}}",
+      "scope_auto": "Ook automatische vertalingen en vertalingen gemarkeerd als “te herzien” opnieuw maken",
+      "scope_auto_hint": "Vertaalt het hele project opnieuw, behalve handmatig ingevoerde vertalingen die niet als “te herzien” zijn gemarkeerd. Een gestopte vertaling gaat verder via “Hervatten”, zolang het tabblad open blijft.",
+      "preparing": "Reeksen voorbereiden…",
+      "phase_sending": "Reeks {{batch}} van {{batches}}: verzenden…",
+      "phase_thinking": "Reeks {{batch}} van {{batches}}: de AI vertaalt…",
+      "phase_writing": "Reeks {{batch}} van {{batches}}: de AI schrijft het antwoord…",
+      "phase_correcting": "Reeks {{batch}} van {{batches}}: onleesbaar antwoord, reeks opnieuw opgevraagd…",
+      "phase_saving": "Reeks {{batch}} van {{batches}}: opslaan…",
+      "texts": "{{done}} van {{texts}} teksten",
+      "stop": "Stoppen",
+      "close_hint": "Het paneel sluiten of het project verlaten stopt de vertaling na de lopende reeks.",
+      "stopped": "Vertaling gestopt. De al vertaalde reeksen zijn opgeslagen; de lopende reeks wordt opgeslagen zodra ze klaar is.",
+      "closed": "Vertaling gestopt bij het sluiten van het paneel. De al vertaalde reeksen zijn opgeslagen; de lopende reeks wordt opgeslagen zodra ze klaar is.",
+      "interrupted": "Vertaling onderbroken. {{reason}} De al vertaalde reeksen blijven behouden.",
+      "limit_calls": "Maximumaantal aanroepen voor deze uitvoering bereikt: wat al vertaald is, blijft opgeslagen; start opnieuw om verder te gaan.",
+      "limit_time": "Maximale duur voor deze uitvoering bereikt: wat al vertaald is, blijft opgeslagen; start opnieuw om verder te gaan.",
+      "done": "Vertaling voltooid.",
+      "nothing": "Niets te vertalen: het hele project is al in deze taal vertaald.",
+      "resume": "Hervatten",
+      "finishing": "De laatste reeks wordt nog opgeslagen, of er loopt een andere vertaling van het project. Zodra die klaar is, is “Hervatten” beschikbaar.",
+      "written_one": "{{count}} tekst vertaald",
+      "written_other": "{{count}} teksten vertaald",
+      "kept_one": "{{count}} handmatig ingevoerde vertaling behouden",
+      "kept_other": "{{count}} handmatig ingevoerde vertalingen behouden",
+      "changed_one": "{{count}} tekst gewijzigd tijdens het vertalen",
+      "changed_other": "{{count}} teksten gewijzigd tijdens het vertalen",
+      "failed_one": "{{count}} tekst mislukt",
+      "failed_other": "{{count}} teksten mislukt",
+      "failed_title_one": "Mislukte tekst",
+      "failed_title_other": "Mislukte teksten ({{count}})",
+      "open": "Openen",
+      "reason_missing": "ontbreekt in het antwoord",
+      "reason_twice": "tweemaal vertaald",
+      "reason_empty": "lege vertaling",
+      "reason_too_long": "vertaling te lang",
+      "reason_markup": "HTML-tag in de vertaling",
+      "reason_invalid": "geweigerd teken",
+      "reason_truncated": "antwoord afgebroken",
+      "tools_by_hand": "Namen van hulpmiddelen blijven handmatig te vertalen.",
+      "show": "Tonen in het {{language}}",
+      "paste_batch": "Reeks {{number}} van {{count}}",
+      "paste_again_one": "{{count}} tekst opnieuw te kopiëren",
+      "paste_again_other": "{{count}} teksten opnieuw te kopiëren",
+      "copy": "Prompt kopiëren",
+      "copied": "Prompt gekopieerd: plak hem in uw AI en plak daarna het antwoord hier.",
+      "reply": "Antwoord van de AI",
+      "read": "Antwoord inlezen",
+      "outcome": "Opgeslagen: {{written}}. Mislukt: {{faults}}.",
+      "unrecognized_one": "{{count}} vertaling buiten deze reeks terzijde gelaten.",
+      "unrecognized_other": "{{count}} vertalingen buiten deze reeks terzijde gelaten.",
+      "again": "Mislukte teksten opnieuw kopiëren",
+      "next": "Volgende reeks",
+      "finish": "Voltooien",
+      "batch_gone": "Niets meer te vertalen in deze reeks.",
+      "invalid_reply": "Onleesbaar antwoord: plak het volledige antwoord van de AI.",
+      "form_refused": "Dit antwoord is geen lijst met vertalingen: kopieer de prompt opnieuw.",
+      "other_batch": "Antwoord van een andere reeks: er is niets opgeslagen. Plak het antwoord van deze reeks."
+    },
+    "column_field": "Veld",
+    "column_state": "Status",
+    "state_review": "Te herzien: {{languages}}",
+    "fields": {
+      "name": "Naam",
+      "label": "Label",
+      "description": "Beschrijving",
+      "actor": "Actor",
+      "purpose": "Doel",
+      "tools": "Hulpmiddelen",
+      "free_text": "Vrije beschrijving",
+      "text": "Tekst",
+      "tool": "Hulpmiddel",
+      "action": "Actie"
+    },
+    "content": "Deel van het project",
+    "content_map": "Alleen kaart",
+    "content_map_help": "namen, stappen, pijlen, samenvattingen en presentatieopmerkingen",
+    "content_sheets": "Fiches",
+    "content_sheets_help": "projectbeschrijving, fiches, handelingen, documenten, knelpunten en hulpmiddelen",
+    "content_notes": "Notities",
+    "content_notes_help": "de notities op de kaarten",
+    "content_all": "Alles",
+    "content_all_help": "het hele project",
+    "coverage_title": "Vertaalde teksten",
+    "coverage_language": "Taal",
+    "part_map": "Kaart",
+    "part_sheets": "Fiches",
+    "part_notes": "Notities",
+    "to_review": "Te herzien",
+    "no_text": "geen tekst",
+    "corrections_help": "Een al geschreven vertaling corrigeert u in haar cel. Een cel leegmaken verwijdert niets.",
+    "review_help": "Een vertaling gemarkeerd als “Te herzien” die ongewijzigd wordt ingelezen, wordt bevestigd: lees die eerst na.",
+    "too_large": "Deze werkmap zou te groot zijn om daarna weer in te lezen. Kies een deel van het project of minder talen.",
+    "instruction_given": "Een al ingevulde taalcel bevat de huidige vertaling: laat die ongewijzigd of corrigeer die als ze fout is.",
+    "instruction_review": "Kolom Status: “Te herzien” duidt op een vertaling die is gemaakt voordat de oorspronkelijke tekst veranderde. Lees ze na en corrigeer ze; ongewijzigd ingelezen wordt ze bevestigd.",
+    "instruction_limits": "Fiches en notities: maximaal 6.000 tekens voor de projectbeschrijving, de actor en het doel, 30.000 voor de vrije beschrijving, 3.000 voor een knelpunt of notitie, 1.500 voor een handeling, 750 voor een actie, 300 voor een document of hulpmiddel. Naam van een hulpmiddel: geen komma, geen puntkomma en geen regeleinde.",
+    "untouched_one": "{{count}} vertaling uit de werkmap is niet gewijzigd: ongewijzigd gelaten.",
+    "untouched_other": "{{count}} vertalingen uit de werkmap zijn niet gewijzigd: ongewijzigd gelaten.",
+    "confirmed_one": "{{count}} vertaling om te herzien ongewijzigd ingelezen: bevestigd.",
+    "confirmed_other": "{{count}} vertalingen om te herzien ongewijzigd ingelezen: bevestigd.",
+    "row_line": "Rij {{line}}",
+    "more_rows_one": "En nog {{count}}: {{lines}}",
+    "more_rows_other": "En nog {{count}}: {{lines}}",
+    "tool_name_help": "De naam van een hulpmiddel bevat geen komma, geen puntkomma en geen regeleinde."
   },
   "assistant": {
     "title": "AI-instellingen",
@@ -1387,6 +1553,9 @@
           "text": "Wat de presentatie over de stappen en de overdrachten zegt.",
           "example": "Schrijf de opmerkingen van de stappen en de overdrachten van deze kaart en haar detailkaarten.",
           "example_empty": "Schrijf de opmerkingen van de stappen en de overdrachten van deze kaart en haar detailkaarten."
+        },
+        "notes": {
+          "title": "Notities indelen"
         }
       },
       "thread": "Gesprek met de assistent",
@@ -1445,7 +1614,9 @@
         "report": "Rapport",
         "summaries": "Samenvattingen",
         "proposal": "Voorstel",
-        "comments": "Presentatieopmerkingen"
+        "comments": "Presentatieopmerkingen",
+        "sheet": "Voorgestelde fiche",
+        "translations": "Vertalingen"
       },
       "pasted": "Antwoord geplakt",
       "copy_reply": "Antwoord kopiëren",
@@ -1466,7 +1637,9 @@
         "form_refused": "Het model stelde een wijziging voor, maar die is voorbehouden aan de facilitator: herformuleer als vraag of als analyse.",
         "cancelled": "Gesprek gestopt.",
         "other": "Het gesprek is mislukt: probeer het opnieuw.",
-        "ceiling_refused": "De aanbieder weigert het maximum per antwoord van de AI-instellingen: de beheerder moet het verlagen."
+        "ceiling_refused": "De aanbieder weigert het maximum per antwoord van de AI-instellingen: de beheerder moet het verlagen.",
+        "sheet_unsaved": "Een invoer in de fiche is niet opgeslagen: er wordt niets verzonden.",
+        "sheet_lost": "Sommige notities van deze fiche zijn niet opgeslagen. Open de fiche opnieuw om ze te controleren."
       },
       "retry": "Opnieuw proberen",
       "copy_paste_done_one": "Prompt gekopieerd ({{count}} teken). Plak hem in uw AI en plak daarna het antwoord hieronder.",
@@ -1502,7 +1675,8 @@
         "flow": "pijl",
         "map": "detailkaart",
         "project": "project",
-        "summary": "samenvatting"
+        "summary": "samenvatting",
+        "note": "notitie"
       },
       "change_fields": {
         "name": "naam",
@@ -1517,7 +1691,8 @@
         "volume": "instroomvolume",
         "share": "aandeel van de dossiers",
         "headcount": "bezetting",
-        "value_class": "waarde voor de klant"
+        "value_class": "waarde voor de klant",
+        "needs_review": "te controleren"
       },
       "warnings": {
         "step_kept": "{{code}} is gedetailleerd: de stap blijft, met zijn kaart.",
@@ -1568,9 +1743,12 @@
         "comment_mark": "opmerking",
         "flow_comment_mark": "overdrachtsopmerking",
         "unrecognized_one": "{{count}} niet herkende opmerking, terzijde gelaten.",
-        "unrecognized_other": "{{count}} niet herkende opmerkingen, terzijde gelaten."
+        "unrecognized_other": "{{count}} niet herkende opmerkingen, terzijde gelaten.",
+        "contents": "Fiches, notities en andere teksten: {{count}}"
       },
-      "open_pain_point": "De fiche openen waarop “{{label}}” staat"
+      "open_pain_point": "De fiche openen waarop “{{label}}” staat",
+      "switched_to_copy": "Er wordt geen AI meer aangeroepen: dit verzoek gaat via kopiëren en plakken.",
+      "file_read_encoding": "“{{name}}” ingelezen in het veld ({{encoding}})."
     },
     "report": {
       "request": "Schrijf het rapport van deze kaart.",
@@ -1618,7 +1796,33 @@
       "done": "Presentatieopmerkingen opgeslagen: {{n}}"
     },
     "model_hint": "{{help}} Voer de identificatie van het model in, niet de weergegeven naam.",
-    "people_sent": "De AI ontvangt noch de accounts van de leden, noch de auteurs; de in het project geschreven namen gaan wel mee: verantwoordelijke van een actie, actor, concepten en versies van de fiches, documentpaden (soms een Windows-accountnaam)."
+    "people_sent": "De AI ontvangt noch de accounts van de leden, noch de auteurs; de in het project geschreven namen gaan wel mee: verantwoordelijke van een actie, actor, concepten en versies van de fiches, documentpaden (soms een Windows-accountnaam).",
+    "notes": {
+      "request": "Stel de rubrieken van de fiche van deze stap voor op basis van de notities.",
+      "intro": "Vink de over te nemen rubrieken aan en corrigeer ze zo nodig.",
+      "step": "Stap {{code}}: {{label}}",
+      "current": "Huidig: {{value}}",
+      "duration": "Duur en grenzen",
+      "documents": "Documenten genoemd in de notities, in te voeren in de fiche.",
+      "pain_points": "Knelpunten genoemd in de notities, in te voeren in de fiche.",
+      "uncertainties": "Te controleren punten",
+      "dropped_line": "Regel {{rank}} van de werkwijze weggelaten",
+      "dropped_field": "Weggelaten rubriek: {{field}}",
+      "reason": {
+        "empty": "Geen tekst.",
+        "too_long": "Te lang.",
+        "invalid": "Een waarde die de fiche weigert."
+      },
+      "nothing": "Niets in te delen: geen rubriek voorgesteld.",
+      "notes_stay": "De notities blijven in de fiche. Zodra die gevalideerd is, worden ze ermee gelezen, door de lezers en in de exports.",
+      "remove_notes": "De notities uit de fiche verwijderen",
+      "remove_warning": "Wat niet ingedeeld is, gaat verloren.",
+      "back_to_draft": "Gevalideerde fiche: die wordt weer een concept.",
+      "changed": "De fiche is gewijzigd sinds ze gelezen werd: er wordt niets geschreven.",
+      "changed_since_copy": "De fiche is gewijzigd sinds de prompt gekopieerd werd. Vraag het opnieuw.",
+      "apply": "Op de fiche toepassen",
+      "applied": "Op de fiche toegepast."
+    }
   },
   "interface_language": {
     "help": "De taal van de menu's en meldingen, alleen voor u. De taal waarin de kaarten worden getoond, kiest u boven in het venster wanneer een project geopend is."
@@ -1638,7 +1842,6 @@
     "untranslated_count_other": "{{count}} teksten van deze kaart moeten nog worden vertaald.",
     "show_origin": "Weergeven in {{origin}}",
     "untranslated": "Nog te vertalen naar {{language}}",
-    "request": "Vertaal het hele proces naar {{language}}.",
     "preview_banner": "Voorbeeld van de vertaling naar {{language}}: er is nog niets opgeslagen. Pas deze toe of negeer deze in het paneel van de assistent."
   },
   "stream": {
@@ -1652,6 +1855,11 @@
     "unknown": "onbekend",
     "units": {
       "per_month": "/maand",
+      "hours_per_month": "u/maand",
+      "minutes_of": "{{number}} min",
+      "hours_of": "{{number}} u",
+      "hours_minutes": "{{hours}} u {{minutes}}",
+      "minutes_digits": "2",
       "minutes": "min",
       "hours": "u",
       "days": "d",
@@ -1731,7 +1939,7 @@
       "BOUCLE_SANS_SORTIE": "Lus zonder uitgang",
       "PARTS_MANQUANTES": "Aandelen ontbreken",
       "PARTS_INCOHERENTES": "Aandelen ≠ 100%",
-      "JONCTION_SANS_OUVERTURE": "Samenvoeging zonder splitsing",
+      "JONCTION_SANS_OUVERTURE": "Samenvoeging zonder opening",
       "DUREE_MANQUANTE": "Duur ontbreekt",
       "DELAI_MANQUANT": "Doorlooptijd ontbreekt",
       "VALEUR_BROUILLON": "Fiche niet gevalideerd",
@@ -1775,7 +1983,7 @@
         "rolled": "Product van de ingevulde %C&A op het hoofdpad",
         "lost": "Uren per maand door open knelpunten"
       },
-      "receptions": "{{rated}}/{{receptions}} ontvangsten beoordeeld",
+      "receptions": "{{rated}}/{{receptions}} ontvangsten ingevuld",
       "pain_points_one": "{{count}} open knelpunt",
       "pain_points_other": "{{count}} open knelpunten",
       "basis": "Basis: {{workday}} u/dag · {{fte_hours}} u/fte/maand",
@@ -1964,7 +2172,7 @@
     "refresh_button": "Bijwerken",
     "before_after": "Ervoor en erna",
     "before_after_help": "Vergelijkt de oorspronkelijke staat met de huidige staat.",
-    "without_origin": "“Ervoor en erna” is niet beschikbaar: deze doelstaat is gemaakt vóór versie 3.5. Maak hem opnieuw vanuit zijn bronproject."
+    "without_origin": "“Ervoor en erna” is niet beschikbaar: deze doeltoestand is gemaakt vóór versie 3.5. Maak hem opnieuw vanuit zijn bronproject."
   },
   "presenter": {
     "present": "Presenteren",
@@ -2104,6 +2312,7 @@
       "say_gain_share": "{{name}}: {{gain}}, oftewel {{share}}.",
       "say_unchanged": "{{name}}: ongewijzigd."
     },
+    "help_unavailable": "De help (F1) gaat niet open in volledig scherm: die zou de presentatie stoppen.",
     "rules": {
       "region": "Op de stap toegepaste voorschriften",
       "heading": "Voorschriften",
@@ -2111,6 +2320,14 @@
       "status_unknown": "Te definiëren voorschrift",
       "unknown_help": "Dit nummer wordt in de fiche aangehaald, maar ontbreekt in de voorschriftenbundel van het project.",
       "close": "Voorschrift inklappen"
+    },
+    "unread": {
+      "other_one": "{{count}} zin wordt in een andere taal voorgelezen: de tekst ervan is niet vertaald.",
+      "other_other": "{{count}} zinnen worden in een andere taal voorgelezen: hun tekst is niet vertaald.",
+      "silent_one": "{{count}} zin wordt niet voorgelezen.",
+      "silent_other": "{{count}} zinnen worden niet voorgelezen.",
+      "detail": "Sommige zinnen worden niet voorgelezen: hun tekst mengt twee talen, een opmerking heeft geen regel in de getoonde taal, of deze computer heeft geen stem voor hun taal. De ondertitel blijft zichtbaar.",
+      "mark": "Deze zin wordt niet voorgelezen."
     }
   },
   "bpmn": {
@@ -2138,12 +2355,12 @@
       "endEvent": "Eindgebeurtenis",
       "intermediateCatchEvent": "Wachttijd",
       "manualTask": "Handmatige taak",
-      "userTask": "Gebruikerstaak",
+      "userTask": "Taak met een hulpmiddel",
       "serviceTask": "Geautomatiseerde taak",
       "subProcess": "Subproces",
-      "exclusiveGateway": "Exclusieve gateway",
-      "parallelGateway": "Parallelle gateway",
-      "inclusiveGateway": "Inclusieve gateway"
+      "exclusiveGateway": "Exclusieve beslissing",
+      "parallelGateway": "Parallelle takken",
+      "inclusiveGateway": "Inclusieve beslissing"
     },
     "doc": {
       "field": "{{label}}: {{value}}",
@@ -2223,7 +2440,10 @@
       "summary": "Kaartsamenvatting",
       "purpose": "Doel",
       "procedure": "Werkwijze",
-      "free_text": "Vrije beschrijving"
+      "free_text": "Vrije beschrijving",
+      "actor": "Actor",
+      "note": "Notitie",
+      "description": "Projectbeschrijving"
     },
     "results_one": "{{count}} resultaat",
     "results_other": "{{count}} resultaten"
@@ -2336,7 +2556,7 @@
     "retired_cited": "Gaan naar de toestand ingetrokken terwijl fiches ze aanhalen",
     "no_undo": "Een laadactie kan niet met Ctrl+Z ongedaan worden gemaakt.",
     "load_button": "Laden",
-    "faults_partial": "De eerste {{shown}} fouten van {{count}}.",
+    "faults_partial": "{{shown}} van {{count}} fouten getoond.",
     "fault_rule": "Voorschrift",
     "fault_field": "Veld",
     "fault_text": "Fout",
@@ -2344,9 +2564,12 @@
     "faults_copied": "Lijst gekopieerd.",
     "conflict": "Het project is veranderd sinds het voorbeeld.",
     "remove_title": "Voorschriftenbundel verwijderen?",
-    "remove_text": "De {{count}} voorschriften verdwijnen; {{cited}} aangehaalde nummers worden “Te definiëren voorschrift”. De fiches houden hun nummers.",
+    "remove_text": "Alle voorschriften van de bundel ({{count}}) verdwijnen; de aangehaalde nummers ({{cited}}) worden “Te definiëren voorschrift”. De fiches houden hun nummers.",
     "loaded": "Voorschriftenbundel geladen.",
-    "removed_done": "Voorschriftenbundel verwijderd."
+    "removed_done": "Voorschriftenbundel verwijderd.",
+    "remove_conflict": "Het project is intussen veranderd. Controleer de aantallen en bevestig daarna opnieuw.",
+    "nothing": "Er verandert niets.",
+    "loaded_counts": "{{loaded}} {{counts}}"
   },
   "reconnect": {
     "title_source": "Beginstap",
@@ -2402,11 +2625,16 @@
     "map_absent": "Deze kaart bestaat niet aan deze kant.",
     "panel": "Verschillen",
     "fold": "Paneel samenvouwen",
-    "unfold": "Deelvenster openen",
+    "unfold": "Paneel openen",
     "none": "Geen verschil.",
     "truncated": "Lijst afgekapt op 2.000 verschillen. De tellingen blijven volledig.",
-    "languages": "Verschillende oorspronkelijke talen: {{count}} vertaalde teksten niet vergeleken.",
+    "languages": "Verschillende oorspronkelijke talen: {{count}} van de vertaalde teksten niet vergeleken.",
     "contributor": "De getoonde afwijking volgt de gevalideerde fiches: het is niet die van uw deelvenster Analyse.",
+    "count": {
+      "added": "{{number}} Toegevoegd",
+      "changed": "{{number}} Gewijzigd",
+      "removed": "{{number}} Verwijderd"
+    },
     "nature": {
       "added": "Toegevoegd",
       "changed": "Gewijzigd",
@@ -2506,7 +2734,7 @@
     "link_replace_text": "Het project {{code}} bestaat hier al en is niet verbonden met dit bestand. Verbinden vervangt uw versie door die van het bestand.",
     "link_replace_button": "Verbinden en vervangen door het bestand",
     "other_file": "Het project {{code}} is verbonden met een ander bestand: {{file}}.",
-    "in_trash": "Een project {{code}} staat in de prullenbak. Herstel het of wis het, en open het bestand daarna opnieuw.",
+    "in_trash": "Een project {{code}} staat in de prullenbak. Herstel het of verwijder het definitief, en open het bestand daarna opnieuw.",
     "other_project": "Dit bestand bevat het project {{file_code}}, niet {{code}}.",
     "differs_title": "Bestand en project verschillen",
     "differs_text": "{{file}} heeft niet dezelfde inhoud als uw project. Er is niets geschreven en niets verbonden.",
@@ -2521,7 +2749,7 @@
       "busy": "Het bestand is in gebruik door een ander programma. Probeer het zo opnieuw. Er is niets geschreven.",
       "unreadable": "Het bestand is nu niet leesbaar (bezig met synchroniseren?). Er is niets geschreven.",
       "denied": "Toestemming om dit bestand te gebruiken is geweigerd. Er is niets geschreven.",
-      "blocked": "Toegang tot bestanden is geblokkeerd op deze computer. Gebruik “Project exporteren ({{extension}})…”, daarna “Vervangen door een pakket…”.",
+      "blocked": "Toegang tot bestanden is geblokkeerd op deze computer. Gebruik “Pakket exporteren…”, daarna “Vervangen door een pakket…”.",
       "full": "De schijf van de map is vol. Er is niets geschreven."
     },
     "form_lost_on_reload": "Er is nog een formulier geopend: wat erin is ingevoerd, gaat verloren door het opnieuw laden.",
@@ -2573,8 +2801,42 @@
       "hint": "Windows-stem gekozen voor de presentatie: {{name}}.",
       "preparing": "De stem voorbereiden…",
       "failed": "De stem kon niet worden verkregen: de video is stil, met zijn ondertitels.",
-      "too_long": "Met de stem zou de video {{max}} minuten overschrijden: hij is stil, met zijn ondertitels."
-    }
+      "too_long": "Met de stem zou de video {{max}} minuten overschrijden: hij is stil, met zijn ondertitels.",
+      "preparing_progress": "De stem voorbereiden: {{done}} van {{total}}"
+    },
+    "untranslated_one": "{{count}} stap is niet vertaald. De video kan bij deze zinnen een andere stem laten horen of stil blijven.",
+    "untranslated_other": "{{count}} stappen zijn niet vertaald. De video kan bij deze zinnen een andere stem laten horen of stil blijven."
+  },
+  "locale": {
+    "encoding": "windows-1252",
+    "help": "en",
+    "site": "en",
+    "fonts": "none",
+    "headers": {
+      "id": "none",
+      "label": "none",
+      "lane": "none",
+      "next": "none",
+      "connector": "none",
+      "type": "none",
+      "work": "none",
+      "work_min": "none",
+      "work_max": "none",
+      "time": "none",
+      "raci_a": "none",
+      "raci_s": "none",
+      "raci_c": "none",
+      "raci_i": "none",
+      "wait": "none"
+    },
+    "own_scripts": "none",
+    "units": {
+      "minute": "none",
+      "hour": "u",
+      "day": "none"
+    },
+    "signoff_order": "drafted|checked|approved|date|milestone",
+    "pdf_fonts": "noto-sans-jp"
   },
   "tour": {
     "menu": "Rondleiding",
@@ -2634,5 +2896,295 @@
         "body": "Klik links op het logo om terug te gaan naar de startpagina. Online help, sneltoetsen en deze rondleiding staan in het menu Help."
       }
     }
+  },
+  "assembly": {
+    "list": ", ",
+    "clauses": "; ",
+    "sentences": "{{text}} {{next}}",
+    "aside": "{{main}} ({{note}})",
+    "facts": " · ",
+    "labelled": "{{label}}: {{value}}"
+  },
+  "improvement_sheet": {
+    "blocks": {
+      "theme": "Thema",
+      "situation": "Huidige situatie",
+      "causes": "Oorzaken",
+      "measures": "Maatregelen",
+      "effect": "Effect",
+      "next": "Vervolg"
+    },
+    "none": "Geen: verbetervoorstel",
+    "photo_side": "Momentopname ‘{{label}}’ van {{date}}",
+    "no_map_photo": "Kaart van ervoor niet beschikbaar voor een momentopname.",
+    "photo_regard": "Momentopname gemaakt met de blik van de facilitator, concepten inbegrepen.",
+    "reference_refreshed": "Referentie bijgewerkt op {{date}} op het bronproject, zoals de persoon die haar bijwerkte het zag; concepten tellen mee volgens diens rol op de bron, die de referentie niet bewaart.",
+    "causes_photo_one": "{{count}} open knelpunt, {{hours}} verlies per maand. De lijst ervan is niet beschikbaar voor een momentopname.",
+    "causes_photo_other": "{{count}} open knelpunten, {{hours}} verlies per maand. De lijst ervan is niet beschikbaar voor een momentopname.",
+    "measures_photo": "Maatregelen van verwijderde knelpunten niet beschikbaar voor een momentopname.",
+    "effect_photo": "Gewonnen uren, effect in geld, gesloten knelpunten en telling van de stappen niet beschikbaar voor een momentopname.",
+    "removed": "verwijderd",
+    "detached": "losgekoppeld",
+    "and_more_one": "en nog {{count}}",
+    "and_more_other": "en nog {{count}}",
+    "charge": "Werklast: ervoor {{before}}, erna {{after}}",
+    "hours_saved": "Gewonnen uren: {{month}} per maand, {{year}} per jaar",
+    "hours_saved_at_least": "Gewonnen uren: minstens {{month}} per maand, {{year}} per jaar",
+    "charge_increase": "Stijging van de werklast: {{month}} per maand, {{year}} per jaar",
+    "money_saved": "Besparing: {{amount}} per jaar, tegen {{rate}} per uur",
+    "money_saved_at_least": "Besparing: minstens {{amount}} per jaar, tegen {{rate}} per uur",
+    "cost_increase": "Kostenstijging: {{amount}} per jaar, tegen {{rate}} per uur",
+    "not_established": {
+      "before": "Gewonnen uren niet vastgesteld: de werklast ervoor is onvolledig.",
+      "after": "Gewonnen uren niet vastgesteld: de werklast erna is onvolledig.",
+      "both": "Gewonnen uren niet vastgesteld: beide werklasten zijn onvolledig."
+    },
+    "pain_points": "Knelpunten gesloten: {{closed}}; heropend: {{reopened}}; nieuw: {{added}}; nog open: {{open}}",
+    "steps": "Stappen verwijderd: {{removed}}; toegevoegd: {{added}}; gewijzigd: {{changed}}",
+    "quantitative": "Kwantitatief effect",
+    "qualitative": "Kwalitatief effect",
+    "signoff": {
+      "drafted": "Opgesteld",
+      "checked": "Gecontroleerd",
+      "approved": "Goedgekeurd",
+      "date": "Datum: {{date}}",
+      "milestone": "Laatste mijlpaal: {{name}}"
+    },
+    "title": "Overzichtsblad van een verbetering",
+    "help": "Eén pagina die de verbetering samenvat: huidige situatie, maatregelen, effect, vervolg.",
+    "before": "Staat ervoor",
+    "milestones": "Mijlpalen",
+    "none_help": "Zonder staat ervoor stopt het overzicht bij de maatregelen.",
+    "currency": "Valuta",
+    "no_currency": "Geen",
+    "rate": "Uurtarief",
+    "rate_help": "Optioneel, alleen in deze browser bewaard. Zonder tarief blijft het effect in uren.",
+    "rate_unused": "Tarief niet gebruikt: het moet groter zijn dan nul.",
+    "with_signoff": "Met een ondertekeningsvak",
+    "effect_text": "Kwalitatief effect (optioneel)",
+    "reading": "De staten worden gelezen…",
+    "file": "verbeteroverzicht"
+  },
+  "pptx": {
+    "image_alt": "Stap “{{name}}”. {{classification}}",
+    "menu_label": "PowerPoint-dia’s…",
+    "menu_empty": "Geen stap om te presenteren.",
+    "title": "Presentatie als PowerPoint exporteren",
+    "help": "Eén bewerkbare dia per stap van de presentatie, daarna het overzicht. De classificatie staat op elke dia.",
+    "slides": "Dia’s: {{total}}",
+    "before_after_in": "Met de dia “Ervoor en erna”.",
+    "before_after_out": "Zonder “Ervoor en erna”: deze kaart is geen doeltoestand.",
+    "export_button": "Exporteren naar PowerPoint",
+    "progress": "Dia {{current}} van {{total}}…",
+    "title_again": "{{title}} ({{number}})"
+  },
+  "nemo": {
+    "credits_made": "Gemaakt met $t(app.name).",
+    "credits_voice": "Stem: VOICEVOX Nemo",
+    "reminder": "Voor deze stem is in elke gepubliceerde video de vermelding “VOICEVOX Nemo” vereist; $t(app.name) voegt deze automatisch aan het einde van de video toe.",
+    "terms": "U moet de gebruiksvoorwaarden naleven, waaronder het verbod op gebruik voor machine learning. Als u de aftiteling inkort of de audio afzonderlijk hergebruikt, moet u de vermelding “VOICEVOX Nemo” behouden. Volledige voorwaarden: https://voicevox.hiroshiba.jp/nemo/term/"
+  },
+  "capture": {
+    "entry": "Vanaf de foto van een whiteboard…",
+    "title": "Project maken vanaf de foto van een whiteboard",
+    "help": "Kopieer de prompt, geef hem samen met de foto van het bord aan de AI van uw keuze en plak het antwoord hier. De foto gaat naar die AI, buiten $t(app.name) om. $t(app.name) verstuurt niets via internet.",
+    "copy": "Prompt voor whiteboardopname kopiëren",
+    "copied": "Prompt gekopieerd: plak hem samen met de foto in uw AI.",
+    "copy_refused": "De browser weigert toegang tot het klembord. Selecteer de onderstaande prompt en kopieer hem:",
+    "paste": "Antwoord van de AI:",
+    "area": "Plak hier het antwoord van de AI",
+    "preview": "Wat wordt aangemaakt",
+    "preview_counts": "Banen: {{lanes}} · Stappen: {{steps}} · Pijlen: {{flows}} · Notities: {{notes}} · Te controleren: {{review}} · Kaarten: {{maps}}",
+    "preview_warning": "Het lezen van een foto kan fouten bevatten. Lees de teksten na voordat u het project maakt, ook als er geen enkel punt is gemeld.",
+    "not_process": "Volgens het antwoord is dit bord geen proces: er wordt geen stap gemaakt en de gelezen teksten worden notities op de kaart.",
+    "uncertainties": "Te controleren punten, gemeld in het antwoord:",
+    "create": "Project maken",
+    "refused": "Dit antwoord volgt de prompt niet. Kopieer de bovenstaande prompt opnieuw, geef hem met de foto aan de AI en plak het nieuwe antwoord. Er is niets aangemaakt.",
+    "more_faults": "Andere fouten: {{count}}",
+    "attach_photo": "Originele foto aan de kaart toevoegen…",
+    "fault": {
+      "no_json": "Deze tekst bevat geen bestand. Kopieer vanaf de eerste { tot de laatste }, of vraag het antwoord opnieuw aan de AI. Er is niets aangemaakt.",
+      "truncated": "Het antwoord is afgebroken: het einde van het bestand ontbreekt. Vraag de AI om het volledig opnieuw te geven en kopieer vanaf de eerste { tot de laatste }. Er is niets aangemaakt.",
+      "syntax": "Het bestand in het antwoord is beschadigd en kan niet worden gelezen. Kopieer vanaf de eerste { tot de laatste }, of vraag het antwoord opnieuw aan de AI. Er is niets aangemaakt.",
+      "syntax_line": "Het bestand in het antwoord is op regel {{line}} beschadigd en kan niet worden gelezen. Kopieer vanaf de eerste { tot de laatste }, of vraag het antwoord opnieuw aan de AI. Er is niets aangemaakt.",
+      "format": "dit is geen antwoord op de prompt: de verwachte waarde is “{{expected}}”",
+      "version": "de prompt vraagt om versie {{asked}}, het antwoord vermeldt “{{found}}”",
+      "unknown": "onbekend veld waarin de prompt niet voorziet",
+      "missing": "verplicht veld ontbreekt",
+      "value": "enige toegestane waarde: {{expected}} (verwijder anders het veld)",
+      "choice": "niet-toegestane waarde; mogelijke waarden: {{allowed}}",
+      "not_object": "een object wordt verwacht",
+      "not_list": "een lijst wordt verwacht",
+      "not_text": "een tekst wordt verwacht",
+      "not_number": "een getal wordt verwacht",
+      "not_integer": "een geheel getal wordt verwacht",
+      "blank": "lege tekst",
+      "too_long": "tekst te lang: {{length}} tekens, maximaal {{max}}",
+      "too_few": "lijst te kort: ten minste {{min}} item",
+      "too_many": "lijst te lang: {{count}} items, maximaal {{max}}",
+      "range": "getal buiten de toegestane grenzen",
+      "pattern": "niet-toegestane vorm voor dit veld",
+      "markup": "het teken < staat direct tegen een letter of een van de tekens ! / ? aan: er moet een spatie op volgen",
+      "characters": "onzichtbaar teken niet toegestaan",
+      "duplicate_id": "de ID {{id}} wordt al in het bestand gebruikt",
+      "unknown_lane": "baan {{id}} bestaat niet op deze kaart",
+      "unknown_step": "stap {{id}} bestaat niet op deze kaart",
+      "self_flow": "een pijl kan niet naar zijn eigen stap terugkeren",
+      "duplicate_flow": "dubbele pijl van {{source}} naar {{target}}",
+      "too_many_notes": "{{count}} notities op deze kaart, maximaal {{max}}: leg het bord in twee helften vast, één kaart voor elke helft",
+      "no_sheet": "een start, een einde of een EN- of inclusieve OF-vertakking mag geen “{{field}}” bevatten",
+      "too_large": "Deze tekst is te lang om het antwoord van de AI te zijn. Plak alleen het antwoord, vanaf de eerste { tot de laatste }. Er is niets aangemaakt.",
+      "too_deep": "Het bestand in het antwoord bevat meer dan {{max}} geneste niveaus en kan niet worden gelezen. Geef de prompt en de foto opnieuw aan de AI en plak het nieuwe antwoord. Er is niets aangemaakt.",
+      "nested_maps": "te veel niveaus van detailkaarten: maximaal {{max}} kaarten in elkaar",
+      "partial_columns": "sommige stappen hebben een kolom en andere niet: geef een kolom op voor alle stappen of voor geen enkele",
+      "same_cell": "hetzelfde vak als stap {{id}} (dezelfde baan, dezelfde kolom)",
+      "file_steps": "{{count}} stappen in het bestand, maximaal {{max}}",
+      "file_notes": "{{count}} notities in het bestand, maximaal {{max}}: leg het bord in meerdere delen vast, één project voor elk deel",
+      "multiple_files": "Deze tekst bevat meerdere bestanden. Plak slechts één bestand, vanaf de eerste { tot de laatste }. Er is niets aangemaakt."
+    },
+    "direct": {
+      "title": "Foto naar de geconfigureerde AI versturen",
+      "other_way": "Of via kopiëren en plakken, met de AI van uw keuze",
+      "help": "Kies tot {{max}} foto’s van hetzelfde bord (JPEG, PNG of WebP). Elke foto wordt op deze computer verkleind: alleen de verkleinde afbeelding wordt verstuurd, zonder de bestandsnaam en zonder de plaats, de datum, het apparaat en de opmerkingen die de foto bevatte. Er wordt niets verstuurd vóór “Versturen”.",
+      "choose": "Foto’s kiezen…",
+      "photo": "Foto {{number}} · {{width}} × {{height}} px",
+      "remove": "Foto {{number}} verwijderen",
+      "confirm": "Bestemming: {{destination}}. Wat wordt verstuurd: de prompt voor whiteboardopname en de verkleinde afbeeldingen hierboven ({{count}}).",
+      "confirm_server": "Bestemming: de server van uw organisatie, daarna {{destination}}. Wat wordt verstuurd: de prompt voor whiteboardopname en de verkleinde afbeeldingen hierboven ({{count}}).",
+      "send": "Versturen",
+      "sending": "Versturen naar {{destination}}.",
+      "sending_server": "Versturen via de server van uw organisatie naar {{destination}}.",
+      "stop": "Versturen annuleren",
+      "received": "Antwoord ontvangen: lees hieronder na wat er wordt aangemaakt.",
+      "refused": "Het antwoord van de AI volgt de prompt niet. Verstuur de foto opnieuw of gebruik kopiëren en plakken. Er is niets aangemaakt.",
+      "low_ceiling": "Het maximum per antwoord in de AI-instellingen is laag: een groot bord kan worden afgekapt.",
+      "closed": {
+        "no_provider": "Er is geen AI-aanbieder geconfigureerd: de beheerder kiest deze in de AI-instellingen. Gebruik kopiëren en plakken hieronder.",
+        "no_images": "De geconfigureerde AI-aanbieder leest geen afbeeldingen. Gebruik kopiëren en plakken hieronder.",
+        "classification_refused": "De AI-instellingen staan het versturen van een project met classificatie “{{classification}}” niet toe. Gebruik kopiëren en plakken hieronder.",
+        "next": "Gebruik kopiëren en plakken hieronder."
+      },
+      "file": {
+        "heic": "“{{name}}” is een HEIC-foto, die $t(app.name) niet leest. Exporteer deze als JPEG of maak er een schermafbeelding van en kies vervolgens dat bestand.",
+        "format": "“{{name}}” is geen JPEG, PNG of WebP.",
+        "too_large": "“{{name}}” is te groot: hoogstens {{megabytes}} MB, {{side}} px per zijde en {{megapixels}} miljoen pixels.",
+        "too_heavy": "“{{name}}” is zelfs verkleind nog te zwaar voor de geconfigureerde AI-aanbieder. Snijd de foto bij of kies een andere foto.",
+        "unreadable": "“{{name}}” kan niet als afbeelding worden gelezen.",
+        "too_many": "Hoogstens {{max}} foto’s: de volgende worden niet meegenomen."
+      },
+      "failure": {
+        "cancelled": "Versturen geannuleerd. Er is niets aangemaakt.",
+        "model_no_images": "Het geconfigureerde model leest geen afbeeldingen: kies een ander model in de AI-instellingen.",
+        "next": "Er is niets aangemaakt: probeer het opnieuw of gebruik kopiëren en plakken hieronder."
+      }
+    }
+  },
+  "note_export": {
+    "hide": "Notities verbergen",
+    "copy_keeps": "De bewerkbare kopie behoudt de notities.",
+    "to_review_one": "Er blijft nog {{count}} item te controleren.",
+    "to_review_other": "Er blijven nog {{count}} items te controleren.",
+    "to_review_shown_one": "Op de weergegeven kaart blijft nog {{count}} item te controleren.",
+    "to_review_shown_other": "Op de weergegeven kaart blijven nog {{count}} items te controleren."
+  },
+  "notes": {
+    "add": "Notitie toevoegen…",
+    "edit": "Bewerken…",
+    "check": "Als gecontroleerd markeren",
+    "check_all": "Alles als gecontroleerd markeren",
+    "file": "Opbergen in de fiche",
+    "file_help": "De tekst wordt aan de fiche van de stap toegevoegd en de notitie verdwijnt van de kaart.",
+    "reanchor": "Koppelen aan…",
+    "reanchor_title": "Notitie koppelen",
+    "reanchor_to": "Koppelen aan",
+    "reanchor_confirm": "Koppelen",
+    "steps": "Stappen",
+    "flows": "Pijlen",
+    "earlier": "Eerder in de volgorde",
+    "later": "Later in de volgorde",
+    "delete": "Verwijderen",
+    "delete_title": "Deze notitie verwijderen?",
+    "delete_final": "De verwijdering is definitief.",
+    "title": "Notitie",
+    "new_title": "Nieuwe notitie",
+    "edit_title": "Notitie bewerken",
+    "text": "Tekst van de notitie",
+    "save": "Opslaan",
+    "save_keys": "Ctrl+Enter slaat op.",
+    "length_one": "{{shown}} teken van {{max}}",
+    "length_other": "{{shown}} tekens van {{max}}",
+    "saved_meanwhile": "Intussen opgeslagen tekst",
+    "card": "Notitie bij {{object}}: {{text}}",
+    "on_map": "De hele kaart",
+    "on_flow": "Pijl {{source}} → {{target}}",
+    "strip": "Notities, afbeeldingen en controles van de kaart",
+    "on_map_list": "Notities van de kaart",
+    "hidden_count_one": "{{count}} verborgen notitie: tonen",
+    "hidden_count_other": "{{count}} verborgen notities: tonen",
+    "drop_on_map": "Hier neerzetten om aan de hele kaart te koppelen",
+    "to_check": "Te controleren",
+    "to_check_count_one": "{{count}} item te controleren",
+    "to_check_count_other": "{{count}} items te controleren",
+    "carried_one": "Bij het verwijderen verdwijnt ook {{count}} notitie.",
+    "carried_other": "Bij het verwijderen verdwijnen ook {{count}} notities.",
+    "carried_with_steps_one": "Het verwijderen van de stappen verwijdert {{count}} notitie; verplaatsen behoudt haar.",
+    "carried_with_steps_other": "Het verwijderen van de stappen verwijdert {{count}} notities; verplaatsen behoudt ze.",
+    "carried_unread": "De notities van de detailkaarten, die niet konden worden geteld, zouden ook verdwijnen.",
+    "at_least": "{{text}} Er kunnen er meer in de detailkaarten staan."
+  },
+  "attachments": {
+    "menu": "Bijgevoegde afbeeldingen ({{count}})…",
+    "title": "Bij de kaart gevoegde afbeeldingen",
+    "count_one": "{{count}} bijgevoegde afbeelding",
+    "count_other": "{{count}} bijgevoegde afbeeldingen",
+    "none": "Er is geen afbeelding bij deze kaart gevoegd.",
+    "kinds": {
+      "photo": "Foto",
+      "diagram": "Schema"
+    },
+    "join": {
+      "photo": "Foto toevoegen…",
+      "diagram": "Schema toevoegen…"
+    },
+    "file": "Afbeeldingsbestand",
+    "pixels": "{{width}} × {{height}} px",
+    "replace": "Vervangen…",
+    "replace_named": "“{{name}}” vervangen…",
+    "remove": "Verwijderen",
+    "remove_named": "“{{name}}” verwijderen",
+    "remove_title": "Deze afbeelding verwijderen?",
+    "real_size": "Werkelijke grootte"
+  },
+  "left_out": {
+    "compatible_35": "Compatibel met 3.5",
+    "compatible_35_help": "Bestand dat versie 3.5 opent, zonder wat die versie niet kent.",
+    "title": "Komt niet in het bestand:",
+    "sentence": "Niet meegenomen: {{list}}.",
+    "notes_one": "{{count}} notitie",
+    "notes_other": "{{count}} notities",
+    "attachments_one": "{{count}} bijgevoegde afbeelding",
+    "attachments_other": "{{count}} bijgevoegde afbeeldingen",
+    "review_marks_one": "{{count}} markering “te controleren”",
+    "review_marks_other": "{{count}} markeringen “te controleren”",
+    "translations_one": "{{count}} vertaling",
+    "translations_other": "{{count}} vertalingen",
+    "stale_marks_one": "{{count}} vertaalmarkering “te herzien”",
+    "stale_marks_other": "{{count}} vertaalmarkeringen “te herzien”",
+    "tools_one": "{{count}} naam van hulpmiddel",
+    "tools_other": "{{count}} namen van hulpmiddelen",
+    "milestones_one": "{{count}} mijlpaal",
+    "milestones_other": "{{count}} mijlpalen",
+    "duplicate_notes": "De notities blijven behouden; de bijgevoegde afbeeldingen blijven in het oorspronkelijke project.",
+    "duplicate_images_one": "{{count}} bijgevoegde afbeelding wordt niet gekopieerd.",
+    "duplicate_images_other": "{{count}} bijgevoegde afbeeldingen worden niet gekopieerd."
+  },
+  "pmap_copy": {
+    "project": "Alle kaarten van het project, zonder de fiches.",
+    "map": "De geopende kaart, haar detailkaarten en hun fiches.",
+    "save": "Downloaden",
+    "menu_project": "Kopie downloaden (.pmap)…",
+    "menu_map": "Geopende kaart opslaan (.pmap)…",
+    "short_project": "Downloaden (.pmap)…",
+    "short_map": "Opslaan als .pmap…"
   }
 }

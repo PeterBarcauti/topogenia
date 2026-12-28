@@ -104,7 +104,9 @@ export const EDIT_COMMANDS: readonly Command<MapContext>[] = [
     run: (context) => {
       deleteChosen(context.editor, context.state.selection.steps, context.state.selection.flows);
     } },
-  { id: 'rename', label: 'menu.rename', icon: PencilLine, shortcuts: ['F2'], enabled: (context) => context.canEdit && chosen(context),
+  // F2 opens the name for who may change the map, and its translation for who may translate it, as the double click
+  // does (decision 135, point 1: the safe way); a reader is never translating. The menu « Renommer » keeps its own line.
+  { id: 'rename', label: 'menu.rename', icon: PencilLine, shortcuts: ['F2'], enabled: (context) => (context.canEdit || context.state.translating) && chosen(context),
     run: (context) => {
       context.editor.store.setState({ editing: stepsOf(context)[0] ?? null });
     } },

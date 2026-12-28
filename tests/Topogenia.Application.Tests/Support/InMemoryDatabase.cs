@@ -255,6 +255,40 @@ public sealed class InMemoryDatabase
     }
 }
 
+/// <summary>
+/// Several reads as one over the in-memory database, which one thread uses: they run as they are. A test sees how many
+/// snapshots a request took and whether one is open, and asks for the reads to run again, as after a busy base.
+/// </summary>
+public sealed class InMemoryReadSnapshot : IReadSnapshot
+{
+    public int Runs { get; private set; }
+
+    public bool IsOpen { get; private set; }
+
+    /// <summary>How many times the reads of a snapshot run again whole before their answer is kept: none by default.</summary>
+    public int Again { get; set; }
+
+    public async Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        // A reading started inside another one is of the same state, as in the stores.
+        if (IsOpen)
+            return await read(cancellationToken);
+        Runs++;
+        IsOpen = true;
+        try
+        {
+            for (var run = 0; run < Again; run++)
+                await read(cancellationToken);
+            return await read(cancellationToken);
+        }
+        finally
+        {
+            IsOpen = false;
+        }
+    }
+}
+
 /// <summary>The unit of work over the in-memory database: rolled back on failure, run again after a failed commit.</summary>
 public sealed class InMemoryUnitOfWork(InMemoryDatabase database) : IUnitOfWork
 {
@@ -382,6 +416,8 @@ public sealed class InMemoryAccessReader(InMemoryDatabase database) : IAccessRea
         TargetKind.Flow => database.All<Flow>().SingleOrDefault(flow => flow.Id == target.Id) is { } flow ? MapProject(flow.MapId) : null,
         TargetKind.Dissolution => database.All<Dissolution>().SingleOrDefault(item => item.Id == target.Id) is { } frame
             ? MapProject(frame.MapId) : null,
+        TargetKind.Note => database.All<MapNote>().SingleOrDefault(note => note.Id == target.Id)?.ProjectId,
+        TargetKind.Attachment => database.All<MapAttachment>().SingleOrDefault(attachment => attachment.Id == target.Id)?.ProjectId,
         _ => null,
     };
 

@@ -1,5 +1,5 @@
 // WallPrintDialog.tsx
-// Prints the map shown large for a wall (Makigami M9): the paper A4 or A3 landscape, the pages across from 1 to 10 (the fewest that print it at least at its size on the screen offered first), the count of pages, the size of the poster and its scale said before anything is made, the marks of the layer « Analysis » on option (ticked when the layer is on); a poster of too many pages is refused before the PDF is made.
+// Prints the map shown large for a wall (Makigami M9): the paper A4 or A3 landscape, the pages across from 1 to 10 (the fewest that print it at least at its size on the screen offered first), the count of pages, the size of the poster and its scale said before anything is made, the marks of the layer « Analysis » on option (ticked when the layer is on), its notes hidden on option and the poster counted again (3.6, lot 13); a poster of too many pages is refused before the PDF is made.
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import { Field } from '../../../shared/ui/Field.tsx';
 import { ACROSS_MAX, ACROSS_MIN, defaultAcross, PAPERS, WALL_OVERLAP, WALL_PAGES_MAX, wallPlan, type Paper } from '../export/wallPrint.ts';
 import { exportMap, wallSize } from '../state/actions/exports.ts';
 import { useEditor } from '../state/EditorContext.tsx';
+import { ExportNoteOptions, useNotesBox } from './ExportNoteOptions.tsx';
 
 const PAPER_CODES = Object.keys(PAPERS) as Paper[];
 const ACROSS = Array.from({ length: ACROSS_MAX - ACROSS_MIN + 1 }, (_, index) => ACROSS_MIN + index);
@@ -17,7 +18,8 @@ const ACROSS = Array.from({ length: ACROSS_MAX - ACROSS_MIN + 1 }, (_, index) =>
 export function WallPrintDialog({ map, onClose }: { map: Schema<'MapView'>; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const editor = useEditor();
-  const size = useMemo(() => wallSize(editor, map), [editor, map]);
+  const notes = useNotesBox();
+  const size = useMemo(() => wallSize(editor, map, notes.hidden), [editor, map, notes.hidden]);
   const [paper, setPaper] = useState<Paper>('a4');
   const [across, setAcross] = useState(() => defaultAcross(size, 'a4'));
   const [analysis, setAnalysis] = useState(() => editor.preferences.getState().showAnalysis);
@@ -26,7 +28,7 @@ export function WallPrintDialog({ map, onClose }: { map: Schema<'MapView'>; onCl
 
   const submit = () => {
     onClose();
-    void exportMap(editor, 'wall', { wall: { paper, across, analysis } });
+    void exportMap(editor, 'wall', { wall: { paper, across, analysis }, ...notes.asked });
   };
 
   const footer = (
@@ -61,6 +63,7 @@ export function WallPrintDialog({ map, onClose }: { map: Schema<'MapView'>; onCl
         <input type="checkbox" checked={analysis} data-testid="wall-print-analysis" onChange={(event) => { setAnalysis(event.target.checked); }} />
         <span>{t('export.wall_analysis')}</span>
       </label>
+      <ExportNoteOptions map={map} box={notes} />
     </Dialog>
   );
 }

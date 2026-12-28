@@ -1,7 +1,7 @@
 <!-- architecture.md -->
-<!-- Architecture of Topogenia 2.0: layers, project workspace, change sets, operation log, persistence, host modes -->
+<!-- Architecture of Topogenia: layers, project workspace, change sets, operation log, persistence, host modes -->
 
-# Architecture de Topogenia 2.0
+# Architecture de Topogenia
 
 Ce document décrit comment le code est organisé et pourquoi. Les décisions sont tracées dans
 `docs/decisions/` (ADR 001 et suivantes, index dans `docs/decisions/README.md` ; arbitrages AR-01 et
@@ -271,6 +271,7 @@ Les dossiers du domaine forment des couches ordonnées (test d'architecture `Dom
 | `Flows/`, `Lanes/`, `Steps/`, `Layout/`, `Selection/`, `SubMaps/`, `Raci/`, `Dissolutions/` | règles de structure de l'annexe A |
 | `Sheets/`, `Documents/`, `Translations/` | fiches, documents, irritants, traductions |
 | `Milestones/` | jalons d'un projet (ADR 120) : poser, renommer, supprimer un jalon, le jalon d'origine (`MilestoneRules`, `OriginOf`), les bornes de nombre (`JALONS_LIMITE`) et de volume (`JALONS_VOLUME`) ; le contenu figé est hors du cœur, seule son empreinte et sa taille y entrent |
+| `Notes/`, `Attachments/` | notes d'une carte et pièces jointes (3.6, lot 13) : leurs bornes (`MapNoteRules`, `AttachmentRules`), 500 notes par carte (`NOTES_CARTE_LIMITE`), 2 000 par projet (`NOTES_PROJET_LIMITE`), 10 Mio par contenu (`PIECE_TROP_GROSSE`), 20 pièces par projet (`PIECES_LIMITE`), 60 Mio par projet (`PIECES_VOLUME`), PNG, JPEG ou WebP (`PIECE_FORMAT`) ; les octets d'un contenu sont hors du cœur, seuls sa marque et sa taille y entrent |
 | `Differences/` | comparer deux états d'un projet (ADR 121) : `StateDifferences` (`Of`, `Indicators`, `MapOf`, `RefOf`), le périmètre lu une fois par côté (`StateScope`, interne), l'index des cartes d'un état (`StateMaps`), les types du contrat (`StateChange.cs`) ; une règle pure, que rien dans le cœur ne lit (un espace de noms `Comparison` masquerait `System.Comparison`) |
 | `Rules/` | référentiel de règles d'un projet (ADR 118) : lecture d'un document de règles avec tous ses défauts (`RuleSetReading`), remplacement, aperçu et retrait (`RuleSetRules`), citations par les fiches (`RuleUsage`) ; ses valeurs (`RuleText`, `RuleIdList`, `RuleLanguages`) sont dans `Values/` et ses enregistrements (`RuleSet`, `Rule`) dans `Model/`, pour que `Model` et `Sheets` ne dépendent pas de lui |
 | `Projects/`, `Trash/` | projets, membres, utilisateurs, corbeille et purge |
@@ -296,8 +297,10 @@ n'appelle que le domaine :
 2. unité de travail (`IUnitOfWork.RunAsync`, rejouée en entier sur interblocage avec un nouveau contexte d'opération)
    et verrou de projet (`structure_version + 1`, spec 4.7) ;
 3. chargement de l'espace avec ce que la commande et la vue demandent ;
-4. droit de remplir sur l'étape vivante (`SheetRights`) ; en mode Serveur, une requête sans la version que son mode
-   exige (`If-Match` absent, signalé par le port `IVersionRequirement`) est refusée 428 `VERSION_REQUISE`
+4. droit de remplir sur l'étape vivante (`SheetRights`), puis droit sur l'objet que la commande nomme
+   (`ProjectCommand.EnsureAccess` : une note, un texte à traduire, un document ou un irritant de l'étape), toujours avant la
+   version, dont le conflit dirait l'auteur et la date à qui n'y a pas droit ; en mode Serveur, une requête sans la
+   version que son mode exige (`If-Match` absent, signalé par le port `IVersionRequirement`) est refusée 428 `VERSION_REQUISE`
    (`VersionCheck.EnsureRead`) : après les droits, pour qu'un étranger reçoive toujours 404 et un rôle insuffisant 403,
    et avant le domaine (ADR 045) ; puis contrôle des versions lues (`VersionCheck`, `CONFLIT_VERSION` avec l'auteur et
    l'heure), appel du domaine, `Commit` ;
@@ -310,10 +313,11 @@ n'appelle que le domaine :
    AR-50).
 
 Deux autres gabarits suivent le même ordre : `Queries/QueryRunner` pour les lectures d'un projet (droits, puis espace
-lu dans une transaction cohérente, sans verrou ni écriture, ADR 031) et `Commands/UserRunner` pour les demandes qui ne
-visent pas une carte (profil, liste des projets, création, membres, corbeille, audit) : droits lus par `AccessPolicy`,
-projet de la demande dans l'état attendu (vivant ou corbeille), unité de travail pour une écriture, 428
-`VERSION_REQUISE` après les droits ; `UserRunner.SignInAsync` connecte l'utilisateur de la requête (création à la
+lu dans une transaction cohérente avec ce que la requête lit à côté, sans verrou ni écriture, ADR 031 et 164) et
+`Commands/UserRunner` pour les demandes qui ne visent pas une carte (profil, liste des projets, création, membres,
+corbeille, audit) : droits lus par `AccessPolicy`, projet de la demande dans l'état attendu (vivant ou corbeille), unité de
+travail pour une écriture, 428 `VERSION_REQUISE` après les droits. Une demande qui écrit depuis un projet qu'elle ne
+verrouille pas le lit d'abord, en un seul instantané fermé avant l'unité (`PreparesInSnapshot`, ADR 164) ; `UserRunner.SignInAsync` connecte l'utilisateur de la requête (création à la
 première requête avec l'événement d'audit `user.created`, drapeau administrateur relu sur `IAdministrators`). Les
 événements qui ne suivent pas un `ChangeSet` (purge, refus répétés) sont écrits seuls par `IAuditStore.AppendAsync`.
 
@@ -368,7 +372,7 @@ Ports (`src/Topogenia.Application/Ports/`, interfaces et types de données seule
 | `IClock` | Heure UTC du serveur (D08) | hôte, `Composition/SystemClock` ; horloge fixe dans les tests |
 | `IPackageExporter` | Paquet d'échange d'un projet (spec 7.2) : utilisateurs qu'il nomme, octets du paquet, nom du fichier (A-1.2-16) ; l'Application ne voit jamais le format (ADR 051) | P5-T01 (`Interchange/Packages/PackageExporter`) |
 | `IPackageImporter` | Lecture d'un paquet reçu (`Read` : garde-fous de la spec 5.4, montée de version, reconstruction d'essai ; rend le code, les logins, les membres et les comptes de l'aperçu) et reconstruction de ses enregistrements sous un code, avec les utilisateurs de l'import (`Build`, `ImportPlan`) ; le format reste caché (ADR 052, 053) | P5-T02 (`Interchange/Packages/PackageImporter`) |
-| `IPmapFormat` | Fichier `.pmap` (version courante 1.5, versions lues 1.1 à 1.5) : lecture d'un texte (`Read`, fautes `FileError`), document d'un projet pour la copie (`Outline`, fiches selon ce que voit le demandeur) ou pour la duplication (`Model`, tous les niveaux, AR-118), commentaires de présentation et glossaire d'une copie entière (`PmapExtras`, ADR 105), écriture, construction d'un nouveau projet par les règles du domaine (`Build`), nom du fichier (ADR 054) | P5-T04 (`Interchange/Pmap/PmapFiles`) |
+| `IPmapFormat` | Fichier `.pmap` (version courante 1.7, versions lues 1.1 à 1.7) : lecture d'un texte (`Read`, fautes `FileError`), document d'un projet pour la copie (`Outline`, fiches selon ce que voit le demandeur) ou pour la duplication (`Model`, tous les niveaux, AR-118), commentaires de présentation et glossaire d'une copie entière (`PmapExtras`, ADR 105), écriture, construction d'un nouveau projet par les règles du domaine (`Build`), nom du fichier (ADR 054) | P5-T04 (`Interchange/Pmap/PmapFiles`) |
 | `IAssistantSettingsStore` | Réglages de l'assistant de l'installation, un seul enregistrement (3.0) : lus sans unité de travail, écrits dans l'unité de la requête qui les change, leur version avancée d'un | `Persistence/Assistant/AssistantSettingsStore` |
 | `ISecretProtector` | Protection d'un secret par l'hôte (clé d'API) : le magasin ne garde que le texte protégé, le secret n'est lu que pour un appel | hôte, `Assistant/DataProtectionSecrets` |
 | `IAssistantConnector` | Un connecteur de la liste : un appel qui vérifie qu'il atteint son modèle, et les échanges du volet | `Topogenia.Assistant` : `AnthropicConnector`, `BedrockConnector`, `OpenAiCompatibleConnector` (ADR 098) |
@@ -433,7 +437,7 @@ l'appelait pas ; les deux tests des compteurs (`Loading/WorkspaceLoaderTests`) p
   mémoire partagée est tenu ouvert par une connexion, ici ou dans un autre processus (ouverture sans partage, fichier
   par fichier) : la restauration exige qu'aucune connexion ne reste, et `--check` du mode Poste n'ouvre pas un fichier
   tenu par l'application lancée (ADR 029, 050) ; `FolderExposure` lit, sans jamais les changer, les règles d'accès du
-  dossier des données ou des sauvegardes et le dit exposé quand `Everyone`, `Users` ou `Authenticated Users` peut lire
+  dossier des données ou des sauvegardes et le dit exposé quand `Everyone`, `Users`, `Authenticated Users` ou `Interactive` peut lire
   ses données sans refus (faux hors de Windows ou si les règles sont illisibles) : le démarrage n'en fait qu'un
   avertissement (AR-98). La restauration garde le fichier refusé et son journal à côté avant de le remplacer (AR-96).
 - `Persistence/Purge/` : suppression d'un plan de purge par unités de travail de 500 enregistrements au plus, sous
@@ -461,8 +465,8 @@ l'Application l'appelle par ses ports (ADR 003, 051).
 | `Packages/` | Le paquet `.topogenia` (spec 7.2, ADR 051) : `PackageFormat` (noms techniques figés, dérivés de `nameof(Topogenia)`), `ExportScope` (ce qui sort d'un espace : structure vivante, remontées ouvertes avec leur étape dissoute, jamais la corbeille ni le journal), `StructureEntries`, `ContentEntries`, `TranslationEntries` (une entrée par fichier, objets désignés par leurs codes), `People` (logins, ou aucun sans les personnes), `PackageWriter` (entrées canoniques, manifeste et SHA-256, ZIP), `ZipEntryTime` (date fixe des entrées, seule exception à D08), `PackageExporter` (adaptateur de `IPackageExporter`) |
 | `Json/` | `CanonicalJson` : l'écriture déterministe (clés triées, LF, dates à sept décimales, décimaux sans zéros de fin) ; `JsonText` : chaque nom et chaque texte d'un document reçu (paquet, `.pmap`) lu une fois juste après l'analyse, une moitié de paire de substitution refusée comme du JSON illisible |
 | `Packages/` (import) | `PackageReader` (garde-fous dans l'ordre de l'ADR 052 : archive, entrées, manifeste, tailles lues en flux, SHA-256, JSON sans clé en double, schéma), `PackageDefinition` et `PackageChain` (une version du format, ses entrées et son schéma ; la chaîne des `IPackageConverter` qui monte un paquet ancien d'une version à la suivante, chaque sortie revalidée, ADR 053), `ImportJson` (valeurs d'une entrée déjà validée), `PackageBuild` (reconstruction sous de nouveaux identifiants : références par code résolues, clé portée deux fois refusée), `PackageImporter` (adaptateur de `IPackageImporter`) |
-| `Pmap/` | Le format `.pmap` (ADR 054 ; version courante 1.4, versions lues 1.1 à 1.4) : `PmapFormat` (nom, version, limites ; longueurs des textes prises au domaine), `PmapModel` (document lu), `PmapReader` (nettoyage, règles du fichier, fautes à leur place, 30 au plus), `PmapWriter`, `PmapOutline` (document d'un projet : codes pour identifiants, ordre de lecture, RACI visible, coupe au niveau demandé), `PmapBuild` (nouveau projet par `ProjectCreation`, `StructureEdits` et les règles des fiches, en brouillons), `PmapFiles` (adaptateur de `IPmapFormat`) |
-| `Schemas/` | `SchemaValidator` (sous-ensemble de JSON Schema 2020-12, mots-clés inconnus refusés au chargement ; un nombre hors de la plage décimale est au-delà de toute borne) et `PackageSchema` (les schémas publiés `schemas/topogenia-package-*.schema.json`, tous embarqués et chargés par version ; version courante du paquet : 2.4) |
+| `Pmap/` | Le format `.pmap` (ADR 054 ; version courante 1.7, versions lues 1.1 à 1.7) : `PmapFormat` (nom, version, limites ; longueurs des textes prises au domaine), `PmapModel` (document lu), `PmapReader` (nettoyage, règles du fichier, fautes à leur place, 30 au plus), `PmapWriter`, `PmapOutline` (document d'un projet : codes pour identifiants, ordre de lecture, RACI visible, coupe au niveau demandé), `PmapBuild` (nouveau projet par `ProjectCreation`, `StructureEdits` et les règles des fiches, en brouillons), `PmapFiles` (adaptateur de `IPmapFormat`) |
+| `Schemas/` | `SchemaValidator` (sous-ensemble de JSON Schema 2020-12, mots-clés inconnus refusés au chargement ; un nombre hors de la plage décimale est au-delà de toute borne ; un motif a dix secondes pour lire un texte, et un document JSON n'en commence plus aucun une fois dix secondes passées dans ses motifs : il est alors refusé, `pattern` ; seul ce temps compte, pas le reste de la lecture, et la borne vaut par document, pas pour le paquet entier) et `PackageSchema` (les schémas publiés `schemas/topogenia-package-*.schema.json`, tous embarqués et chargés par version ; version courante du paquet : 2.6) |
 | `Files/` | `ExportFileName` : nom d'un fichier exporté, règle 1.x `CODE_Nom-court_aaaa-mm-jj` |
 
 Côté Application, `Exchange/PackageExport` lit le projet par `ExportPackageQuery` (gabarit des requêtes, animateur seul,
@@ -536,7 +540,7 @@ couloirs générées depuis `web/src/shared/theme/laneTints.ts` (AR-36).
 
 **Accès à l'API (`web/src/api/`, P6-T01, ADR 056).** Le contrat est le document OpenAPI que sert l'hôte, figé dans
 `generated/openapi.json` et comparé au document servi par `ApiContractTests` sur les deux bases ; il porte le schéma
-`ErrorBody` (`Json/ErrorSchemaTransformer`), dont le code est l'un de ceux du catalogue des messages. `npm run api`
+`ErrorBody` (`Json/ErrorSchemaTransformer`), dont le code est l'un des codes de premier niveau (ADR 141). `npm run api`
 en génère `generated/schema.ts` (openapi-typescript) et `generated/exchanges.ts` (opérations dont la réponse ou le corps
 n'est pas du JSON) ; un test vitest vérifie qu'ils sont à jour et qu'aucun type d'API n'est écrit à la main.
 `request.ts` est le seul `fetch` vers l'API (les polices de l'application, lues pour les exports, passent par un

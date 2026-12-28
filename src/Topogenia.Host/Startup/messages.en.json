@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "The path of the data file is not supported ({place}): choose a folder on the disk of the workstation.",
   "FICHIER_LIENS_PHYSIQUES": "The data file has several names (hard links): make a plain copy of it on the disk of the workstation.",
   "MIGRATION_SANS_SAUVEGARDE": "The backup before the update failed ({failure}): the data file was not updated and the application stops. Check the free space and the rights of the backup folder.",
+  "MIGRATION_ECHOUEE": "The update of the data file did not complete: no change was saved, and a backup was created beforehand in {folder}. Start the application again.",
+  "MIGRATION_EN_COURS": "Updating the data file: do not close the application.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "This data file is in a folder readable by the other accounts of this machine ({folder}). The update will first create a backup, then clear the undo history (Ctrl+Z); afterwards, an older version of the application will no longer be able to open this file. Update now?",
+  "MIGRATION_CONFIRMER": "Update",
+  "MIGRATION_ANNULER": "Cancel",
   "MODE_SERVEUR_SQLITE": "The server mode requires SQL Server: SQLite is allowed in the desktop mode only.",
   "PARAMETRES_INVALIDES": "The settings file settings.json is not valid ({property}): correct it or delete it.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "The chosen backup no longer exists.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "The file {file} already exists: choose another name, the export never overwrites a file.",
   "IMPORT_FICHIER_INTROUVABLE": "The file {file} cannot be found.",
   "EXPORT_FAIT": "Project {code} exported to {file}.",
-  "IMPORT_FAIT": "Package imported: project {code} created."
+  "IMPORT_FAIT": "Package imported: project {code} created.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "This trial version refuses to open your usual data folder: start it only through a trial launcher, on a separate folder. Nothing was opened or modified."
 }

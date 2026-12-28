@@ -1,10 +1,13 @@
 // third-party-notices.mjs
-// Writes THIRD-PARTY-NOTICES.md from the components of build/components.mjs, the table then the texts of the licences of those that ship (build/licence-texts.mjs); with --check, writes nothing and fails when the file is not the one it would write.
+// Writes THIRD-PARTY-NOTICES.md from the components of build/components.mjs, the table then the texts of the licences of those that ship (build/licence-texts.mjs), then the components of the local voice of the desktop packages with their notices (build/voice-components.mjs); with --check, writes nothing and fails when the file is not the one it would write.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { components, root } from './components.mjs';
+import { fontVersion } from './font-version.mjs';
 import { shippedTexts, textLines } from './licence-texts.mjs';
+import { voiceSection } from './voice-components.mjs';
+import { voiceTableOf } from './voice-files.mjs';
 
 const all = components();
 const { nuget, npm, carried } = all;
@@ -14,6 +17,9 @@ const row = (eco, p) => `| ${eco} | \`${p.id}\` | ${p.version} | ${p.licence} | 
 const devOfWeb = JSON.parse(readFileSync(join(root, 'web', 'package-lock.json'), 'utf8')).packages['']?.devDependencies ?? {};
 const testedToo = npm.filter((p) => p.usage === 'livré' && p.path === `node_modules/${p.id}` && Object.hasOwn(devOfWeb, p.id)).map((p) => `\`${p.id}\``);
 const sorted = (list) => [...list].sort((a, b) => a.usage.localeCompare(b.usage) || a.id.localeCompare(b.id) || a.version.localeCompare(b.version));
+// The version of the Japanese font, read in the file of its package (name record 5), not written here.
+const notoFile = ['web', 'node_modules', '@expo-google-fonts', 'noto-sans-jp', '400Regular', 'NotoSansJP_400Regular.ttf'];
+const notoVersion = fontVersion(readFileSync(join(root, ...notoFile)), notoFile.join('/'));
 const lines = [
   '<!-- THIRD-PARTY-NOTICES.md -->',
   '<!-- Third-party components, direct and transitive, with version, licence and whether they ship (generated) -->',
@@ -33,7 +39,8 @@ const lines = [
   'Règle : licence permissive (spec 0.2) pour tout composant livré, vérifiée par `ThirdPartyNoticesTests`, qui vérifie',
   'aussi que ce fichier est celui que donne le générateur (`--check`) ; les exceptions sont justifiées dans',
   '`docs/decisions/` (ADR 020 axe-core, ADR 024 composants natifs de SQL Server, ADR 133 projection WinRT du SDK de Windows,',
-  'lue par la voix d\'une phrase de la présentation ; son texte de licence est celui de l\'adresse que nomme son paquet).',
+  'lue par la voix d\'une phrase de la présentation ; son texte de licence est celui de l\'adresse que nomme son paquet ;',
+  'ADR 160 composants de la voix locale du mode Poste, écosystème « Voix », dans la section « La voix locale » à la fin).',
   '',
   '| Écosystème | Composant | Version | Licence | Usage |',
   '|---|---|---|---|---|',
@@ -41,8 +48,10 @@ const lines = [
   ...sorted(npm).map((p) => row('npm', p)),
   ...sorted(carried).map((p) => row('npm', p)),
   '',
-  'La police Inter (OFL-1.1) et les icônes Lucide (ISC) sont embarquées dans l\'interface ; leurs textes de',
-  'licence sont livrés avec les paquets (dossier `licenses` des ZIP).',
+  `La police Inter (OFL-1.1), la police Noto Sans JP ${notoVersion} (OFL-1.1, dérivée de Source Han Sans : son texte de`,
+  'licence porte l\'avis d\'Adobe), servie réduite aux caractères des PDF, et les icônes Lucide (ISC) sont embarquées',
+  'dans l\'interface ; leurs textes de licence sont livrés avec les paquets (dossier `licenses` des paquets : ZIP et',
+  'paquet du Store).',
   ...(testedToo.length === 0 ? [] : ['', 'Livrés, et importés aussi par les essais et les parcours de l\'interface (déclarés en dépendances de',
     `développement de \`web/package.json\`) : ${testedToo.join(', ')}.`]),
   '',
@@ -68,6 +77,9 @@ const lines = [
   'déclare la même licence. Un même texte n\'est écrit qu\'une fois, après les composants qu\'il couvre.',
   '',
   ...textLines(shippedTexts(all)),
+  // 3.6, lot 12: what the desktop packages ship for the local voice, and nothing for the server one.
+  ...voiceSection(voiceTableOf(root), root),
+  '',
 ];
 const text = lines.join('\n');
 const file = join(root, 'THIRD-PARTY-NOTICES.md');

@@ -153,6 +153,11 @@ public sealed class ExtraRulesTests
         // The starts of the desktop mode on the settings of a test: the host built bare, the executable run as a person
         // runs it, with a console or without; several are refused before they listen, none is left to chance.
         "tests/Topogenia.Host.Tests/Desktop/DesktopStartupTests.cs", "tests/Topogenia.Host.Tests/Desktop/DesktopWindowedTests.cs",
+        // The executable run on a data file of an earlier version, by the ports of the start: refused or declined before it listens.
+        "tests/Topogenia.Host.Tests/Desktop/DesktopWindowedTests.Migration.cs",
+        // The starts that the guard of a trial build refuses or lets through, on folders made by the test under a
+        // fictitious folder of local data: refused while the host is built, or run as a command that never listens.
+        "tests/Topogenia.Host.Tests/Desktop/DesktopTrialGuardTests.cs",
         // The commands of the command line, which never listen (the server is not started), and the starts around them
         // that do: the data file created as by a first start, a second start on a file held.
         "tests/Topogenia.Host.Tests/Startup/ExchangeCommandsTests.cs", "tests/Topogenia.Host.Tests/Startup/HostCommandsTests.cs",

@@ -10,8 +10,8 @@ namespace Topogenia.Persistence.Loading;
 
 /// <summary>
 /// The loading of a <see cref="ProjectWorkspace"/> (ADR 015): the project first, then the structure that every operation
-/// needs (counters, deletion batches, maps, lanes, steps, flows, RACI roles, frames with their steps and objects), live and
-/// deleted, then the groups asked by <see cref="WorkspaceContent"/>. Every counter of the project is loaded
+/// needs (counters, deletion batches, maps, lanes, steps, flows, RACI roles, frames with their steps and objects, notes and
+/// headers of attachments, the contents the milestones cite), live and deleted, then the groups asked by <see cref="WorkspaceContent"/>. Every counter of the project is loaded
 /// (architecture.md 3): a counter left out would be created again by the domain and refused by its key. The caller runs
 /// it in one consistent transaction (<see cref="ConsistentRead"/>).
 /// </summary>
@@ -36,6 +36,14 @@ internal static class WorkspaceLoader
         await AddAsync(records, scope.DissolutionObjects, cancellationToken);
         await AddAsync(records, scope.Summaries, cancellationToken);
         await AddAsync(records, scope.Snapshots, cancellationToken);
+        // The notes and the headers of the attachments of the maps, live and in the trash (lot 13, cadrage 2.7, 2.10): every
+        // view of a map shows them, every gesture of structure carries them, an undo restores them, like the summaries.
+        await AddAsync(records, scope.Notes, cancellationToken);
+        await AddAsync(records, scope.Attachments, cancellationToken);
+        // The contents of attachments the milestones cite, whatever the content asked (review of thread B, M4): the volume
+        // of the attachments of a project counts them, and a command that left out the milestones would count for nothing
+        // the photos that only a milestone keeps. A few hundred rows of three scalars at most (30 milestones, 20 contents).
+        await AddAsync(records, scope.MilestoneAttachments, cancellationToken);
         await AddGroupsAsync(records, scope, content, cancellationToken);
         return new ProjectWorkspace(projectId, records);
     }
@@ -47,6 +55,9 @@ internal static class WorkspaceLoader
             await AddAsync(records, scope.Sheets, cancellationToken);
             await AddAsync(records, scope.SheetOperations, cancellationToken);
             await AddAsync(records, scope.SheetVersions, cancellationToken);
+            // The translations deposited for the versions and the names of tools the sheets cite (lot 13, cadrage 2.5, 2.6).
+            await AddAsync(records, scope.VersionTranslations, cancellationToken);
+            await AddAsync(records, scope.Tools, cancellationToken);
         }
         if (content.HasFlag(WorkspaceContent.Documents))
         {

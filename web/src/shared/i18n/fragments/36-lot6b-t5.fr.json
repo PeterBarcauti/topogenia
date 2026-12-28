@@ -1,0 +1,19 @@
+{
+  "sheet": {
+    "notes_sort": "Ranger dans les rubriques (IA)…",
+    "notes_sort_help": "L’IA lit ces notes et propose les rubriques de la fiche. Rien n’est appliqué sans votre accord.",
+    "notes_sort_empty": "Écrivez d’abord des notes."
+  },
+  "assistant": {
+    "notes": {
+      "request": "Propose les rubriques de la fiche de cette étape à partir de ses notes."
+    },
+    "panel": {
+      "tiles": {
+        "notes": {
+          "title": "Ranger les notes"
+        }
+      }
+    }
+  }
+}

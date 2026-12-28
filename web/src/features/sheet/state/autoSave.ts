@@ -1,5 +1,5 @@
 // autoSave.ts
-// The saving of the sheet as typed: one send 1200 ms after the last change, or held until the next one, one at a time with the version known, the typing never lost, a conflict read again (annex B 4).
+// The saving of the sheet as typed: one send 1200 ms after the last change, or held until the next one, one at a time with the version known, the typing never lost, a conflict read again, a send taken told apart (annex B 4, ADR 144).
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Schema } from '../../../api/client.ts';
@@ -33,6 +33,8 @@ export interface AutoSaveListener {
   readonly onView: (view: SheetView) => void;
   /** A send refused or lost: the panel says it. */
   readonly onFailure: (error: unknown) => void;
+  /** A send the host took, never a sheet read again after a conflict: the mark of the step drops (ADR 144 point 5). */
+  readonly onSaved?: ((view: SheetView) => void) | undefined;
 }
 
 export interface AutoSave {
@@ -90,6 +92,7 @@ export function createAutoSave(calls: AutoSaveCalls, initialVersion: number | nu
       know(view);
       lastFailed = false;
       hooks.onView(view);
+      hooks.onSaved?.(view);
       state.setState({ status: waiting !== null ? 'pending' : sends > 0 ? 'saving' : 'saved' });
     } catch (failure) {
       sends -= 1;

@@ -37,7 +37,9 @@ public sealed partial class CheckConstraintTests
     {
         var (database, graph) = await WrittenAsync(kind);
         var other = ProjectGraph.New();
-        await Refusals.SaveAsync(database, [.. other.Records.Where(record => record is not Milestone and not Application.Milestones.MilestoneDocument)]);
+        // The other project without its milestone, nor what hangs on it: its documents and the contents it cites (3.6).
+        await Refusals.SaveAsync(database, [.. other.Records.Where(record => record is not Milestone and not Application.Milestones.MilestoneDocument
+            and not MilestoneAttachment)]);
         await Refusals.SaveAsync(database, [.. Enum.GetValues<MilestoneKind>().Select(milestoneKind =>
             OtherMilestone(graph) with { ProjectId = other.Project.Id, Kind = milestoneKind })]);
     }

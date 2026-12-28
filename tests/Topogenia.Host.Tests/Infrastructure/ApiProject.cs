@@ -53,8 +53,8 @@ public sealed class ApiProject
 
     public static Task<ApiProject> CreateAsync(ApiHost host) => CreateAsync(host, Logins.Admin);
 
-    /// <summary>A new project created by the administrator <paramref name="creator"/>, who becomes its first facilitator.</summary>
-    public static async Task<ApiProject> CreateAsync(ApiHost host, string creator)
+    /// <summary>A new project created by the administrator <paramref name="creator"/>, who becomes its first facilitator; without description unless one is given.</summary>
+    public static async Task<ApiProject> CreateAsync(ApiHost host, string creator, string? description = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         var code = NewCode();
@@ -63,6 +63,7 @@ public sealed class ApiProject
         {
             code,
             name = $"Projet {code}",
+            description,
             members = new object[]
             {
                 new { login = Logins.Facilitator, role = "facilitator", is_sponsor = true },

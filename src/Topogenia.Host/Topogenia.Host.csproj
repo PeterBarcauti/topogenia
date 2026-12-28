@@ -8,22 +8,31 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The icon of the executable, made of the logos of the Store (build/store/icon.mjs): Explorer, taskbar, notification area (F-69) -->
     <ApplicationIcon>Topogenia.ico</ApplicationIcon>
+    <!-- The mark of a trial build (Desktop/DesktopTrialGuard.cs): never set here nor in any file of the repository, given
+         by the command of the build alone (-p:TrialBuild=true) -->
+    <TrialBuild Condition="'$(TrialBuild)' == ''">false</TrialBuild>
   </PropertyGroup>
+  <ItemGroup Condition="'$(TrialBuild)' == 'true'">
+    <AssemblyMetadata Include="TrialBuild" Value="1" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Topogenia.Application/Topogenia.Application.csproj" />
     <ProjectReference Include="../Topogenia.Persistence.SqlServer/Topogenia.Persistence.SqlServer.csproj" />
     <ProjectReference Include="../Topogenia.Persistence.Sqlite/Topogenia.Persistence.Sqlite.csproj" />
     <ProjectReference Include="../Topogenia.Interchange/Topogenia.Interchange.csproj" />
     <ProjectReference Include="../Topogenia.Assistant/Topogenia.Assistant.csproj" />
+    <ProjectReference Include="../Topogenia.LocalVoice/Topogenia.LocalVoice.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- WithCulture false: messages.fr.json is not a satellite resource of the culture fr -->
     <EmbeddedResource Include="Errors/messages.*.json" LogicalName="Topogenia.Host.Errors.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="Startup/messages.*.json" LogicalName="Topogenia.Host.Startup.%(Filename)%(Extension)" WithCulture="false" />
     <!-- The sample project of the first launch of the desktop mode (spec 6.1): the packages of samples/ themselves, one source;
-         written in French, and in English for an interface in another language -->
-    <EmbeddedResource Include="../../samples/conges.$(ProductName.ToLowerInvariant())" LogicalName="Samples/sample-project" WithCulture="false" />
-    <EmbeddedResource Include="../../samples/leave.$(ProductName.ToLowerInvariant())" LogicalName="Samples/sample-project-en" WithCulture="false" />
+         one per language that has its own, named after the code of its language; any other language gets the English one,
+         the fallback language of the host (ADR 145) -->
+    <EmbeddedResource Include="../../samples/conges.$(ProductName.ToLowerInvariant())" LogicalName="Samples/sample-project.fr" WithCulture="false" />
+    <EmbeddedResource Include="../../samples/leave.$(ProductName.ToLowerInvariant())" LogicalName="Samples/sample-project.en" WithCulture="false" />
+    <EmbeddedResource Include="../../samples/kyuka.$(ProductName.ToLowerInvariant())" LogicalName="Samples/sample-project.ja" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- Read from the assembly alone: never published beside it -->
@@ -34,6 +43,14 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="System.DirectoryServices.AccountManagement" />
   </ItemGroup>
+  <!-- MSBuild reads a variable of the environment as a property: the mark of a trial build must come from the command of
+       the build, so that no machine marks or unmarks a build without saying it -->
+  <Target Name="TrialBuildFromTheCommandAlone" BeforeTargets="BeforeBuild">
+    <Error Condition="'$([System.Environment]::GetEnvironmentVariable(`TrialBuild`))' != ''"
+      Text="The variable TrialBuild of the environment is set: the mark of a trial build is given by -p:TrialBuild=true alone." />
+    <!-- A value written wrong would build a version that is no trial without saying it -->
+    <Error Condition="'$(TrialBuild)' != 'true' And '$(TrialBuild)' != 'false'" Text="TrialBuild is true or false, and nothing else." />
+  </Target>
   <!-- The OpenAPI generator reads the documentation of the project references only: in the public repository, the core is
        a package and brings the documentation of its public API (ADR 074), read the same way -->
   <Target Name="CoreDocumentationForOpenApi" AfterTargets="ResolveReferences" Condition="'$(UseCorePackage)' == 'true'">

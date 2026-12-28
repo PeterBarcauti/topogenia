@@ -51,7 +51,7 @@ describe('the starts of the home page', () => {
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menu', { name: 'Commencer un projet' })).toBeInTheDocument();
-    expect(names()).toEqual(['Projet d’exemple', 'Galerie de modèles', 'Carte vide…', 'Décrire avec l’IA', 'Ouvrir un fichier…']);
+    expect(names()).toEqual(['Projet d’exemple', 'Galerie de modèles', 'Carte vide…', 'Décrire avec l’IA', 'Depuis la photo d’un tableau…', 'Ouvrir un fichier…']);
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(button).toHaveFocus();
@@ -76,7 +76,7 @@ describe('the starts of the home page', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(names()).toEqual(['Carte vide…', 'Projet d’exemple', 'Galerie de modèles', 'Décrire avec l’IA', 'Ouvrir un fichier…']);
+    expect(names()).toEqual(['Carte vide…', 'Projet d’exemple', 'Galerie de modèles', 'Décrire avec l’IA', 'Depuis la photo d’un tableau…', 'Ouvrir un fichier…']);
     expect(screen.getByRole('menuitem', { name: 'Carte vide…' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(window.location.pathname).toBe('/projects/new');
@@ -106,7 +106,7 @@ describe('the starts of the home page', () => {
   it('no gallery when the host gives no link, no sample in server mode', async () => {
     start([], { is_admin: true, desktop: false, links: null });
     await userEvent.click(await screen.findByRole('button', { name: 'Nouveau projet' }));
-    expect(names()).toEqual(['Carte vide…', 'Décrire avec l’IA', 'Ouvrir un fichier…']);
+    expect(names()).toEqual(['Carte vide…', 'Décrire avec l’IA', 'Depuis la photo d’un tableau…', 'Ouvrir un fichier…']);
   });
 
   it('a user who is not administrator keeps a greyed main button and no start', async () => {

@@ -89,7 +89,7 @@ public sealed class PackageRulesTests
         var header = records.OfType<RuleSet>().Single();
         Assert.Equal(sample.Records.OfType<RuleSet>().Single() with { ProjectId = rebuilt }, header);
         Assert.Equal(sample.Records.OfType<Rule>().Select(rule => rule with { ProjectId = rebuilt }), records.OfType<Rule>());
-        Assert.Equal(PackageFormat.Version, new PackageFiles(package).Json(PackageFormat.Manifest)["formatVersion"]!.GetValue<string>());
+        Assert.Equal(PackageFormat.VersionWithoutNotes, new PackageFiles(package).Json(PackageFormat.Manifest)["formatVersion"]!.GetValue<string>());
         Assert.Equal(2, new PackageImporter().Read(package).Counts.Rules);
         // The core accepts the rule set the reader rebuilt.
         Assert.DoesNotContain(ImportedRecords.Violations(new ProjectWorkspace(rebuilt, records), Languages), field => field.StartsWith("rule", StringComparison.Ordinal));

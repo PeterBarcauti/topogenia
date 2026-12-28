@@ -167,7 +167,8 @@ public sealed class PackageImport(UserRunner runner, IPackageImporter importer, 
 /// <summary>
 /// The bytes of a received package and their reading, done once, after the right of the request is granted (a refused
 /// user never makes the server open an archive), and kept across the attempts of a unit of work. The bytes are received
-/// once the right is granted too. The formats of a frozen content go with it, to check the milestones it carries.
+/// once the right is granted too. Every door reads the package here, preview or import: its images are pictures alone, or it
+/// is refused (<see cref="PackageImages"/>). The formats of a frozen content go with it, to check the milestones it carries.
 /// </summary>
 public sealed class PackageSource(IPackageImporter importer, IFrozenContents frozen)
 {
@@ -181,7 +182,8 @@ public sealed class PackageSource(IPackageImporter importer, IFrozenContents fro
 
     public void Receive(byte[] bytes) => content = bytes ?? throw new ArgumentNullException(nameof(bytes));
 
-    public IReadPackage Read() => read ??= Importer.Read(content ?? throw new InvalidOperationException("The package is read once it is received."));
+    public IReadPackage Read() =>
+        read ??= PackageImages.Checked(Importer.Read(content ?? throw new InvalidOperationException("The package is read once it is received.")));
 
     /// <summary>The content fingerprint of the package, read up to its manifest only: nothing rebuilt.</summary>
     public PackageFingerprint Fingerprint() =>
@@ -215,6 +217,8 @@ public sealed class PreviewReplacementFingerprintQuery(Guid projectId, PackageSo
 [RequiresAdmin]
 public sealed class PreviewImportQuery(PackageSource source, string? code, bool withMembers) : UserRequest<ImportPreview>
 {
+    public override bool ReadsInSnapshot => true;
+
     public override async Task<ImportPreview> RunAsync(UserScope scope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -256,6 +260,8 @@ public sealed class ImportProjectCommand(PackageSource source, string? code, boo
 public sealed class PreviewReplacementQuery(Guid projectId, PackageSource source, bool withMembers) : UserRequest<ImportPreview>
 {
     public override AccessTarget? Target => AccessTarget.Project(projectId);
+
+    public override bool ReadsInSnapshot => true;
 
     public override async Task<ImportPreview> RunAsync(UserScope scope, CancellationToken cancellationToken)
     {
@@ -379,6 +385,9 @@ internal static class PackageImportReplies
             changes = changes.Append(new RecordChange(ChangeKind.Created, null, raised));
         await scope.Ports.Store.SaveAsync(new ChangeSet([.. changes]), cancellationToken);
         // The frozen contents of its milestones, after their headers (the foreign key), as the format gave them (ADR 127).
+        // The bytes of the attachments the package brought (format 2.6, lot 13), beside the project once it is written.
+        if (prepared.CitedContents() is { Count: > 0 } contents)
+            await scope.Ports.Milestones.AddAttachmentsAsync(prepared.Project.Id, contents, cancellationToken);
         if (prepared.Milestones.Count > 0)
             await scope.Ports.Milestones.AddAsync(prepared.Milestones, cancellationToken);
         await scope.Ports.Comments.AddAsync(prepared.Comments, cancellationToken);

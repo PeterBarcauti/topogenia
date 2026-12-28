@@ -178,7 +178,7 @@ public sealed class PresentationCommentStoreTests(MigratedDatabases databases) :
     public async Task A_trashed_project_is_purged_with_every_line_of_the_comments_of_its_steps_and_another_project_keeps_its_own(EngineKind kind)
     {
         var database = await databases.OfAsync(kind);
-        var (purged, other) = (await PurgeBench.GraphAsync(database), await PurgeBench.GraphAsync(database));
+        var (purged, other) = (await PurgeBench.PurgeableGraphAsync(database), await PurgeBench.PurgeableGraphAsync(database));
         var mine = purged.Steps.SelectMany(step => new[]
         {
             Comment(step.Id, "À purger.", 1, purged.Owner, purged.At(30)), Comment(step.Id, "To purge.", 1, purged.Owner, purged.At(30), "en", CommentSource.Workbook),

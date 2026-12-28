@@ -2,6 +2,7 @@
 // Order of the writing of a change set: what frees a unique slot or parks a step first, then every change at its final value (ADR 016, 030).
 
 using Topogenia.Domain.Model;
+using Topogenia.Domain.Structure;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 
@@ -83,13 +84,19 @@ public sealed record WritePlan(IReadOnlyList<RecordWrite> First, IReadOnlyList<R
     /// <summary>
     /// The state written by the first save for a modification that frees a slot or moves a live step, null when the
     /// modification is written once. It is the final state (version and update audit included), except for a moved step,
-    /// parked in the lane, map and row it leaves (the lane it goes to may be created by the second save), and for a use
-    /// that changes its pain point, which first gives up the one it held.
+    /// parked in the lane, map and row it leaves (the lane it goes to may be created by the second save), for a flow deleted
+    /// after it went down to another map and a note deleted after it was carried to another anchor, both freed where they
+    /// were (that map or that flow may be created by the second save too), and for a use that changes its pain point, which
+    /// first gives up the one it held.
     /// </summary>
     private static IRecord? Intermediate(IRecord before, IRecord after, ref int parked)
     {
         if (before is Step step && after is Step { DeletedAt: null } moved && (step.Cell != moved.Cell || step.MapId != moved.MapId))
             return moved with { Column = ParkingColumn + parked++, LaneId = step.LaneId, MapId = step.MapId, Row = step.Row };
+        if (before is Flow { DeletedAt: null } flow && after is Flow { DeletedAt: not null } cut && flow.MapId != cut.MapId)
+            return cut with { MapId = flow.MapId };
+        if (before is MapNote { DeletedAt: null } note && after is MapNote { DeletedAt: not null } carried && NoteAnchor.Of(note) != NoteAnchor.Of(carried))
+            return carried with { MapId = note.MapId, StepId = note.StepId, FlowId = note.FlowId, OffsetX = note.OffsetX, OffsetY = note.OffsetY };
         if (before is ISoftDeletable { IsAlive: true } && after is ISoftDeletable { IsAlive: false })
             return after;
         if (before is StepRaci { Role: RaciRole.A } && after is StepRaci { Role: not RaciRole.A })

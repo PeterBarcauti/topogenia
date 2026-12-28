@@ -2,7 +2,7 @@
 // The home page: banner and main button, projects and trash on two thirds, who takes part on one third, the starts (sample project, gallery, blank map, describe, open a file) of the main button without a project and of « New project », the dialogs of the last two read once the page is shown (annex B 1.3, AR-88, spec 6.1, ADR 111, F-26).
 
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { ArrowRight, ChevronDown, FileUp, FolderOpen, FolderSync, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Camera, ChevronDown, FileUp, FolderOpen, FolderSync, Plus, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useProfile } from '../../app/profile/ProfileProvider.tsx';
 import { navigate, paths } from '../../app/router.ts';
@@ -15,7 +15,7 @@ import { ImportPackageDialog } from '../project/package/ImportPackageDialog.tsx'
 import { sharing, sharingOffered } from '../project/sharing/useSharing.ts';
 import { DeleteProjectDialog } from './DeleteProjectDialog.tsx';
 import type { ProjectItem } from './focus.ts';
-import { DESCRIBE, OPEN_FILE, readHomeDialogs } from './homeDialogs.ts';
+import { CAPTURE, DESCRIBE, OPEN_FILE, readHomeDialogs } from './homeDialogs.ts';
 import { Participants } from './Participants.tsx';
 import { ProjectFilter } from './ProjectFilter.tsx';
 import { filterProjects } from './projectFilter.ts';
@@ -27,7 +27,7 @@ import { TrashSection } from './TrashSection.tsx';
 import { UpdateReminder } from './UpdateReminder.tsx';
 import { useHome } from './useHome.ts';
 
-type Open = 'pmap' | 'package' | 'describe' | null;
+type Open = 'pmap' | 'package' | 'describe' | 'capture' | null;
 
 /** The main button: with no project, an administrator is offered the starts; otherwise it opens the map put forward (B-1.3-02). */
 function Banner({ focus, starts, expanded, onStart }: { focus: ProjectItem | undefined; starts: boolean; expanded: boolean; onStart: (event: MouseEvent<HTMLButtonElement>) => void }) {
@@ -77,7 +77,11 @@ function ProjectsHead({ projects, shown, filtering, filter, isAdmin, expanded, o
       <span className="spacer" />
       {isAdmin && (
         <>
-          {/* The two ways to create, next to the title; the ways to bring a project in, a row of their own when the column is too narrow for all (1366 px). */}
+          {/* The ways to create, next to the title; the ways to bring a project in, a row of their own when the column is too narrow for all (1366 px). */}
+          {/* The photo of a whiteboard makes a project too: in sight with the other ways (3.6); « Open a file » offers it as well. */}
+          <Button testId="home-capture" icon={Camera} variant="secondary" title={t('capture.title')} onClick={() => {
+            onDialog('capture');
+          }}>{t('home.capture')}</Button>
           {/* A project yet to create described with the assistant (spec 3.0 section 3.2); the main button keeps opening the map (B-1.3-02). */}
           <Button testId="home-describe-ai" icon={Sparkles} variant="secondary" title={t('assistant.panel.describe_help')} onClick={() => {
             onDialog('describe');
@@ -124,7 +128,7 @@ export function HomeScreen() {
   };
   // No project yet: the main button, which has no map to open, offers the starts to the administrator.
   const startsFromBanner = isAdmin && projects?.length === 0;
-  // Both dialogs read as soon as the page is shown: the first click opens them at once.
+  // The dialogs read as soon as the page is shown: the first click opens them at once.
   useEffect(() => { void readHomeDialogs(); }, []);
 
   return (
@@ -153,6 +157,7 @@ export function HomeScreen() {
       {starts !== null && <StartMenu anchor={starts} onSample={sample.create} onDialog={setOpen} onClose={() => { setStarts(null); }} />}
       {open === 'pmap' && <OPEN_FILE.Dialog onClose={close} onCreated={reload} />}
       {open === 'describe' && <DESCRIBE.Dialog onClose={close} />}
+      {open === 'capture' && <CAPTURE.Dialog onClose={close} />}
       {open === 'package' && <ImportPackageDialog onClose={close} />}
       {toDelete !== null && (
         <DeleteProjectDialog project={toDelete} name={nameOf(toDelete)} retentionDays={trash?.retention_days ?? 30}

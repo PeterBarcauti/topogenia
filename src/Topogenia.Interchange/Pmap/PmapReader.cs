@@ -1,5 +1,5 @@
 // PmapReader.cs
-// Reading of a .pmap file (1.1 to 1.6) written by the application, a person or an AI: cleaning, every rule of annex A 2.17, faults by code.
+// Reading of a .pmap file (1.1 to 1.7) written by the application, a person or an AI: cleaning, every rule of annex A 2.17, faults by code.
 
 using System.Text.Json;
 using Topogenia.Domain.Errors;
@@ -68,6 +68,7 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
     private static readonly string[] ProjectProperties = ["code", "name", "language", "description", "translations"];
     private static readonly string[] ProjectProperties12 = [.. ProjectProperties, "workday_hours", "fte_hours_per_month"];
     private static readonly string[] ProjectProperties15 = [.. ProjectProperties12, GlossaryField];
+    private static readonly string[] ProjectProperties17 = [.. ProjectProperties15, DescriptionTranslationsField, ToolTranslationsField];
 
     /// <summary>The file is of the version 1.2: the properties of the value stream are known (ADR 085).</summary>
     private bool valueStream;
@@ -166,21 +167,23 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
         if (json is null)
             return new PmapRead(null, errors);
         var root = json.RootElement;
-        // The properties of the root are checked first, as they always were: the version that knows `rules` is read ahead.
-        Properties(root, "", Declared(root) == PmapFormat.Version ? DocumentProperties16 : DocumentProperties);
+        // The format and the version first (3.6, lot 13 cadrage 5.2): a file of a later version is refused for its version
+        // alone, never for a property this version does not know.
         var format = Text(root, "format", "", required: true);
         if (format is not null && format != PmapFormat.Name)
             return Refused("format", FileErrorCodes.WrongFormat, ("expected", PmapFormat.Name));
         var version = Text(root, "version", "", required: true);
         if (version is not null && !PmapFormat.Versions.Contains(version, StringComparer.Ordinal))
             return Refused("version", FileErrorCodes.WrongVersion, ("version", version), ("supported", string.Join(", ", PmapFormat.Versions)));
-        // Each addition lists the versions that carry it: a file of an older version keeps what its version carries.
-        valueStream = version is PmapFormat.VersionWithoutRoutes or PmapFormat.VersionWithoutSummaries or PmapFormat.VersionWithoutExtras
-            or PmapFormat.VersionWithoutRules or PmapFormat.Version;
-        routes = version is PmapFormat.VersionWithoutSummaries or PmapFormat.VersionWithoutExtras or PmapFormat.VersionWithoutRules or PmapFormat.Version;
-        summaries = version is PmapFormat.VersionWithoutExtras or PmapFormat.VersionWithoutRules or PmapFormat.Version;
-        extras = version is PmapFormat.VersionWithoutRules or PmapFormat.Version;
-        rules = version is PmapFormat.Version;
+        // Each addition is known from its version on: a file of an older version keeps what its version carries.
+        var level = version is null ? -1 : PmapFormat.Versions.ToList().IndexOf(version);
+        valueStream = level >= Level(PmapFormat.VersionWithoutRoutes);
+        routes = level >= Level(PmapFormat.VersionWithoutSummaries);
+        summaries = level >= Level(PmapFormat.VersionWithoutExtras);
+        extras = level >= Level(PmapFormat.VersionWithoutRules);
+        rules = level >= Level(PmapFormat.VersionWithoutNotes);
+        additions = level >= Level(PmapFormat.Version);
+        Properties(root, "", rules ? DocumentProperties16 : DocumentProperties);
         if (rules)
             Dropped(root, "");
         Text(root, "generated_by", "", required: false);
@@ -193,10 +196,14 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
         var uncertainties = Uncertainties(root);
         if (stepCount > PmapFormat.StepsMax)
             Fault("map", FileErrorCodes.TooManySteps, ("count", stepCount), ("max", PmapFormat.StepsMax));
+        TooManyNotes();
         if (errors.Count > 0 || project is null || map is null)
             return new PmapRead(null, errors);
         return new PmapRead(new PmapDocument(project, map, uncertainties) { DroppedLanguages = [.. dropped], Rules = ruleSet }, errors);
     }
+
+    /// <summary>The rank of a version among the versions read, from the oldest.</summary>
+    private static int Level(string version) => PmapFormat.Versions.ToList().IndexOf(version);
 
     private PmapRead Refused(string path, string code, params (string Key, object? Value)[] values)
     {
@@ -219,13 +226,15 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
     {
         if (Object(root, "project", "", required: true) is not { } project)
             return null;
-        Properties(project, "project", extras ? ProjectProperties15 : valueStream ? ProjectProperties12 : ProjectProperties);
+        Properties(project, "project", additions ? ProjectProperties17 : extras ? ProjectProperties15 : valueStream ? ProjectProperties12 : ProjectProperties);
         // A code absent or malformed does not prevent the opening: the application asks for it (A-2.17-33).
         var code = Text(project, "code", "project", required: false);
         if (code is not null && !ProjectCode.TryParse(code, out _))
             code = null;
         var name = Entered(project, "name", "project", PmapFormat.ProjectNameMax, required: true);
-        var language = Text(project, "language", "project", required: false) ?? settings.Languages.DefaultLanguage;
+        // A language not written is the default one here; the mark lets an insertion take the one of its host map (3.6).
+        var declared = Text(project, "language", "project", required: false);
+        var language = declared ?? settings.Languages.DefaultLanguage;
         if (!settings.Languages.IsSupported(language))
         {
             Fault("project.language", FileErrorCodes.UnknownLanguage, ("language", language), ("possible", string.Join(", ", settings.Languages.Languages)));
@@ -236,9 +245,12 @@ internal sealed partial class PmapReading(PmapReadSettings settings)
         var workday = WorkNumber(project, WorkTime.WorkdayField, WorkTime.ParseWorkday);
         var fte = WorkNumber(project, WorkTime.FteField, WorkTime.ParseFte);
         var glossary = Glossary(project);
+        var described = TranslationsOf(project, DescriptionTranslationsField, "project", TranslationObject.Project, TranslationField.Description, description is not null);
+        var tools = ToolTranslations(project);
         return name is null ? null : new PmapProject(code, name, language, description, translations)
         {
-            WorkdayHours = workday, FteHoursPerMonth = fte, Glossary = glossary,
+            WorkdayHours = workday, FteHoursPerMonth = fte, Glossary = glossary, LanguageDeclared = declared is not null,
+            DescriptionTranslations = described, ToolTranslations = tools,
         };
     }
 

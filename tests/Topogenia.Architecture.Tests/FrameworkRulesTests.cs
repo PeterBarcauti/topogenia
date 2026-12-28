@@ -56,6 +56,9 @@ public sealed class FrameworkRulesTests
         "System.IO", "System.IO.Compression", "System.Diagnostics", "System.Runtime.InteropServices", "Microsoft.Win32.SafeHandles", "System.Net", "System.Net.Http",
         "System.Net.Http.Headers", "System.Net.Sockets", "System.Reflection", "System.Security", "System.Security.AccessControl", "System.Security.Claims",
         "System.Security.Cryptography", "System.Security.Principal", "System.DirectoryServices.AccountManagement", "System.Xml",
+        // Whether the processor has the instructions (AVX2) that the engines of the local voice need (3.6, lot 12): a
+        // question to the processor, which reaches nothing.
+        "System.Runtime.Intrinsics.X86",
     ];
 
     /// <summary>
@@ -93,14 +96,24 @@ public sealed class FrameworkRulesTests
     private static readonly string[] ReaderFiles =
     [
         "src/Topogenia.Application/Assistant/AssistantContext.cs", "src/Topogenia.Application/Documents/DocumentCommands.cs",
+        // The name of each document given to translate by batches (lot 13, task 13.23): its name and its step, never its location.
+        "src/Topogenia.Application/Assistant/AssistantTranslationTexts.cs",
+        // The preview of a proposal plays its application in memory and says which sheets keep their own documents (lot 13): the
+        // direction and the name of each document, compared with those proposed, never its location nor its content.
+        "src/Topogenia.Application/Assistant/ProposalTrial.cs",
         // The addresses a package or a shared file brings, and the documents a refusal names (audit CYB-02, lots 12 and 14).
         "src/Topogenia.Application/Exchange/ImportPreparation.cs", "src/Topogenia.Application/Exchange/PackageImport.cs",
         "src/Topogenia.Application/Exchange/RefusedDocuments.cs",
         "src/Topogenia.Application/Maps/MapViewBuilder.cs", "src/Topogenia.Application/OperationLog/ChangeSetJson.cs",
+        // The undo and the redo beside the translations written since (lot 13): the identifier and the name of a document, to apply
+        // to its translations the rule of a text that changes, never its location nor its content.
+        "src/Topogenia.Application/OperationLog/ReplayedTranslations.cs",
         "src/Topogenia.Application/Search/ProjectSearchWalk.cs",
         "src/Topogenia.Host/Api/Documents/DocumentApi.cs", "src/Topogenia.Host/Api/Documents/DocumentFolderApi.cs", "src/Topogenia.Host/Endpoints/SheetEndpoints.cs",
         "src/Topogenia.Interchange/Packages/ContentEntries.cs", "src/Topogenia.Interchange/Packages/PackageBuild.Content.cs",
-        "src/Topogenia.Interchange/Packages/PackageImporter.cs", "src/Topogenia.Interchange/Pmap/PmapBuild.Sheets.cs", "src/Topogenia.Interchange/Pmap/PmapCarry.cs",
+        "src/Topogenia.Interchange/Packages/PackageImporter.cs",
+        // The documents of a sheet without their translations of the 3.6, for a copy « compatible 3.5 » (lot 13, task 13.20).
+        "src/Topogenia.Interchange/Pmap/PmapAdditions.cs", "src/Topogenia.Interchange/Pmap/PmapBuild.Sheets.cs", "src/Topogenia.Interchange/Pmap/PmapCarry.cs",
         "src/Topogenia.Interchange/Pmap/PmapFiles.cs", "src/Topogenia.Interchange/Pmap/PmapModel.cs", "src/Topogenia.Interchange/Pmap/PmapOutline.cs",
         "src/Topogenia.Interchange/Pmap/PmapReader.Sheets.cs", "src/Topogenia.Interchange/Pmap/PmapWriter.cs", "src/Topogenia.Persistence/Loading/ProjectScope.cs",
         "src/Topogenia.Persistence/Model/ModelGuards.cs", "src/Topogenia.Persistence/Model/SheetConfigurations.cs",
@@ -241,6 +254,25 @@ public sealed class FrameworkRulesTests
     private const string Browser = "src/Topogenia.Host/Startup/StartupService.cs";
 
     /// <summary>
+    /// 3.6, lot 12: the one file that starts the engines of the local voice, executables shipped with the application and
+    /// checked by their digest before (`PublicationRulesTests` holds how it starts them).
+    /// </summary>
+    internal const string VoiceEngines = "src/Topogenia.LocalVoice/WindowsEngineProcesses.cs";
+
+    /// <summary>
+    /// What that file does with a process: it starts it, holds it, reads its streams, waits for it and stops it; and it
+    /// reads the number of the process it started (3.6, lot 12, review of the code), which tells whether the other end of
+    /// a connection of the loopback is that engine and no other program.
+    /// </summary>
+    private static readonly string[] VoiceEngineMembers =
+    [
+        "Process.ExitCode", "Process.HasExited", "Process.Id", "Process.Kill", "Process.SafeHandle", "Process.StandardError", "Process.StandardInput", "Process.StandardOutput",
+        "Process.Start", "Process.WaitForExitAsync", "ProcessStartInfo.ArgumentList", "ProcessStartInfo.CreateNoWindow", "ProcessStartInfo.Environment",
+        "ProcessStartInfo.FileName", "ProcessStartInfo.RedirectStandardError", "ProcessStartInfo.RedirectStandardInput", "ProcessStartInfo.RedirectStandardOutput",
+        "ProcessStartInfo.UseShellExecute", "ProcessStartInfo.WorkingDirectory",
+    ];
+
+    /// <summary>
     /// S-5.4-21: of the namespace of the processes the shipped code uses three types and no other: the process and what
     /// describes one to start, named by the one file that opens the browser, where the process is started and nothing else
     /// is done with it; and a stopwatch. A type of that namespace more, or a second file that names a process in any way
@@ -253,8 +285,12 @@ public sealed class FrameworkRulesTests
         Assert.Equal(["System.Diagnostics.Process", "System.Diagnostics.ProcessStartInfo", stopwatch],
             Shipped.SelectMany(file => FrameworkUseDetectors.TypesIn(file, "System.Diagnostics")).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         var naming = Shipped.Where(file => FrameworkUseDetectors.TypesIn(file, "System.Diagnostics").Any(type => type != stopwatch)).ToList();
-        Assert.Equal([Browser], naming.Select(file => file.Path));
+        naming = [.. naming.OrderBy(file => file.Path, StringComparer.Ordinal)];
+        Assert.Equal([Browser, VoiceEngines], naming.Select(file => file.Path));
         Assert.Equal(["Process.Start", "ProcessStartInfo.UseShellExecute"], FrameworkUseDetectors.Members(naming[0], "System.Diagnostics").Order(StringComparer.Ordinal));
+        // The engines of the local voice (3.6, lot 12): nothing else is done with a process (no process of the computer
+        // listed nor opened, none but those this file started).
+        Assert.Equal(VoiceEngineMembers, FrameworkUseDetectors.Members(naming[1], "System.Diagnostics").Order(StringComparer.Ordinal));
     }
 
     private const string Interop = "System.Runtime.InteropServices";
@@ -275,7 +311,12 @@ public sealed class FrameworkRulesTests
         var memory = Shipped.SelectMany(file => FrameworkUseDetectors.Members(file, Interop + ".Marshal").Select(member => $"{file.Path} {member}")).Order(StringComparer.Ordinal);
         Assert.Equal(["src/Topogenia.Host/Desktop/DesktopTray.cs Marshal.SizeOf", "src/Topogenia.Host/Desktop/ShellFolderOpener.cs Marshal.GetLastPInvokeError",
             "src/Topogenia.Host/Desktop/ShellFolderOpener.cs Marshal.SizeOf", "src/Topogenia.Host/Desktop/WindowsConnectionOwners.cs Marshal.AllocHGlobal",
-            "src/Topogenia.Host/Desktop/WindowsConnectionOwners.cs Marshal.FreeHGlobal", "src/Topogenia.Host/Desktop/WindowsConnectionOwners.cs Marshal.ReadIntPtr"], memory);
+            "src/Topogenia.Host/Desktop/WindowsConnectionOwners.cs Marshal.FreeHGlobal", "src/Topogenia.Host/Desktop/WindowsConnectionOwners.cs Marshal.ReadIntPtr",
+            // The Job object that ends the engines of the local voice with the host (3.6, lot 12): the size of its structure of limits.
+            "src/Topogenia.LocalVoice/ProcessJob.cs Marshal.SizeOf",
+            // The library of the voice of the video (3.6, lot 12, A3): the sound it gives copied to a table of the process,
+            // its texts read in UTF-8 (the query of a segment, the message of a failure).
+            "src/Topogenia.LocalVoice/VoicevoxNative.cs Marshal.Copy", "src/Topogenia.LocalVoice/VoicevoxNative.cs Marshal.PtrToStringUTF8"], memory);
     }
 
     /// <summary>
@@ -368,7 +409,8 @@ public sealed class FrameworkRulesTests
             "System", "System.Collections.Generic", "System.Linq.Expressions"],
             written.SelectMany(FrameworkUseDetectors.Namespaces).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         // System.Int64: the size in bytes of the kept content of a milestone (`content_bytes`, 3.5, ADR 127), a column of the model.
-        Assert.Equal(["System.Action", "System.Boolean", "System.DateOnly", "System.DateTime", "System.Decimal", "System.Double", "System.Func", "System.Guid", "System.Int32",
+        // System.Byte: the bytes of the content of an attachment (`attachment_content.content`, 3.6, lot 13 cadrage 2.10), a column of the model.
+        Assert.Equal(["System.Action", "System.Boolean", "System.Byte", "System.DateOnly", "System.DateTime", "System.Decimal", "System.Double", "System.Func", "System.Guid", "System.Int32",
             "System.Int64", "System.Nullable", "System.Object", "System.String", "System.Type", "System.Void"],
             written.SelectMany(file => FrameworkUseDetectors.TypesIn(file, "System")).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.Empty(written.SelectMany(ToolOffences));

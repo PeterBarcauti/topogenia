@@ -2,6 +2,7 @@
 // The adapter of the shared file to the API: previews always without the members and never with a code, their hash and the languages left out read and checked, the export without the people and with the milestones and its hash read from its header, the replacement under the version, the project and its structure version.
 
 import { ApiError, INVALID_REPLY } from '../../../api/errors.ts';
+import { chooseProcessLanguage, processLanguage } from '../../../shared/state/processLanguage.ts';
 import { importPreview } from '../../../test/fakeSharing.ts';
 import { sharingApi } from './sharingApi.ts';
 
@@ -38,6 +39,7 @@ const file = () => new Blob(['PK']);
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  processLanguage.setState({ chosen: {} });
 });
 
 describe('the previews of a file', () => {
@@ -112,8 +114,17 @@ describe('the import, the replacement and the projects', () => {
   });
 
   it('reads the structure version of the project', async () => {
-    stubFetch({ 'GET /api/projects/p1': { json: { id: 'p1', code: 'CONGES', name: 'Congés', version: 4, structure_version: 12 } } });
+    stubFetch({ 'GET /api/projects/p1': { json: { id: 'p1', code: 'CONGES', name: 'Congés', source_language: 'fr', name_translations: {}, version: 4, structure_version: 12 } } });
     expect(await sharingApi.project('p1')).toEqual({ code: 'CONGES', name: 'Congés', version: 4, structureVersion: 12 });
+  });
+
+  it('names the project in the language it is shown in, the one entered without a translation: the file suggested by « Save as… » bears it', async () => {
+    stubFetch({ 'GET /api/projects/p1': { json: { id: 'p1', code: 'CONGES', name: 'Congés', source_language: 'fr', name_translations: { ja: '休暇' }, version: 4, structure_version: 12 } } });
+    const named = async (language: string) => {
+      chooseProcessLanguage('p1', language);
+      return (await sharingApi.project('p1')).name;
+    };
+    expect([await named('ja'), await named('de'), await named('fr')]).toEqual(['休暇', 'Congés', 'Congés']);
   });
 
   it('a project without its structure version is a failure, never a version made up', async () => {

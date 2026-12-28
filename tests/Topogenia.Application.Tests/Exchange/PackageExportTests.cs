@@ -25,6 +25,9 @@ public sealed class PackageExportTests
     {
         public PackageRequest? Request { get; private set; }
 
+        /// <summary>The translations the writer says it left out (lot 13): none unless told.</summary>
+        public int LeftOut { get; set; }
+
         public IReadOnlySet<Guid> UsersNamedBy(ProjectWorkspace workspace) => named.ToHashSet();
 
         public byte[] Write(PackageRequest request)
@@ -32,6 +35,8 @@ public sealed class PackageExportTests
             Request = request;
             return [1, 2, 3];
         }
+
+        public WrittenPackage WriteWithFingerprint(PackageRequest request) => new(Write(request), ContentSha256: null) { LeftOutTranslations = LeftOut };
 
         public string FileName(Project project, DateTime exportedAt) => $"{project.Code}_{exportedAt:yyyy-MM-dd}.package";
 
@@ -44,7 +49,7 @@ public sealed class PackageExportTests
         var exporter = new RecordingExporter(fixture.Project.Facilitator.Id, fixture.Project.Contributor.Id);
         var users = new CountingUserReader(fixture.Users);
         var export = new PackageExport(fixture.Queries, exporter, users, fixture.Projects, new InMemoryAuditStore(fixture.Database), fixture.Project.Clock,
-            fixture.Project.CurrentUser, fixture.Comments, fixture.FlowComments, fixture.Voices, fixture.Milestones, new FrozenContentsDouble());
+            fixture.Project.CurrentUser, fixture.Comments, fixture.FlowComments, fixture.Voices, fixture.Milestones, new FrozenContentsDouble(), new InMemoryReadSnapshot());
         return (fixture, exporter, users, export);
     }
 
@@ -137,6 +142,19 @@ public sealed class PackageExportTests
         var audit = Assert.Single(fixture.Database.All<AuditEvent>());
         Assert.Equal((AuditKinds.ProjectExported, fixture.Project.Facilitator.Id, fixture.Project.ProjectId), (audit.Kind, audit.UserId, audit.ProjectId));
         Assert.False(JsonDocument.Parse(audit.Details!).RootElement.GetProperty("without_people").GetBoolean());
+    }
+
+    /// <summary>The translations the format could not carry are counted by the writer and handed back, for the message of the export (lot 13).</summary>
+    [Fact]
+    public async Task The_export_hands_back_the_number_of_translations_the_format_left_out()
+    {
+        var (fixture, exporter, _, export) = Arrange();
+        exporter.LeftOut = 2;
+        fixture.ActingAs(fixture.Project.Facilitator);
+
+        var package = await export.RunAsync(fixture.Project.ProjectId, withoutPeople: true, Token);
+
+        Assert.Equal(2, package.LeftOutTranslations);
     }
 
     [Fact]

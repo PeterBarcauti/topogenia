@@ -3,6 +3,7 @@
 
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
 import { Field } from '../../../shared/ui/Field.tsx';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { InputList } from '../documents/InputList.tsx';
@@ -120,6 +121,8 @@ function useFactsSummary(draft: SheetDraft): string | null {
 export function SheetForm() {
   const { t } = useTranslation();
   const { view, draft, edit, props, rulesRefusal } = useSheet();
+  // What the person types is written in the language of the sheet read (B8); the labels and the buttons are the interface's.
+  const lang = useTextLanguage()(view.language);
   const set = (part: Partial<SheetDraft>) => { edit({ ...draft, ...part }); };
   const count = (key: 'documents' | 'operations', value: number) => (value === 0 ? t('sheet.empty') : t(`sheet.${key}`, { count: value }));
   const operations = draft.procedure.filter((line) => line.text.trim() !== '').length;
@@ -132,10 +135,10 @@ export function SheetForm() {
       <FoldAll sections={sections} />
       <FoldSection section="facts" title={t('sheet.facts')} summary={facts ?? t('sheet.empty')}>
         <Field label={t('sheet.actor')} hint={t('sheet.actor_help')} testId="sheet-actor">
-          {(control) => <input {...control} type="text" maxLength={4000} placeholder={props.step.laneName} value={draft.actor} onChange={(event) => { set({ actor: event.target.value }); }} />}
+          {(control) => <input {...control} type="text" maxLength={4000} lang={lang} placeholder={props.step.laneName} value={draft.actor} onChange={(event) => { set({ actor: event.target.value }); }} />}
         </Field>
         <Field label={t('sheet.purpose')} hint={t('sheet.purpose_help')} testId="sheet-purpose">
-          {(control) => <textarea {...control} rows={2} maxLength={4000} value={draft.purpose} onChange={(event) => { set({ purpose: event.target.value }); }} />}
+          {(control) => <textarea {...control} rows={2} maxLength={4000} lang={lang} value={draft.purpose} onChange={(event) => { set({ purpose: event.target.value }); }} />}
         </Field>
         <FrequencyAndDuration set={set} />
         <DurationBounds set={set} />
@@ -146,14 +149,14 @@ export function SheetForm() {
         <InputList />
       </FoldSection>
       <FoldSection section="procedure" title={t('sheet.procedure')} small={t('sheet.procedure_small')} summary={count('operations', operations)} hint={t('sheet.procedure_help')}>
-        <Procedure lines={draft.procedure} onChange={(procedure) => { set({ procedure }); }} />
+        <Procedure lines={draft.procedure} language={lang} onChange={(procedure) => { set({ procedure }); }} />
       </FoldSection>
       <FoldSection section="outputs" title={t('sheet.outputs')} summary={count('documents', view.outputs.length)} hint={t('sheet.outputs_help')}>
         <OutputList />
       </FoldSection>
       <StepPainPoints />
-      <FoldSection section="tools" title={t('sheet.tools')} summary={tools.length === 0 ? t('sheet.empty') : <ToolPills tools={tools} />} hint={t('sheet.tools_help')}>
-        <ToolsField value={draft.tools} suggestions={view.suggestions.tools} onChange={(value) => { set({ tools: value }); }} />
+      <FoldSection section="tools" title={t('sheet.tools')} summary={tools.length === 0 ? t('sheet.empty') : <ToolPills tools={tools} language={lang} />} hint={t('sheet.tools_help')}>
+        <ToolsField value={draft.tools} suggestions={view.suggestions.tools} language={lang} onChange={(value) => { set({ tools: value }); }} />
       </FoldSection>
       <FoldSection section="rules" title={t('sheet.rules')} summary={draft.rules.length === 0 ? t('sheet.empty') : t('sheet.rules_count', { count: draft.rules.length })}
         hint={t('sheet.rules_help')}>

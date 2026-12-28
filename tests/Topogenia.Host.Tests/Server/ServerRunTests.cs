@@ -196,7 +196,7 @@ public sealed class ServerRunTests
     }
 
     [Fact]
-    public async Task The_page_and_the_help_are_asked_again_at_each_opening_and_the_files_of_the_build_are_kept()
+    public async Task The_page_and_the_help_are_never_kept_by_the_browser_and_the_files_of_the_build_are_kept()
     {
         // F-116: the port of the desktop mode stays the same from a version to the next; a page kept would show the interface of the version before.
         await using var run = await ServerRun.StartAsync();
@@ -212,20 +212,32 @@ public sealed class ServerRunTests
             var reply = await SendAsync(client, HttpMethod.Get, url, Local(run));
             Assert.Equal(200, reply.Status);
             var rule = reply.Response.Headers.CacheControl;
-            if (rule is { NoCache: true, NoStore: false, Private: false, MaxAge: null })
-                return "asked again";
+            if (rule is { NoStore: true, Private: false, MaxAge: null })
+                return reply.Response.Headers.ETag is null && reply.Response.Content.Headers.LastModified is null ? "never kept" : "never kept, with a validator";
             if (rule is { Private: true, NoCache: false } && rule.MaxAge == TimeSpan.FromDays(365) && rule.Extensions.Any(extension => extension.Name == "immutable"))
                 return "kept";
             return rule?.ToString() ?? "none";
         }
         Assert.Equal(
-            ["asked again", "asked again", "asked again", "asked again", "asked again", "kept"],
+            ["never kept", "never kept", "never kept", "never kept", "never kept", "kept"],
             [await RuleOfAsync("/maps/42"), await RuleOfAsync("/index.html"), await RuleOfAsync("/aide/index.html"),
                 await RuleOfAsync("/aide/en/index.html"), await RuleOfAsync("/favicon.svg"), await RuleOfAsync("/assets/index-Ab12Cd34.js")]);
-        // Asked again, the page unchanged comes back as a 304 without its body: the opening stays fast.
-        var page = await SendAsync(client, HttpMethod.Get, "/index.html", Local(run));
-        var again = await SendAsync(client, HttpMethod.Get, "/index.html", Local(run), ("If-None-Match", page.Response.Headers.ETag!.Tag));
-        Assert.Equal((304, ""), (again.Status, again.Body));
+        // A browser that kept the page of an older build asks with its conditions: it is never told « not modified ». Two
+        // builds of the same date give a page of the same size naming other files, which a validator made from the date
+        // and the size takes for the same page: the browser went on showing the interface of the older build (3.6, lot 12).
+        var file = Path.Combine(run.WebRoot, "index.html");
+        var older = await File.ReadAllTextAsync(file, Token);
+        var written = File.GetLastWriteTimeUtc(file);
+        var newer = older.Replace("Topogenia", "Topogenib", StringComparison.Ordinal);
+        Assert.Equal(older.Length, newer.Length);
+        await File.WriteAllTextAsync(file, newer, Token);
+        File.SetLastWriteTimeUtc(file, written);
+        foreach (var url in new[] { "/index.html", "/maps/42" })
+        {
+            var again = await SendAsync(client, HttpMethod.Get, url, Local(run), ("If-None-Match", "*"),
+                ("If-Modified-Since", written.AddDays(1).ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+            Assert.Equal((200, newer), (again.Status, again.Body));
+        }
         // The API keeps its own rule: nothing of it is kept.
         Assert.True((await SendAsync(client, HttpMethod.Get, "/api/me", Local(run))).Response.Headers.CacheControl?.NoStore);
     }

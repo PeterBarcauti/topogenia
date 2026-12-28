@@ -1,0 +1,19 @@
+{
+  "presenter": {
+    "unread": {
+      "other_one": "{{count}} phrase sera dite dans une autre langue : son texte n’est pas traduit.",
+      "other_other": "{{count}} phrases seront dites dans une autre langue : leur texte n’est pas traduit.",
+      "silent_one": "{{count}} phrase ne sera pas lue.",
+      "silent_other": "{{count}} phrases ne seront pas lues.",
+      "detail": "Certaines phrases ne seront pas lues : leur texte mêle deux langues, un commentaire n’a pas de ligne dans la langue montrée, ou ce poste n’a pas de voix pour leur langue. Le sous-titre restera affiché.",
+      "mark": "Cette phrase n’est pas lue."
+    }
+  },
+  "video": {
+    "untranslated_one": "{{count}} étape n’est pas traduite. La vidéo pourra faire entendre une autre voix, ou rester silencieuse sur ces phrases.",
+    "untranslated_other": "{{count}} étapes ne sont pas traduites. La vidéo pourra faire entendre une autre voix, ou rester silencieuse sur ces phrases.",
+    "voice": {
+      "preparing_progress": "Préparation de la voix : {{done}} sur {{total}}"
+    }
+  }
+}

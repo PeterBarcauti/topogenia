@@ -83,7 +83,7 @@ public sealed class StartupService(IServiceProvider services, IOptions<ProductOp
         StartupRefusedException refused;
         try
         {
-            WarnOfExposedFolders(console, services.GetRequiredService<DesktopPaths>(), await database.OpenAsync(cancellationToken));
+            WarnOfExposedFolders(console, services.GetRequiredService<DesktopPaths>(), await database.OpenAsync(MigrationNoticesOf(console), cancellationToken));
             return;
         }
         catch (StartupRefusedException first)
@@ -92,7 +92,26 @@ public sealed class StartupService(IServiceProvider services, IOptions<ProductOp
         }
         if (!await services.GetRequiredService<DesktopRecovery>().OfferAsync(refused, cancellationToken))
             throw refused;
-        WarnOfExposedFolders(console, services.GetRequiredService<DesktopPaths>(), await database.OpenAsync(cancellationToken));
+        WarnOfExposedFolders(console, services.GetRequiredService<DesktopPaths>(), await database.OpenAsync(MigrationNoticesOf(console), cancellationToken));
+    }
+
+    /// <summary>The question in the box of Windows before a data file readable by other accounts is migrated; `folder` names its folder.</summary>
+    public const string MigrationQuestion = "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION";
+
+    /// <summary>The sentence of a migration that lasts.</summary>
+    public const string MigrationRunning = "MIGRATION_EN_COURS";
+
+    /// <summary>
+    /// What the migration of a data file of an earlier version asks and says: without a console, the question in a box
+    /// of Windows, Yes or No, No by default, and nothing said while it runs (a sentence kept would only come out in the
+    /// box of a refusal); with a console, no question, and the sentence of a migration that lasts.
+    /// </summary>
+    public static MigrationNotices MigrationNoticesOf(StartupConsole console)
+    {
+        ArgumentNullException.ThrowIfNull(console);
+        return console.Window is { } box
+            ? new MigrationNotices(folder => box.Confirm([console.Messages.Format(MigrationQuestion, console.Language, new Dictionary<string, object?> { ["folder"] = folder })]), null)
+            : new MigrationNotices(null, () => console.Write(MigrationRunning));
     }
 
     /// <summary>AR-98: the console names each folder readable by others and recommends the place by default; the start goes on.</summary>

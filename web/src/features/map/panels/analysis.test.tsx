@@ -3,7 +3,7 @@
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { showEditor } from '../../../test/editor.tsx';
 import { sampleMap, streamOf } from '../../../test/maps.ts';
 import { ARROW_MARKER, flowElements, HANDOFF_MARKER, VIEW_ONLY, type StepNode } from '../canvas/flowElements.ts';
@@ -263,6 +263,15 @@ describe('the panel « Analysis » on a case that holds almost no work (lot 14, 
     const say = within(panel).getByTestId('analysis-say');
     expect(plain(say.textContent)).toBe('Il attend presque tout son délai, 4,2 j, dont 1,6 j juste après un relais.');
     expect(plain(say.querySelector('strong')?.textContent)).toBe('1,6 j juste après un relais');
+  });
+
+  it('reads its bar in Japanese, the parts listed by the ideographic comma (task 2.22)', async () => {
+    const { panel } = await withLayer(leadOf({ work_hours: 0.157407, waste_work_hours: 0.009259, handoff_wait_hours: 12.290741, other_wait_hours: 19.394444 }, 31.851852, 7.5));
+    await loadLanguage('ja');
+    await act(async () => { await i18next.changeLanguage('ja'); });
+    const parts = [...within(panel).getByTestId('analysis-legend').querySelectorAll('li')].map((item) => item.textContent);
+    expect(parts).toHaveLength(3);
+    expect(panel.querySelector('.analysis-bar')?.getAttribute('aria-label')).toBe(parts.join('\u3001'));
   });
 
   it('says a whole wait once, without « presque », when the case holds no work, and 0 % for a work that is null', async () => {

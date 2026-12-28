@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRightLeft, Clock, Replace, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { listed } from '../../../shared/i18n/assembly.ts';
 import { FoldButton } from '../../../shared/ui/FoldButton.tsx';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { analysisTilesOf, type AnalysisTile } from '../model/analysis.ts';
@@ -61,7 +62,7 @@ function Split({ lead, split }: { lead: string; split: LeadSplit }) {
   const [before = '', after = ''] = split.handoff === null || split.wait === null ? [] : t(`${says}_handoff`, { wait: split.wait, lead, handoff: STRONG }).split(STRONG);
   return (
     <>
-      <div className="analysis-bar" role="img" aria-label={parts.map(legend).join(', ')}>
+      <div className="analysis-bar" role="img" aria-label={listed(parts.map(legend), t)}>
         {parts.map((part) => <span key={part.key} className={`is-${part.key}`} style={{ width: `${String(part.value)}%` }} />)}
       </div>
       <ul className="analysis-legend" data-testid="analysis-legend">

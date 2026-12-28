@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Topogenia",
-    "signature": "Potenzia i tuoi processi con l’IA",
+    "signature": "Potenziare i processi con l’IA",
     "loading": "Caricamento…",
     "home": "Tornare alla pagina iniziale",
     "page_error": "Impossibile caricare la pagina.",
@@ -29,7 +29,7 @@
     "stopped_help": "Per riavviarlo, aprirlo di nuovo.",
     "help_menu": "Menu Guida",
     "help_online": "Guida online (in inglese)",
-    "update_check": "Cerca aggiornamenti",
+    "update_check": "Cercare aggiornamenti",
     "update_check_help": "Apre la pagina delle versioni del sito web. Installata: {{version}} del {{date}}.",
     "update_check_store_help": "Apre la scheda di Microsoft Store, che installa gli aggiornamenti.",
     "quit_text_unsaved": "Un modulo aperto non è salvato: quanto inserito andrà perso.",
@@ -60,8 +60,8 @@
     "COLLECTION_TROP_DE_PROCESSUS": "La raccolta contiene troppi processi."
   },
   "home": {
-    "eyebrow": "Per potenziare i tuoi processi con l’IA, inizia descrivendoli.",
-    "title": "Mappa i tuoi processi reali per automatizzare le azioni ripetitive e lavorare in modo più efficiente.",
+    "eyebrow": "Per potenziare i processi con l’IA, iniziare descrivendoli.",
+    "title": "Mappare i processi reali per automatizzare le azioni ripetitive e lavorare in modo più efficiente.",
     "button": "Descrivere un processo",
     "button_help": "Aprire la mappa del progetto per completarla.",
     "projects": "Progetti",
@@ -95,19 +95,20 @@
     "sample_text": "Un progetto fittizio, già descritto, per scoprire una mappa completa: corsie, decisioni, sottomappa, schede, documenti e criticità. Si elimina come qualsiasi progetto.",
     "sample_create": "Creare il progetto di esempio",
     "sample_created": "Progetto di esempio {{code}} creato.",
-    "filter": "Filtra i progetti",
+    "filter": "Filtrare i progetti",
     "filter_placeholder": "Codice o nome",
     "filter_count": "{{shown}} su {{total}}",
     "filter_none": "Nessun progetto corrisponde.",
     "update_line": "Questa versione risale al {{date}}.",
-    "update_link": "Verifica se ne esiste una più recente",
-    "update_close": "Chiudi il promemoria",
+    "update_link": "Verificare se ne esiste una più recente",
+    "update_close": "Chiudere il promemoria",
     "button_start_help": "Scegliere un punto di partenza.",
     "start_menu": "Iniziare un progetto",
     "start_sample": "Progetto di esempio",
     "start_gallery": "Galleria di modelli",
     "start_gallery_help": "Si apre nel browser.",
     "start_blank": "Mappa vuota…",
+    "capture": "Foto di una lavagna…",
     "new_project_help": "Partire da una mappa vuota, da un esempio o da un modello.",
     "new_project_help_no_sample": "Partire da una mappa vuota o da un modello.",
     "new_project_help_no_gallery": "Partire da una mappa vuota o da un esempio.",
@@ -154,13 +155,14 @@
     "workday_hours_help": "Da 1 a 24 h, 7 per impostazione predefinita: converte i lead time in giorni lavorativi.",
     "fte_hours": "Ore per FTE al mese",
     "fte_hours_help": "Da 1 a 744 h, 151,67 per impostazione predefinita: converte il carico in equivalenti a tempo pieno.",
+    "code_letters": "Un codice conserva solo le lettere dalla A alla Z.",
     "code_proposed": "Proposto in base al nome.",
     "more_options": "Altre opzioni"
   },
   "files": {
     "open": "Aprire un file…",
     "open_title": "Aprire un file",
-    "open_help": "Il file diventa un nuovo progetto: un file .pmap (copia scaricata o risposta di un’IA che ha letto uno schizzo), una raccolta di modelli (.pmaps), una tabella Excel o CSV, un diagramma Mermaid (.mmd, .md) o un’immagine SVG esportata con la sua copia modificabile.",
+    "open_help": "Il file diventa un nuovo progetto: un file .pmap (copia scaricata o risposta di un’IA che ha letto uno schizzo), una raccolta di modelli (.pmaps), una tabella Excel, CSV o di testo (.tsv, .txt), un diagramma Mermaid (.mmd, .md) o un’immagine SVG esportata con la sua copia modificabile.",
     "choose": "Scegliere un file…",
     "or_paste": "Oppure incollare qui il contenuto, per esempio la risposta di un’IA:",
     "area": "Incollare o trascinare qui il contenuto del file .pmap",
@@ -201,7 +203,13 @@
       "raci_unread": "Riga {{row}}: «{{text}}» non si legge come un ruolo RACI (scrivere ad esempio «A: Direzione»), è stato tralasciato.",
       "unknown_duration": "Riga {{row}}: durata di lavoro «{{duration}}» illeggibile (per esempio 15, 15 min, 0,5 h), è lasciata da parte.",
       "duration_bounds_order": "Riga {{row}}: i limiti di durata non sono in ordine (il più breve al più uguale alla durata e al più lungo), il limite incoerente è lasciato da parte.",
-      "no_duration_for_type": "Riga {{row}}: un inizio, una fine o un rombo E oppure O inclusivo non porta una durata di lavoro, è lasciato da parte."
+      "no_duration_for_type": "Riga {{row}}: un inizio, una fine o un rombo E oppure O inclusivo non porta una durata di lavoro, è lasciato da parte.",
+      "header_unit": "Colonna «{{header}}»: numeri senza unità letti in {{unit}}.",
+      "wait_column": "Colonna «{{header}}» non letta: l’attesa rientra nel lead time.",
+      "lane_missing": "Fasi senza corsia (prima: riga {{row}}), collocate in «{{lane}}».",
+      "label_parts": "Riga {{row}}: etichette e fasi successive in numero diverso; controllare le etichette.",
+      "no_links_sheet": "Nessun foglio dei collegamenti: le colonne {{words}} vengono cercate nella prima riga.",
+      "links_sheet_unused": "Foglio «{{sheet}}» non letto: nessuna riga collega due fasi della tabella."
     },
     "mermaid": {
       "not_flowchart": "Il diagramma Mermaid deve essere un diagramma di flusso (flowchart o graph).",
@@ -221,7 +229,7 @@
     },
     "svg": {
       "unreadable": "Il file SVG non è leggibile.",
-      "no_copy": "Questa immagine non contiene una copia modificabile: esporta la mappa in SVG con «Includi una copia modificabile» selezionata."
+      "no_copy": "Questa immagine non contiene una copia modificabile: esportare la mappa in SVG con «Includere una copia modificabile» selezionata."
     },
     "target": "Creare lo stato obiettivo…",
     "target_title": "Creare lo stato obiettivo",
@@ -230,7 +238,7 @@
     "target_label": "Etichetta del riferimento",
     "target_button": "Creare",
     "map_download": "Salvare la mappa aperta (.pmap)",
-    "map_downloaded": "Mappa salvata con le sue mappe dettagliate, le schede e i commenti: il file .pmap è nella cartella Download.",
+    "map_downloaded": "Mappa salvata con le sue mappe di dettaglio, le schede e i commenti: il file .pmap è nella cartella Download.",
     "insert": "Inserire un file come fase dettagliata…",
     "insert_here": "Inserire un file qui…",
     "insert_title": "Inserire un file come fase dettagliata",
@@ -242,6 +250,7 @@
     "insert_too_large": "Questo file supera {{max}} MB: non può essere inserito.",
     "insert_package": "È un pacchetto di scambio: si importa come progetto, non si inserisce.",
     "insert_dropped": "Traduzioni escluse (lingue non configurate qui): {{languages}}",
+    "insert_shared_tools": "Più strumenti del file avrebbero lo stesso nome ({{name}}: {{tools}}). Mantengono il loro nome di origine.",
     "insert_label": "Testo della fase",
     "insert_lane": "Corsia",
     "insert_after": "Collocare dopo",
@@ -254,30 +263,42 @@
     "insert_on_flow": "Sulla freccia {{from}} → {{to}}",
     "insert_on_flow_here": "Inserire un file su questa freccia…",
     "collection_title": "Raccolta «{{name}}»",
-    "collection_help": "Viene creato un progetto per ogni processo selezionato. Nulla viene scritto prima di «Crea i progetti».",
-    "collection_all": "Seleziona tutto",
+    "collection_help": "Viene creato un progetto per ogni processo selezionato. Nulla viene scritto prima di «Creare i progetti».",
+    "collection_all": "Selezionare tutto",
     "collection_ticked": "Selezionati: {{count}} di {{total}}",
     "collection_points": "Punti da verificare: {{count}}",
     "collection_details": "Descrizione e punti da verificare",
     "collection_code_free": "{{code}} è già in uso.",
     "collection_invalid": "Non può essere aperto:",
-    "collection_create": "Crea i progetti",
+    "collection_create": "Creare i progetti",
     "collection_creating": "Creazione {{done}} di {{total}}…",
     "collection_done": "Progetti creati",
     "collection_created": "{{code}} creato.",
     "collection_failed": "Non creato: {{reason}}",
-    "collection_retry": "Riprova",
+    "collection_retry": "Riprovare",
     "collection_unnamed": "Processo {{rank}}",
     "insert_collection": "Una raccolta si apre con «Aprire un file…». Inserire un suo modello da solo.",
     "open_too_large": "Questo file supera {{max}} MB: non può essere aperto.",
     "collection_none": "Nessun progetto creato",
     "collection_code_twice": "{{code}} è assegnato anche a un’altra riga.",
-    "collection_fix": "Correggi il testo",
+    "collection_fix": "Correggere il testo",
     "remote_locations": "Indirizzi di rete o web nelle schede: {{count}}, da verificare prima di aprire un documento.",
     "target_origin_label": "Stato di origine",
     "target_origin_help": "Questo stato è tenuto come tappa di origine, per «Prima e dopo».",
     "target_too_large": "Questo progetto è troppo grande per tenere il suo stato di origine: lo stato obiettivo non è creato.",
-    "milestones": "Tappe…"
+    "milestones": "Tappe…",
+    "encoding": {
+      "label": "Codifica",
+      "auto": "{{encoding}} (automatica)",
+      "help": "File non UTF-8: se il testo mostrato è errato, scegliere la sua codifica."
+    },
+    "language": {
+      "recognized": "Lingua riconosciuta dalle intestazioni.",
+      "check": "Da verificare: sono possibili più lingue.",
+      "mixed": "Da verificare: la tabella mescola più lingue.",
+      "declared": "Lingua dichiarata dal file.",
+      "help": "Lingua del contenuto: regola la lettura delle intestazioni e i nomi predefiniti."
+    }
   },
   "package": {
     "export": "Esportare il progetto ({{extension}})…",
@@ -327,8 +348,8 @@
     "svg": "Esportare come immagine SVG…",
     "svg_title": "Esportare come immagine SVG",
     "svg_help": "Un’immagine vettoriale, nitida a ogni dimensione, da inserire in Word, PowerPoint o in una pagina web.",
-    "svg_editable": "Includi una copia modificabile",
-    "svg_editable_help": "La copia permette di riaprire l’immagine in {{name}}. Contiene la mappa, le sue mappe di dettaglio e le schede che vedi: invia l’immagine solo a chi è autorizzato a leggerle.",
+    "svg_editable": "Includere una copia modificabile",
+    "svg_editable_help": "La copia permette di riaprire l’immagine in {{name}}. Contiene la mappa, le sue mappe di dettaglio e le schede visibili: inviare l’immagine solo a chi è autorizzato a leggerle.",
     "svg_editable_refused": "Non disponibile per un progetto «Strettamente riservato».",
     "svg_button": "Esportare",
     "wall": "Stampare in grande…",
@@ -369,7 +390,7 @@
     "sheet_action_plan": "Piano d’azione",
     "stream": {
       "lane": "Corsia",
-      "throughput": "Throughput (pratiche al mese)",
+      "throughput": "Portata (pratiche al mese)",
       "executions": "Esecuzioni al mese",
       "basis": "Base delle esecuzioni",
       "work": "Lavoro per esecuzione (min)",
@@ -428,7 +449,7 @@
         "hours_per_month": "ore al mese",
         "fte": "equivalenti a tempo pieno",
         "hours": "ore",
-        "rated": "{{rated}} su {{receptions}} ricezioni valutate",
+        "rated": "{{rated}} su {{receptions}} ricezioni indicate",
         "lost_one": "ore al mese, {{count}} criticità aperta",
         "lost_other": "ore al mese, {{count}} criticità aperte",
         "handoffs": "frecce in cui la pratica cambia responsabile, dettagli compresi",
@@ -469,7 +490,11 @@
     "copied": "Immagine copiata: incollarla (Ctrl+V) in un’e-mail o in una diapositiva.",
     "copy_failed": "Impossibile copiare l’immagine.",
     "copy_as_png": "Esportare come PNG",
-    "project_pdf": "Esportare il progetto in PDF…"
+    "project_pdf": "Esportare il progetto in PDF…",
+    "sheet_map": "Mappa",
+    "done_without_map_sheet": "Esportazione completata: il file è nella cartella Download, senza il foglio «{{sheet}}» (non è stato possibile disegnare la mappa).",
+    "improvement_sheet": "Sintesi del miglioramento…",
+    "sheet_notes": "Note"
   },
   "classification": {
     "internal": "Interno",
@@ -599,7 +624,7 @@
     "file": "File",
     "file_help": "Aprire un file, scaricare una copia, duplicare, esportare",
     "members": "Membri",
-    "fit": "Vedi tutto",
+    "fit": "Vedere tutto",
     "zoom_level": "Livello di zoom",
     "reconnect": {
       "done": "Freccia ricollegata. Il tracciato è di nuovo automatico.",
@@ -608,7 +633,10 @@
       "refused_duplicate": "Queste fasi sono già collegate in questo senso."
     },
     "flow_name": "Freccia da {{from}} a {{to}}",
-    "flow_name_labelled": "Freccia «{{label}}» da {{from}} a {{to}}"
+    "flow_name_labelled": "Freccia «{{label}}» da {{from}} a {{to}}",
+    "ime_typing_offer": "La digitazione passa per una conversione. Con «Inserimento con conversione», il nome della fase scelta si digita dalla prima lettera.",
+    "ime_typing_on": "Attivare",
+    "ime_typing_ready": "Una lettera digitata inizia il suo nome, tramite la conversione."
   },
   "ribbon": {
     "name": "Barra multifunzione della mappa",
@@ -644,7 +672,11 @@
     "command": "Barra dei comandi",
     "matrix": "Matrice",
     "value_stream": "Flusso di valore",
-    "analysis": "Analisi"
+    "analysis": "Analisi",
+    "ime_typing": "Inserimento con conversione",
+    "ime_typing_help": "Quando «Inserimento con conversione» è attivo, una lettera digitata nella fase scelta ne inizia il nome tramite la conversione. Questa impostazione non attiva né disattiva il metodo di input del sistema.",
+    "notes": "Note ({{count}})",
+    "notes_help": "Mostra o nasconde le note su questo dispositivo. Non viene eliminato nulla."
   },
   "menu": {
     "step": "Menu della fase",
@@ -737,7 +769,8 @@
       "type": "Cambiare il tipo"
     },
     "reconnect_source": "Cambiare la fase di partenza…",
-    "reconnect_target": "Cambiare la fase di arrivo…"
+    "reconnect_target": "Cambiare la fase di arrivo…",
+    "note": "Menu della nota"
   },
   "deletion": {
     "lane_title_one": "La corsia «{{name}}» contiene {{count}} fase",
@@ -789,7 +822,17 @@
       "retirer_rangee": "rimozione di riga",
       "proposition_ia": "proposta dell’IA",
       "inserer_fichier": "inserimento di un file",
-      "changer_extremite_lien": "cambio dell’estremità della freccia"
+      "changer_extremite_lien": "cambio dell’estremità della freccia",
+      "creer_note": "aggiunta di nota",
+      "modifier_note": "modifica di nota",
+      "deplacer_note": "spostamento di nota",
+      "ordonner_notes": "ordine delle note",
+      "supprimer_note": "eliminazione di nota",
+      "ranger_note": "sistemazione della nota nella scheda",
+      "lever_marque": "rimozione del contrassegno «da verificare»",
+      "joindre_image": "aggiunta di immagine",
+      "retirer_image": "rimozione di immagine",
+      "remplacer_image": "sostituzione di immagine"
     }
   },
   "command": {
@@ -896,13 +939,13 @@
     "actor_help": "Chi realizza la fase",
     "purpose": "Scopo",
     "purpose_help": "Perché la fase esiste",
-    "inputs": "Input",
-    "inputs_help": "Documenti utilizzati. Vengono proposti gli output delle fasi precedenti: selezionare quelli che servono qui. Una criticità si annota qui, sotto il documento che la causa.",
+    "inputs": "Ingressi",
+    "inputs_help": "Documenti utilizzati. Vengono proposte le uscite delle fasi precedenti: selezionare quelle che servono qui. Una criticità si annota qui, sotto il documento che la causa.",
     "procedure": "Svolgimento",
     "procedure_small": "micro-attività",
     "procedure_help": "Operazioni in ordine, una per riga. Invio passa alla riga successiva, Alt+↑ e Alt+↓ spostano la riga.",
-    "outputs": "Output",
-    "outputs_help": "Documenti prodotti. Vengono proposti come input delle fasi successive. Una criticità su un documento si annota nella scheda della fase che lo riceve.",
+    "outputs": "Uscite",
+    "outputs_help": "Documenti prodotti. Vengono proposti come ingressi delle fasi successive. Una criticità su un documento si annota nella scheda della fase che lo riceve.",
     "tools": "Strumenti",
     "tools_help": "Software, file, transazioni",
     "frequency": "Frequenza",
@@ -916,11 +959,11 @@
     "duration_value_other": "{{count}} minuti",
     "fold": "Comprimere «{{section}}»",
     "unfold": "Espandere «{{section}}»",
-    "fold_all": "Comprimi tutto",
-    "unfold_all": "Espandi tutto",
+    "fold_all": "Comprimere tutto",
+    "unfold_all": "Espandere tutto",
     "facts": "Dati chiave",
-    "tools_add": "Aggiungi uno strumento…",
-    "tool_remove": "Rimuovi {{tool}}",
+    "tools_add": "Aggiungere uno strumento…",
+    "tool_remove": "Rimuovere {{tool}}",
     "documents_one": "{{count}} documento",
     "documents_other": "{{count}} documenti",
     "operations_one": "{{count}} operazione",
@@ -974,10 +1017,10 @@
     "read_validated": "Versione convalidata il {{date}} da {{name}}.",
     "read_draft": "Bozza in corso, non ancora convalidata.",
     "document": {
-      "add_output": "Aggiungere un output",
-      "new_output": "Nuovo output",
-      "add_external": "Input esterno",
-      "new_external": "Nuovo input esterno",
+      "add_output": "Aggiungere un’uscita",
+      "new_output": "Nuova uscita",
+      "add_external": "Ingresso esterno",
+      "new_external": "Nuovo ingresso esterno",
       "edit_title": "Modificare «{{name}}»",
       "name": "Nome del documento",
       "name_example": "Es. Estrazione delle visite",
@@ -1007,15 +1050,15 @@
       "wait_short": "attesa {{hours}} h",
       "shared_short": "condiviso",
       "declared_by": "dichiarato da {{name}}",
-      "no_input": "Nessun input dichiarato.",
-      "no_input_offered": "Gli output delle fasi collegate da una freccia compariranno qui, da selezionare.",
-      "no_output": "Nessun output dichiarato.",
+      "no_input": "Nessun ingresso dichiarato.",
+      "no_input_offered": "Le uscite delle fasi collegate da una freccia compariranno qui, da selezionare.",
+      "no_output": "Nessuna uscita dichiarata.",
       "use": "Usare «{{name}}»",
       "wait_of": "Attesa prima della ricezione di «{{name}}», in ore",
       "other": "Altro…",
       "other_title": "Documenti prodotti dalle altre fasi",
-      "other_help": "Selezionare i documenti usati da questa fase. Compaiono tra i suoi input, in un altro colore.",
-      "other_empty": "Nessun’altra fase della mappa ha dichiarato un output.",
+      "other_help": "Selezionare i documenti usati da questa fase. Compaiono tra i suoi ingressi, in un altro colore.",
+      "other_empty": "Nessun’altra fase della mappa ha dichiarato un’uscita.",
       "column_step": "Fase",
       "column_document": "Documento",
       "column_used": "Usato",
@@ -1045,7 +1088,7 @@
       "title_code": "Criticità {{code}}",
       "of": "Criticità su «{{name}}»",
       "example": "Es. Query non aggiornata: nuovi tipi di visita non gestiti",
-      "help": "Ciò che impedisce di usare il documento così com’è. Annotatela qui, dove la si subisce: viene mostrata sulla fase che produce il documento ({{code}}).",
+      "help": "Ciò che impedisce di usare il documento così com’è. Annotarla qui, dove la si subisce: viene mostrata sulla fase che produce il documento ({{code}}).",
       "lost": "Tempo perso",
       "lost_unit": "ore al mese",
       "lost_of": "Tempo perso a causa di «{{name}}», in ore al mese",
@@ -1069,19 +1112,19 @@
         "dropped": "abbandonata"
       },
       "status": "Stato",
-      "status_of": "Stato del punto critico {{code}}",
-      "status_help": "Realizzata, adottata o abbandonata: il punto critico esce dalla mappa e le sue ore non contano più.",
+      "status_of": "Stato della criticità {{code}}",
+      "status_help": "Realizzata, adottata o abbandonata: la criticità esce dalla mappa e le sue ore non contano più.",
       "status_choice": "{{status}} - {{help}}",
       "status_helps": {
         "reported": "problema individuato, azione da pianificare",
-        "scored": "punto critico valutato, azione da decidere",
+        "scored": "criticità valutata, azione da decidere",
         "under_review": "azione allo studio, non ancora decisa",
         "in_progress": "azione in corso di attuazione",
         "implemented": "azione completata, risultato da verificare",
         "adopted": "verificato, è il nuovo modo di lavorare",
         "dropped": "si decide di non trattarlo"
       },
-      "status_now": "Stato del punto critico {{code}}: {{status}}"
+      "status_now": "Stato della criticità {{code}}: {{status}}"
     },
     "lead_time": "Lead time",
     "lead_time_help": "Tempo trascorso tra l’arrivo di una pratica e la sua uscita dalla fase, attese comprese; non conta per la completezza.",
@@ -1131,19 +1174,29 @@
     "rules_count_other": "{{count}} regole",
     "rules_unsaved_one": "Non salvato: {{list}}.",
     "rules_unsaved_other": "Non salvati: {{list}}.",
-    "duration_unsaved": "Durata e limiti non salvati finché non sono in ordine."
+    "duration_unsaved": "Durata e limiti non salvati finché non sono in ordine.",
+    "notes_sort": "Ordinare nelle sezioni (IA)…",
+    "notes_sort_help": "L’IA legge queste note e propone le sezioni della scheda. Nulla viene applicato senza consenso.",
+    "notes_sort_empty": "Scrivere prima delle note.",
+    "translated": {
+      "banner": "Scheda visualizzata in {{language}}. Il testo di origine si modifica in {{origin}}.",
+      "stale": "Da rivedere",
+      "correct": "Correggere la traduzione: {{text}}",
+      "confirm": "Confermare la traduzione: {{text}}",
+      "follows_lane": "Segue il nome della corsia, che si traduce sulla mappa."
+    }
   },
   "translations": {
     "title": "Tradurre il progetto",
-    "help": "I nomi del progetto (progetto, mappe rinominate, corsie, fasi, etichette delle frecce) si traducono anche con una cartella di lavoro Excel: la si scarica, la si fa completare, poi la si riporta. Le traduzioni compaiono quando la lingua del processo viene scelta in alto nella finestra.",
+    "help": "I testi del progetto (mappe, schede e note) si traducono anche con una cartella di lavoro Excel: la si scarica, la si fa completare, poi la si riporta. Le traduzioni compaiono quando la lingua del processo viene scelta in alto nella finestra.",
     "step1": "1. Scaricare i testi da tradurre",
     "scope": "Testi da includere",
     "scope_missing": "Senza traduzione",
     "scope_missing_help": "solo i testi a cui manca una traduzione",
     "scope_auto": "Senza traduzione manuale",
-    "scope_auto_help": "anche quelli tradotti con una cartella di lavoro, per rifarli",
+    "scope_auto_help": "anche le traduzioni automatiche, da rifare, e quelle da rivedere",
     "scope_all": "Tutto",
-    "scope_all_help": "tutti i testi; al ritorno, le traduzioni inserite a mano vengono sovrascritte",
+    "scope_all_help": "tutti i testi con le relative traduzioni; una cella corretta sostituisce anche una traduzione inserita a mano",
     "glossary": "Glossario del progetto",
     "glossary_help": "Un termine per riga, per esempio «chiusura mensile = monthly closing». Viene inserito nel foglio «{{sheet}}» della cartella di lavoro.",
     "glossary_save": "Salvare il glossario",
@@ -1155,7 +1208,7 @@
     "nothing": "Niente da tradurre per questa scelta.",
     "file_name": "traduzioni",
     "step2": "2. Far completare le celle vuote",
-    "step2_help": "Aprire la cartella di lavoro in Excel (salvata in OneDrive per Copilot) e chiedere a Copilot di seguire le istruzioni del foglio «{{sheet}}». Senza Copilot, completare a mano o con un altro strumento: contano solo le celle vuote delle colonne di lingua.",
+    "step2_help": "Aprire la cartella di lavoro in Excel (salvata in OneDrive per Copilot) e chiedere a Copilot di seguire le istruzioni del foglio «{{sheet}}». Senza Copilot, completare a mano o con un altro strumento: contano solo le colonne di lingua.",
     "copy_instruction": "Copiare le istruzioni per Copilot",
     "instruction_copied": "Istruzioni copiate: incollarle in Copilot.",
     "step3": "3. Riportare la cartella di lavoro tradotta",
@@ -1191,10 +1244,16 @@
       "flow": "Freccia",
       "summary": "Riassunto della mappa",
       "presentation_comment": "Commento di presentazione",
-      "flow_presentation_comment": "Commento di passaggio di consegne"
+      "flow_presentation_comment": "Commento di passaggio di consegne",
+      "sheet": "Scheda",
+      "operation": "Operazione",
+      "document": "Documento",
+      "pain_point": "Criticità",
+      "note": "Nota",
+      "tool": "Strumento"
     },
     "instruction_title": "Istruzioni per Copilot (o un’altra IA)",
-    "instruction": "Nel foglio «{{sheet}}», ogni riga ha un testo in una delle colonne di lingua ({{languages}}) e le altre colonne di lingua vuote.\nCompletare solo queste celle vuote, traducendo il testo della stessa riga nella lingua della colonna.\nNon modificare nessun’altra cella; non aggiungere, eliminare, spostare né ordinare righe; non rinominare i fogli.\nSono nomi di processi aziendali: mantenere etichette brevi. Fasi: verbo e complemento («Approvare l’ordine» diventa «Approve the order»). Colonne Elemento, Codice e Contesto: solo per capire.\n150 caratteri al massimo, 200 per il progetto e le mappe, 60 per le frecce. Commenti di presentazione: 500 caratteri al massimo, mantenendo gli a capo.",
+    "instruction": "Nel foglio «{{sheet}}», ogni riga contiene il testo di origine in una delle colonne di lingua ({{languages}}).\nCompletare le celle di lingua vuote, traducendo il testo di origine della stessa riga nella lingua della colonna.\nNon modificare né il testo di origine né le colonne diverse dalle lingue; non aggiungere, eliminare, spostare né ordinare righe; non rinominare i fogli.\nSono nomi di processi aziendali: mantenere etichette brevi. Fasi: verbo e complemento («Approvare l’ordine» diventa «Approve the order»). Colonne Elemento, Codice e Contesto: solo per capire.\n150 caratteri al massimo, 200 per il progetto e le mappe, 60 per le frecce. Commenti di presentazione: 500 caratteri al massimo, mantenendo gli a capo.",
     "instruction_glossary": "Rispettare il glossario del progetto, riportato dopo queste istruzioni.",
     "manual": {
       "title": "Traduzioni di «{{name}}»",
@@ -1203,29 +1262,136 @@
       "field": "Traduzione ({{language}})",
       "save": "Salvare",
       "add": "Aggiungere una lingua",
-      "add_choose": "Scegliere una lingua…"
+      "add_choose": "Scegliere una lingua…",
+      "confirm": "Confermare la traduzione",
+      "stale": "Da rivedere: il testo di origine è cambiato nel frattempo."
     },
     "report_line": "{{reason}}: {{lines}}",
     "workbook_title": "Oppure con una cartella di lavoro Excel",
     "assistant_title": "Tradurre con l’assistente",
-    "assistant_help": "L’assistente traduce tutto il processo, sottomappe e nome del progetto compresi, nella lingua scelta. La versione di origine ({{origin}}) non cambia, una traduzione inserita a mano viene mantenuta e l’anteprima viene mostrata prima di applicare.",
+    "assistant_help": "L’assistente traduce tutto il progetto nella lingua scelta: mappe di dettaglio, nome del progetto, schede, criticità, note e commenti di presentazione compresi. La versione di origine ({{origin}}) non cambia, una traduzione inserita a mano viene mantenuta e ogni lotto tradotto viene salvato subito: la traduzione può essere interrotta e ripresa. I nomi degli strumenti restano da tradurre a mano.",
     "assistant_languages": "Lingua della traduzione",
     "assistant_choose": "Scegliere una lingua",
     "assistant_run": "Tradurre in {{language}}",
     "languages": "Lingue della cartella di lavoro",
-    "origin_make": "Rendi lingua di origine",
+    "origin_make": "Rendere lingua di origine",
     "origin_missing": "Testi mancanti: {{number}}",
     "origin_missing_comments_one": "Testi mancanti: {{number}}, di cui {{count}} commento di presentazione",
     "origin_missing_comments_other": "Testi mancanti: {{number}}, di cui {{count}} commenti di presentazione",
     "origin_unknown": "Testi mancanti: numero sconosciuto",
     "origin_confirm_title": "Cambiare la lingua di origine",
-    "origin_confirm_text": "Nuova lingua di origine: {{language}}. I suoi testi diventano gli originali; quelli della precedente ({{origin}}) diventano le loro traduzioni. Da quel momento la mappa si modifica solo in questa lingua. La cronologia degli annullamenti del progetto viene svuotata, su tutte le sue mappe e per tutti i suoi membri. Ctrl+Z non annulla questa modifica: per tornare indietro, ripetetela verso la lingua precedente.",
-    "origin_confirm": "Cambia",
+    "origin_confirm_text": "Nuova lingua di origine: {{language}}. I suoi testi diventano gli originali; quelli della precedente ({{origin}}) diventano le loro traduzioni. Da quel momento la mappa si modifica solo in questa lingua. La cronologia degli annullamenti del progetto viene svuotata, su tutte le sue mappe e per tutti i suoi membri. Ctrl+Z non annulla questa modifica: per tornare indietro, ripeterla verso la lingua precedente.",
+    "origin_confirm": "Cambiare",
     "origin_done": "Lingua di origine: {{language}}.",
     "origin_title": "Lingua di origine: {{language}}",
     "nothing_changed": "Non è cambiato nulla: 0 traduzioni scritte.",
     "unchanged_one": "1 traduzione scelta era già salvata così: invariata.",
-    "unchanged_other": "{{count}} traduzioni scelte erano già salvate così: invariate."
+    "unchanged_other": "{{count}} traduzioni scelte erano già salvate così: invariate.",
+    "run": {
+      "title": "Traduzione in {{language}}",
+      "scope_auto": "Rifare anche le traduzioni automatiche e quelle «da rivedere»",
+      "scope_auto_hint": "Ritraduce tutto il progetto, tranne le traduzioni inserite a mano non «da rivedere». Una traduzione interrotta prosegue con «Riprendere», finché la scheda del browser resta aperta.",
+      "preparing": "Preparazione dei lotti…",
+      "phase_sending": "Lotto {{batch}} di {{batches}}: invio…",
+      "phase_thinking": "Lotto {{batch}} di {{batches}}: l’IA traduce…",
+      "phase_writing": "Lotto {{batch}} di {{batches}}: l’IA scrive la risposta…",
+      "phase_correcting": "Lotto {{batch}} di {{batches}}: risposta illeggibile, lotto richiesto di nuovo…",
+      "phase_saving": "Lotto {{batch}} di {{batches}}: salvataggio…",
+      "texts": "Testi: {{done}} su {{texts}}",
+      "stop": "Interrompere",
+      "close_hint": "Chiudere il pannello o uscire dal progetto interrompe la traduzione dopo il lotto in corso.",
+      "stopped": "Traduzione interrotta. I lotti già tradotti sono salvati; il lotto in corso viene salvato al termine.",
+      "closed": "Traduzione interrotta alla chiusura del pannello. I lotti già tradotti sono salvati; il lotto in corso viene salvato al termine.",
+      "interrupted": "Traduzione interrotta. {{reason}} I lotti già tradotti vengono mantenuti.",
+      "limit_calls": "Raggiunto il numero massimo di chiamate per questa esecuzione: quanto già tradotto è salvato; riavviare per continuare.",
+      "limit_time": "Raggiunta la durata massima per questa esecuzione: quanto già tradotto è salvato; riavviare per continuare.",
+      "done": "Traduzione completata.",
+      "nothing": "Nulla da tradurre: tutto il progetto è già tradotto in questa lingua.",
+      "resume": "Riprendere",
+      "finishing": "L’ultimo lotto è ancora in fase di salvataggio, oppure è in corso un’altra traduzione del progetto. «Riprendere» sarà disponibile al termine.",
+      "written_one": "{{count}} testo tradotto",
+      "written_other": "{{count}} testi tradotti",
+      "kept_one": "{{count}} traduzione inserita a mano mantenuta",
+      "kept_other": "{{count}} traduzioni inserite a mano mantenute",
+      "changed_one": "{{count}} testo modificato durante la traduzione",
+      "changed_other": "{{count}} testi modificati durante la traduzione",
+      "failed_one": "{{count}} testo non riuscito",
+      "failed_other": "{{count}} testi non riusciti",
+      "failed_title_one": "Testo non riuscito",
+      "failed_title_other": "Testi non riusciti ({{count}})",
+      "open": "Aprire",
+      "reason_missing": "assente nella risposta",
+      "reason_twice": "tradotto due volte",
+      "reason_empty": "traduzione vuota",
+      "reason_too_long": "traduzione troppo lunga",
+      "reason_markup": "tag HTML nella traduzione",
+      "reason_invalid": "carattere rifiutato",
+      "reason_truncated": "risposta troncata",
+      "tools_by_hand": "I nomi degli strumenti restano da tradurre a mano.",
+      "show": "Mostrare in {{language}}",
+      "paste_batch": "Lotto {{number}} di {{count}}",
+      "paste_again_one": "{{count}} testo da ricopiare",
+      "paste_again_other": "{{count}} testi da ricopiare",
+      "copy": "Copiare le istruzioni",
+      "copied": "Istruzioni copiate: incollarle nella propria IA, poi incollare qui la risposta.",
+      "reply": "Risposta dell’IA",
+      "read": "Leggere la risposta",
+      "outcome": "Scritti: {{written}}. Non riusciti: {{faults}}.",
+      "unrecognized_one": "{{count}} traduzione estranea a questo lotto scartata.",
+      "unrecognized_other": "{{count}} traduzioni estranee a questo lotto scartate.",
+      "again": "Ricopiare i testi non riusciti",
+      "next": "Lotto successivo",
+      "finish": "Terminare",
+      "batch_gone": "Non resta più nulla da tradurre in questo lotto.",
+      "invalid_reply": "Risposta illeggibile: incollare l’intera risposta dell’IA.",
+      "form_refused": "Questa risposta non è un elenco di traduzioni: copiare di nuovo le istruzioni.",
+      "other_batch": "Risposta di un altro lotto: non è stato scritto nulla. Incollare la risposta di questo lotto."
+    },
+    "column_field": "Campo",
+    "column_state": "Stato",
+    "state_review": "Da rivedere: {{languages}}",
+    "fields": {
+      "name": "Nome",
+      "label": "Etichetta",
+      "description": "Descrizione",
+      "actor": "Attore",
+      "purpose": "Scopo",
+      "tools": "Strumenti",
+      "free_text": "Descrizione libera",
+      "text": "Testo",
+      "tool": "Strumento",
+      "action": "Azione"
+    },
+    "content": "Parte del progetto",
+    "content_map": "Solo mappa",
+    "content_map_help": "nomi, fasi, frecce, riassunti e commenti di presentazione",
+    "content_sheets": "Schede",
+    "content_sheets_help": "descrizione del progetto, schede, operazioni, documenti, criticità e strumenti",
+    "content_notes": "Note",
+    "content_notes_help": "le note posizionate sulle mappe",
+    "content_all": "Tutto",
+    "content_all_help": "tutto il progetto",
+    "coverage_title": "Testi tradotti",
+    "coverage_language": "Lingua",
+    "part_map": "Mappa",
+    "part_sheets": "Schede",
+    "part_notes": "Note",
+    "to_review": "Da rivedere",
+    "no_text": "nessun testo",
+    "corrections_help": "Una traduzione già scritta si corregge nella sua cella. Svuotare una cella non elimina nulla.",
+    "review_help": "Una traduzione «Da rivedere» riportata così com’è viene confermata: rileggerla prima.",
+    "too_large": "Questa cartella di lavoro sarebbe troppo grande per essere riportata in seguito. Scegliere una parte del progetto o meno lingue.",
+    "instruction_given": "Una cella di lingua già compilata è la traduzione attuale: mantenerla così com’è, oppure correggerla se è errata.",
+    "instruction_review": "Colonna Stato: «Da rivedere» segnala una traduzione fatta prima di una modifica del testo di origine. Rileggerla e correggerla; se riportata senza modifiche, viene confermata.",
+    "instruction_limits": "Schede e note: 6.000 caratteri al massimo per la descrizione del progetto, l’attore e lo scopo, 30.000 per la descrizione libera, 3.000 per una criticità o una nota, 1.500 per un’operazione, 750 per un’azione, 300 per un documento o uno strumento. Nome di strumento: né virgola, né punto e virgola, né a capo.",
+    "untouched_one": "{{count}} traduzione della cartella di lavoro non è cambiata: lasciata così com’è.",
+    "untouched_other": "{{count}} traduzioni della cartella di lavoro non sono cambiate: lasciate così come sono.",
+    "confirmed_one": "{{count}} traduzione da rivedere riportata così com’è: confermata.",
+    "confirmed_other": "{{count}} traduzioni da rivedere riportate così come sono: confermate.",
+    "row_line": "Riga {{line}}",
+    "more_rows_one": "E {{count}} altra: {{lines}}",
+    "more_rows_other": "E altre {{count}}: {{lines}}",
+    "tool_name_help": "Il nome di uno strumento non contiene né virgola, né punto e virgola, né a capo."
   },
   "assistant": {
     "title": "Impostazioni dell’IA",
@@ -1323,11 +1489,11 @@
       "destination": "Inviato a {{where}} · {{model}} · progetto {{classification}}",
       "destination_anthropic": "Claude tramite l’API Anthropic",
       "destination_bedrock": "Claude tramite AWS Bedrock ({{region}})",
-      "destination_copy_paste": "Copia e incolla: nulla esce da $t(app.name), sei tu a incollare le istruzioni nella tua IA.",
+      "destination_copy_paste": "Copia e incolla: nulla esce da $t(app.name), le istruzioni si incollano nell’IA scelta.",
       "destination_refused": "Progetto {{classification}}: l’amministratore non ne consente l’invio all’IA.",
-      "placeholder": "Descrivi ciò che vuoi, o allega un documento con la graffetta. Invio per inviare, Maiusc+Invio per andare a capo.",
-      "placeholder_copy": "Descrivi ciò che vuoi: le istruzioni complete saranno copiate per la tua IA.",
-      "note": "Nulla viene applicato senza il tuo consenso.",
+      "placeholder": "Descrivere ciò che si vuole, o allegare un documento con la graffetta. Invio per inviare, Maiusc+Invio per andare a capo.",
+      "placeholder_copy": "Descrivere ciò che si vuole: le istruzioni complete saranno copiate per l’IA scelta.",
+      "note": "Nulla viene applicato senza consenso.",
       "field": "Richiesta all’assistente",
       "tools": "Strumenti del campo",
       "copy": "Copiare il testo del campo",
@@ -1336,17 +1502,17 @@
       "clear": "Cancellare il campo",
       "copied": "Copiato negli Appunti.",
       "copy_refused": "Il browser nega l’accesso agli Appunti.",
-      "paste_refused": "Il browser non consente di leggere gli Appunti: incolla con Ctrl+V nel campo.",
+      "paste_refused": "Il browser non consente di leggere gli Appunti: incollare con Ctrl+V nel campo.",
       "file_too_large": "File troppo lungo: {{max}} caratteri al massimo.",
       "file_read": "«{{name}}» letto nel campo.",
       "file_unreadable": "Questo file non può essere letto come testo.",
       "count": "{{count}} / {{max}} caratteri",
       "send": "Inviare (Invio)",
       "stop": "Interrompere",
-      "intent_remove": "Rimuovere l’opzione scelta",
-      "hello": "Che cosa vuoi fare con questa mappa?",
-      "hello_empty": "Questa mappa è vuota: descrivi il processo e ti propongo la sua mappa.",
-      "hello_home": "Descrivi un processo, o allega i suoi documenti: ti propongo un progetto completo, che rileggi prima di crearlo.",
+      "intent_remove": "Rimuovere la pratica scelta",
+      "hello": "Che cosa fare con questa mappa?",
+      "hello_empty": "Questa mappa è vuota: descrivere il processo, la mappa viene proposta.",
+      "hello_home": "Descrivere un processo, o allegare i suoi documenti: un progetto completo viene proposto, da rileggere prima di crearlo.",
       "facilitator_only": "Riservato al facilitatore del progetto.",
       "tiles": {
         "create": {
@@ -1385,8 +1551,11 @@
         "comments": {
           "title": "Commenti di presentazione",
           "text": "Ciò che la presentazione dice delle fasi e dei passaggi di consegne.",
-          "example": "Scrivi i commenti delle fasi e dei passaggi di questa mappa e delle sue mappe dettagliate.",
-          "example_empty": "Scrivi i commenti delle fasi e dei passaggi di questa mappa e delle sue mappe dettagliate."
+          "example": "Scrivi i commenti delle fasi e dei passaggi di questa mappa e delle sue mappe di dettaglio.",
+          "example_empty": "Scrivi i commenti delle fasi e dei passaggi di questa mappa e delle sue mappe di dettaglio."
+        },
+        "notes": {
+          "title": "Ordinare le note"
         }
       },
       "thread": "Conversazione con l’assistente",
@@ -1445,7 +1614,9 @@
         "report": "Rapporto",
         "summaries": "Riassunti",
         "proposal": "Proposta",
-        "comments": "Commenti di presentazione"
+        "comments": "Commenti di presentazione",
+        "sheet": "Scheda proposta",
+        "translations": "Traduzioni"
       },
       "pasted": "Risposta incollata",
       "copy_reply": "Copiare la risposta",
@@ -1466,16 +1637,18 @@
         "form_refused": "Il modello ha proposto una modifica, riservata al facilitatore: riformulare come domanda o come analisi.",
         "cancelled": "Scambio interrotto.",
         "other": "Lo scambio non è riuscito: riprovare.",
-        "ceiling_refused": "Il fornitore rifiuta il limite massimo di risposta delle impostazioni dell’IA: l’amministratore deve abbassarlo."
+        "ceiling_refused": "Il fornitore rifiuta il limite massimo di risposta delle impostazioni dell’IA: l’amministratore deve abbassarlo.",
+        "sheet_unsaved": "Un inserimento nella scheda non è salvato: non viene inviato nulla.",
+        "sheet_lost": "Alcune note di questa scheda non sono state salvate. Riaprire la scheda per verificarle."
       },
       "retry": "Riprovare",
-      "copy_paste_done_one": "Istruzioni copiate ({{count}} carattere). Incollale nella tua IA, poi incolla qui sotto la sua risposta.",
-      "copy_paste_done_other": "Istruzioni copiate ({{count}} caratteri). Incollale nella tua IA, poi incolla qui sotto la sua risposta.",
-      "copy_paste_manual_one": "Il browser non ha permesso di copiare le istruzioni ({{count}} carattere): usa il pulsante, poi incolla qui sotto la risposta della tua IA.",
-      "copy_paste_manual_other": "Il browser non ha permesso di copiare le istruzioni ({{count}} caratteri): usa il pulsante, poi incolla qui sotto la risposta della tua IA.",
+      "copy_paste_done_one": "Istruzioni copiate ({{count}} carattere). Incollarle nell’IA scelta, poi incollare qui sotto la sua risposta.",
+      "copy_paste_done_other": "Istruzioni copiate ({{count}} caratteri). Incollarle nell’IA scelta, poi incollare qui sotto la sua risposta.",
+      "copy_paste_manual_one": "Il browser non ha permesso di copiare le istruzioni ({{count}} carattere): usare il pulsante, poi incollare qui sotto la risposta dell’IA scelta.",
+      "copy_paste_manual_other": "Il browser non ha permesso di copiare le istruzioni ({{count}} caratteri): usare il pulsante, poi incollare qui sotto la risposta dell’IA scelta.",
       "copy_prompt": "Copiare le istruzioni",
       "prompt_copied": "Istruzioni copiate.",
-      "paste_reply_here": "Incolla qui la risposta della tua IA",
+      "paste_reply_here": "Incollare qui la risposta dell’IA scelta",
       "read_reply": "Leggere la risposta",
       "other_map": "{{code}} «{{label}}» si trova su un’altra mappa.",
       "open_map": "Aprire la mappa",
@@ -1502,7 +1675,8 @@
         "flow": "freccia",
         "map": "mappa di dettaglio",
         "project": "progetto",
-        "summary": "riassunto"
+        "summary": "riassunto",
+        "note": "nota"
       },
       "change_fields": {
         "name": "nome",
@@ -1517,7 +1691,8 @@
         "volume": "volume in entrata",
         "share": "quota di pratiche",
         "headcount": "organico",
-        "value_class": "valore per il cliente"
+        "value_class": "valore per il cliente",
+        "needs_review": "da verificare"
       },
       "warnings": {
         "step_kept": "{{code}} è dettagliata: resta, con la sua mappa.",
@@ -1528,17 +1703,17 @@
       "correct_request": "Proponi la correzione di questo rilievo: «{{title}}» ({{codes}}), nello stato desiderato della mappa.",
       "files": {
         "attach": "Allegare file (PDF, immagini, Word, Excel, Visio)",
-        "drop": "Rilascia qui i tuoi file",
+        "drop": "Rilasciare qui i file",
         "list": "File allegati",
         "remove": "Rimuovere «{{name}}»",
         "kb": "{{size}} KB",
         "mb": "{{size}} MB",
-        "copy_paste_hint": "Le istruzioni copiate contengono il testo dei file Word, Excel e Visio; allega tu stesso i PDF e le immagini al tuo messaggio, nella tua IA.",
+        "copy_paste_hint": "Le istruzioni copiate contengono il testo dei file Word, Excel e Visio; allegare i PDF e le immagini al messaggio, nell’IA scelta.",
         "refused": {
-          "outdated": "«{{name}}» è in un vecchio formato di Office: salvalo nel formato {{format}}, poi allegalo di nuovo.",
+          "outdated": "«{{name}}» è in un vecchio formato di Office: salvarlo nel formato {{format}}, poi allegarlo di nuovo.",
           "format": "«{{name}}» non è di un tipo letto dall’assistente: PDF, immagine (PNG, JPEG, GIF, WebP), Word (.docx), Excel (.xlsx) o Visio (.vsdx).",
           "too_large": "«{{name}}» supera {{max}} MB, la dimensione accettata per questo tipo di file.",
-          "too_many": "Una conversazione contiene al massimo {{max}} file: «{{name}}» non è allegato. Rimuovine uno, o inizia una nuova conversazione.",
+          "too_many": "Una conversazione contiene al massimo {{max}} file: «{{name}}» non è allegato. Rimuoverne uno, o iniziare una nuova conversazione.",
           "too_heavy": "I file della conversazione supererebbero {{max}} MB: «{{name}}» non è allegato.",
           "unreadable": "«{{name}}» non può essere letto."
         }
@@ -1553,7 +1728,7 @@
         "detailed": "fase dettagliata",
         "detailed_sheet": "fase dettagliata, la sua scheda non viene ripresa",
         "carried": "Le fasi riprese mantengono la loro scheda e le loro traduzioni, riportate dalla mappa di origine.",
-        "ask_admin": "Solo un amministratore crea un progetto: scarica il .pmap e trasmettiglielo."
+        "ask_admin": "Solo un amministratore crea un progetto: scaricare il .pmap e trasmetterglielo."
       },
       "translation": {
         "summary_one": "{{count}} testo tradotto in {{language}}, mostrato sulla mappa.",
@@ -1568,9 +1743,12 @@
         "comment_mark": "commento",
         "flow_comment_mark": "commento di passaggio di consegne",
         "unrecognized_one": "{{count}} commento non riconosciuto, lasciato da parte.",
-        "unrecognized_other": "{{count}} commenti non riconosciuti, lasciati da parte."
+        "unrecognized_other": "{{count}} commenti non riconosciuti, lasciati da parte.",
+        "contents": "Schede, note e altri testi: {{count}}"
       },
-      "open_pain_point": "Aprire la scheda in cui compare «{{label}}»"
+      "open_pain_point": "Aprire la scheda in cui compare «{{label}}»",
+      "switched_to_copy": "Nessuna IA viene più chiamata: questa richiesta passa al copia e incolla.",
+      "file_read_encoding": "«{{name}}» letto nel campo ({{encoding}})."
     },
     "report": {
       "request": "Redigi il rapporto di questa mappa.",
@@ -1606,7 +1784,7 @@
     "port": "Porta",
     "port_help": "Vuoto: la porta predefinita (Ollama 11434, LM Studio 1234).",
     "comments": {
-      "request": "Scrivi i commenti di presentazione delle fasi e dei passaggi di questa mappa e delle sue mappe dettagliate che non ne hanno.",
+      "request": "Scrivi i commenti di presentazione delle fasi e dei passaggi di questa mappa e delle sue mappe di dettaglio che non ne hanno.",
       "menu": "Scrivere i commenti di presentazione (IA)…",
       "intro": "Rileggere ogni commento: tenerlo, correggerlo o scartarlo. Sarà detto durante la presentazione.",
       "flow": "Passaggio {{labels}}",
@@ -1618,10 +1796,36 @@
       "done": "Commenti di presentazione salvati: {{n}}"
     },
     "model_hint": "{{help}} Inserire l’identificativo del modello, non il suo nome visualizzato.",
-    "people_sent": "L’IA non riceve né gli account dei membri né gli autori; i nomi scritti nel progetto vengono inviati: responsabile di un’azione, attore, bozze e versioni delle schede, percorsi dei documenti (talvolta un nome di account Windows)."
+    "people_sent": "L’IA non riceve né gli account dei membri né gli autori; i nomi scritti nel progetto vengono inviati: responsabile di un’azione, attore, bozze e versioni delle schede, percorsi dei documenti (talvolta un nome di account Windows).",
+    "notes": {
+      "request": "Proponi le sezioni della scheda di questa fase a partire dalle sue note.",
+      "intro": "Spuntare le sezioni da riprendere e correggerle se serve.",
+      "step": "Fase {{code}}: {{label}}",
+      "current": "Attuale: {{value}}",
+      "duration": "Durata e suoi limiti",
+      "documents": "Documenti citati nelle note, da inserire nella scheda.",
+      "pain_points": "Criticità citate nelle note, da inserire nella scheda.",
+      "uncertainties": "Punti da verificare",
+      "dropped_line": "Riga {{rank}} dello svolgimento esclusa",
+      "dropped_field": "Sezione esclusa: {{field}}",
+      "reason": {
+        "empty": "Senza testo.",
+        "too_long": "Troppo lungo.",
+        "invalid": "Un valore che la scheda rifiuta."
+      },
+      "nothing": "Niente da ordinare: nessuna sezione proposta.",
+      "notes_stay": "Le note restano nella scheda. Una volta convalidata, vengono lette con essa, dai lettori e nelle esportazioni.",
+      "remove_notes": "Togliere le note dalla scheda",
+      "remove_warning": "Ciò che non è stato ordinato andrà perso.",
+      "back_to_draft": "Scheda convalidata: tornerà in bozza.",
+      "changed": "La scheda è cambiata dopo la lettura: non viene scritto nulla.",
+      "changed_since_copy": "La scheda è cambiata dopo la copia delle istruzioni. Richiedere di nuovo.",
+      "apply": "Applicare alla scheda",
+      "applied": "Applicato alla scheda."
+    }
   },
   "interface_language": {
-    "help": "La lingua dei menu e dei messaggi, solo per te. La lingua in cui vengono visualizzate le mappe si sceglie in alto nella finestra, quando un progetto è aperto."
+    "help": "La lingua dei menu e dei messaggi, solo per chi usa l’applicazione. La lingua in cui vengono visualizzate le mappe si sceglie in alto nella finestra, quando un progetto è aperto."
   },
   "process_language": {
     "label": "Lingua del processo",
@@ -1638,13 +1842,12 @@
     "untranslated_count_other": "{{count}} testi di questa mappa sono ancora da tradurre.",
     "show_origin": "Visualizzare in {{origin}}",
     "untranslated": "Da tradurre in {{language}}",
-    "request": "Traduci tutto il processo in {{language}}.",
     "preview_banner": "Anteprima della traduzione in {{language}}: non è ancora stato scritto nulla. Applicarla o scartarla nel pannello dell’assistente."
   },
   "stream": {
     "card": "Flusso di valore di {{code}}",
     "case": {
-      "throughput": "Throughput",
+      "throughput": "Portata",
       "work": "Lavoro per esecuzione",
       "lead": "Lead time per esecuzione",
       "fte": "Carico"
@@ -1652,6 +1855,11 @@
     "unknown": "sconosciuto",
     "units": {
       "per_month": "/mese",
+      "hours_per_month": "h/mese",
+      "minutes_of": "{{number}} min",
+      "hours_of": "{{number}} h",
+      "hours_minutes": "{{hours}} h {{minutes}}",
+      "minutes_digits": "2",
       "minutes": "min",
       "hours": "h",
       "days": "gg",
@@ -1668,8 +1876,8 @@
       "inflow": "{{code}} apporta {{volume}} pratiche/mese",
       "inflow_unknown": "{{code}}: apporto sconosciuto",
       "join": "Ricongiungimento: throughput della diramazione {{code}}",
-      "throughput": "Throughput: {{value}} pratiche/mese, somma degli arrivi",
-      "throughput_unknown": "Throughput sconosciuto: volume o quota mancante a monte",
+      "throughput": "Portata: {{value}} pratiche/mese, somma degli arrivi",
+      "throughput_unknown": "Portata sconosciuta: volume o quota mancante a monte",
       "work_sheet": "Durata della scheda: {{value}}",
       "work_detailed": "Mappa di dettaglio: {{value}} per pratica (durata della fase ignorata)",
       "work_wait": "Attesa: nessun lavoro",
@@ -1686,7 +1894,7 @@
       "executions_cadence": "{{value}} esecuzioni/mese ({{frequency}})",
       "executions_occasional": "Occasionale: esecuzioni sconosciute, fuori dal carico",
       "executions_detailed": "Esecuzioni della mappa di dettaglio",
-      "executions_unknown": "Esecuzioni sconosciute: throughput sconosciuto",
+      "executions_unknown": "Esecuzioni sconosciute: portata sconosciuta",
       "charge": "Carico: {{executions}} × {{work}} = {{hours}} h/mese",
       "charge_detailed": "Carico della mappa di dettaglio: {{hours}} h/mese",
       "fte": "FTE: {{hours}} h ÷ {{fte_hours}} h = {{fte}}",
@@ -1775,7 +1983,7 @@
         "rolled": "Prodotto dei %C&A valutati sul percorso principale",
         "lost": "Ore al mese delle criticità aperte"
       },
-      "receptions": "{{rated}}/{{receptions}} ricezioni valutate",
+      "receptions": "{{rated}}/{{receptions}} ricezioni indicate",
       "pain_points_one": "{{count}} criticità aperta",
       "pain_points_other": "{{count}} criticità aperte",
       "basis": "Base: {{workday}} h/giorno · {{fte_hours}} h/FTE/mese",
@@ -1870,7 +2078,7 @@
       "per_case_unknown": "Per pratica: sconosciuto",
       "in_detail": "Passaggi di consegne nella mappa di dettaglio: {{count}}"
     },
-    "focus_help": "Passa su un riquadro per mostrarlo sulla mappa; un clic lo mantiene.",
+    "focus_help": "Passare su un riquadro per mostrarlo sulla mappa; un clic lo mantiene.",
     "value": {
       "title": "Valore aggiunto",
       "help": "Quota del lavoro classificato che porta valore al cliente",
@@ -1898,7 +2106,7 @@
       "after_handoff": "{{value}} subito dopo un passaggio di consegne",
       "no_wait": "Non attende: il suo lead time è solo lavoro.",
       "entered": "Lead time inseriti: {{entered}} su {{total}}. Per le altre fasi conta solo la durata.",
-      "under_one": "meno dell’{{value}}",
+      "under_one": "meno di {{value}}",
       "waits_most": "Attende quasi tutto il suo lead time, {{lead}}.",
       "waits_most_handoff": "Attende quasi tutto il suo lead time, {{lead}}, di cui {{handoff}}.",
       "waits_whole": "Attende tutto il suo lead time, {{lead}}.",
@@ -1955,11 +2163,11 @@
     "title": "Stato obiettivo",
     "reference": "Riferimento: «{{label}}», {{date}}",
     "source": "Progetto di origine: {{code}}",
-    "source_hidden": "Il progetto di origine non ti è visibile: uno dei suoi facilitatori o un amministratore può aggiornare il riferimento.",
+    "source_hidden": "Il progetto di origine non è visibile: uno dei suoi facilitatori o un amministratore può aggiornare il riferimento.",
     "source_missing": "Il progetto di origine non esiste più: il riferimento resta leggibile, ma non può più essere aggiornato.",
     "before": "Riferimento",
     "refresh": "Aggiornare il riferimento",
-    "refresh_help": "Rilegge gli indicatori del progetto di origine come li vedi; il riferimento attuale viene sostituito.",
+    "refresh_help": "Rilegge gli indicatori del progetto di origine come sono visibili; il riferimento attuale viene sostituito.",
     "refresh_role": "Il riferimento lo aggiorna un facilitatore dello stato obiettivo.",
     "refresh_button": "Aggiornare",
     "before_after": "Prima e dopo",
@@ -2104,6 +2312,7 @@
       "say_gain_share": "{{name}}: {{gain}}, cioè {{share}}.",
       "say_unchanged": "{{name}}: invariato."
     },
+    "help_unavailable": "La guida (F1) non si apre a schermo intero: interromperebbe la presentazione.",
     "rules": {
       "region": "Regole applicate alla fase",
       "heading": "Regole",
@@ -2111,25 +2320,33 @@
       "status_unknown": "Regola da definire",
       "unknown_help": "Questo numero è citato dalla scheda, ma manca nel repertorio del progetto.",
       "close": "Richiudere la regola"
+    },
+    "unread": {
+      "other_one": "{{count}} frase sarà letta in un’altra lingua: il suo testo non è tradotto.",
+      "other_other": "{{count}} frasi saranno lette in un’altra lingua: il loro testo non è tradotto.",
+      "silent_one": "{{count}} frase non sarà letta ad alta voce.",
+      "silent_other": "{{count}} frasi non saranno lette ad alta voce.",
+      "detail": "Alcune frasi non saranno lette ad alta voce: il loro testo mescola due lingue, un commento non ha una riga nella lingua mostrata, oppure questa postazione non ha una voce per la loro lingua. Il sottotitolo resterà visibile.",
+      "mark": "Questa frase non viene letta ad alta voce."
     }
   },
   "bpmn": {
     "view": "BPMN 2.0",
-    "export_menu": "Esporta in BPMN 2.0 (.bpmn)…",
-    "export_title": "Esporta in BPMN 2.0",
+    "export_menu": "Esportare in BPMN 2.0 (.bpmn)…",
+    "export_title": "Esportare in BPMN 2.0",
     "export_help": "Il file .bpmn si apre nei modellatori BPMN (Camunda, Signavio, Bizagi…). Contiene l’intera scheda di ogni fase, senza la posizione dei documenti.",
-    "export_button": "Esporta",
-    "export_subprocesses": "Includi i sottoprocessi dettagliati",
+    "export_button": "Esportare",
+    "export_subprocesses": "Includere i sottoprocessi dettagliati",
     "export_subprocesses_help": "Ogni fase dettagliata si apre nel modellatore come sottoprocesso.",
     "export_subprocesses_none": "La mappa non ha fasi dettagliate.",
-    "export_details": "Disegna i documenti e i punti critici",
+    "export_details": "Disegnare i documenti e le criticità",
     "export_details_help": "Se deselezionata, restano scritti nella documentazione del file.",
     "toolbar": "Vista BPMN 2.0",
     "badge": "Diagramma BPMN 2.0 · sola lettura",
     "details": "Dettagli sul diagramma",
-    "export": "Esporta (.bpmn)…",
-    "close": "Torna alla mappa",
-    "close_help": "Torna alla mappa (Alt+B)",
+    "export": "Esportare (.bpmn)…",
+    "close": "Tornare alla mappa",
+    "close_help": "Tornare alla mappa (Alt+B)",
     "failed": "Impossibile leggere il diagramma.",
     "loading": "Lettura del diagramma…",
     "node_label": "{{kind}}: {{name}}",
@@ -2138,12 +2355,12 @@
       "endEvent": "Evento di fine",
       "intermediateCatchEvent": "Attesa",
       "manualTask": "Attività manuale",
-      "userTask": "Attività utente",
+      "userTask": "Attività con uno strumento",
       "serviceTask": "Attività automatizzata",
       "subProcess": "Sottoprocesso",
-      "exclusiveGateway": "Gateway esclusivo",
-      "parallelGateway": "Gateway parallelo",
-      "inclusiveGateway": "Gateway inclusivo"
+      "exclusiveGateway": "Decisione esclusiva",
+      "parallelGateway": "Rami paralleli",
+      "inclusiveGateway": "Decisione inclusiva"
     },
     "doc": {
       "field": "{{label}}: {{value}}",
@@ -2165,7 +2382,7 @@
       "lane_system": "Corsia di un software che agisce da solo",
       "headcount": "Organico: {{number}}"
     },
-    "fit": "Vedi tutto",
+    "fit": "Vedere tutto",
     "fit_help": "Mostrare tutto il diagramma nella finestra",
     "rules_cited": "Regole applicate: {{list}}",
     "rule_unknown": "{{id}} (regola da definire)"
@@ -2197,8 +2414,8 @@
     "saved_shared": "Salvare un progetto collegato nel suo file; altrimenti ricordare che tutto è salvato"
   },
   "search": {
-    "command_help": "Cerca nel progetto",
-    "title": "Cerca",
+    "command_help": "Cercare nel progetto",
+    "title": "Cercare",
     "field": "Parola da cercare",
     "placeholder": "Fase, documento, strumento…",
     "previous": "Precedente (Maiusc+Invio)",
@@ -2206,7 +2423,7 @@
     "position": "{{index}} su {{count}}",
     "searching": "Ricerca in corso…",
     "none": "Nessun risultato.",
-    "too_many": "I primi {{shown}} di {{total}} risultati: affina la ricerca.",
+    "too_many": "I primi {{shown}} di {{total}} risultati: affinare la ricerca.",
     "short": "Almeno due caratteri, oppure Invio.",
     "this_map": "Questa mappa",
     "level": "Livello {{level}}",
@@ -2223,7 +2440,10 @@
       "summary": "Riassunto della mappa",
       "purpose": "Scopo",
       "procedure": "Svolgimento",
-      "free_text": "Descrizione libera"
+      "free_text": "Descrizione libera",
+      "actor": "Attore",
+      "note": "Nota",
+      "description": "Descrizione del progetto"
     },
     "results_one": "{{count}} risultato",
     "results_other": "{{count}} risultati"
@@ -2234,7 +2454,7 @@
     "total": "{{hours}} h perse al mese sulle criticità aperte",
     "late_count": "In ritardo: {{count}}",
     "count": "Criticità mostrate: {{shown}} su {{total}}",
-    "sort": "Ordina per",
+    "sort": "Ordinare per",
     "sorts": {
       "project": "Ordine del progetto",
       "lost": "Ore perse",
@@ -2248,16 +2468,16 @@
     "no_action": "Nessuna azione decisa",
     "map": "Mappa: {{name}}",
     "lane": "Corsia: {{name}}",
-    "go_to": "Vai a {{code}}",
-    "edit": "Modifica il piano",
-    "edit_of": "Modifica il piano di {{code}}",
+    "go_to": "Andare a {{code}}",
+    "edit": "Modificare il piano",
+    "edit_of": "Modificare il piano di {{code}}",
     "loading": "Caricamento del piano…",
     "empty": "Nessuna criticità in questo progetto.",
     "none": "Nessuna criticità corrisponde ai filtri.",
     "status_since": "{{status}} dal {{date}}",
     "status_changed": "{{code}}: {{status}}.",
-    "undo": "Annulla",
-    "undo_of": "Annulla: riporta {{code}} allo stato «{{status}}»"
+    "undo": "Annullare",
+    "undo_of": "Annullare: riportare {{code}} allo stato «{{status}}»"
   },
   "project_pdf": {
     "sheet_state": "Stato della scheda: {{state}}",
@@ -2336,7 +2556,7 @@
     "retired_cited": "Passano allo stato ritirata benché le schede le citino",
     "no_undo": "Un caricamento non si annulla con Ctrl+Z.",
     "load_button": "Caricare",
-    "faults_partial": "I primi {{shown}} difetti su {{count}}.",
+    "faults_partial": "Difetti mostrati: {{shown}} su {{count}}.",
     "fault_rule": "Regola",
     "fault_field": "Campo",
     "fault_text": "Difetto",
@@ -2344,9 +2564,12 @@
     "faults_copied": "Elenco copiato.",
     "conflict": "Il progetto è cambiato dall’anteprima.",
     "remove_title": "Rimuovere il repertorio?",
-    "remove_text": "Le sue {{count}} regole spariscono; {{cited}} numeri citati diventeranno «Regola da definire». Le schede tengono i loro numeri.",
+    "remove_text": "Tutte le sue regole ({{count}}) spariscono; i numeri citati ({{cited}}) diventeranno «Regola da definire». Le schede tengono i loro numeri.",
     "loaded": "Repertorio caricato.",
-    "removed_done": "Repertorio rimosso."
+    "removed_done": "Repertorio rimosso.",
+    "remove_conflict": "Il progetto è cambiato nel frattempo. Verificare i conteggi, poi confermare di nuovo.",
+    "nothing": "Non cambia nulla.",
+    "loaded_counts": "{{loaded}} {{counts}}"
   },
   "reconnect": {
     "title_source": "Fase di partenza",
@@ -2365,7 +2588,7 @@
     "name": "Nome",
     "note": "Nota (facoltativa)",
     "set": "Porre una tappa",
-    "set_help": "Ctrl+Z non lo annulla.",
+    "set_help": "Ctrl+Z non la annulla.",
     "full": "Limite raggiunto: eliminare una tappa.",
     "compare": "Confrontare con lo stato attuale",
     "before_after": "Prima e dopo",
@@ -2380,7 +2603,7 @@
     "open": "Aprire come nuovo progetto…",
     "open_button": "Aprire",
     "open_title": "Aprire «{{name}}» come nuovo progetto",
-    "open_help": "La tappa e questo progetto non cambiano. Il nuovo progetto non ha membri né tappe; ne siete il facilitatore.",
+    "open_help": "La tappa e questo progetto non cambiano. Il nuovo progetto non ha membri né tappe; se ne diventa il facilitatore.",
     "usage_count": "{{count}} su {{max}} tappe",
     "compare_named": "Confrontare con lo stato attuale: {{name}}",
     "before_after_named": "Prima e dopo: {{name}}",
@@ -2402,11 +2625,16 @@
     "map_absent": "Questa mappa non esiste da questo lato.",
     "panel": "Differenze",
     "fold": "Ridurre il pannello",
-    "unfold": "Aprire il riquadro",
+    "unfold": "Aprire il pannello",
     "none": "Nessuna differenza.",
     "truncated": "Elenco tagliato a 2.000 differenze. I conteggi restano completi.",
-    "languages": "Lingue di origine diverse: {{count}} testi tradotti non confrontati.",
-    "contributor": "Lo scarto mostrato segue le schede convalidate: non è quello del vostro riquadro Analisi.",
+    "languages": "Lingue di origine diverse: testi tradotti non confrontati ({{count}}).",
+    "contributor": "Lo scarto mostrato segue le schede convalidate: non è quello del riquadro Analisi.",
+    "count": {
+      "added": "{{number}} Aggiunta",
+      "changed": "{{number}} Modifica",
+      "removed": "{{number}} Rimozione"
+    },
     "nature": {
       "added": "Aggiunta",
       "changed": "Modifica",
@@ -2451,7 +2679,7 @@
       "location": "Link al documento",
       "medium": "Supporto",
       "wait_hours": "Attesa",
-      "percent_complete_accurate": "Completo e esatto",
+      "percent_complete_accurate": "Completo ed esatto",
       "pain_point": "Criticità",
       "description": "Descrizione",
       "status": "Stato",
@@ -2506,10 +2734,10 @@
     "link_replace_text": "Il progetto {{code}} esiste già qui e non è collegato a questo file. Collegarlo sostituisce la propria versione con quella del file.",
     "link_replace_button": "Collegare e sostituire con il file",
     "other_file": "Il progetto {{code}} è collegato a un altro file: {{file}}.",
-    "in_trash": "Un progetto {{code}} è nel cestino. Ripristinarlo o eliminarlo, poi riaprire il file.",
+    "in_trash": "Un progetto {{code}} è nel cestino. Ripristinarlo o eliminarlo definitivamente, poi riaprire il file.",
     "other_project": "Questo file contiene il progetto {{file_code}}, non {{code}}.",
     "differs_title": "Il file e il progetto differiscono",
-    "differs_text": "{{file}} non ha lo stesso contenuto del vostro progetto. Non è stato scritto né collegato nulla.",
+    "differs_text": "{{file}} non ha lo stesso contenuto del progetto. Non è stato scritto né collegato nulla.",
     "busy_other_tab": "Un salvataggio di questo progetto è già in corso in un’altra scheda.",
     "notice_title": "File condiviso",
     "unlink_button": "Scollegare dal file",
@@ -2521,7 +2749,7 @@
       "busy": "Il file è usato da un altro programma. Riprovare tra un momento. Non è stato scritto nulla.",
       "unreadable": "Il file non è leggibile per ora (sincronizzazione in corso?). Non è stato scritto nulla.",
       "denied": "L’autorizzazione a usare questo file è stata rifiutata. Non è stato scritto nulla.",
-      "blocked": "L’accesso ai file è bloccato su questo computer. Usare «Esportare il progetto ({{extension}})…», poi «Sostituire con un pacchetto…».",
+      "blocked": "L’accesso ai file è bloccato su questo computer. Usare «Esportare un pacchetto…», poi «Sostituire con un pacchetto…».",
       "full": "Il disco della cartella è pieno. Non è stato scritto nulla."
     },
     "form_lost_on_reload": "Un modulo è ancora aperto: quanto inserito andrà perso con il ricaricamento.",
@@ -2573,8 +2801,42 @@
       "hint": "Voce di Windows scelta per la presentazione: {{name}}.",
       "preparing": "Preparazione della voce…",
       "failed": "Non è stato possibile ottenere la voce: il video è senza audio, con i suoi sottotitoli.",
-      "too_long": "Con la voce, il video supererebbe {{max}} minuti: è senza audio, con i suoi sottotitoli."
-    }
+      "too_long": "Con la voce, il video supererebbe {{max}} minuti: è senza audio, con i suoi sottotitoli.",
+      "preparing_progress": "Preparazione della voce: {{done}} su {{total}}"
+    },
+    "untranslated_one": "{{count}} fase non è tradotta. Il video potrà far sentire un’altra voce o restare silenzioso su queste frasi.",
+    "untranslated_other": "{{count}} fasi non sono tradotte. Il video potrà far sentire un’altra voce o restare silenzioso su queste frasi."
+  },
+  "locale": {
+    "encoding": "windows-1252",
+    "help": "en",
+    "site": "en",
+    "fonts": "none",
+    "headers": {
+      "id": "none",
+      "label": "none",
+      "lane": "none",
+      "next": "none",
+      "connector": "none",
+      "type": "none",
+      "work": "none",
+      "work_min": "none",
+      "work_max": "none",
+      "time": "none",
+      "raci_a": "none",
+      "raci_s": "none",
+      "raci_c": "none",
+      "raci_i": "none",
+      "wait": "none"
+    },
+    "own_scripts": "none",
+    "units": {
+      "minute": "none",
+      "hour": "none",
+      "day": "none"
+    },
+    "signoff_order": "drafted|checked|approved|date|milestone",
+    "pdf_fonts": "noto-sans-jp"
   },
   "tour": {
     "menu": "Visita guidata",
@@ -2587,35 +2849,35 @@
     "steps": {
       "home_welcome": {
         "title": "Benvenuto in $t(app.name)",
-        "body": "Vediamo l’essenziale in pochi secondi. Può uscire da questa visita in qualsiasi momento."
+        "body": "Vedere l’essenziale in pochi secondi. Si può uscire da questa visita in qualsiasi momento."
       },
       "home_create": {
         "title": "Creare o importare un progetto",
-        "body": "Crei un processo vuoto, apra un file esistente o descriva un processo con l’assistente IA."
+        "body": "Creare un processo vuoto, aprire un file esistente o descrivere un processo con l’assistente IA."
       },
       "home_sample": {
         "title": "Scoprire con il progetto di esempio",
-        "body": "Crei il progetto di esempio in un clic per esplorare una mappa completa con corsie, schede, documenti e criticità."
+        "body": "Creare il progetto di esempio in un clic per esplorare una mappa completa con corsie, schede, documenti e criticità."
       },
       "home_projects": {
         "title": "Aprire un progetto",
-        "body": "Faccia clic su un progetto per aprire la sua mappa. Può riavviare la visita guidata in qualsiasi momento dal menu Guida."
+        "body": "Fare clic su un progetto per aprire la sua mappa. Si può riavviare la visita guidata in qualsiasi momento dal menu Guida."
       },
       "home_help": {
         "title": "Guida e visita guidata in qualsiasi momento",
-        "body": "Apra la guida online, le scorciatoie da tastiera o riavvii questa visita da questo menu, nella pagina iniziale come su una mappa."
+        "body": "Aprire la guida online, le scorciatoie da tastiera o riavviare questa visita da questo menu, nella pagina iniziale come su una mappa."
       },
       "map_canvas": {
         "title": "La mappa del processo",
-        "body": "Le corsie mostrano chi agisce, le fasi le azioni e le frecce la sequenza. Il percorso di navigazione indica il livello. Scorra o usi lo zoom."
+        "body": "Le corsie mostrano chi agisce, le fasi le azioni e le frecce la sequenza. Il percorso di navigazione indica il livello. Scorrere o usare lo zoom."
       },
       "map_add_step": {
         "title": "Aggiungere una fase",
-        "body": "Scelga qui il tipo della prossima fase, poi faccia doppio clic in una corsia."
+        "body": "Scegliere qui il tipo della prossima fase, poi fare doppio clic in una corsia."
       },
       "map_sheet": {
         "title": "La scheda della fase",
-        "body": "Scelga una fase e prema Invio per aprire la scheda a destra: attori, documenti, strumenti, durata e criticità."
+        "body": "Scegliere una fase e premere Invio per aprire la scheda a destra: attori, documenti, strumenti, durata e criticità."
       },
       "map_assistant": {
         "title": "L’assistente IA",
@@ -2623,16 +2885,306 @@
       },
       "map_present": {
         "title": "Presentare il processo",
-        "body": "Quando la mappa ha delle fasi, avvii la presentazione ({{start}}) per percorrere il processo fase per fase davanti al pubblico."
+        "body": "Quando la mappa ha delle fasi, avviare la presentazione ({{start}}) per percorrere il processo fase per fase davanti al pubblico."
       },
       "map_export": {
         "title": "Esportare e condividere",
-        "body": "Dal menu File esporti la mappa o il progetto completo in PDF, immagine PNG o SVG, cartella di lavoro Excel, Markdown, BPMN o pacchetto di scambio."
+        "body": "Dal menu File esportare la mappa o il progetto completo in PDF, immagine PNG o SVG, cartella di lavoro Excel, Markdown, BPMN o pacchetto di scambio."
       },
       "map_home_help": {
         "title": "Pagina iniziale e guida",
-        "body": "Faccia clic sul logo a sinistra per tornare alla pagina iniziale. Guida online, scorciatoie da tastiera e questa visita sono nel menu Guida."
+        "body": "Fare clic sul logo a sinistra per tornare alla pagina iniziale. Guida online, scorciatoie da tastiera e questa visita sono nel menu Guida."
       }
     }
+  },
+  "assembly": {
+    "list": ", ",
+    "clauses": "; ",
+    "sentences": "{{text}} {{next}}",
+    "aside": "{{main}} ({{note}})",
+    "facts": " · ",
+    "labelled": "{{label}}: {{value}}"
+  },
+  "improvement_sheet": {
+    "blocks": {
+      "theme": "Tema",
+      "situation": "Situazione attuale",
+      "causes": "Cause",
+      "measures": "Misure",
+      "effect": "Effetto",
+      "next": "Seguito"
+    },
+    "none": "Nessuno: proposta di miglioramento",
+    "photo_side": "Istantanea «{{label}}» del {{date}}",
+    "no_map_photo": "Mappa precedente non disponibile per un’istantanea.",
+    "photo_regard": "Istantanea presa con lo sguardo del facilitatore, bozze comprese.",
+    "reference_refreshed": "Riferimento aggiornato il {{date}} sul progetto di origine, come lo vedeva la persona che lo ha aggiornato; le bozze vi contano secondo il suo ruolo sull’origine, che il riferimento non conserva.",
+    "causes_photo_one": "{{count}} criticità aperta, perdita di {{hours}} al mese. Il loro elenco non è disponibile per un’istantanea.",
+    "causes_photo_other": "{{count}} criticità aperte, perdita di {{hours}} al mese. Il loro elenco non è disponibile per un’istantanea.",
+    "measures_photo": "Misure delle criticità rimosse non disponibili per un’istantanea.",
+    "effect_photo": "Ore risparmiate, effetto economico, criticità chiuse e conteggio delle fasi non disponibili per un’istantanea.",
+    "removed": "rimossa",
+    "detached": "scollegata",
+    "and_more_one": "e {{count}} altra",
+    "and_more_other": "e altre {{count}}",
+    "charge": "Carico: prima {{before}}, dopo {{after}}",
+    "hours_saved": "Ore risparmiate: {{month}} al mese, {{year}} all’anno",
+    "hours_saved_at_least": "Ore risparmiate: almeno {{month}} al mese, {{year}} all’anno",
+    "charge_increase": "Aumento del carico: {{month}} al mese, {{year}} all’anno",
+    "money_saved": "Risparmio: {{amount}} all’anno, alla tariffa di {{rate}} l’ora",
+    "money_saved_at_least": "Risparmio: almeno {{amount}} all’anno, alla tariffa di {{rate}} l’ora",
+    "cost_increase": "Aumento dei costi: {{amount}} all’anno, alla tariffa di {{rate}} l’ora",
+    "not_established": {
+      "before": "Ore risparmiate non determinate: il carico precedente è incompleto.",
+      "after": "Ore risparmiate non determinate: il carico successivo è incompleto.",
+      "both": "Ore risparmiate non determinate: entrambi i carichi sono incompleti."
+    },
+    "pain_points": "Criticità chiuse: {{closed}}; riaperte: {{reopened}}; nuove: {{added}}; ancora aperte: {{open}}",
+    "steps": "Fasi rimosse: {{removed}}; aggiunte: {{added}}; modificate: {{changed}}",
+    "quantitative": "Effetto quantitativo",
+    "qualitative": "Effetto qualitativo",
+    "signoff": {
+      "drafted": "Redatto",
+      "checked": "Verificato",
+      "approved": "Approvato",
+      "date": "Data: {{date}}",
+      "milestone": "Ultima tappa: {{name}}"
+    },
+    "title": "Foglio di sintesi di un miglioramento",
+    "help": "Una pagina che riassume il miglioramento: situazione attuale, misure, effetto, seguito.",
+    "before": "Stato precedente",
+    "milestones": "Tappe",
+    "none_help": "Senza stato precedente, la sintesi si ferma alle misure.",
+    "currency": "Valuta",
+    "no_currency": "Nessuna",
+    "rate": "Tariffa oraria",
+    "rate_help": "Facoltativa, conservata solo in questo browser. Senza tariffa, l’effetto resta in ore.",
+    "rate_unused": "Tariffa non applicata: deve essere maggiore di zero.",
+    "with_signoff": "Con un riquadro firme",
+    "effect_text": "Effetto qualitativo (facoltativo)",
+    "reading": "Lettura degli stati…",
+    "file": "sintesi del miglioramento"
+  },
+  "pptx": {
+    "image_alt": "Fase «{{name}}». {{classification}}",
+    "menu_label": "Diapositive PowerPoint…",
+    "menu_empty": "Nessuna fase da presentare.",
+    "title": "Esportare la presentazione in PowerPoint",
+    "help": "Una diapositiva modificabile per fase della presentazione, poi il bilancio. La classificazione figura su ciascuna.",
+    "slides": "Diapositive: {{total}}",
+    "before_after_in": "Con la diapositiva «Prima e dopo».",
+    "before_after_out": "Senza «Prima e dopo»: questa mappa non è uno stato obiettivo.",
+    "export_button": "Esportare in PowerPoint",
+    "progress": "Diapositiva {{current}} di {{total}}…",
+    "title_again": "{{title}} ({{number}})"
+  },
+  "nemo": {
+    "credits_made": "Realizzato con $t(app.name).",
+    "credits_voice": "Voce: VOICEVOX Nemo",
+    "reminder": "Questa voce richiede la menzione «VOICEVOX Nemo» in ogni video pubblicato; $t(app.name) la aggiunge automaticamente alla fine del video.",
+    "terms": "È necessario rispettare le condizioni d’uso, incluso il divieto di utilizzo per l’apprendimento automatico. Se si tagliano i titoli di coda o si riutilizza solo l’audio, occorre mantenere la menzione «VOICEVOX Nemo». Condizioni complete: https://voicevox.hiroshiba.jp/nemo/term/"
+  },
+  "capture": {
+    "entry": "Dalla foto di una lavagna…",
+    "title": "Creare un progetto dalla foto di una lavagna",
+    "help": "Copiare le istruzioni, fornirle con la foto della lavagna all’IA scelta, quindi incollare qui la risposta. La foto viene inviata a tale IA, all’esterno di $t(app.name). $t(app.name) non invia nulla su internet.",
+    "copy": "Copiare le istruzioni di acquisizione della lavagna",
+    "copied": "Istruzioni copiate: incollarle nella propria IA insieme alla foto.",
+    "copy_refused": "Il browser rifiuta l’accesso agli appunti. Selezionare le istruzioni qui sotto e copiarle:",
+    "paste": "Risposta dell’IA:",
+    "area": "Incollare qui la risposta dell’IA",
+    "preview": "Cosa verrà creato",
+    "preview_counts": "Corsie: {{lanes}} · Fasi: {{steps}} · Frecce: {{flows}} · Note: {{notes}} · Da verificare: {{review}} · Mappe: {{maps}}",
+    "preview_warning": "La lettura di una foto può sbagliare. Rileggere i testi prima di creare il progetto, anche se non è segnalato alcun punto.",
+    "not_process": "La risposta indica che questa lavagna non è un processo: non viene creata alcuna fase e i testi letti diventano note della mappa.",
+    "uncertainties": "Punti da verificare, segnalati nella risposta:",
+    "create": "Creare il progetto",
+    "refused": "Questa risposta non segue le istruzioni. Copiare di nuovo le istruzioni qui sopra, fornirle all’IA con la foto, quindi incollare la nuova risposta. Non è stato creato nulla.",
+    "more_faults": "Altri difetti: {{count}}",
+    "attach_photo": "Allegare la foto originale alla mappa…",
+    "fault": {
+      "no_json": "Questo testo non contiene alcun file. Copiare dalla prima { all’ultima }, oppure richiedere la risposta all’IA. Non è stato creato nulla.",
+      "truncated": "La risposta è troncata: manca la fine del file. Chiedere all’IA di restituirla per intero, poi copiare dalla prima { all’ultima }. Non è stato creato nulla.",
+      "syntax": "Il file della risposta è danneggiato e non può essere letto. Copiare dalla prima { all’ultima }, oppure richiedere la risposta all’IA. Non è stato creato nulla.",
+      "syntax_line": "Il file della risposta è danneggiato alla riga {{line}} e non può essere letto. Copiare dalla prima { all’ultima }, oppure richiedere la risposta all’IA. Non è stato creato nulla.",
+      "format": "questa non è una risposta alle istruzioni: il valore atteso è «{{expected}}»",
+      "version": "le istruzioni richiedono la versione {{asked}}, la risposta indica «{{found}}»",
+      "unknown": "campo sconosciuto, non previsto dalle istruzioni",
+      "missing": "campo obbligatorio mancante",
+      "value": "unico valore ammesso: {{expected}} (altrimenti rimuovere il campo)",
+      "choice": "valore non ammesso; valori possibili: {{allowed}}",
+      "not_object": "è atteso un oggetto",
+      "not_list": "è attesa una lista",
+      "not_text": "è atteso un testo",
+      "not_number": "è atteso un numero",
+      "not_integer": "è atteso un numero intero",
+      "blank": "testo vuoto",
+      "too_long": "testo troppo lungo: {{length}} caratteri, {{max}} al massimo",
+      "too_few": "lista troppo corta: almeno {{min}} elemento",
+      "too_many": "lista troppo lunga: {{count}} elementi, {{max}} al massimo",
+      "range": "numero fuori dai limiti ammessi",
+      "pattern": "forma non ammessa per questo campo",
+      "markup": "il segno < è attaccato a una lettera o a uno dei segni ! / ?: deve essere seguito da uno spazio",
+      "characters": "carattere invisibile non ammesso",
+      "duplicate_id": "l’identificativo {{id}} è già usato nel file",
+      "unknown_lane": "la corsia {{id}} non esiste in questa mappa",
+      "unknown_step": "la fase {{id}} non esiste in questa mappa",
+      "self_flow": "una freccia non può tornare sulla propria fase",
+      "duplicate_flow": "freccia duplicata da {{source}} verso {{target}}",
+      "too_many_notes": "{{count}} note su questa mappa, {{max}} al massimo: acquisire la lavagna in due metà, una mappa per ciascuna",
+      "no_sheet": "un inizio, una fine o una diramazione E oppure O inclusivo non può portare «{{field}}»",
+      "too_large": "Questo testo è troppo lungo per essere la risposta dell’IA. Incollare soltanto la risposta, dalla prima { all’ultima }. Non è stato creato nulla.",
+      "too_deep": "Il file della risposta annida più di {{max}} livelli e non può essere letto. Fornire di nuovo le istruzioni e la foto all’IA, quindi incollare la nuova risposta. Non è stato creato nulla.",
+      "nested_maps": "troppi livelli di mappe di dettaglio: {{max}} mappe l’una dentro l’altra al massimo",
+      "partial_columns": "alcune fasi hanno una colonna e altre no: indicare una colonna per tutte le fasi o per nessuna",
+      "same_cell": "stessa cella della fase {{id}} (stessa corsia, stessa colonna)",
+      "file_steps": "{{count}} fasi nel file, {{max}} al massimo",
+      "file_notes": "{{count}} note nel file, {{max}} al massimo: acquisire la lavagna in più parti, un progetto per ciascuna",
+      "multiple_files": "Questo testo contiene più file. Incollare un solo file, dalla sua prima { alla sua ultima }. Non è stato creato nulla."
+    },
+    "direct": {
+      "title": "Inviare la foto all’IA configurata",
+      "other_way": "Oppure tramite copia e incolla, con l’IA scelta",
+      "help": "Scegliere fino a {{max}} foto della stessa lavagna (JPEG, PNG o WebP). Ogni foto viene ridotta su questo computer: viene inviata solo l’immagine ridotta, senza il nome del file né il luogo, la data, il dispositivo e i commenti contenuti nella foto. Nulla viene inviato prima di «Invia».",
+      "choose": "Scegliere foto…",
+      "photo": "Foto {{number}} · {{width}} × {{height}} px",
+      "remove": "Rimuovere la foto {{number}}",
+      "confirm": "Destinazione: {{destination}}. Cosa viene inviato: le istruzioni di acquisizione e le immagini ridotte qui sopra ({{count}}).",
+      "confirm_server": "Destinazione: il server della propria organizzazione, quindi {{destination}}. Cosa viene inviato: le istruzioni di acquisizione e le immagini ridotte qui sopra ({{count}}).",
+      "send": "Invia",
+      "sending": "Invio a {{destination}}.",
+      "sending_server": "Invio tramite il server della propria organizzazione a {{destination}}.",
+      "stop": "Annullare l’invio",
+      "received": "Risposta ricevuta: rileggere qui sotto ciò che verrà creato.",
+      "refused": "La risposta dell’IA non segue le istruzioni. Inviare di nuovo la foto oppure usare copia e incolla. Non è stato creato nulla.",
+      "low_ceiling": "Il limite massimo di una risposta nelle impostazioni dell’IA è basso: una lavagna grande può risultare tagliata.",
+      "closed": {
+        "no_provider": "Nessun fornitore di IA è configurato: l’amministratore lo sceglie nelle impostazioni dell’IA. Usare copia e incolla qui sotto.",
+        "no_images": "Il fornitore di IA configurato non legge le immagini. Usare copia e incolla qui sotto.",
+        "classification_refused": "Le impostazioni dell’IA non consentono l’invio di un progetto «{{classification}}». Usare copia e incolla qui sotto.",
+        "next": "Usare copia e incolla qui sotto."
+      },
+      "file": {
+        "heic": "«{{name}}» è una foto HEIC, che $t(app.name) non legge. Esportarla in JPEG o farne uno screenshot, quindi scegliere quel file.",
+        "format": "«{{name}}» non è né un JPEG, né un PNG, né un WebP.",
+        "too_large": "«{{name}}» è troppo grande: al massimo {{megabytes}} MB, {{side}} px per lato e {{megapixels}} milioni di pixel.",
+        "too_heavy": "«{{name}}» resta troppo pesante, anche ridotta, per il fornitore di IA configurato. Ritagliarla o scegliere un’altra foto.",
+        "unreadable": "«{{name}}» non può essere letta come immagine.",
+        "too_many": "Al massimo {{max}} foto: le successive non vengono prese."
+      },
+      "failure": {
+        "cancelled": "Invio annullato. Non è stato creato nulla.",
+        "model_no_images": "Il modello configurato non legge le immagini: sceglierne un altro nelle impostazioni dell’IA.",
+        "next": "Non è stato creato nulla: riprovare oppure usare copia e incolla qui sotto."
+      }
+    }
+  },
+  "note_export": {
+    "hide": "Nascondere le note",
+    "copy_keeps": "La copia modificabile conserva le note.",
+    "to_review_one": "Resta {{count}} elemento da verificare.",
+    "to_review_other": "Restano {{count}} elementi da verificare.",
+    "to_review_shown_one": "Sulla mappa visualizzata, resta {{count}} elemento da verificare.",
+    "to_review_shown_other": "Sulla mappa visualizzata, restano {{count}} elementi da verificare."
+  },
+  "notes": {
+    "add": "Aggiungere una nota…",
+    "edit": "Modificare…",
+    "check": "Segnare come verificato",
+    "check_all": "Segnare tutto come verificato",
+    "file": "Archiviare nella scheda",
+    "file_help": "Il testo si aggiunge alla scheda della fase e la nota lascia la mappa.",
+    "reanchor": "Collegare a…",
+    "reanchor_title": "Collegare la nota",
+    "reanchor_to": "Collegare a",
+    "reanchor_confirm": "Collegare",
+    "steps": "Fasi",
+    "flows": "Frecce",
+    "earlier": "Spostare prima nell’ordine",
+    "later": "Spostare dopo nell’ordine",
+    "delete": "Eliminare",
+    "delete_title": "Eliminare questa nota?",
+    "delete_final": "L’eliminazione è definitiva.",
+    "title": "Nota",
+    "new_title": "Nuova nota",
+    "edit_title": "Modificare la nota",
+    "text": "Testo della nota",
+    "save": "Salvare",
+    "save_keys": "Ctrl+Invio salva.",
+    "length_one": "{{shown}} carattere su {{max}}",
+    "length_other": "{{shown}} caratteri su {{max}}",
+    "saved_meanwhile": "Testo salvato nel frattempo",
+    "card": "Nota su {{object}}: {{text}}",
+    "on_map": "Tutta la mappa",
+    "on_flow": "Freccia {{source}} → {{target}}",
+    "strip": "Note, immagini e verifiche della mappa",
+    "on_map_list": "Note della mappa",
+    "hidden_count_one": "{{count}} nota nascosta: mostrare",
+    "hidden_count_other": "{{count}} note nascoste: mostrare",
+    "drop_on_map": "Rilasciare qui per collegare a tutta la mappa",
+    "to_check": "Da verificare",
+    "to_check_count_one": "{{count}} elemento da verificare",
+    "to_check_count_other": "{{count}} elementi da verificare",
+    "carried_one": "L’eliminazione comporta la perdita di {{count}} nota.",
+    "carried_other": "L’eliminazione comporta la perdita di {{count}} note.",
+    "carried_with_steps_one": "Eliminare le fasi comporta la perdita di {{count}} nota; spostarle la conserva.",
+    "carried_with_steps_other": "Eliminare le fasi comporta la perdita di {{count}} note; spostarle le conserva.",
+    "carried_unread": "Andrebbero perse anche le note delle mappe di dettaglio, che non è stato possibile contare.",
+    "at_least": "{{text}} Potrebbero essercene altre nelle mappe di dettaglio."
+  },
+  "attachments": {
+    "menu": "Immagini allegate ({{count}})…",
+    "title": "Immagini allegate alla mappa",
+    "count_one": "{{count}} immagine allegata",
+    "count_other": "{{count}} immagini allegate",
+    "none": "Nessuna immagine allegata a questa mappa.",
+    "kinds": {
+      "photo": "Foto",
+      "diagram": "Schema"
+    },
+    "join": {
+      "photo": "Allegare una foto…",
+      "diagram": "Allegare uno schema…"
+    },
+    "file": "File dell’immagine",
+    "pixels": "{{width}} × {{height}} px",
+    "replace": "Sostituire…",
+    "replace_named": "Sostituire «{{name}}»…",
+    "remove": "Rimuovere",
+    "remove_named": "Rimuovere «{{name}}»",
+    "remove_title": "Rimuovere questa immagine?",
+    "real_size": "Dimensioni reali"
+  },
+  "left_out": {
+    "compatible_35": "Compatibile con 3.5",
+    "compatible_35_help": "File che la versione 3.5 apre, senza ciò che non conosce.",
+    "title": "Non sarà incluso nel file:",
+    "sentence": "Non incluso: {{list}}.",
+    "notes_one": "{{count}} nota",
+    "notes_other": "{{count}} note",
+    "attachments_one": "{{count}} immagine allegata",
+    "attachments_other": "{{count}} immagini allegate",
+    "review_marks_one": "{{count}} contrassegno «da verificare»",
+    "review_marks_other": "{{count}} contrassegni «da verificare»",
+    "translations_one": "{{count}} traduzione",
+    "translations_other": "{{count}} traduzioni",
+    "stale_marks_one": "{{count}} contrassegno «da rivedere» di traduzione",
+    "stale_marks_other": "{{count}} contrassegni «da rivedere» di traduzioni",
+    "tools_one": "{{count}} nome di strumento",
+    "tools_other": "{{count}} nomi di strumenti",
+    "milestones_one": "{{count}} tappa",
+    "milestones_other": "{{count}} tappe",
+    "duplicate_notes": "Le note vengono conservate; le immagini allegate restano nel progetto di origine.",
+    "duplicate_images_one": "{{count}} immagine allegata non verrà copiata.",
+    "duplicate_images_other": "{{count}} immagini allegate non verranno copiate."
+  },
+  "pmap_copy": {
+    "project": "Tutte le mappe del progetto, senza le schede.",
+    "map": "La mappa aperta, le sue mappe di dettaglio e le relative schede.",
+    "save": "Scaricare",
+    "menu_project": "Scaricare una copia (.pmap)…",
+    "menu_map": "Salvare la mappa aperta (.pmap)…",
+    "short_project": "Scaricare (.pmap)…",
+    "short_map": "Salvare come .pmap…"
   }
 }

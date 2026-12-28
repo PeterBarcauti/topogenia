@@ -71,9 +71,9 @@ test('right click on a flow: « Inverser le sens » turns it the other way; Ctrl
   // A straight flow has no height, which Playwright takes for hidden: the right click lands on its line, between the steps.
   await page.mouse.click((from.x + from.width + to.x) / 2, from.y + from.height / 2, { button: 'right' });
   const menu = page.getByTestId('menu-flow');
-  // The flow menu offers the label, the reversal, moving either end (ADR 119), inserting a file on the flow (ADR 108 point 5), automatic routing and deletion.
+  // The flow menu offers the label, a workshop note with its keys (3.6), the reversal, moving either end (ADR 119), inserting a file on the flow (ADR 108 point 5), automatic routing and deletion.
   await expect(menu.getByRole('menuitem')).toHaveText([
-    'Libellé de la flèche', 'Inverser le sens', 'Changer l’étape de départ…', 'Changer l’étape d’arrivée…',
+    'Libellé de la flèche', 'Ajouter une note…Alt+N', 'Inverser le sens', 'Changer l’étape de départ…', 'Changer l’étape d’arrivée…',
     'Insérer un fichier sur cette flèche…', 'Tracé automatique', 'Supprimer la flèche',
   ]);
   await menu.getByRole('menuitem', { name: 'Inverser le sens' }).click();

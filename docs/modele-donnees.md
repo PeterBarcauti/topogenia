@@ -1,16 +1,17 @@
 <!-- modele-donnees.md -->
-<!-- Physical data model of Topogenia 3.0 on SQL Server and SQLite: tables, columns, keys, guards, history of the schema, settings of the assistant, roles and report views, deviations from 1.x -->
+<!-- Physical data model of Topogenia 3.6 on SQL Server and SQLite: tables, columns, keys, guards, history of the schema, settings of the assistant, roles and report views, deviations from 1.x -->
 
-# Modèle de données de Topogenia 3.0
+# Modèle de données de Topogenia 3.6
 
-Ce document décrit les tables de la base de Topogenia 3.0 (celles de la 2.0, plus les paramètres de l'assistant,
-§ 6.25), sur ses deux moteurs (SQL Server en mode
+Ce document décrit les tables de la base de Topogenia 3.6 (celles de la 2.0, plus celles des versions suivantes,
+§ 6.25 à 6.40), sur ses deux moteurs (SQL Server en mode
 Serveur, SQLite en mode Poste), et leur correspondance avec les enregistrements du domaine
 (`src/Topogenia.Domain/Model/*.cs` (non publié)) et avec le schéma 1.x (les scripts de la base 1.x,
 `MODELE_DONNEES.md`, lu sans modification). Il fait foi pour le modèle EF Core
 (`src/Topogenia.Persistence/Model/`) et pour les migrations des deux fournisseurs
-(`src/Topogenia.Persistence.SqlServer/Migrations/`, vingt-huit, dont celles des rôles et des vues `bi` du § 10 ;
-`src/Topogenia.Persistence.Sqlite/Migrations/`, vingt ; liste au § 7.1) ; les tests
+(`src/Topogenia.Persistence.SqlServer/Migrations/`, vingt-neuf, dont celles des rôles et des vues `bi` du § 10 ;
+`src/Topogenia.Persistence.Sqlite/Migrations/`, vingt et une ; liste au § 7.1 ; la dernière de chaque moteur,
+`CoreReopening` de la 3.6, est décrite au § 7.7) ; les tests
 `tests/Topogenia.Persistence.Tests` le vérifient sur les deux bases.
 
 Sources : spécification 4.1 à 4.4, 4.6, 5.5 ; ADR 002, 006, 007, 008, 013, 016, 025, 026 ; arbitrages
@@ -88,11 +89,18 @@ app_user ─┬─< project_member >── project ──< process_map ──< l
           flow ──< flow_presentation_comment (3.2, une ligne par langue) >── app_user (updated_by)
           project ──< presentation_voice (3.2, une ligne par langue) >── app_user (updated_by)
           project ──1:0..1── project_rule_set (3.5, en-tête) ──< project_rule (3.5) ; project_rule_set >── app_user (loaded_by)
+          project ──< milestone (3.5) ──< milestone_content (3.5) ; milestone ──< milestone_attachment (3.6)
+          project ──< map_note (3.6) >── process_map | step | flow (une ancre exactement)
+          project ──< map_attachment (3.6) >── process_map ; project ──< attachment_content (3.6, octets des pièces)
+          project ──< project_tool (3.6) ; step_sheet_version ──< step_sheet_version_translation (3.6, dépôt en ajout seul)
 ```
 
-32 tables : 27 pour les 27 enregistrements du domaine (`IRecord`) rangés en base, dont `project_rule_set` et
-`project_rule` (3.5, ADR 118 et 125, migration `ProjectRules`), plus `schema_history`, `assistant_settings`,
-`presentation_comment` et `flow_presentation_comment` (3.2, ADR 099) et `presentation_voice` (3.2, ADR 103). EF Core y
+40 tables (depuis la 3.6, migration `CoreReopening`, § 7.7) : 33 pour les 33 enregistrements du domaine (`IRecord`)
+rangés en base, dont `project_rule_set` et `project_rule` (3.5, ADR 118 et 125, migration `ProjectRules`), `milestone`
+(3.5, ADR 120) et, en 3.6 (lot 13), `map_note`, `map_attachment`, `milestone_attachment`, `project_tool` et
+`step_sheet_version_translation` ; plus `schema_history`, `assistant_settings`, `presentation_comment` et
+`flow_presentation_comment` (3.2, ADR 099), `presentation_voice` (3.2, ADR 103), `milestone_content` (3.5, ADR 127) et
+`attachment_content` (3.6, octets des pièces jointes, hors du cœur). EF Core y
 ajoute ses deux tables techniques : `__EFMigrationsHistory` (identifiants des migrations appliquées)
 et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Server, le verrou est un
 `sp_getapplock` d'EF Core, aucune table).
@@ -112,7 +120,7 @@ et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Se
 | `Flow` | `flow` | `id` | oui |
 | `StepRaci` | `step_raci` | `step_id`, `lane_id` | oui |
 | `StepSheet` | `step_sheet` | `id` | oui |
-| `SheetOperation` | `step_operation` | `sheet_id`, `position` | non |
+| `SheetOperation` | `step_operation` | `id` (3.6 ; `sheet_id`, `position` avant) | non |
 | `StepSheetVersion` | `step_sheet_version` | `id` | non |
 | `Document` | `document` | `id` | oui |
 | `PainPoint` | `pain_point` | `id` | oui |
@@ -124,6 +132,11 @@ et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Se
 | `RuleSet` | `project_rule_set` | `project_id` | non |
 | `Rule` | `project_rule` | `project_id`, `rule_id` | non |
 | `Milestone` | `milestone` | `id` | oui |
+| `MapNote` (3.6) | `map_note` | `id` | oui |
+| `MapAttachment` (3.6) | `map_attachment` | `id` | oui |
+| `MilestoneAttachment` (3.6) | `milestone_attachment` | `milestone_id`, `content_sha256` | non |
+| `ProjectTool` (3.6) | `project_tool` | `id` | oui |
+| `StepSheetVersionTranslation` (3.6) | `step_sheet_version_translation` | `version_id`, `field`, `operation_rank`, `language` | non |
 | `Dissolution` | `dissolution` | `id` | oui |
 | `DissolutionStep` | `dissolution_step` | `dissolution_id`, `step_id` | non |
 | `DissolutionObject` | `dissolution_object` | `dissolution_id`, `object_type`, `object_id` | non |
@@ -135,6 +148,7 @@ et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Se
 | (`FlowPresentationComment`, application, 3.2) | `flow_presentation_comment` | `flow_id`, `language` | oui |
 | (`PresentationVoice`, application, 3.2) | `presentation_voice` | `project_id`, `language` | oui |
 | (`MilestoneDocument`, application, 3.5) | `milestone_content` | `milestone_id`, `entry` | non |
+| (`AttachmentContentRow`, persistance, 3.6) | `attachment_content` | `project_id`, `content_sha256` | non |
 
 Les clés reprennent celles de `KeyOf` dans le domaine. Les enregistrements immuables sont projetés
 tels quels : EF Core les construit par leur constructeur (paramètres de même nom que les
@@ -189,7 +203,8 @@ par table, est au § 6 ; chaque CHECK a un test qui le viole et un test de ses b
 
 Un enregistrement sans version (`project_counter`, `deletion_batch`, `step_operation`, `step_sheet_version`,
 `dissolution_step`, `dissolution_object`, `pain_point_status_history`, `operation_log`, `audit_event`,
-`project_rule_set`, `project_rule`) n'est modifié ou
+`project_rule_set`, `project_rule` ; en 3.6, `milestone_attachment` et `step_sheet_version_translation`) n'est
+modifié ou
 supprimé que sous le verrou de son projet (`structure_version + 1`, spec 4.7) ; l'écriture le relit à travers les
 projets verrouillés par l'unité et refuse sinon (`UnlockedWriteException`, erreur interne) ; une ligne changée depuis
 le chargement donne `CONFLIT_VERSION` (ADR 030).
@@ -437,6 +452,7 @@ Couloir (acteur : personne, service ou système), ordonné sans trou (annexe A 2
 | `lane_type` | `LaneType` | `varchar(10)` | `TEXT` | non |
 | `map_id` | `MapId` | `uniqueidentifier` | `TEXT` | non |
 | `name` | `Name` | `nvarchar(150)` | `TEXT` | non |
+| `needs_review` | `NeedsReview` | `bit` | `INTEGER` | non (3.6, marque « à vérifier », faux pour l'existant) |
 | `sort_order` | `SortOrder` | `int` | `INTEGER` | non |
 | `source_lane_id` | `SourceLaneId` | `uniqueidentifier` | `TEXT` | oui |
 | `source_language` | `SourceLanguage` | `varchar(10)` | `TEXT` | non |
@@ -485,6 +501,7 @@ Couloir (acteur : personne, service ou système), ordonné sans trou (annexe A 2
 | `label` | `Label` | `nvarchar(150)` | `TEXT` | non |
 | `lane_id` | `LaneId` | `uniqueidentifier` | `TEXT` | non |
 | `map_id` | `MapId` | `uniqueidentifier` | `TEXT` | non |
+| `needs_review` | `NeedsReview` | `bit` | `INTEGER` | non (3.6, marque « à vérifier », faux pour l'existant) |
 | `origin_operation_id` | `OriginOperationId` | `uniqueidentifier` | `TEXT` | oui |
 | `row_index` | `Row` | `int` | `INTEGER` | non |
 | `source_language` | `SourceLanguage` | `varchar(10)` | `TEXT` | non |
@@ -536,6 +553,7 @@ Flèche entre deux étapes vivantes d'une même carte (annexe A 2.6).
 | `deletion_batch_id` | `DeletionBatchId` | `uniqueidentifier` | `TEXT` | oui |
 | `label` | `Label` | `nvarchar(60)` | `TEXT` | oui |
 | `map_id` | `MapId` | `uniqueidentifier` | `TEXT` | non |
+| `needs_review` | `NeedsReview` | `bit` | `INTEGER` | non (3.6, marque « à vérifier », faux pour l'existant) |
 | `share_percent` | `SharePercent` | `decimal(5,2)` | `TEXT` | oui |
 | `source_side` | `SourceSide` | `varchar(6)` | `TEXT` | oui |
 | `source_step_id` | `SourceStepId` | `uniqueidentifier` | `TEXT` | non |
@@ -664,16 +682,23 @@ Ligne du déroulé d'une fiche (positions 1 à 50).
 - Domaine : `SheetOperation` (sans version : la fiche porte la version).
 - 1.x : `step_operation`.
 - Écart : `position` passe de `smallint` à `int` (le domaine porte un `int` ; aucun convertisseur, ADR 026).
+- 3.6 (lot 13, cadrage 2.2, migration `CoreReopening`) : l'identifiant stable `id` devient la clé et l'objet que ses
+  traductions nomment ; la position n'est plus que l'ordre d'affichage, sous un index simple, non unique (le domaine
+  garde une position par opération dans sa fiche, et un échange de positions s'écrit sans heurter d'index). La migration
+  donne à chaque opération existante un identifiant neuf (version 4, aléatoire par ligne : `NEWID()` en SQL Server,
+  `randomblob` en SQLite), jamais repris des positions.
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
 |---|---|---|---|---|
+| `id` | `Id` | `uniqueidentifier` | `TEXT` | non |
 | `sheet_id` | `SheetId` | `uniqueidentifier` | `TEXT` | non |
 | `position` | `Position` | `int` | `INTEGER` | non |
 | `nature` | `Nature` | `varchar(12)` | `TEXT` | oui |
 | `text` | `Text` | `nvarchar(1000)` | `TEXT` | non |
 | `tool` | `Tool` | `nvarchar(200)` | `TEXT` | oui |
 
-- Clé : `PK_step_operation` (sheet_id, position)
+- Clé : `PK_step_operation` (id) ; (sheet_id, position) jusqu'à la 3.5
+- Index `IX_step_operation_sheet_id_position` (sheet_id, position), non unique (3.6)
 - FK `FK_step_operation_sheet` : (sheet_id) -> `step_sheet` (id), sans cascade
 - CHECK `CK_step_operation_nature` : `[nature] IN ('extract', 'copy_paste', 're_enter', 'format', 'calculate', 'check', 'chase', 'file', 'send', 'wait')`
 - CHECK `CK_step_operation_position` : `[position] BETWEEN 1 AND 50`
@@ -686,11 +711,15 @@ Version validée d'une fiche, figée en JSON.
 - 1.x : `step_sheet_version`.
 - Écart : Nouvelles colonnes dénormalisées `frequency` et `duration_minutes` (spec 4.1, A-5-22) : lues sans fonction JSON de la base (fin de `JSON_VALUE`, `TRY_CAST`).
 - Écart : Le CHECK `ISJSON(content_json) = 1` passe dans le domaine (`SheetJson`, A-5-25).
+- 3.6 (lot 13, migration `CoreReopening`) : `source_language`, la langue dans laquelle la version a été validée, écrite
+  à chaque validation et jamais modifiée ; la migration la remplit, pour les versions existantes, depuis la langue de leur
+  fiche, puis la rend obligatoire. Ses dépôts de traductions sont dans `step_sheet_version_translation` (§ 6.40).
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
 |---|---|---|---|---|
 | `id` | `Id` | `uniqueidentifier` | `TEXT` | non |
 | `content_json` | `ContentJson` | `nvarchar(max)` | `TEXT` | non |
+| `source_language` | `SourceLanguage` | `varchar(10)` | `TEXT` | non |
 | `duration_minutes` | `DurationMinutes` | `decimal(9,2)` | `TEXT` | oui |
 | `lead_time` | `LeadTime` | `decimal(9,2)` | `TEXT` | oui |
 | `lead_time_unit` | `LeadTimeUnit` | `varchar(8)` | `TEXT` | oui |
@@ -850,22 +879,39 @@ Traduction d'un texte saisi ; référence polymorphe sans clé étrangère (anne
 - Domaine : `Translation`.
 - 1.x : `translation` (`db/001`, `db/005` pour les libellés de flèches).
 - Écart : Nouvelle colonne `version` (D06). La clé étrangère vers `language` disparaît (§ 8) ; `updated_at` n'a plus de valeur par défaut de base : l'opération l'écrit toujours (le domaine l'exige non vide).
+- 3.6 (lot 13, cadrage 2.1 et 2.3, migration `CoreReopening`) : la clé porte un champ par texte traduit d'un objet ;
+  `object_type` et `field` passent à 20 caractères, `text` n'a plus de plafond en base (le domaine borne chaque champ) ;
+  le témoin `stale` (« à revoir ») est stocké, faux pour toute traduction écrite avant ; la garde des couples s'ouvre aux
+  types et champs du lot 13. La migration supprime les traductions des six types d'avant dont l'objet n'a plus de ligne
+  (purgé : aucun chargement ne les lisait) ; celles d'un objet à la corbeille restent pour sa restauration.
+- Une base de la 3.5 ne tient aucune traduction d'une fiche. Or un acteur qui porte exactement le nom du couloir de son
+  étape n'est pas un texte du catalogue : il se lit par des lignes à lui (`sheet`, `actor`), copiées du couloir, que
+  personne ne peut saisir. La migration `CoreReopening` donne donc ces lignes à chaque fiche concernée, corbeille
+  comprise (relecture indépendante, M-Z2-1) : le texte et la source de chaque traduction du couloir, sauf celle vers la
+  langue de la fiche ; la date et l'auteur restent ceux de la traduction du couloir. C'est ce qu'écrit
+  `TranslationRules.FollowEveryLane` à l'import d'un projet, à la date et à l'auteur près, ce que vérifie
+  `FollowingActorsMigrationTests`. Une version validée se lit par les mêmes lignes tant que le brouillon garde cet acteur.
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
 |---|---|---|---|---|
-| `object_type` | `ObjectType` | `varchar(10)` | `TEXT` | non |
+| `object_type` | `ObjectType` | `varchar(20)` (10 jusqu'à la 3.5) | `TEXT` | non |
 | `object_id` | `ObjectId` | `uniqueidentifier` | `TEXT` | non |
-| `field` | `Field` | `varchar(10)` | `TEXT` | non |
+| `field` | `Field` | `varchar(20)` (10 jusqu'à la 3.5) | `TEXT` | non |
 | `language` | `Language` | `varchar(10)` | `TEXT` | non |
 | `source` | `Source` | `varchar(6)` | `TEXT` | non |
-| `text` | `Text` | `nvarchar(4000)` | `TEXT` | non |
+| `stale` | `Stale` | `bit` | `INTEGER` | non (3.6) |
+| `text` | `Text` | `nvarchar(max)` (`nvarchar(4000)` jusqu'à la 3.5) | `TEXT` | non |
 | `updated_at` | `UpdatedAt` | `datetime2` | `TEXT` | non |
 | `updated_by` | `UpdatedBy` | `uniqueidentifier` | `TEXT` | oui |
 | `version` | `Version` | `int` | `INTEGER` | non |
 
 - Clé : `PK_translation` (object_type, object_id, field, language)
 - FK `FK_translation_updated_by` : (updated_by) -> `app_user` (id), sans cascade
-- CHECK `CK_translation_object_field` : `(([object_type] IN ('project', 'map', 'lane') AND [field] = 'name') OR ([object_type] IN ('step', 'flow', 'summary') AND [field] = 'label'))` ; `summary`, le résumé d'une carte nommé par sa carte (3.1, ADR 094, migration `MapSummary`)
+- CHECK `CK_translation_object_field` (3.6) : un couple permis par type, `project` (`name`, `description`), `map`
+  (`name`), `lane` (`name`), `step` (`label`), `flow` (`label`), `summary` (`label`, le résumé d'une carte nommé par sa
+  carte, 3.1, ADR 094), `sheet` (`actor`, `purpose`, `free_text`), `operation` (`text`), `document` (`name`),
+  `pain_point` (`description`, `action`), `note` (`text`), `tool` (`name`) ; jusqu'à la 3.5, `project`, `map`, `lane`
+  avec `name` et `step`, `flow`, `summary` avec `label`
 - CHECK `CK_translation_source` : `[source] IN ('auto', 'manual')`
 - CHECK `CK_translation_version` : `[version] BETWEEN 1 AND 2147483647`
 
@@ -952,6 +998,9 @@ Journal des opérations de structure : aller, inverse et objets touchés de chaq
 - Écart : Colonnes de la spec 4.6 : `id`, `project_id`, `map_id`, `user_id`, `kind`, `sequence`, `forward_json`, `inverse_json`, `touched` (propriété `TouchedJson`), `created_at`, `undone_at`, `redone_from_id`.
 - Écart : `UQ_operation_log_map_id_sequence` : `sequence` ordonne les opérations d'une carte, une fois chacune (S-4.6-03) ; `IX_operation_log_map_id_user_id` sert la pile d'un utilisateur sur une carte.
 - Écart : `redone_from_id` est un identifiant sans clé étrangère : les plus anciennes entrées sont effacées au-delà de 50 (spec 4.6), et SQL Server refuse une action en cascade sur une clé qui pointe sur sa propre table.
+- 3.6 (lot 13, Q13, migration `CoreReopening`) : le journal est vidé à la montée de version. Ses entrées nommaient les
+  opérations d'une fiche par leur fiche et leur rang, que la 3.6 remplace par l'identifiant : une annulation d'avant ne
+  saurait plus se rejouer. Les opérations faites après la montée s'annulent comme avant.
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
 |---|---|---|---|---|
@@ -1107,9 +1156,12 @@ Les paramètres de l'assistant de l'installation (3.0, spec 3.0 section 4, ADR 0
 | SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261129001449_ProjectRules.cs` | Dix-neuvième migration, les mêmes tables et la même colonne (tables créées ; la colonne et sa garde ajoutées à `step_sheet` par `AddColumn` et `AddCheckConstraint`, que le fournisseur SQLite joue en reconstruisant la table) ; `Down` : de même |
 | SQL Server | `src/Topogenia.Persistence.SqlServer/Migrations/20261129015331_ProjectMilestones.cs` | Vingt-huitième migration (3.5, ADR 120 et 127), générée par `dotnet ef` après `ProjectRules` : les tables `milestone` (§ 6.31) et `milestone_content` (§ 6.32), leurs clés, l'index du projet et l'index unique filtré de l'origine (`UX_milestone_project_id_origin`), leurs CHECK et leurs clés étrangères sans cascade ; écrit à la main à la fin de `Up` : `DENY UPDATE ON topogenia.milestone_content TO topogenia_app` (§ 10.1) ; aucune autre table ne change, aucune donnée n'est écrite ; `Down` : les deux tables supprimées (le refus part avec la sienne), ligne d'historique retirée à la main |
 | SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261129014608_ProjectMilestones.cs` | Vingtième migration, les mêmes tables (créées, aucune table reconstruite) ; `Down` : de même |
+| SQL Server | `src/Topogenia.Persistence.SqlServer/Migrations/20261223013148_CoreReopening.cs` | Vingt-neuvième migration (3.6, lot 13, tâche 13.19), la seule de la réouverture du cœur (§ 7.7) ; générée par `dotnet ef` puis complétée à la main, dans l'ordre : journal des opérations vidé (Q13) ; traductions des objets purgés supprimées ; `translation` élargie (clé supprimée puis recréée autour du changement de ses colonnes, statistiques de ces colonnes supprimées, garde des couples ouverte) et son témoin `stale` ; `step_sheet_version.source_language` remplie depuis la fiche ; `step_operation.id` neuf par ligne (`NEWID()`) devenu la clé, la position sous un index simple ; `needs_review` sur `step`, `lane`, `flow` ; les six tables nouvelles (§ 6.35 à 6.40) ; `DENY UPDATE` du dépôt à `topogenia_app` ; `project_tool` remplie des noms d'outils que les fiches citent (§ 6.39) ; les acteurs qui portent le nom de leur couloir reçoivent ses traductions (`translation`) ; vues `bi` rafraîchies. Chaque colonne obligatoire nouvelle est ajoutée nullable, remplie, puis rendue obligatoire. `Down` : tout l'inverse, traductions que l'ancien schéma ne peut tenir supprimées, ligne d'historique retirée |
+| SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261223013224_CoreReopening.cs` | Vingt et unième migration, la même : les données d'abord écrites en place (journal vidé, traductions orphelines supprimées, colonnes nouvelles remplies, identifiants par `randomblob`), puis les tables reconstruites d'après le modèle cible dans la transaction de la migration (`AtomicRebuildSqlGenerator`) ; `project_tool` remplie de même, les noms comparés par la collation `TOOL_NAME_INVARIANT` de la connexion (§ 6.39) ; en dernier, après les reconstructions, les acteurs qui portent le nom de leur couloir reçoivent ses traductions : la garde d'avant de `translation` les refuserait (annotation `AtomicRebuildSqlGenerator.AfterRebuild`) ; `Down` : de même, traductions incompatibles supprimées avant les reconstructions, ligne d'historique retirée |
 
-SQL Server a donc vingt-huit migrations, SQLite vingt (avec `ProjectRules` et `ProjectMilestones`, 3.5). Une base passée par `FlowRoute` n'est plus ouverte par la 3.0
-(`BASE_PLUS_RECENTE`).
+SQL Server a donc vingt-neuf migrations, SQLite vingt et une (avec `ProjectRules` et `ProjectMilestones`, 3.5, puis `CoreReopening`, 3.6). Une base passée par `FlowRoute` n'est plus ouverte par la 3.0
+(`BASE_PLUS_RECENTE`) ; une base passée par `CoreReopening` n'est plus ouverte par la 3.5 (`BASE_PLUS_RECENTE`,
+`ReleasedDatabaseUpgradeTests` et `CoreReopeningMigrationTests`).
 
 Les migrations sont générées par l'outil `dotnet-ef` 10.0.13, outil local au dépôt
 (`.config/dotnet-tools.json`), puis relues ; elles ne sont plus jamais modifiées une fois publiées
@@ -1309,7 +1361,9 @@ peut pas le changer, et une sauvegarde restaurée (journal `DELETE`) passe en `W
 (`SqliteConnectionSettings.CommandTimeoutSeconds`, option `CommandTimeout` d'EF Core et `DefaultTimeout` posé par
 l'intercepteur) : une instruction attend un verrou au plus `MaximumBusyWait` = 6,15 s, une unité de travail environ
 15 s (18,6 s au pire) avant `SQLITE_BUSY` (ADR 029). L'intercepteur remplace aussi la collation `EF_DECIMAL` d'EF
-Core par une collation en culture invariante (`SqliteDecimalCollation`). Les tests relisent les réglages par la sonde
+Core par une collation en culture invariante (`SqliteDecimalCollation`), et enregistre `TOOL_NAME_INVARIANT`
+(`SqliteToolNameCollation`), la comparaison des noms d'outils de l'application, que lit la seule migration `CoreReopening`.
+Les tests relisent les réglages par la sonde
 interne `SqliteSettingsProbe` (ADR 037). Le dossier des sauvegardes suit la règle du fichier de données
 (`SAUVEGARDE_DOSSIER_REFUSE`) ; les fichiers d'avant migration sont gardés au plus deux, 30 jours au plus ; un échec
 ne porte que des codes, l'exception d'origine est dans `BackupResult.Cause`. `SqliteBackupService` copie le fichier par l'API de sauvegarde en ligne vers
@@ -1334,6 +1388,40 @@ réécrit (26/1050 dans le processus). Arrêt propre : `SqliteEngine.CloseAsync`
 refus sont `BASE_INACCESSIBLE`. La restauration copie la sauvegarde par l'API de sauvegarde en ligne (journal de la
 sauvegarde compris), refuse le fichier de données lui-même par son identité sur le disque et un chemin d'une forme non
 prise en charge (`RESTAURATION_CHEMIN_NON_PRIS_EN_CHARGE`), et ne laisse aucun fichier partiel.
+
+### 7.7 La migration de la 3.6 : `CoreReopening`, scellée (lot 13, tâche 13.19)
+
+**La notion.** La réouverture du cœur change le schéma en une seule migration par moteur, `CoreReopening` (SQL Server
+`20261223013148`, SQLite `20261223013224`), pour qu'aucune base ne reste entre deux états (cadrage 4.1, 4.2). Préparée
+sous ce nom unique tant que le modèle du lot 13 évoluait, elle est **scellée** pour la publication de la 3.6.0 : elle
+n'est plus jamais modifiée, pas même un commentaire (une correction est une nouvelle migration, § 7.1).
+
+**Ce qui fige une migration.** Rien dans le code livré ne porte d'empreinte en dur. C'est chaque base qui garde, dans
+`schema_history`, l'empreinte SHA-256 de la source de chaque migration appliquée (le texte de la source embarquée sans
+BOM, fins de ligne ramenées à LF, en hexadécimal minuscule, `Fingerprints.Of`) et celle de son schéma après elle
+(§ 7.2). Une source changée après qu'une base l'a appliquée fait refuser cette base (`MIGRATION_MODIFIEE`). Une base
+d'essai migrée avant le scellement de `CoreReopening` porte l'empreinte d'avant et est donc refusée par la version
+scellée : la supprimer et repartir d'une copie de la 3.5. Les catalogues (`SqlServerSchemaCatalog`,
+`SqliteSchemaCatalog`) décrivent le schéma au moment du contrôle ; ils ne figent rien. Dans la suite de tests,
+`SchemaMigrationTests.Every_migration_is_sealed_and_keeps_its_fingerprint` vérifie qu'aucune source embarquée ne porte
+de mention provisoire et fige l'empreinte de chaque migration publiée, sur les deux moteurs et sans ouvrir de base.
+
+**Ce qui la vérifie.** Sur les deux moteurs : `SchemaMigrationTests` (accord du modèle et de l'instantané, sources
+embarquées et empreintes scellées), `RoundTripTests`, `DatabaseShapeTests`, `ColumnTests`, `CheckConstraintTests`,
+`ReopeningRecordsTests`, `MigrationDescentTests`, `CoreReopeningMigrationTests`, `ProjectToolsMigrationTests`,
+`FollowingActorsMigrationTests`, `EveryTranslatedFieldTests` et `SchemaRefusalTests` ; sur SQL Server, `RoleTests`. À la
+demande, sur données réelles, `ReleasedDatabaseUpgradeTests` (ignorée sans sa variable) : `TOPOGENIA_RELEASED_DATABASE`
+nomme un fichier de la 3.5, que l'essai copie sans jamais l'ouvrir en place, migre sur SQLite et, ses lignes reportées
+sur une base SQL Server de la même version, sur SQL Server ; il compare toutes les tables et colonnes avant et après,
+charge chaque projet, compare le schéma obtenu à celui d'une base neuve, et vérifie le refus d'un poste de la 3.5. Contre
+l'exécutable publié de la 3.5 (`TOPOGENIA_RELEASED_35_EXE`), `ReleasedExecutableRefusalTests`.
+
+**Montée de version d'un poste ou d'un serveur.** La 3.6 applique la migration au premier démarrage (mode Poste, après
+la sauvegarde d'avant migration, ADR 029) ou par `--migrate` (mode Serveur, § 10.1). Une base passée par
+`CoreReopening` est refusée par un poste de la 3.5 (`BASE_PLUS_RECENTE`) avant toute lecture : son contrôle ne connaît
+pas la migration de la 3.6 (`CoreReopeningMigrationTests`, et sur données réelles `ReleasedDatabaseUpgradeTests`). Le
+retour en arrière d'un poste est la restauration de la sauvegarde d'avant migration ; celui d'un serveur, la
+restauration par le plan de SQL Server (§ 7.1).
 
 ## 8. Écarts décidés par rapport au schéma 1.x (ADR 028)
 
@@ -1402,16 +1490,17 @@ rapports sur les tables.
 
 | Rôle | Droits | 1.x |
 |---|---|---|
-| `topogenia_app` (compte du pool IIS) | `SELECT, INSERT, UPDATE, DELETE` sur le schéma `topogenia` ; `DENY INSERT, UPDATE, DELETE` sur `schema_history` et `__EFMigrationsHistory` ; `DENY UPDATE` sur `step_sheet_version`, `pain_point_status_history`, `audit_event` et `milestone_content` (migration `ProjectMilestones`, 3.5) ; `VIEW DEFINITION` sur la base (migration `ApplicationViewDefinition`), en plus de celui sur les schémas `topogenia` et `bi` et sur le rôle `topogenia_bi` (`RolesAndReportViews`) ; rien sur les vues `bi` | `ariane_app` : mêmes droits sur `ariane`, `DENY` sur `schema_version`, `DENY UPDATE, DELETE` sur `step_sheet_version`, `DENY UPDATE` sur `pain_point_status_history`, `EXECUTE` sur les procédures de purge |
+| `topogenia_app` (compte du pool IIS) | `SELECT, INSERT, UPDATE, DELETE` sur le schéma `topogenia` ; `DENY INSERT, UPDATE, DELETE` sur `schema_history` et `__EFMigrationsHistory` ; `DENY UPDATE` sur `step_sheet_version`, `pain_point_status_history`, `audit_event`, `milestone_content` (migration `ProjectMilestones`, 3.5) et `step_sheet_version_translation` (migration `CoreReopening`, 3.6) ; `VIEW DEFINITION` sur la base (migration `ApplicationViewDefinition`), en plus de celui sur les schémas `topogenia` et `bi` et sur le rôle `topogenia_bi` (`RolesAndReportViews`) ; rien sur les vues `bi` | `ariane_app` : mêmes droits sur `ariane`, `DENY` sur `schema_version`, `DENY UPDATE, DELETE` sur `step_sheet_version`, `DENY UPDATE` sur `pain_point_status_history`, `EXECUTE` sur les procédures de purge |
 | `topogenia_bi` (rapports Power BI) | `SELECT` sur le schéma `bi` ; rien d'autre | `ariane_bi` : identique |
 
 Droits effectifs de `topogenia_app`, table par table (vérifiés par le serveur, `RoleTests`) :
 
 | Tables | Lire | Ajouter | Modifier | Effacer |
 |---|---|---|---|---|
-| Les 29 autres tables de données | oui | oui | oui | oui |
+| Les 34 autres tables de données | oui | oui | oui | oui |
 | `step_sheet_version`, `pain_point_status_history`, `audit_event` (historiques de données, ajout seul) | oui | oui | non | oui (purge, conservation de l'audit) |
 | `milestone_content` (contenu figé d'un jalon, écrit puis effacé, jamais récrit, 3.5) | oui | oui | non | oui (suppression du jalon, purge) |
+| `step_sheet_version_translation` (traductions déposées pour une version validée, ajout seul, 3.6) | oui | oui | non | oui (purge de la fiche, avec ses versions) |
 | `schema_history`, `__EFMigrationsHistory` (historiques des migrations) | oui | non | non | non |
 | Vues `bi` | non | - | - | - |
 
@@ -1873,8 +1962,8 @@ et par elle seule : une liste d'objets `{"language": "...", "text": "..."}` dans
 écriture par état, la même que le journal des opérations. À la lecture, les entrées passent par le constructeur de `RuleText`, qui les range dans le même
 ordre, quel que soit l'ordre stocké : une règle relue est égale à la règle chargée, sans quoi un second chargement serait
 refusé en `CONFLIT_VERSION` (§ 5.3 bis). Les trois colonnes sont non nulles : EF Core 10 ne range une structure non
-nulle dans une colonne nulle que par une API interne (`convertsNulls`). C'est une forme de base, pas un format : le `.pmap` 1.6 et
-le paquet 2.5 ont les leurs. Exemple de colonne : `[{"language":"en","text":"Loan of a work"},{"language":"fr","text":"Prêt d'une œuvre"}]`.
+nulle dans une colonne nulle que par une API interne (`convertsNulls`). C'est une forme de base, pas un format : le `.pmap` 1.7 et
+le paquet 2.6 ont les leurs. Exemple de colonne : `[{"language":"en","text":"Loan of a work"},{"language":"fr","text":"Prêt d'une œuvre"}]`.
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
 |---|---|---|---|---|
@@ -1906,3 +1995,204 @@ le paquet 2.5 ont les leurs. Exemple de colonne : `[{"language":"en","text":"Loa
   plan de base, une règle sans exemple rangée `[]`, deux numéros qui ne diffèrent que par la casse, une règle sans son
   en-tête refusée par la clé étrangère), `DatabaseShapeTests` (liste des gardes), et le chargement, le second
   chargement, le retrait et la purge sans `CONFLIT_VERSION`
+
+### 6.35 `map_note` (3.6)
+
+Note posée sur une carte, une étape ou une flèche (lot 13, cadrage 2.7) : un texte libre de l'atelier, affiché près de son
+ancre, traduit comme les autres textes (type `note`, champ `text`).
+
+- Domaine : `MapNote` (`Model/NoteRecords.cs`, version, corbeille par lot comme les étapes).
+- 1.x : aucune.
+- Écart : l'ancre est l'une de trois colonnes, exactement une non nulle (`CK_map_note_anchor`) ; le décalage à son
+  ancre est nul pour une note de l'en-tête de la carte ; sinon il est absent, ou donné sur les deux axes et borné à
+  600 pixels sur chacun, jamais sur un seul axe (`CK_map_note_offset`) ; la couleur
+  du marqueur est un code de sa liste, nulle pour une note sans marqueur.
+- Bornes du cœur, pas de la base : 500 notes par carte (`NOTES_CARTE_LIMITE`) et 2 000 par projet (`NOTES_PROJET_LIMITE`),
+  2 000 caractères par texte (`MapNoteRules`). La borne de 500 vaut pour la personne qui ajoute une note : ni l'import d'un
+  paquet ni l'ouverture d'un `.pmap` ne la contrôlent, une carte pouvant la dépasser quand un détail y est dissous.
+- Limite : une note supprimée par un contributeur ne se reprend pas depuis l'application. Ses gestes n'entrent pas dans la pile
+  d'annulation de la carte (ADR 161, point 5), et la corbeille de l'accueil ne rend que des projets entiers. La ligne reste en
+  base jusqu'à la purge de son lot.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `id` | `Id` | `uniqueidentifier` | `TEXT` | non |
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `map_id` | `MapId` | `uniqueidentifier` | `TEXT` | oui |
+| `step_id` | `StepId` | `uniqueidentifier` | `TEXT` | oui |
+| `flow_id` | `FlowId` | `uniqueidentifier` | `TEXT` | oui |
+| `text` | `Text` | `nvarchar(2000)` | `TEXT` | non |
+| `source_language` | `SourceLanguage` | `varchar(10)` | `TEXT` | non |
+| `offset_x` | `OffsetX` | `int` | `INTEGER` | oui |
+| `offset_y` | `OffsetY` | `int` | `INTEGER` | oui |
+| `sort_order` | `SortOrder` | `int` | `INTEGER` | non |
+| `needs_review` | `NeedsReview` | `bit` | `INTEGER` | non |
+| `ink_color` | `InkColor` | `varchar(8)` | `TEXT` | oui |
+| `created_at` | `CreatedAt` | `datetime2` | `TEXT` | non |
+| `created_by` | `CreatedBy` | `uniqueidentifier` | `TEXT` | non |
+| `updated_at` | `UpdatedAt` | `datetime2` | `TEXT` | oui |
+| `updated_by` | `UpdatedBy` | `uniqueidentifier` | `TEXT` | oui |
+| `deleted_at` | `DeletedAt` | `datetime2` | `TEXT` | oui |
+| `deletion_batch_id` | `DeletionBatchId` | `uniqueidentifier` | `TEXT` | oui |
+| `version` | `Version` | `int` | `INTEGER` | non |
+
+- Clé : `PK_map_note` (id)
+- FK `FK_map_note_project`, `FK_map_note_map` (-> `process_map`), `FK_map_note_step`, `FK_map_note_flow`,
+  `FK_map_note_deletion_batch`, `FK_map_note_created_by` et `FK_map_note_updated_by` (-> `app_user`), sans cascade
+- Index `IX_map_note_project_id`, `IX_map_note_map_id`, `IX_map_note_step_id`, `IX_map_note_flow_id`,
+  `IX_map_note_deletion_batch_id`
+- CHECK `CK_map_note_anchor` : `([map_id] IS NOT NULL AND [step_id] IS NULL AND [flow_id] IS NULL) OR ([map_id] IS NULL AND [step_id] IS NOT NULL AND [flow_id] IS NULL) OR ([map_id] IS NULL AND [step_id] IS NULL AND [flow_id] IS NOT NULL)`
+- CHECK `CK_map_note_offset` : `([offset_x] IS NULL AND [offset_y] IS NULL) OR ([map_id] IS NULL AND [offset_x] IS NOT NULL AND [offset_y] IS NOT NULL AND [offset_x] BETWEEN -600 AND 600 AND [offset_y] BETWEEN -600 AND 600)`
+- CHECK `CK_map_note_ink_color` : `[ink_color] IN ('black', 'blue', 'red', 'green', 'orange', 'purple', 'yellow', 'pink', 'other')`
+- CHECK `CK_map_note_deletion` (date et lot ensemble), `CK_map_note_version` (`[version] BETWEEN 1 AND 2147483647`)
+- Tests : `RoundTripTests`, `CheckConstraintTests` (chaque garde refusée, décalages -600 et 600 acceptés, 601 refusé),
+  `ReopeningRecordsTests`, `DatabaseShapeTests`
+
+### 6.36 `map_attachment` (3.6)
+
+En-tête d'une pièce jointe d'une carte (lot 13, cadrage 2.10) : un schéma ou une photo, son nom de fichier nettoyé, la
+marque de son contenu ; les octets sont à part, dans `attachment_content`.
+
+- Domaine : `MapAttachment` (`Model/AttachmentRecords.cs`, version, corbeille par lot).
+- 1.x : aucune.
+- Bornes du cœur : 20 pièces vivantes par projet (`PIECES_LIMITE`), 60 Mio de contenus distincts par projet, jalons
+  compris (`PIECES_VOLUME`), 10 Mio par contenu (`PIECE_TROP_GROSSE`, gardé aussi en base), PNG, JPEG ou WebP
+  (`PIECE_FORMAT`) (`AttachmentRules`).
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `id` | `Id` | `uniqueidentifier` | `TEXT` | non |
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `map_id` | `MapId` | `uniqueidentifier` | `TEXT` | non |
+| `kind` | `Kind` | `varchar(8)` | `TEXT` | non |
+| `name` | `Name` | `nvarchar(200)` | `TEXT` | non |
+| `media_type` | `MediaType` | `varchar(4)` | `TEXT` | non |
+| `content_sha256` | `ContentSha256` | `char(64)` | `TEXT` | non |
+| `content_bytes` | `ContentBytes` | `bigint` | `INTEGER` | non |
+| `width_px` | `WidthPx` | `int` | `INTEGER` | non |
+| `height_px` | `HeightPx` | `int` | `INTEGER` | non |
+| `created_at` | `CreatedAt` | `datetime2` | `TEXT` | non |
+| `created_by` | `CreatedBy` | `uniqueidentifier` | `TEXT` | non |
+| `updated_at` | `UpdatedAt` | `datetime2` | `TEXT` | oui |
+| `updated_by` | `UpdatedBy` | `uniqueidentifier` | `TEXT` | oui |
+| `deleted_at` | `DeletedAt` | `datetime2` | `TEXT` | oui |
+| `deletion_batch_id` | `DeletionBatchId` | `uniqueidentifier` | `TEXT` | oui |
+| `version` | `Version` | `int` | `INTEGER` | non |
+
+- Clé : `PK_map_attachment` (id)
+- FK `FK_map_attachment_project`, `FK_map_attachment_map` (-> `process_map`), `FK_map_attachment_deletion_batch`,
+  `FK_map_attachment_created_by` et `FK_map_attachment_updated_by` (-> `app_user`), sans cascade
+- Index `IX_map_attachment_project_id`, `IX_map_attachment_map_id`, `IX_map_attachment_deletion_batch_id`
+- CHECK `CK_map_attachment_kind` : `[kind] IN ('diagram', 'photo')` ; `CK_map_attachment_media_type` : `[media_type] IN ('png', 'jpeg', 'webp')`
+- CHECK `CK_map_attachment_content_bytes` : `[content_bytes] BETWEEN 1 AND 10485760` (10 Mio, borne du cœur)
+- CHECK `CK_map_attachment_width_px`, `CK_map_attachment_height_px` : `BETWEEN 1 AND 2147483647`
+- CHECK `CK_map_attachment_deletion`, `CK_map_attachment_version`
+- Tests : `RoundTripTests`, `CheckConstraintTests` (1 octet et 10 Mio acceptés, un de plus refusé), `ReopeningRecordsTests`
+
+### 6.37 `attachment_content` (3.6)
+
+Octets d'un contenu de pièce jointe, une fois par marque et par projet, à côté du cœur qui ne les lit jamais (lot 13,
+cadrage 2.10). Première colonne binaire du schéma.
+
+- Persistance : `AttachmentContentRow` (`src/Topogenia.Persistence/Attachments/`), pas un enregistrement du domaine ;
+  écrite et effacée par le magasin des pièces, effacée avec son projet par la purge (`TrashPurge`).
+- 1.x : aucune.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `content_sha256` | `ContentSha256` | `char(64)` | `TEXT` | non |
+| `content` | `Content` | `varbinary(max)` | `BLOB` | non |
+
+- Clé : `PK_attachment_content` (project_id, content_sha256)
+- FK `FK_attachment_content_project` : (project_id) -> `project` (id), sans cascade
+- Aucun plafond en base sur `content` : 10 Mio au plus par la borne du cœur (`AttachmentRules.ContentBytesMax`)
+- Tests : `RoundTripTests`, `ColumnTests` (la seule colonne `byte[]` admise), `ReopeningRecordsTests` (octets du plus gros
+  contenu relus identiques)
+
+### 6.38 `milestone_attachment` (3.6)
+
+Contenu de pièce jointe qu'un jalon cite par sa marque (lot 13, cadrage 2.10) : le jalon garde la pièce telle qu'elle
+était, même si la carte la retire ensuite.
+
+- Domaine : `MilestoneAttachment` (sans version : écrite avec son jalon, retirée avec lui, jamais modifiée).
+- 1.x : aucune.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `milestone_id` | `MilestoneId` | `uniqueidentifier` | `TEXT` | non |
+| `content_sha256` | `ContentSha256` | `char(64)` | `TEXT` | non |
+| `content_bytes` | `ContentBytes` | `bigint` | `INTEGER` | non |
+
+- Clé : `PK_milestone_attachment` (milestone_id, content_sha256)
+- FK `FK_milestone_attachment_milestone` : (milestone_id) -> `milestone` (id), sans cascade : les lignes partent avec
+  leur jalon, dans la même écriture (`ReopeningRecordsTests`)
+- CHECK `CK_milestone_attachment_content_bytes` : `[content_bytes] BETWEEN 1 AND 10485760`
+- Tests : `RoundTripTests`, `CheckConstraintTests`, `ReopeningRecordsTests`
+
+### 6.39 `project_tool` (3.6)
+
+Nom d'un outil d'un projet (lot 13, cadrage 2.5, Q3), une ligne par nom distinct : l'objet que ses traductions nomment
+(type `tool`, champ `name`). Exemples d'outils : « Tableur », « Messagerie », « Annuaire ».
+
+- Domaine : `ProjectTool` (version).
+- 1.x : aucune.
+- Écart : l'unicité d'un nom dans son projet est laissée au domaine : un index simple sur le projet.
+- Une base de la 3.5 cite ses outils dans les textes de ses fiches seulement. La migration `CoreReopening` donne donc sa
+  ligne à chaque nom cité, sans attendre l'enregistrement d'une fiche (relecture indépendante, E-DD-3) : le texte des
+  outils coupé aux sept séparateurs, puis l'outil de chaque opération, 200 caractères au plus, les fiches dans l'ordre de
+  leurs étapes, corbeille comprise, la première graphie gardée ; l'auteur et la date sont ceux de la première fiche qui
+  le cite. C'est ce qu'écrit `ProjectTools.Sync`, auquel l'essai compare la migration au caractère près. En SQLite, deux
+  graphies se comparent exactement comme dans l'application. En SQL Server, par
+  `Latin1_General_100_CI_AS_KS_WS_SC`, la collation la plus proche, qui connaît aussi les caractères au-delà de U+FFFF.
+  Si elle confondait encore deux noms que l'application distingue, le second recevrait sa ligne au premier enregistrement
+  d'une fiche du projet.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `id` | `Id` | `uniqueidentifier` | `TEXT` | non |
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `name` | `Name` | `nvarchar(200)` | `TEXT` | non |
+| `created_at` | `CreatedAt` | `datetime2` | `TEXT` | non |
+| `created_by` | `CreatedBy` | `uniqueidentifier` | `TEXT` | non |
+| `updated_at` | `UpdatedAt` | `datetime2` | `TEXT` | oui |
+| `updated_by` | `UpdatedBy` | `uniqueidentifier` | `TEXT` | oui |
+| `version` | `Version` | `int` | `INTEGER` | non |
+
+- Clé : `PK_project_tool` (id)
+- FK `FK_project_tool_project`, `FK_project_tool_created_by`, `FK_project_tool_updated_by`, sans cascade
+- Index `IX_project_tool_project_id`
+- CHECK `CK_project_tool_version`
+- Tests : `RoundTripTests`, `CheckConstraintTests`, `ProjectToolsMigrationTests`
+
+### 6.40 `step_sheet_version_translation` (3.6)
+
+Traductions déposées pour une version validée d'une fiche (lot 13, cadrage 2.6) : la version figée garde ses textes
+traduits tels qu'ils étaient à la validation. Table en ajout seul.
+
+- Domaine : `StepSheetVersionTranslation` (sans version).
+- 1.x : aucune.
+- Écart : la clé porte le rang de l'opération, -1 pour un champ de la fiche (`actor`, `purpose`, `tools`, `free_text`),
+  0 à 49 pour le texte ou l'outil d'une opération (`text`, `tool`) : une clé primaire de SQL Server n'admet aucune
+  colonne nulle. Le texte n'a pas de plafond en base, le domaine le borne. Le témoin `stale` est stocké comme celui de
+  `translation`.
+- Droits (mode Serveur) : `DENY UPDATE` à `topogenia_app`, `DELETE` permis pour la purge de la fiche (§ 10.1,
+  `RoleTests`) ; en SQLite, aucun garde en base, comme pour `step_sheet_version`.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `version_id` | `VersionId` | `uniqueidentifier` | `TEXT` | non |
+| `field` | `Field` | `varchar(20)` | `TEXT` | non |
+| `operation_rank` | `OperationRank` | `int` | `INTEGER` | non |
+| `language` | `Language` | `varchar(10)` | `TEXT` | non |
+| `text` | `Text` | `nvarchar(max)` | `TEXT` | non |
+| `source` | `Source` | `varchar(6)` | `TEXT` | non |
+| `stale` | `Stale` | `bit` | `INTEGER` | non |
+
+- Clé : `PK_step_sheet_version_translation` (version_id, field, operation_rank, language)
+- FK `FK_step_sheet_version_translation_version` : (version_id) -> `step_sheet_version` (id), sans cascade : les lignes
+  partent avant leur version à la purge de la fiche
+- CHECK `CK_step_sheet_version_translation_field_rank` : `([field] IN ('actor', 'purpose', 'tools', 'free_text') AND [operation_rank] BETWEEN -1 AND -1) OR ([field] IN ('text', 'tool') AND [operation_rank] BETWEEN 0 AND 49)` ; une seule garde pour le champ et son rang (un champ hors des six romprait deux gardes à la fois, et le moteur nommerait l'une ou l'autre)
+- CHECK `CK_step_sheet_version_translation_source` : `[source] IN ('auto', 'manual')`
+- Tests : `RoundTripTests`, `CheckConstraintTests` (rangs -1, 0 et 49 acceptés, 50 refusé, champ hors liste refusé),
+  `ReopeningRecordsTests` (témoin gardé), `RoleTests` (modification refusée, ajout et purge permis)

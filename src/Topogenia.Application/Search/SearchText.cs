@@ -1,5 +1,5 @@
 // SearchText.cs
-// The rule of the words searched (ADR 110 point 3, retouch R9): the fold of a text rune by rune, each folded character keeping its place of origin, the place of a word in the text of origin, and the words of a query found together in one text.
+// The rule of the words searched (ADR 110 points 3 and 8, retouch R9): the fold of a text rune by rune, each folded character keeping its place of origin, the two syllabaries made one, the place of a word in the text of origin, and the words of a query found together in one text, a word of one character of the writings without spaces kept.
 
 using System.Globalization;
 using System.Text;
@@ -62,11 +62,23 @@ public sealed class SearchWord
 /// <summary>
 /// The words of a query (ADR 110 point 3, retouch R9): the text cut at its spaces, each part a <see cref="SearchWord"/>, a
 /// word repeated kept once (folded: « Web » and « WEB » are one word); a word of one character, as a person counts them, is dropped when
-/// a longer word is there, kept when all are of one character. A text holds the query when it holds each word, in any
-/// order; a query of one word finds what that word finds, at the same place.
+/// a longer word is there, kept when all are of one character, and kept when the first code point of its fold is in the
+/// list of the writings without spaces (ADR 110 point 8: « 承認 印 » looks for « 印 » too). A text holds the query when it
+/// holds each word, in any order; a query of one word finds what that word finds, at the same place.
 /// </summary>
 public sealed class SearchTerms
 {
+    /// <summary>
+    /// The closed list of ranges of the ideographic and syllabic writings, which write their words without spaces (ADR 110
+    /// point 8), the same in `fold.ts`: the kana, the ideographic closing mark and zero, the ideograms of the basic plane and
+    /// of planes 2 and 3. Outside them stay the signs that make no word alone: the voiced marks, ー, ・, the iteration marks.
+    /// </summary>
+    private static readonly (int Low, int High)[] WholeWordRanges =
+    [
+        (0x3041, 0x3096), (0x30A1, 0x30FA), (0x31F0, 0x31FF),
+        (0x3006, 0x3007), (0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF), (0x20000, 0x3FFFF),
+    ];
+
     private SearchTerms(IReadOnlyList<SearchWord> words) => Words = words;
 
     public IReadOnlyList<SearchWord> Words { get; }
@@ -83,8 +95,16 @@ public sealed class SearchTerms
         if (words.Count == 0)
             return null;
         var longer = words.Exists(word => word.Characters >= 2);
-        return new SearchTerms([.. words.Where(word => !longer || word.Characters >= 2).Select(word => word.Word)]);
+        return new SearchTerms([.. words.Where(word => !longer || word.Characters >= 2 || IsWholeWord(word.Word.Folded)).Select(word => word.Word)]);
     }
+
+    /// <summary>
+    /// Whether a word of one character is a word whole: the first code point of its fold, read as a rune and never as a
+    /// UTF-16 unit, is in <see cref="WholeWordRanges"/>.
+    /// </summary>
+    private static bool IsWholeWord(string folded) =>
+        folded.Length > 0 && Rune.TryGetRuneAt(folded, 0, out var first)
+        && Array.Exists(WholeWordRanges, range => first.Value >= range.Low && first.Value <= range.High);
 
     /// <summary>
     /// The marks of the words in a text, by place, those that overlap or touch merged into one (« site sit » marks « Site »
@@ -156,11 +176,15 @@ public sealed class SearchTerms
 /// <summary>
 /// The fold of a text, the single rule of the search on the host (the interface writes the same in `fold.ts`; both are
 /// held equal by `web/src/test/oracle/search-fold.json`): rune by rune, decomposition NFKD; removal of the marks U+0300
-/// to U+036F only (Latin, Greek and Cyrillic accents; the Japanese dakuten U+3099 is kept); invariant lower case; then
-/// ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d, ı→i, ς→σ, ’ and ‘ → ', U+2013 and U+2014 → -, every space → one space, spaces never merged.
+/// to U+036F only (Latin, Greek and Cyrillic accents; the Japanese dakuten U+3099 is kept); each part of the decomposition
+/// in katakana shifted to its hiragana (ADR 110 point 8); invariant lower case; then ß→ss, œ→oe, æ→ae, ø→o, ł→l, đ→d,
+/// ı→i, ς→σ, ’ and ‘ → ', U+2013 and U+2014 → -, every space → one space, spaces never merged.
 /// </summary>
 public static class SearchText
 {
+    /// <summary>The distance from a katakana to its hiragana (ADR 110 point 8).</summary>
+    private const int KanaShift = 0x60;
+
     public static string Fold(string text) => new FoldedText(text, withPlaces: false).Text;
 
     public static TextMatch? Find(string text, string word) => SearchWord.Of(word)?.In(text);
@@ -177,9 +201,15 @@ public static class SearchText
         {
             if (part.Value is >= 0x0300 and <= 0x036F)
                 continue;
-            AppendLetter(Rune.ToLowerInvariant(part), into);
+            AppendLetter(Rune.ToLowerInvariant(Hiragana(part)), into);
         }
     }
+
+    /// <summary>
+    /// The katakana U+30A1 to U+30F6 and their iteration mark U+30FD shifted to their hiragana, after the decomposition so
+    /// that half-width katakana meet the hiragana too (« ｶﾞ » finds « が »); never ー nor ・, which stay what they are.
+    /// </summary>
+    private static Rune Hiragana(Rune rune) => rune.Value is >= 0x30A1 and <= 0x30F6 or 0x30FD ? new Rune(rune.Value - KanaShift) : rune;
 
     private static void AppendLetter(Rune rune, StringBuilder into)
     {

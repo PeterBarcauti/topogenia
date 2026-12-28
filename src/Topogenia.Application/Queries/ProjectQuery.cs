@@ -49,7 +49,8 @@ public abstract class ProjectQuery<TResult>
 
     /// <summary>
     /// Reads what the query needs of the records kept beside the closed core (the comments of presentation, ADR 099
-    /// revised), once the workspace is loaded and before the projection; the query keeps what it read. Nothing by default.
+    /// revised), once the workspace is loaded and before the projection, in the consistent read of that loading (ADR 164): it
+    /// only reads, and may run again whole with it; the query keeps what the last run read. Nothing by default.
     /// </summary>
     public virtual Task ReadBesideAsync(ProjectWorkspace workspace, Presentation.BesidePorts beside, CancellationToken cancellationToken) => Task.CompletedTask;
 

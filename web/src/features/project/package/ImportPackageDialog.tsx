@@ -11,7 +11,8 @@ import { PACKAGE_EXTENSION } from '../../../shared/i18n/i18n.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { Field } from '../../../shared/ui/Field.tsx';
-import { PROJECT_CODE, typedCode } from '../files/pmapText.ts';
+import { PROJECT_CODE } from '../files/pmapText.ts';
+import { useCodeTyping } from '../files/useCodeTyping.ts';
 import { PackagePreview, type Preview } from './PackagePreview.tsx';
 
 /** The project a package replaces: its identifier, code and version (If-Match), and how long the trash keeps the old one. */
@@ -37,6 +38,7 @@ export function ImportPackageDialog({ replaced, chosen, onClose }: { replaced?: 
   const [file, setFile] = useState<File | null>(chosen ?? null);
   const [withMembers, setWithMembers] = useState(false);
   const [code, setCode] = useState('');
+  const typing = useCodeTyping(code, setCode);
   const [preview, setPreview] = useState<{ choices: Choices; result: Preview } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -99,8 +101,8 @@ export function ImportPackageDialog({ replaced, chosen, onClose }: { replaced?: 
         <span>{t('package.with_members')}</span>
       </label>
       {codeNeeded && (
-        <Field label={t('package.new_code')} testId="import-package-code" hint={t('project.code_help')}>
-          {(control) => <input {...control} value={code} maxLength={6} onChange={(event) => { setCode(typedCode(event.target.value)); }} />}
+        <Field label={t('package.new_code')} testId="import-package-code" hint={typing.line ?? t('project.code_help')}>
+          {(control) => <input {...control} {...typing.input} />}
         </Field>
       )}
       {current !== null && <PackagePreview preview={current} replacing={replaced !== undefined} />}

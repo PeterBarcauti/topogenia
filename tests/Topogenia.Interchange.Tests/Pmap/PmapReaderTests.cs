@@ -53,6 +53,18 @@ public sealed class PmapReaderTests
     }
 
     [Fact]
+    public void A_file_says_whether_it_wrote_the_language_of_its_texts_the_default_language_taking_its_place_otherwise()
+    {
+        // 3.6, decision 149 point 9: an insertion gives a file without language the language of its host map, and must
+        // tell it from a file that declares the default language.
+        const string Map = """{ "lanes": [{ "id": "c1", "name": "Demandeur" }], "steps": [{ "id": "e1", "lane": "c1", "label": "Saisir" }] }""";
+        var projects = new[] { """{ "name": "Essai" }""", """{ "name": "Essai", "language": null }""", """{ "name": "Essai", "language": "fr" }""",
+            """{ "name": "Essai", "language": "en" }""" }.Select(project => Read(Doc(Map, project)).Project).ToList();
+
+        Assert.Equal([("fr", false), ("fr", false), ("fr", true), ("en", true)], projects.Select(project => (project.Language, project.LanguageDeclared)).ToList());
+    }
+
+    [Fact]
     public void The_complete_sample_reads_its_sub_map_raci_translations_sheets_and_uncertainties()
     {
         var document = Read(Sample("cloture-mensuelle.pmap"));
@@ -97,10 +109,10 @@ public sealed class PmapReaderTests
         Assert.Equal(FileErrorCodes.NotObject, Assert.Single(Faults("[1, 2]")).Code);
         var format = Assert.Single(Faults("""{ "format": "ariane", "version": "1.0" }"""));
         Assert.Equal(("format", FileErrorCodes.WrongFormat, (object?)"topogenia"), (format.Path, format.Code, format.Values["expected"]));
-        foreach (var version in new[] { "1.0", "1.7", "2.0" })
+        foreach (var version in new[] { "1.0", "1.8", "2.0" })
         {
             var refused = Assert.Single(Faults(Doc($$"""{ "lanes": [{{TwoLanes}}] }""").Replace("\"1.1\"", $"\"{version}\"", StringComparison.Ordinal)));
-            Assert.Equal(("version", FileErrorCodes.WrongVersion, (object?)version, (object?)"1.1, 1.2, 1.3, 1.4, 1.5, 1.6"),
+            Assert.Equal(("version", FileErrorCodes.WrongVersion, (object?)version, (object?)"1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7"),
                 (refused.Path, refused.Code, refused.Values["version"], refused.Values["supported"]));
         }
     }

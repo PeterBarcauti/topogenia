@@ -1,0 +1,5 @@
+{
+  "files": {
+    "insert_shared_tools": "Plusieurs outils du fichier auraient le même nom ({{name}} : {{tools}}). Ils gardent leur nom d’origine."
+  }
+}

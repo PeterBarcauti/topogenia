@@ -13,7 +13,14 @@ namespace Topogenia.Host.Api.Sheets;
 public sealed record SheetFieldBody(string? Value, decimal? Number);
 
 /// <summary>A line of the procedure as entered (1.x `Operation`: `texte`, `outil`, `nature`).</summary>
-public sealed record ProcedureLineBody(string? Text, string? Tool, string? Nature);
+public sealed record ProcedureLineBody(string? Text, string? Tool, string? Nature)
+{
+    /// <summary>
+    /// The operation the line updates, as the sheet read gives it (3.6, lot 13, cadrage 2.2): sent back, the line moved or
+    /// rewritten keeps its translations. Absent, unknown or unreadable, the line is matched by its text, never refused.
+    /// </summary>
+    public string? Id { get; init; }
+}
 
 /// <summary>`PUT /api/steps/{id}/sheet` (1.x `FicheDemande`: `champs`, `deroule`, `texte_libre`): the complete draft.</summary>
 public sealed record SaveSheetBody(Dictionary<string, SheetFieldBody?>? Fields, List<ProcedureLineBody>? Procedure, string? FreeText)
@@ -52,7 +59,7 @@ public sealed class SheetApi
         ArgumentNullException.ThrowIfNull(body);
         var input = new SheetInput(
             body.Fields?.ToDictionary(pair => pair.Key, pair => pair.Value is { } field ? new SheetFieldValue(field.Value, field.Number) : null),
-            body.Procedure?.Select(line => new ProcedureLine(line.Text, line.Tool, line.Nature)).ToList(),
+            body.Procedure?.Select(line => new ProcedureLine(line.Text, line.Tool, line.Nature, line.Id)).ToList(),
             body.FreeText)
         {
             Rules = RulesOf(body.Rules),

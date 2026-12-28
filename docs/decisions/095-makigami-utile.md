@@ -240,3 +240,11 @@ impriment une affiche en mosaïque : Acrobat Reader (« Affiche » : échelle de
   décimales, une valeur absente ne compare rien), une route de lecture et une feuille du classeur.
 - Impression murale : rien côté serveur ; l'image SVG gagne les marques du calque Analyse, `pdf.ts` partage ses polices,
   son écriture et sa coupe des lignes avec l'affiche.
+
+## Révision (3.6, lot 13, ADR 164)
+
+Créer un état cible et relire sa référence lisent la source en un seul instantané, avant leur unité de travail : une
+personne peut y écrire pendant ce temps, l'état cible et ses indicateurs sont d'un seul instant. La source n'est pas
+verrouillée. Remplacée, supprimée ou fermée à la personne pendant la relecture d'une référence, elle laisse la référence
+comme elle était (`CONFLIT_INTEGRITE`). La source que montre un état cible (`BaselineSourceQuery`) se lit elle aussi en un
+seul instantané : l'état cible, puis ce que la personne peut voir de sa source.

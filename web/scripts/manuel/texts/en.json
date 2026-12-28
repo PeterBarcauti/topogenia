@@ -1,0 +1,124 @@
+{
+  "codes": {
+    "sample": "LEAVE",
+    "target": "TARGET",
+    "milestone_project": "BEFORE",
+    "rule_prefix": "LEAVE"
+  },
+  "collection": "en/templates/purchasing/purchasing.en.pmaps",
+  "profile": "my-sso-profile",
+  "browser_locale": "en-US",
+  "purchase": {
+    "name": "Purchase request",
+    "lanes": {
+      "requester": "Requester",
+      "buyer": "Buyer",
+      "management": "Management"
+    },
+    "steps": {
+      "need": "Need identified",
+      "enter": "Enter the purchase request",
+      "amount": "Amount > €5,000?",
+      "approve": "Approve the expense",
+      "order": "Place the order",
+      "ordered": "Order placed"
+    },
+    "flows": {
+      "yes": "yes",
+      "no": "no"
+    }
+  },
+  "prompt": "Describe the following process and propose its map: an employee enters a purchase request; above €5,000, management approves the expense; the buyer places the order.",
+  "analysis": {
+    "request": "What slows down the handling of a request?",
+    "message": "Three points to look at in the leave request.",
+    "loop": {
+      "title": "Correction loop",
+      "detail": "A request that is not compliant goes back to be entered again, with no deadline and no limit on the rounds.",
+      "suggestion": "Set a deadline for the correction and warn the manager beyond it."
+    },
+    "re_entry": {
+      "title": "Balance entered again",
+      "detail": "The balance is read in the payroll, then compared by hand with the request.",
+      "suggestion": "Show the balance in the request form."
+    },
+    "break": {
+      "title": "Media break",
+      "detail": "The request arrives through the portal, the opinion of the manager goes back by email.",
+      "suggestion": "Reply in the portal, where the request is entered."
+    }
+  },
+  "command_bar": "E8 > E4 : corrected",
+  "document": "Absence schedule",
+  "milestones": {
+    "relabelled": "Read the balance in the portal",
+    "added": "Check the payroll",
+    "name": "After the workshop",
+    "note": "Two steps reviewed with the team."
+  },
+  "rules": {
+    "files": {
+      "first": "leave-rules.json",
+      "second": "leave-rules-v2.json"
+    },
+    "notice": {
+      "title": "Fifteen days of notice",
+      "text": "A leave request is entered at least fifteen days before its first day."
+    },
+    "balance": {
+      "title": "Balance read before the opinion",
+      "text": "The manager reads the leave balance of the employee before giving an opinion.",
+      "text_v2": "The manager reads the leave balance of the employee, and that of the team, before giving an opinion."
+    },
+    "summer": {
+      "title": "Summer leave asked before 31 March",
+      "text": "Summer leave is requested before 31 March of the year."
+    },
+    "carry": {
+      "title": "Carry-over of leave not taken",
+      "text": "Five days not taken by 31 May carry over to the next year."
+    }
+  },
+  "shared_label": "Need for leave expressed",
+  "v36": {
+    "second_language": "fr",
+    "batch_language": "es",
+    "batch_prefix": "[ES] ",
+    "notes": {
+      "step": "Check whether the projected balance is shown as soon as the form opens.",
+      "flow": "Frequent chaser ahead of annual leave periods.",
+      "map": "[Crossed out on board] Require a paper sign-off under two days"
+    },
+    "sheet": {
+      "translation": "Vérifier les droits à congés et la continuité de service avant de répondre.",
+      "purpose": "Check accrued leave balance and team cover before giving an opinion.",
+      "tool": "Shared calendar"
+    },
+    "diagram_file": "workshop-diagram.png",
+    "improvement_effect": "Fewer email back-and-forths between the requester and the manager.",
+    "board": {
+      "name": "Equipment loan",
+      "code": "LOAN",
+      "lanes": {
+        "requester": "Requester",
+        "store": "Storeroom"
+      },
+      "steps": {
+        "need": "Need stated",
+        "slip": "Fill in the loan slip",
+        "prepare": "Prepare the equipmnt",
+        "handed": "Equipment handed over"
+      },
+      "flow": "signed slip",
+      "notes": {
+        "step": "Write down the expected return date",
+        "flow": "Waiting time to shorten",
+        "map": "[Crossed out] Cash deposit"
+      },
+      "uncertainties": {
+        "word": "Step e3: spelling copied as written (“equipmnt”).",
+        "arrow": "Arrow e3 to e4: line drawn without an arrowhead."
+      }
+    }
+  }
+}

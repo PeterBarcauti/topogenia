@@ -118,12 +118,12 @@ public sealed class DocumentFlowsPortedTests(ApiHosts hosts) : IClassFixture<Api
     {
         var plan = await PlanAsync(kind);
         using var facilitator = plan.Project.Facilitator;
-        var sheet = (await facilitator.PostAsync($"/api/steps/{plan.Extraction}/documents", new { direction = "input", name = "ERP SIG", wait_hours = 2 })).Ok();
+        var sheet = (await facilitator.PostAsync($"/api/steps/{plan.Extraction}/documents", new { direction = "input", name = "Calc SIG", wait_hours = 2 })).Ok();
         var external = sheet.GetProperty("inputs").EnumerateArray().Single();
         Assert.Equal((JsonValueKind.Null, true, 2m), (external.GetProperty("producer").ValueKind, external.GetProperty("used").GetBoolean(),
             external.GetProperty("document").GetProperty("wait_hours").GetDecimal()));
         Assert.Equal(14, CompletenessOf(sheet));
-        Assert.DoesNotContain(InputsOf(await ReadAsync(facilitator, plan.Tableau)), input => input.Name == "ERP SIG");
+        Assert.DoesNotContain(InputsOf(await ReadAsync(facilitator, plan.Tableau)), input => input.Name == "Calc SIG");
         Assert.Equal("wait_hours", (await facilitator.PostAsync($"/api/steps/{plan.Extraction}/documents", new { direction = "output", name = "x", wait_hours = 1 }))
             .Refused(400, "VALEUR_INVALIDE").Field());
     }

@@ -42,6 +42,7 @@ requis), dont le code est l'un des codes du catalogue des messages, qui contient
 test vérifie que chaque code a un message dans chaque langue, spec 3.6). Le client tire de ce schéma le type des codes
 de l'hôte (`ServerErrorCode`) ; ses trois codes à lui (`RESEAU`, `REPONSE_INVALIDE`, `HTTP_<statut>`) s'y ajoutent.
 Les codes restent en français, comme ceux de l'hôte (annexe A 3).
+**Révisé le 06/12/2026 par l'ADR 141 (3.6, lot 5, F-301)** : le code est l'un des codes de premier niveau, ni sous-code ni mot d'un refus.
 
 ### 3. Le client maison
 

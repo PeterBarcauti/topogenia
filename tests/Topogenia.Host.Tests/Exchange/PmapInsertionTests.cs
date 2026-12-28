@@ -1,5 +1,5 @@
 // PmapInsertionTests.cs
-// A .pmap file inserted as a detailed step of the map open, or replacing the detail of a step, through the whole host on both databases (3.3, F-208): its preview, its copy whole in one operation undone by one undo, its sheets on option, its languages, its depth, a stale preview, the rights.
+// A .pmap file inserted as a detailed step of the map open, or replacing the detail of a step, through the whole host on both databases (3.3, F-208): its preview, its copy whole in one operation undone by one undo, its sheets on option, its languages (a file without one takes the language of the map it goes under, 3.6), its depth, a stale preview, the rights.
 
 using System.Text.Json;
 using Topogenia.Application.Audit;
@@ -386,7 +386,7 @@ public sealed class PmapInsertionTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         using var facilitator = project.Facilitator;
         const string Robot = """
             { "format": "topogenia", "version": "1.2", "project": { "name": "Robot" },
-              "map": { "lanes": [{ "id": "c1", "name": "Demandeur" }, { "id": "c2", "name": "ERP", "type": "system", "headcount": 3 }],
+              "map": { "lanes": [{ "id": "c1", "name": "Demandeur" }, { "id": "c2", "name": "Calc", "type": "system", "headcount": 3 }],
                        "steps": [{ "id": "e1", "lane": "c1", "label": "Saisir", "column": 0 }, { "id": "e2", "lane": "c2", "label": "Enregistrer", "column": 1 }] } }
             """;
         var version = (await project.MapAsync()).GetProperty("structure_version").GetInt32();
@@ -418,5 +418,174 @@ public sealed class PmapInsertionTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         Assert.Equal("project.language", Assert.Single((await facilitator.PostAsync($"{Insert(project)}/preview", new { content = esperanto }))
             .Refused(400, "FICHIER_INVALIDE").GetProperty("errors").EnumerateArray()).GetProperty("path").GetString());
         Assert.Empty((await project.MapAsync()).GetProperty("steps").EnumerateArray());
+    }
+
+    /// <summary>
+    /// A leave request without <c>project.language</c>, as a person or an AI writes it by hand: one lane, two steps, a flow, the
+    /// English translation of its name.
+    /// </summary>
+    private static string WithoutLanguage(string name, string lane, string first, string second) => $$"""
+        { "format": "topogenia", "version": "1.1", "project": { "name": "{{name}}", "translations": { "en": "Leave request" } },
+          "map": { "lanes": [{ "id": "c1", "name": "{{lane}}" }],
+                   "steps": [{ "id": "e1", "lane": "c1", "label": "{{first}}", "column": 0 }, { "id": "e2", "lane": "c1", "label": "{{second}}", "column": 1 }],
+                   "flows": [{ "source": "e1", "target": "e2" }] } }
+        """;
+
+    /// <summary>
+    /// A leave request as the opening of a table writes it (`tableToPmap`): a `.pmap` 1.2 without columns, a work duration in
+    /// the sheet of its first step, and no <c>project.language</c>.
+    /// </summary>
+    private const string LeaveTable = """
+        {
+          "format": "topogenia",
+          "version": "1.2",
+          "project": { "name": "休暇申請" },
+          "map": {
+            "lanes": [{ "id": "c1", "name": "申請者" }, { "id": "c2", "name": "承認者" }],
+            "steps": [
+              { "id": "s1", "lane": "c1", "label": "申請書を書く", "sheet": { "duration_minutes": 15 } },
+              { "id": "s2", "lane": "c2", "label": "申請を承認する" },
+              { "id": "s3", "lane": "c1", "label": "休暇を取る" }
+            ],
+            "flows": [{ "source": "s1", "target": "s2" }, { "source": "s2", "target": "s3" }]
+          }
+        }
+        """;
+
+    /// <summary>
+    /// A project whose language of origin is <paramref name="language"/>, in the installation of the tests, whose default
+    /// language is French, led by the facilitator of the tests: its root map and the first lane of that map.
+    /// </summary>
+    private static async Task<(Guid Map, Guid Lane)> ProjectInAsync(ApiHost host, string language)
+    {
+        using var admin = host.As(Logins.Admin);
+        var created = (await admin.PostAsync("/api/projects", new
+        {
+            code = ApiProject.NewCode(), name = "Essai", source_language = language,
+            members = new object[] { new { login = Logins.Facilitator, role = "facilitator", is_sponsor = true } },
+        })).Ok(201);
+        var map = created.GetProperty("root_map_id").GetGuid();
+        return (map, (await admin.GetAsync($"/api/maps/{map}")).Ok().GetProperty("map").GetProperty("lanes")[0].GetProperty("id").GetGuid());
+    }
+
+    /// <summary>A file previewed then inserted with its sheets under the label proposed, in the first cell of a lane: the preview, the new step and its detail.</summary>
+    private static async Task<(JsonElement Preview, JsonElement Step, JsonElement Detail)> InsertedUnderAsync(ApiClient facilitator, Guid map, Guid lane, string content)
+    {
+        var preview = (await facilitator.PostAsync($"/api/maps/{map}/insert-pmap/preview", new { content })).Ok();
+        var reply = (await facilitator.PostAsync($"/api/maps/{map}/insert-pmap", new { content, lane_id = lane, column = 0, row = 0, with_sheets = true },
+            preview.GetProperty("structure_version").GetInt32())).Ok();
+        var step = StepOf(reply.GetProperty("map"), preview.GetProperty("label").GetString()!);
+        return (preview, step, (await facilitator.GetAsync($"/api/maps/{step.GetProperty("sub_map_id").GetGuid()}")).Ok().GetProperty("map"));
+    }
+
+    /// <summary>A file of <see cref="WithoutLanguage"/> that declares <paramref name="language"/> as the language of its texts.</summary>
+    private static string Declaring(string language, string file) =>
+        file.Replace("\"translations\"", $"\"language\": \"{language}\", \"translations\"", StringComparison.Ordinal);
+
+    /// <summary>The languages of origin of the lanes and the steps of a map, each once.</summary>
+    private static string[] TextLanguages(JsonElement map) => [.. map.GetProperty("lanes").EnumerateArray().Concat(map.GetProperty("steps").EnumerateArray())
+        .Select(item => item.GetProperty("source_language").GetString()!).Distinct()];
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_file_that_declares_its_language_keeps_it(EngineKind kind)
+    {
+        // Decision 108 point 9, kept in 3.6: under a Japanese map, French declared (the default language of the installation)
+        // stays French and Chinese declared stays Chinese.
+        var host = await hosts.OfAsync(kind);
+        var (map, lane) = await ProjectInAsync(host, "ja");
+        using var facilitator = host.As(Logins.Facilitator);
+        foreach (var (language, name, actor, first, second) in new[]
+        {
+            ("fr", "Congés", "Demandeur", "Remplir la demande", "Envoyer la demande"), ("zh", "请假申请", "申请人", "填写申请", "提交申请"),
+        })
+        {
+            var (preview, _, detail) = await InsertedUnderAsync(facilitator, map, lane, Declaring(language, WithoutLanguage(name, actor, first, second)));
+            Assert.Equal((language, name), (preview.GetProperty("language").GetString(), preview.GetProperty("label").GetString()));
+            Assert.Equal([language], TextLanguages(detail));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_file_without_language_takes_the_origin_language_of_the_host_map_in_the_preview_the_label_and_the_insertion(EngineKind kind)
+    {
+        // Decision 149 point 9: taken once, before any use; in 3.5 the file was French, the default language of the
+        // installation, and its name became the French translation of the new step.
+        var host = await hosts.OfAsync(kind);
+        foreach (var (language, name, actor, first, second) in new[]
+        {
+            ("ja", "休暇申請", "申請者", "申請書を書く", "提出する"), ("zh", "请假申请", "申请人", "填写申请", "提交申请"),
+        })
+        {
+            var (map, lane) = await ProjectInAsync(host, language);
+            using var facilitator = host.As(Logins.Facilitator);
+            var (preview, step, detail) = await InsertedUnderAsync(facilitator, map, lane, WithoutLanguage(name, actor, first, second));
+            Assert.Equal((language, name), (preview.GetProperty("language").GetString(), preview.GetProperty("label").GetString()));
+            Assert.Equal((name, language), (step.GetProperty("label").GetString(), step.GetProperty("source_language").GetString()));
+            // The name is the text of the step, never a translation; the English translation of the file stays one.
+            Assert.Equal([("en", "Leave request")], step.GetProperty("translations").EnumerateObject().Select(pair => (pair.Name, pair.Value.GetString())));
+            Assert.Equal((name, language), (detail.GetProperty("name").GetString(), detail.GetProperty("source_language").GetString()));
+            Assert.Equal([language], TextLanguages(detail));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_table_without_language_inserted_under_a_Japanese_host_in_a_French_installation_gives_Japanese_steps(EngineKind kind)
+    {
+        // The installation of the tests is French; the table converted declares no language: its lanes, its steps and the
+        // sheet of its first step take the language of the Japanese map, never French.
+        var host = await hosts.OfAsync(kind);
+        var (map, lane) = await ProjectInAsync(host, "ja");
+        using var facilitator = host.As(Logins.Facilitator);
+        var (preview, _, detail) = await InsertedUnderAsync(facilitator, map, lane, LeaveTable);
+        Assert.Equal("ja", preview.GetProperty("language").GetString());
+        Assert.Equal(new[] { "申請書を書く", "申請を承認する", "休暇を取る" }.Order(), Labels(detail));
+        Assert.Equal(["ja"], TextLanguages(detail));
+        var sheet = (await facilitator.GetAsync($"/api/steps/{StepOf(detail, "申請書を書く").GetProperty("id").GetGuid()}/sheet")).Ok();
+        Assert.Equal("ja", sheet.GetProperty("language").GetString());
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Opening_a_file_without_language_still_gives_the_default_language(EngineKind kind)
+    {
+        // Only an insertion has a map to take a language from: opened as a project, the same files are in the default
+        // language of the installation, French here, as in 3.5.
+        var host = await hosts.OfAsync(kind);
+        using var admin = host.As(Logins.Admin);
+        foreach (var content in new[] { LeaveTable, WithoutLanguage("请假申请", "申请人", "填写申请", "提交申请") })
+        {
+            var opened = (await admin.PostAsync("/api/projects/import-pmap", new { content, code = ApiProject.NewCode() })).Ok(201);
+            var root = (await admin.GetAsync($"/api/maps/{opened.GetProperty("root_map_id").GetGuid()}")).Ok().GetProperty("map");
+            Assert.Equal("fr", root.GetProperty("source_language").GetString());
+            Assert.Equal(["fr"], TextLanguages(root));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Replacing_a_detail_by_a_file_without_language_takes_the_origin_language_of_the_host_map_and_a_file_that_declares_one_keeps_it(EngineKind kind)
+    {
+        // The replacement builds the detail as the insertion does: under a Japanese map in a French installation, a file
+        // without language is Japanese; French declared, the default language, stays French.
+        var host = await hosts.OfAsync(kind);
+        var (map, lane) = await ProjectInAsync(host, "ja");
+        using var facilitator = host.As(Logins.Facilitator);
+        var stepId = (await facilitator.PostAsync($"/api/maps/{map}/steps", new { lane_id = lane, column = 0, label = "休暇" })).Ok().GetProperty("id").GetGuid();
+        foreach (var (language, content) in new[]
+        {
+            ("ja", WithoutLanguage("休暇申請", "申請者", "申請書を書く", "提出する")),
+            ("fr", Declaring("fr", WithoutLanguage("Congés", "Demandeur", "Remplir la demande", "Envoyer la demande"))),
+        })
+        {
+            var preview = (await facilitator.PostAsync($"/api/maps/{map}/insert-pmap/preview", new { content, step_id = stepId })).Ok();
+            var reply = (await facilitator.PostAsync($"/api/steps/{stepId}/replace-pmap", new { content, with_sheets = true },
+                preview.GetProperty("structure_version").GetInt32())).Ok();
+            var detail = (await facilitator.GetAsync($"/api/maps/{StepOf(reply.GetProperty("map"), "休暇").GetProperty("sub_map_id").GetGuid()}")).Ok().GetProperty("map");
+            Assert.Equal(language, preview.GetProperty("language").GetString());
+            Assert.Equal([language], TextLanguages(detail));
+        }
     }
 }

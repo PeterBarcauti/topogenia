@@ -1,8 +1,9 @@
 // threadContext.ts
-// What the thread of the panel of the assistant may do around it: its store, the state of the panel, the home page or a map, the way to show objects and to create a project from a proposal (spec 3.0 sections 3.2, 3.4).
+// What the thread of the panel of the assistant may do around it: its store, the state of the panel, the home page or a map, the way to show objects and to create a project from a proposal, the review of a sheet proposed from its notes (spec 3.0 sections 3.2, 3.4; 3.6, lot 6 bis).
 
 import type { StoreApi } from 'zustand';
 import type { Schema } from '../../../api/client.ts';
+import type { SheetNotesActions } from '../../map/state/actions/sheetNotesApply.ts';
 import type { AssistantReply, AssistantState, AssistantStatus, Translation } from './assistantStore.ts';
 
 export type AssistantObject = AssistantReply['objects'][number];
@@ -26,6 +27,12 @@ export interface CommentKept {
   readonly replace: boolean;
 }
 
+/**
+ * What « Appliquer » wrote: an operation of the map, which Ctrl+Z undoes, or comments of presentation alone, kept beside
+ * the map and outside its history: Ctrl+Z would undo the operation before.
+ */
+export type ProposalWritten = 'undoable' | 'beside';
+
 export interface ThreadContext {
   readonly store: StoreApi<AssistantState>;
   readonly status: AssistantStatus | null;
@@ -39,14 +46,16 @@ export interface ThreadContext {
   readonly saveSummaries?: (summaries: readonly SummaryKept[], model: string | null) => Promise<boolean>;
   /** Saves the comments of presentation kept after review (F-130); true when they are saved. */
   readonly saveComments?: (comments: readonly CommentKept[]) => Promise<boolean>;
+  /** The sheet of a step proposed from its notes (3.6, lot 6 bis, ADR 143): the marks of the sheets of the map, and the application by the route of the sheet. */
+  readonly sheetNotes?: SheetNotesActions;
   /** Opens the creation of a project from the `.pmap` of a proposal (an administrator). */
   readonly createProject?: (pmap: string) => void;
   /** A proposal on the map open, for the facilitator (spec 3.0 section 3.1-5 to 7): its preview, its application, its marks taken off. */
   readonly proposals?: {
     /** The preview of a proposal on the map open, or of a translation on its root map (ADR 083: only the translations into its language). */
     readonly preview: (pmap: string, translation?: Translation, comments?: TranslatedComments) => Promise<Schema<'ProposalPreviewView'>>;
-    /** Applies the proposal; a translation writes with it the translations of the comments of presentation its reply brought (ADR 099 revised). */
-    readonly apply: (pmap: string, version: number, translation?: Translation, comments?: TranslatedComments) => Promise<boolean>;
+    /** Applies the proposal, null when it is refused; a translation writes with it the translations of the comments of presentation its reply brought (ADR 099 revised). */
+    readonly apply: (pmap: string, version: number, translation?: Translation, comments?: TranslatedComments) => Promise<ProposalWritten | null>;
     readonly unmark: () => void;
   };
 }
@@ -74,5 +83,17 @@ export const FLOW_COMMENT_KIND = 'flow_presentation_comment';
 /** True for a text of the preview of a translation that is a comment of presentation, said in a presentation and never shown on the map. */
 export function isCommentKind(kind: string): boolean {
   return kind === COMMENT_KIND || kind === FLOW_COMMENT_KIND;
+}
+
+/** The objects whose name or label the map shows. */
+const MAP_KINDS: ReadonlySet<string> = new Set(['project', 'lane', 'step', 'flow']);
+
+/**
+ * True for a text of the preview of a translation that the map shows in place: a name or a label. A text of a sheet, a
+ * note, a tool or the description of the project (3.6) is read in the review only; the description has the identifier of
+ * the project, whose name it must not replace.
+ */
+export function isShownOnMap(text: Pick<Schema<'ProposalTranslatedView'>, 'kind' | 'field'>): boolean {
+  return MAP_KINDS.has(text.kind) && text.field !== 'description';
 }
 

@@ -6,7 +6,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Copy, Scissors, Trash2 } from 'lucide-react';
 import { itemsOf, type Command } from '../commands/commands.ts';
-import { i18next } from '../i18n/i18n.ts';
+import { i18next, loadLanguage } from '../i18n/i18n.ts';
 import { KeyboardProvider, useKeyLayer } from '../keyboard/KeyboardContext.tsx';
 import { createKeyboard, type Keyboard } from '../keyboard/keyboard.ts';
 import { Button } from './Button.tsx';
@@ -328,5 +328,25 @@ describe('the field and the button', () => {
     const button = screen.getByRole('button', { name: 'Nouveau projet' });
     expect([button.getAttribute('type'), button.dataset.testid, button.className]).toEqual(['button', 'new-project', 'btn btn--primary']);
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('the shortcut in the tooltip of a button of the toolbar, by the language of the screen (task 2.22, reprise b)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The tooltip of the button Copy, in a language. */
+  async function copyTitleIn(language: string): Promise<string> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    const { unmount } = render(<Toolbar label="Ruban" testId="ribbon" onRun={vi.fn()} groups={[{ id: 'clipboard', label: 'Presse-papiers', items: itemsOf(COMMANDS, ['copy'], { selected: 1 }) }]} />);
+    const title = screen.getByTestId('ribbon-copy').title;
+    unmount();
+    return title;
+  }
+
+  it('gives it between full-width parentheses without a space in Japanese, in the English form in Chinese', async () => {
+    expect([await copyTitleIn('ja'), await copyTitleIn('zh'), await copyTitleIn('fr')]).toEqual(['Copier（Ctrl+C）', 'Copier (Ctrl+C)', 'Copier (Ctrl+C)']);
   });
 });

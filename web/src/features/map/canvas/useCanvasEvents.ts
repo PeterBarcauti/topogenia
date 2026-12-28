@@ -10,12 +10,14 @@ import { analysisMarksOf } from '../model/analysis.ts';
 import { DOUBLE_CLICK_MS } from '../model/geometry/constants.ts';
 import type { Point } from '../model/geometry/grid.ts';
 import { cellAtPoint, dropCells, dropPreviewOf, type DropPreview } from '../model/moves.ts';
-import { hasContent, isMacro } from '../model/stepFacts.ts';
+import { hasContent, opensDetail } from '../model/stepFacts.ts';
 import { addFlow } from '../state/actions/flows.ts';
 import { moveSteps } from '../state/actions/layout.ts';
 import { activateStep } from '../state/actions/stepActivation.ts';
 import { createStep } from '../state/actions/steps.ts';
 import { clipboard, cutSteps } from '../state/clipboard.ts';
+import { contextOf } from '../state/commands/context.ts';
+import { mayAddNote } from '../state/commands/noteCommands.ts';
 import type { MapEditor } from '../state/editor.ts';
 import { useMapState } from '../state/EditorContext.tsx';
 import { shapeOf, useGridShape } from '../state/gridShape.ts';
@@ -182,8 +184,11 @@ function clickHandlers(editor: MapEditor, map: MapView, toFlow: (point: Point) =
     onNodeDoubleClick: (_event: MouseEvent, node: MapNode) => {
       clearTimeout(press.naming);
       const step = node.type === 'step' ? stepOf(node.id) : undefined;
-      if (step !== undefined && isMacro(step) && step.sub_map_id !== null) editor.navigate(paths.map(step.sub_map_id));
-      else if (step !== undefined && (canEdit || editor.store.getState().translating)) editor.store.setState({ editing: step.id, editingSeed: null });
+      if (step === undefined) return;
+      // The label is typed by who may change it, in the language shown when it is translated: a detail without any step does not take that gesture.
+      const typing = canEdit || editor.store.getState().translating;
+      if (step.sub_map_id !== null && opensDetail(step, typing)) editor.navigate(paths.map(step.sub_map_id));
+      else if (typing) editor.store.setState({ editing: step.id, editingSeed: null });
     },
     onPaneClick: () => {
       editor.store.setState({ openSheet: null });
@@ -224,10 +229,11 @@ function menuHandlers(editor: MapEditor, map: MapView, toFlow: (point: Point) =>
   const open = (target: MenuTarget, event: MouseEvent) => {
     editor.floating.getState().open({ kind: 'menu', target, at: { x: event.clientX, y: event.clientY } });
   };
-  // The menu of a flow, for who may change the map or translate it (its lines say what each may do, audit 3.1.0 3.6).
+  // The menu of a flow, for who may change the map, translate it or write a note on it (its lines say what each may do, audit 3.1.0 3.6).
   const flowMenu = (flowId: string, event: MouseEvent) => {
     event.preventDefault();
-    if (map.rights.structure || editor.store.getState().translating) open({ kind: 'flow', flowId, at: { x: event.clientX, y: event.clientY } }, event);
+    const context = contextOf(editor);
+    if (map.rights.structure || editor.store.getState().translating || (context !== null && mayAddNote(context))) open({ kind: 'flow', flowId, at: { x: event.clientX, y: event.clientY } }, event);
   };
   return {
     pointer,

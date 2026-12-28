@@ -118,7 +118,7 @@ function SearchBar({ field, count, walk, onClose }: SearchBarProps) {
       onClose();
       return;
     }
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    if (event.key !== 'Enter') return;
     event.preventDefault();
     walk(event.shiftKey ? -1 : 1);
   };

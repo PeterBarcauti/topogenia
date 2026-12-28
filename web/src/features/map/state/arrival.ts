@@ -1,21 +1,22 @@
 // arrival.ts
-// The object a map chooses and puts in view once it is shown: a mention of the control that leads to a detailed map names its step or its lane (F-64), a result of the search a flow (ADR 132).
+// The object a map chooses and puts in view once it is shown: a mention of the control that leads to a detailed map names its step or its lane (F-64), a result of the search a flow (ADR 132) or a workshop note (3.6).
 
 import type { Schema } from '../../../api/client.ts';
 
-/** What a mention names on the map it leads to: a step, or a lane by its steps, or a flow (ADR 132). */
+/** What a mention names on the map it leads to: a step, or a lane by its steps, or a flow (ADR 132); a workshop note, beside the step or the flow that bears it (3.6). */
 export interface ArrivalSubject {
   readonly mapId: string;
   readonly stepId: string | null;
   readonly laneId: string | null;
   readonly flowId?: string | null;
+  readonly noteId?: string | null;
 }
 
 let pending: ArrivalSubject | null = null;
 
 /** Kept until the map named is shown; another mention replaces it, a mention that names nothing forgets it. */
 export function focusOnArrival(subject: ArrivalSubject): void {
-  pending = subject.stepId === null && subject.laneId === null && (subject.flowId ?? null) === null ? null : subject;
+  pending = [subject.stepId, subject.laneId, subject.flowId, subject.noteId].every((id) => id == null) ? null : subject;
 }
 
 /** The subject waiting for this map, given once and forgotten; null for any other map. */

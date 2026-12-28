@@ -239,11 +239,17 @@ public sealed record MissingText(string Type, Guid Id, string Code);
 public sealed class ChangeOriginLanguageCommand(Guid projectId, string? language, LanguageSettings languages)
     : ProjectCommand<OriginLanguageChange>(AccessTarget.Project(projectId))
 {
+    private (IReadOnlyList<PresentationComment> Lines, IReadOnlyList<FlowPresentationComment> OnFlows, string To) kept = ([], [], string.Empty);
+
+    private IReadOnlyList<CommentWrite> writes = [];
+
+    private IReadOnlyList<FlowCommentWrite> flowWrites = [];
+
     /// <summary>
     /// The translations of every text, declared here since it renders no view of a map (audit 3.2.0): the structure and
     /// the summaries are always loaded, the comments of presentation are read beside.
     /// </summary>
-    public override WorkspaceContent Content => WorkspaceContent.Translations;
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations;
 
     public override string? AuditKind => AuditKinds.OriginLanguageChanged;
 
@@ -271,11 +277,13 @@ public sealed class ChangeOriginLanguageCommand(Guid projectId, string? language
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(beside);
+        kept = ([], [], string.Empty);
         var to = languages.Require(language, OriginLanguage.LanguageField);
         if (!LocalizedText.TakesTranslationIn(workspace.Project.SourceLanguage, to))
             return;
         var lines = await PresentationCommentRules.OfLiveStepsAsync(beside.Comments, workspace, cancellationToken);
         var onFlows = await FlowPresentationCommentRules.OfLiveFlowsAsync(beside.FlowComments, workspace, cancellationToken);
+        kept = (lines, onFlows, to);
         var comments = CommentWorkbook.List(workspace, lines, TranslationScope.Missing, [to])
             .Select(comment => new MissingText(CommentWorkbook.RowType, comment.StepId, comment.Code))
             .Concat(FlowCommentWorkbook.List(workspace, onFlows, TranslationScope.Missing, [to])
@@ -291,8 +299,28 @@ public sealed class ChangeOriginLanguageCommand(Guid projectId, string? language
         });
     }
 
-    public override OriginLanguageChange Execute(ProjectWorkspace workspace, OperationContext context) =>
-        OriginLanguage.Change(workspace, context, language, languages);
+    /// <summary>
+    /// The change of the core; the comments follow it (<see cref="CommentLineRules.OriginChanged"/>), their originals read
+    /// before it, as it gives the steps their new language.
+    /// </summary>
+    public override OriginLanguageChange Execute(ProjectWorkspace workspace, OperationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        var origins = workspace.All<Step>().ToDictionary(step => step.Id, step => step.SourceLanguage);
+        var flowOrigins = FlowPresentationCommentRules.Origins(workspace.All<Flow>(), origins);
+        writes = [.. CommentLineRules.OriginChanged([.. kept.Lines.Select(line => line.AsLine())], origins, kept.To, context).Select(CommentWrite.Of)];
+        flowWrites = [.. CommentLineRules.OriginChanged([.. kept.OnFlows.Select(line => line.AsLine())], flowOrigins, kept.To, context).Select(FlowCommentWrite.Of)];
+        return OriginLanguage.Change(workspace, context, language, languages);
+    }
+
+    public override async Task WriteBesideAsync(BesidePorts beside, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(beside);
+        if (writes.Count > 0)
+            await beside.Comments.WriteAsync(writes, cancellationToken);
+        if (flowWrites.Count > 0)
+            await beside.FlowComments.WriteAsync(flowWrites, cancellationToken);
+    }
 
     /// <summary>The If-Match of the request on the project.</summary>
     public static ChangeOriginLanguageCommand WithVersion(Guid projectId, string? language, LanguageSettings languages, int? version) =>

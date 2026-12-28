@@ -1,5 +1,5 @@
 // ProjectCodeQueriesTests.cs
-// The code proposed from a name and the free code of a project (3.4, lot 3, ADR 111 points 6 and 7): the rule of the trash called, one read, no writing, the administrator alone.
+// The code proposed from a name and the free code of a project (3.4, lot 3, ADR 111 points 6 and 7; 3.6, decision 137): the rule of the trash called, PROC made free by it, one read, no writing, the administrator alone.
 
 using Topogenia.Application.Commands;
 using Topogenia.Application.Ports;
@@ -74,7 +74,46 @@ public sealed class ProjectCodeQueriesTests
         Assert.Equal("ACHATS", (await fixture.Runner.RunAsync(new ProposeProjectCodeQuery("Achats"), Token)).Code);
         Assert.Equal("GDA", (await fixture.Runner.RunAsync(new ProposeProjectCodeQuery("Gestion des achats"), Token)).Code);
         Assert.Equal("TDFF", (await fixture.Runner.RunAsync(new ProposeProjectCodeQuery("Traitement des factures fournisseurs"), Token)).Code);
-        Assert.Null((await fixture.Runner.RunAsync(new ProposeProjectCodeQuery("発注"), Token)).Code);
+        // Decision 137: a name in another script receives PROC, free here.
+        Assert.Equal("PROC", (await fixture.Runner.RunAsync(new ProposeProjectCodeQuery("発注"), Token)).Code);
+    }
+
+    /// <summary>
+    /// Decision 137, point 3: PROC passes through the rule of the trash as any proposal, among the live projects and the
+    /// trash: PROC, then PROCA, then PROCB, its codes read once by its four letters. Its four letters are all kept: the series
+    /// is PROC, PROCA to PROCZ, PROCAA to PROCZZ, 703 codes; every one taken, the refusal of the codes of the trash used up,
+    /// with PROC and its start; one freed, it is given.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PROC_is_made_free_by_the_rule_of_the_trash(bool inTrash)
+    {
+        var fixture = Administrator(inTrash);
+        var (runner, reads) = Counting(fixture);
+        Assert.Equal("PROC", (await runner.RunAsync(new ProposeProjectCodeQuery("発注"), Token)).Code);
+        Assert.Equal(["PROC"], reads);
+
+        fixture.OtherProject("PROC", fixture.Project.Reader, MemberRole.Facilitator, inTrash);
+        Assert.Equal("PROCA", (await runner.RunAsync(new ProposeProjectCodeQuery("Закупки"), Token)).Code);
+        fixture.OtherProject("PROCA", fixture.Project.Reader, MemberRole.Facilitator, !inTrash);
+        Assert.Equal("PROCB", (await runner.RunAsync(new ProposeProjectCodeQuery("IT資産管理"), Token)).Code);
+        Assert.Equal(ProjectCodeRules.TrashCode("PROC", ["PROC", "PROCA"]), (await runner.RunAsync(new ProposeProjectCodeQuery("采购"), Token)).Code);
+        // A name the rule of the 3.4 reads keeps its own code; a Latin name too short still reads nothing.
+        Assert.Equal("ACHATS", (await runner.RunAsync(new ProposeProjectCodeQuery("発注 Achats"), Token)).Code);
+        reads.Clear();
+        Assert.Null((await runner.RunAsync(new ProposeProjectCodeQuery("rh"), Token)).Code);
+        Assert.Empty(reads);
+
+        const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        var series = letters.Select(letter => $"PROC{letter}").Concat(letters.SelectMany(first => letters.Select(second => $"PROC{first}{second}"))).ToList();
+        Assert.Equal(703, series.Prepend("PROC").Distinct(StringComparer.Ordinal).Count());
+        var full = Administrator(inTrash, ["PROC", .. series]);
+        var refusal = await Assert.ThrowsAsync<DomainException>(() => full.Runner.RunAsync(new ProposeProjectCodeQuery("発注"), Token));
+        Assert.Equal(("PROJET_CODES_CORBEILLE_EPUISES", RefusalKind.Conflict), (refusal.Code, refusal.Kind));
+        Assert.Equal([("code", (object?)"PROC"), ("prefix", "PROC")], refusal.Details.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => (pair.Key, pair.Value)));
+        Assert.Equal(1, full.Database.RemoveWhere<Project>(project => project.Code == "PROCQR"));
+        Assert.Equal("PROCQR", (await full.Runner.RunAsync(new ProposeProjectCodeQuery("発注"), Token)).Code);
     }
 
     [Fact]
@@ -137,7 +176,7 @@ public sealed class ProjectCodeQueriesTests
         var reads = new List<string>();
         var ports = fixture.Ports with { Projects = new CodeReads(fixture.Projects, reads) };
         var runner = new UserRunner(fixture.Project.Unit, new InMemoryAccessReader(fixture.Database), ports, fixture.Project.CurrentUser,
-            fixture.Project.Clock, AppSettings.Default, UsersFixture.Languages, fixture.Project.Versions, fixture.SignedIn);
+            fixture.Project.Clock, AppSettings.Default, UsersFixture.Languages, fixture.Project.Versions, fixture.SignedIn, fixture.Snapshot);
         return (runner, reads);
     }
 

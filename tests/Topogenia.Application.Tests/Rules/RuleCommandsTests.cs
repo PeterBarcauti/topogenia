@@ -71,7 +71,7 @@ internal static class MuseumRules
             return;
         var content = new SheetContent(null, "Prêter une œuvre", null, null, null, [], null) { RuleIds = validated };
         project.Database.Add(new StepSheetVersion(project.NextId(), sheetId, 1, SheetJson.Freeze(content), null, null,
-            project.Facilitator.Id, TestProject.Now));
+            project.Facilitator.Id, TestProject.Now) { SourceLanguage = "fr" });
     }
 
     public static IReadOnlyList<string> RuleIds(TestProject project) =>

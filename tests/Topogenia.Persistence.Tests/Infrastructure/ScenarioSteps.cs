@@ -58,7 +58,7 @@ public static class ScenarioSteps
             [SheetContentReader.FrequencyKey] = new("daily", null),
             [SheetContentReader.DurationKey] = new(null, 12.5m),
         },
-        rows.Select(row => (ProcedureLine?)new ProcedureLine(row, "ERP", "check")).ToList(),
+        rows.Select(row => (ProcedureLine?)new ProcedureLine(row, "Calc", "check")).ToList(),
         null);
 
     /// <summary>A project code (six capital letters) unique per call and per process, outside the ranges of the other helpers.</summary>

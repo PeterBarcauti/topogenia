@@ -9,6 +9,7 @@ using Topogenia.Application.OperationLog;
 using Topogenia.Application.Ports;
 using Topogenia.Application.Presentation;
 using Topogenia.Application.Queries;
+using Topogenia.Application.Steps;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Steps;
@@ -27,11 +28,19 @@ namespace Topogenia.Application.Exchange;
 /// configured), the label proposed for the new step, and the structure version of the project read.
 /// </summary>
 public sealed record PmapInsertionPreview(string? ProjectCode, string ProjectName, string Language, int Maps, int Lanes, int Steps, int Flows, int Sheets,
-    int Depth, int Room, IReadOnlyList<string> Uncertainties, int RemoteLocations, IReadOnlyList<string> DroppedLanguages, string Label, int StructureVersion);
+    int Depth, int Room, IReadOnlyList<string> Uncertainties, int RemoteLocations, IReadOnlyList<string> DroppedLanguages, string Label, int StructureVersion)
+{
+    /// <summary>The names several tools of the sheets of the file would bear in the project (3.6, ADR 163 point 5): those tools will keep their own, if the sheets are taken.</summary>
+    public required IReadOnlyList<SharedToolName> SharedTools { get; init; }
+}
 
 /// <summary>What an insertion wrote: the detailed step, its code, its new detailed map, what it holds, the languages left out.</summary>
 public sealed record PmapInserted(Guid StepId, string Code, Guid DetailMapId, int Maps, int Lanes, int Steps, int Flows, int Sheets,
-    IReadOnlyList<string> DroppedLanguages);
+    IReadOnlyList<string> DroppedLanguages)
+{
+    /// <summary>The names several tools of the file would have borne, those tools having kept their own (3.6, ADR 163 point 5); none without the sheets.</summary>
+    public required IReadOnlyList<SharedToolName> SharedTools { get; init; }
+}
 
 /// <summary>
 /// Where a new detailed step goes: a lane of the map open, a column and a row of it (RG-C04 when the cell is taken); or,
@@ -132,6 +141,39 @@ public static class PmapInsertionRules
     }
 
     /// <summary>
+    /// The language of origin of the texts of a file inserted under a map (3.6, decision 149 point 9): the one the file
+    /// declares (`project.language`), which it keeps (decision 108 point 9); the language of origin of the map otherwise,
+    /// never the default language of the installation that the reader put in its place. The preview, the label proposed,
+    /// its translations and the build of the detail read it alike.
+    /// </summary>
+    public static string TextLanguage(ProjectWorkspace workspace, Guid mapId, string language, bool declared)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        return declared ? language : workspace.LiveMap(mapId).SourceLanguage;
+    }
+
+    /// <summary>
+    /// The file with the language of its texts under the map <paramref name="mapId"/> (<see cref="TextLanguage"/>), taken once,
+    /// before the preview, the label proposed and its translations read it.
+    /// </summary>
+    public static PmapInsertionFile Hosted(ProjectWorkspace workspace, Guid mapId, PmapInsertionFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return file with { Language = TextLanguage(workspace, mapId, file.Language, file.LanguageDeclared) };
+    }
+
+    /// <summary>
+    /// The names several tools of the sheets of a file already <see cref="Hosted"/> would bear in the language of the
+    /// project, which owns its names of tools (3.6, ADR 163 point 5): said, never refused nor made one tool.
+    /// </summary>
+    public static IReadOnlyList<SharedToolName> SharedTools(ProjectWorkspace workspace, PmapInsertionFile file)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(file);
+        return file.Document.SharedTools(file.Language, workspace.Project.SourceLanguage);
+    }
+
+    /// <summary>
     /// The label proposed for the new step: the name of the project of the file in the language of the texts of the project
     /// when the file gives it, its name otherwise, cut to the length of a label, never inside a character.
     /// </summary>
@@ -189,11 +231,15 @@ public sealed class PmapInsertionPreviewQuery(Guid mapId, PmapInsertionFile file
         if (stepId is { } id && workspace.LiveStep(id).MapId != mapId)
             throw DomainException.NotFound();
         PmapInsertionRules.CheckLevel(workspace, named ?? throw new InvalidOperationException("The level of the project the file names is read before the projection."));
-        var document = file.Document;
+        var hosted = PmapInsertionRules.Hosted(workspace, mapId, file);
+        var document = hosted.Document;
         var counts = document.Counts;
-        return new PmapInsertionPreview(document.ProjectCode, document.ProjectName, file.Language, counts.Maps, counts.Lanes, counts.Steps, counts.Flows,
-            counts.Sheets, file.Depth, PmapInsertionRules.Room(workspace, mapId), document.Uncertainties, document.RemoteLocations, file.DroppedLanguages,
-            PmapInsertionRules.Label(workspace, file), workspace.Project.StructureVersion);
+        return new PmapInsertionPreview(document.ProjectCode, document.ProjectName, hosted.Language, counts.Maps, counts.Lanes, counts.Steps, counts.Flows,
+            counts.Sheets, hosted.Depth, PmapInsertionRules.Room(workspace, mapId), document.Uncertainties, document.RemoteLocations, hosted.DroppedLanguages,
+            PmapInsertionRules.Label(workspace, hosted), workspace.Project.StructureVersion)
+        {
+            SharedTools = PmapInsertionRules.SharedTools(workspace, hosted),
+        };
     }
 }
 
@@ -252,7 +298,10 @@ public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile fi
             FlowPresentationCommentRules.Origins(workspace.All<Flow>().Where(flow => flow.DeletedAt is null), steps), languages);
         var counts = built.Counts;
         inserted = new PmapInserted(step.Id, workspace.LiveStep(step.Id).Code, built.MapId, counts.Maps, counts.Lanes, counts.Steps, counts.Flows, counts.Sheets,
-            file.DroppedLanguages);
+            file.DroppedLanguages)
+        {
+            SharedTools = withSheets ? PmapInsertionRules.SharedTools(workspace, PmapInsertionRules.Hosted(workspace, step.MapId, file)) : [],
+        };
         return inserted;
     }
 
@@ -298,19 +347,20 @@ public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsert
         CheckVersion(workspace);
         workspace.LiveMap(mapId);
         CheckLevel(workspace);
-        PmapInsertionRules.CheckDepth(workspace, mapId, File);
-        var proposed = PmapInsertionRules.Label(workspace, File);
+        var hosted = PmapInsertionRules.Hosted(workspace, mapId, File);
+        PmapInsertionRules.CheckDepth(workspace, mapId, hosted);
+        var proposed = PmapInsertionRules.Label(workspace, hosted);
         var chosen = string.IsNullOrWhiteSpace(label) ? proposed : label.Trim();
         var created = Place(workspace, context, chosen);
         if (chosen == proposed)
-            TranslationRules.WriteManual(workspace, context, TranslationObject.Step, created.Id, PmapInsertionRules.LabelTranslations(File), Languages);
+            TranslationRules.WriteManual(workspace, context, TranslationObject.Step, created.Id, PmapInsertionRules.LabelTranslations(hosted), Languages);
         return Build(workspace, context, workspace.LiveStep(created.Id));
     }
 
     /// <summary>
     /// The new step: in a cell (`StepOperations.Create`); on a flow of the map, that flow cut in two, in the lane chosen; or in
     /// the flow next to a step of the map (`StepInsertion.Insert`, before or after only), then moved into the lane chosen when
-    /// it is not the one it was put in, its flows following it.
+    /// it is not the one it was put in, its flows following it. A flow cut gives its mark « to check » with its label.
     /// </summary>
     private StepResult Place(ProjectWorkspace workspace, OperationContext context, string label)
     {
@@ -324,7 +374,7 @@ public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsert
         if (place.Position is not (InsertPosition.Before or InsertPosition.After))
             throw DomainException.InvalidValue("position");
         StructureEdits.LaneOfMap(workspace, mapId, place.LaneId);
-        return Moved(workspace, context, StepInsertion.Insert(workspace, context, new InsertStepRequest(anchor, place.Position, label)));
+        return Moved(workspace, context, MarkedCuts.Insert(workspace, context, new InsertStepRequest(anchor, place.Position, label)));
     }
 
     /// <summary>The new step moved into the lane chosen when it is not the one it was put in, its flows following it (a lane of another map: VALEUR_INVALIDE on `lane_id`; a deleted lane: COULOIR_SUPPRIME).</summary>
@@ -345,7 +395,7 @@ public sealed class InsertPmapCommand(IPmapFormat format, Guid mapId, PmapInsert
     /// lane: COULOIR_SUPPRIME.
     /// </summary>
     private StepResult OnFlow(ProjectWorkspace workspace, OperationContext context, Guid flowId, string label) =>
-        StepInsertion.InsertOnFlow(workspace, context, new InsertOnFlowRequest(mapId, flowId, place.LaneId, label));
+        MarkedCuts.InsertOnFlow(workspace, context, new InsertOnFlowRequest(mapId, flowId, place.LaneId, label));
 }
 
 /// <summary>

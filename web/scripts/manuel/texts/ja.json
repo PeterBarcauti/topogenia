@@ -1,0 +1,124 @@
+{
+  "codes": {
+    "sample": "KYUKA",
+    "target": "TARGET",
+    "milestone_project": "BEFORE",
+    "rule_prefix": "KYUKA"
+  },
+  "collection": "ja/templates/purchasing/purchasing.ja.pmaps",
+  "profile": "my-sso-profile",
+  "browser_locale": "ja-JP",
+  "purchase": {
+    "name": "購買依頼",
+    "lanes": {
+      "requester": "依頼者",
+      "buyer": "購買担当",
+      "management": "経営層"
+    },
+    "steps": {
+      "need": "購入ニーズの発生",
+      "enter": "購買依頼を入力",
+      "amount": "金額は 50 万円を超えますか？",
+      "approve": "支出を承認",
+      "order": "仕入先に発注",
+      "ordered": "発注済み"
+    },
+    "flows": {
+      "yes": "はい",
+      "no": "いいえ"
+    }
+  },
+  "prompt": "次のプロセスを説明し、そのマップを提案してください。従業員が購買依頼を入力します。金額が 50 万円を超える場合は、経営層が支出を承認します。購買担当が仕入先に発注します。",
+  "analysis": {
+    "request": "申請の処理を遅らせているのは何ですか？",
+    "message": "休暇申請について、確認すべき点が 3 つあります。",
+    "loop": {
+      "title": "修正のループ",
+      "detail": "規定どおりでない申請は入力に戻され、修正の期限も回数の上限もありません。",
+      "suggestion": "修正の期限を設け、期限を過ぎたら上長に知らせます。"
+    },
+    "re_entry": {
+      "title": "残日数の再入力",
+      "detail": "残日数を給与システムで参照し、その後、手作業で申請と比較しています。",
+      "suggestion": "申請フォームに残日数を表示します。"
+    },
+    "break": {
+      "title": "媒体の切り替え",
+      "detail": "申請はポータルから届きますが、上長の意見はメールで戻ります。",
+      "suggestion": "申請を入力するポータルで回答します。"
+    }
+  },
+  "command_bar": "E8 > E4 : 修正済み",
+  "document": "休暇予定表",
+  "milestones": {
+    "relabelled": "ポータルで残日数を参照",
+    "added": "給与計算を確認",
+    "name": "ワークショップ後",
+    "note": "2 つのステップをチームと見直しました。"
+  },
+  "rules": {
+    "files": {
+      "first": "休暇ルール集.json",
+      "second": "休暇ルール集-v2.json"
+    },
+    "notice": {
+      "title": "15 日前までの事前申請",
+      "text": "休暇申請は、休暇初日の 15 日前までに入力します。"
+    },
+    "balance": {
+      "title": "意見を出す前に残日数を参照",
+      "text": "上長は、意見を出す前に従業員の休暇残日数を参照します。",
+      "text_v2": "上長は、意見を出す前に従業員の休暇残日数とチームの休暇残日数を参照します。"
+    },
+    "summer": {
+      "title": "夏季休暇の申請は3月31日まで",
+      "text": "夏季休暇は、その年の3月31日までに申請します。"
+    },
+    "carry": {
+      "title": "未取得休暇の繰り越し",
+      "text": "5月31日の時点で未取得の休暇のうち、5 日分を翌年に繰り越します。"
+    }
+  },
+  "shared_label": "休暇の必要を申し出",
+  "v36": {
+    "second_language": "en",
+    "batch_language": "fr",
+    "batch_prefix": "[FR] ",
+    "notes": {
+      "step": "フォームを開いた時点で予定残日数が表示されるか確認する。",
+      "flow": "長期休暇の前は催促が多く発生する。",
+      "map": "[ホワイトボードで取消線] 2 日未満でも紙の承認印を求める"
+    },
+    "sheet": {
+      "translation": "Check leave entitlement and team cover before replying.",
+      "purpose": "回答する前に、取得可能日数とチームの稼働状況を確認する。",
+      "tool": "共有カレンダー"
+    },
+    "diagram_file": "ワークショップの図.png",
+    "improvement_effect": "申請者と上長の間のメールの往復が減ります。",
+    "board": {
+      "name": "備品の貸し出し",
+      "code": "BIHIN",
+      "lanes": {
+        "requester": "申請者",
+        "store": "備品管理"
+      },
+      "steps": {
+        "need": "貸出の希望",
+        "slip": "貸出票に記入",
+        "prepare": "備品を準傭する",
+        "handed": "備品の受け渡し"
+      },
+      "flow": "記入済み",
+      "notes": {
+        "step": "返却予定日を控える",
+        "flow": "待ち時間を短縮したい",
+        "map": "[取消線] 現金での預り金"
+      },
+      "uncertainties": {
+        "word": "ステップ e3：表記をそのまま転記（「準傭」）。",
+        "arrow": "矢印 e3 から e4：矢じりのない線。"
+      }
+    }
+  }
+}

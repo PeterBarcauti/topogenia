@@ -1,17 +1,18 @@
 // ExportSvgDialog.tsx
-// Exports the map shown as an image SVG (plan 3.1, L7): the copy of the map inside it on option, unticked by default (as draw.io offers it), never for a project « Strictement confidentiel », whose classification is read when the dialog opens.
+// Exports the map shown as an image SVG (plan 3.1, L7): the copy of the map inside it on option, unticked by default (as draw.io offers it), never for a project « Strictement confidentiel », whose classification is read when the dialog opens; its notes hidden on option (3.6, lot 13).
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../../api/client.ts';
+import { api, type Schema } from '../../../api/client.ts';
 import { PRODUCT_NAME } from '../../../shared/i18n/i18n.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { exportMap } from '../state/actions/exports.ts';
 import { useEditor } from '../state/EditorContext.tsx';
+import { ExportNoteOptions, useNotesBox } from './ExportNoteOptions.tsx';
 
 export interface ExportSvgDialogProps {
-  readonly projectId: string;
+  readonly map: Schema<'MapView'>;
   readonly onClose: () => void;
 }
 
@@ -30,17 +31,18 @@ function useClassification(projectId: string): string | null {
   return classification;
 }
 
-export function ExportSvgDialog({ projectId, onClose }: ExportSvgDialogProps) {
+export function ExportSvgDialog({ map, onClose }: ExportSvgDialogProps) {
   const { t } = useTranslation();
   const editor = useEditor();
-  const classification = useClassification(projectId);
+  const classification = useClassification(map.project_id);
+  const notes = useNotesBox();
   const [editable, setEditable] = useState(false);
   const refused = classification === 'strictly_confidential';
   const offered = classification !== null && !refused;
 
   const submit = () => {
     onClose();
-    void exportMap(editor, 'svg', { editable: offered && editable });
+    void exportMap(editor, 'svg', { editable: offered && editable, ...notes.asked });
   };
 
   const footer = (
@@ -58,6 +60,8 @@ export function ExportSvgDialog({ projectId, onClose }: ExportSvgDialogProps) {
         <span>{t('export.svg_editable')}</span>
       </label>
       <p id="export-svg-editable-help" className="field-hint">{refused ? t('export.svg_editable_refused') : t('export.svg_editable_help', { name: PRODUCT_NAME })}</p>
+      <ExportNoteOptions map={map} box={notes} />
+      {offered && editable && notes.hidden && (map.notes ?? []).length > 0 && <p className="dialog-note">{t('note_export.copy_keeps')}</p>}
     </Dialog>
   );
 }

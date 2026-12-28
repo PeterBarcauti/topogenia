@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "file_read_encoding": "« {{name}} » lu dans le champ ({{encoding}})."
+    }
+  },
+  "locale": {
+    "encoding": "windows-1252"
+  }
+}

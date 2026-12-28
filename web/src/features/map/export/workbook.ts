@@ -1,9 +1,10 @@
 // workbook.ts
-// The workbook of a map built in the browser: its steps, its links and its RACI matrix, the value stream with its layer on, frozen bold headers on the colour of the tables, letters centred on their colour, the classification in the print header (annex B 2.14, S-4.1-08, ADR 066, spec 14.9).
+// The workbook of a map built in the browser: its steps, its links and its RACI matrix, the value stream with its layer on, frozen bold headers on the colour of the tables, letters centred on their colour, the classification in the print header, the sheet « Carte » with its picture last when given (annex B 2.14, S-4.1-08, ADR 066, spec 14.9, B7).
 
-import type { Worksheet } from 'exceljs';
+import type { Workbook, Worksheet } from 'exceljs';
 import type { Schema } from '../../../api/client.ts';
 import { WORKBOOK_TYPE } from '../../../shared/download.ts';
+import { listed } from '../../../shared/i18n/assembly.ts';
 import { PRODUCT_NAME, type Translate } from '../../../shared/i18n/i18n.ts';
 import { flowText, laneName, stepLabel } from '../model/mapLayout.ts';
 import { raciLetters, raciMatrix, rolesOf, type RaciLetter } from '../model/raci.ts';
@@ -60,13 +61,15 @@ function stepsSheet(map: MapView, language: string, t: Translate): Sheet {
       .sort(order)
       .map((target) => target.code)
       .join(', ');
-  const withLetter = (step: StepView, letter: RaciLetter) =>
+  // The lanes of a letter as the language lists them: the reading of a table cuts at the comma of every writing (tableImport).
+  const withLetter = (step: StepView, letter: RaciLetter) => listed(
     [...rolesOf(map, step)]
       .filter(([, role]) => role === letter)
       .map(([id]) => id)
       .sort((a, b) => (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0))
-      .map(lane)
-      .join(', ');
+      .map(lane),
+    t,
+  );
   return {
     name: t('export.sheet_steps'),
     headers: [t('raci.column_code'), t('export.path'), t('raci.column_step'), t('export.type'), t('raci.names.R'), ...letters.map((letter) => t(`raci.names.${letter}`)),
@@ -182,14 +185,41 @@ export interface WorkbookFacts {
   readonly classification: string;
 }
 
-/** The workbook to download, written by exceljs loaded on demand (B-0-04); its creator is the product (B-2.14-31). */
-export async function buildMapWorkbook(sheets: readonly Sheet[], facts: WorkbookFacts, look: WorkbookLook): Promise<Blob> {
+/** The picture of the map for its last sheet (B7): the name of the sheet, a JPEG as a data address, its size in pixels. */
+export interface MapPicture {
+  readonly name: string;
+  readonly dataUrl: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The sheet « Carte »: the classification in its first cell and in the print header (an image saved from Excel loses the
+ * header), the picture under it, a JPEG declared as such, the sheet printed on one landscape page; no filter, no frozen row.
+ */
+function writePicture(book: Workbook, picture: MapPicture, classification: string): void {
+  const sheet = book.addWorksheet(sheetName(picture.name));
+  sheet.getCell('A1').value = classification;
+  sheet.getCell('A1').numFmt = TEXT_FORMAT;
+  sheet.getCell('A1').font = { bold: true };
+  sheet.headerFooter.oddHeader = printHeader(classification);
+  sheet.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
+  const image = book.addImage({ base64: picture.dataUrl, extension: 'jpeg' });
+  sheet.addImage(image, { tl: { col: 0, row: 2 }, ext: { width: picture.width, height: picture.height } });
+}
+
+/**
+ * The workbook to download, written by exceljs loaded on demand (B-0-04); its creator is the product (B-2.14-31). The sheet
+ * of the picture of the map, when given, comes last and moves no other sheet (B7).
+ */
+export async function buildMapWorkbook(sheets: readonly Sheet[], facts: WorkbookFacts, look: WorkbookLook, picture?: MapPicture): Promise<Blob> {
   const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
   book.creator = PRODUCT_NAME;
   book.title = facts.title;
   book.created = new Date();
   for (const sheet of sheets) writeSheet(book.addWorksheet(sheetName(sheet.name), { views: [{ state: 'frozen', ySplit: 1 }] }), sheet, look, facts.classification);
+  if (picture !== undefined) writePicture(book, picture, facts.classification);
   const buffer = await book.xlsx.writeBuffer();
   return new Blob([buffer], { type: WORKBOOK_TYPE });
 }

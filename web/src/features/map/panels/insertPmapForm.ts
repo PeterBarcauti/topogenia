@@ -1,5 +1,5 @@
 // insertPmapForm.ts
-// The state of the insertion of a .pmap file as a detailed step, or of the replacement of a detail by one (3.3, F-208): the text read by the host a little after its last change, the label and the place of the step, the sheets on option, the sending in one operation.
+// The state of the insertion of a .pmap file as a detailed step, or of the replacement of a detail by one (3.3, F-208): the text read by the host a little after its last change, the file kept with its encoding and the origin language of the host map (plan III.C), the label and the place of the step, the sheets on option, the sending in one operation.
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +8,9 @@ import { isApiError } from '../../../api/errors.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
 import { isCollection } from '../../project/files/collection.ts';
-import { conversionMessage, pmapOfFile, ZIP_SIGNATURE } from '../../project/files/fileConversion.ts';
+import { ZIP_SIGNATURE } from '../../project/files/fileConversion.ts';
 import { faultsOf, type FileFault } from '../../project/files/fileFaults.ts';
+import { useOpenSource } from '../../project/files/useOpenSource.ts';
 import type { GridCell } from '../model/geometry/grid.ts';
 import { laneRanks, lanesInOrder, readingOrder } from '../model/readingOrder.ts';
 import type { MapEditor } from '../state/editor.ts';
@@ -157,27 +158,74 @@ function showInserted(editor: MapEditor, stepId: string) {
 }
 
 /**
- * The text of a file chosen, or why it is refused. Beyond what the host reads, it is said too large before it is read whole
- * in the page; a package of exchange is imported as a project, never inserted (audit of the copy 64, P2-06; the opening
- * says it too, AR-154).
+ * Why a file read for an insertion is refused before its text is shown: a package of exchange, imported as a project, never
+ * inserted (audit of the copy 64, P2-06; the opening says it too, AR-154); a collection, opened as projects; nothing else.
  */
-async function readInserted(file: File, t: Translate, raciLetters: string): Promise<{ text: string } | { refusal: string }> {
-  if (file.size > INSERTED_BYTES_MAX) return { refusal: t('files.insert_too_large', { max: INSERTED_BYTES_MAX / (1024 * 1024) }) };
-  try {
-    const converted = await pmapOfFile(file, t, raciLetters);
-    const text = converted ?? await file.text();
-    return converted === null && text.startsWith(ZIP_SIGNATURE) ? { refusal: t('files.insert_package') } : { text };
-  } catch (caught) {
-    return { refusal: conversionMessage(caught, t) ?? t('files.unreadable') };
-  }
+function refusalOf(text: string, file: File | null, t: Translate): string | null {
+  if (file !== null && text.startsWith(ZIP_SIGNATURE)) return t('files.insert_package');
+  return isCollection(text) ? t('files.insert_collection') : null;
+}
+
+/** A refusal shown until the text it was said of changes. */
+interface Failure {
+  readonly content: string;
+  readonly error: InsertionError;
+}
+
+/** The text of the dialog, the name of its file, the refusal of the reading or of the sending. */
+interface InsertedText {
+  readonly content: string;
+  readonly fileName: string | null;
+  readonly failure: Failure | null;
+}
+
+/**
+ * The text of the dialog and the file kept while it is not edited by hand (plan III.C, C1 and C2): a table becomes a .pmap
+ * in the encoding of the list « Codage » and in the origin language of the host map, written in it; a file chosen empties
+ * the text at once, while it is read (r1), so that « Insérer » never sends a file chosen before, a package or a collection
+ * chosen included, said refused; a file refused by its reading names its file. Only a file too large, refused before it
+ * is read, and a collection pasted by hand leave the text as it was.
+ */
+function useInsertedText(map: MapView, t: Translate) {
+  // The text, its file and the refusal in one state, written by functions: a refusal is kept with the text set just before, even before the next render (r1).
+  const [state, setState] = useState<InsertedText>({ content: '', fileName: null, failure: null });
+  const put = (content: string, fileName: string | null) => { setState((current) => ({ ...current, content, fileName })); };
+  const fail = (error: InsertionError) => { setState((current) => ({ ...current, failure: { content: current.content, error } })); };
+  const refuse = (message: string) => { fail({ message, faults: [] }); };
+  const shown = (text: string, file: File | null, conversion: string | null) => {
+    const refusal = conversion === null ? refusalOf(text, file, t) : null;
+    if (refusal !== null) {
+      refuse(refusal);
+      return;
+    }
+    put(text, file?.name ?? null);
+    if (conversion !== null) refuse(conversion);
+  };
+  const source = useOpenSource({ raciLetters: map.raci_letters, fixed: map.source_language }, (read) => { shown(read.text, read.file, read.refusal); });
+  return {
+    ...state, fail, source,
+    edit: (text: string) => {
+      source.forget();
+      shown(text, null, null);
+    },
+    // Beyond what the host reads, a file is said too large before it is read whole in the page.
+    readFile: (file: File | undefined) => {
+      if (file === undefined) return;
+      if (file.size > INSERTED_BYTES_MAX) refuse(t('files.insert_too_large', { max: INSERTED_BYTES_MAX / (1024 * 1024) }));
+      else {
+        put('', file.name);
+        source.read(file);
+      }
+    },
+  };
 }
 
 /** The whole state of the dialog, and what it does: read a file, send the copy. */
 export function useInsertForm(editor: MapEditor, map: MapView, origin: InsertionOrigin, onClose: () => void) {
   const { t } = useTranslation();
   const { stepId, cell } = origin;
-  const [content, setContent] = useState('');
-  const [fileName, setFileName] = useState<string | null>(null);
+  const text = useInsertedText(map, t);
+  const { content, failure, fail } = text;
   const [round, setRound] = useState(0);
   const read = usePreview(map.id, content, stepId, round);
   const [label, setLabel] = useState<string | null>(null);
@@ -185,27 +233,10 @@ export function useInsertForm(editor: MapEditor, map: MapView, origin: Insertion
   const [place, setPlace] = useState(first);
   const [withSheets, setWithSheets] = useState(true);
   const [sending, setSending] = useState(false);
-  const [failure, setFailure] = useState<{ content: string; error: InsertionError } | null>(null);
   const preview = read.preview;
   const chosenLabel = (label ?? preview?.label ?? '').trim();
   const tooDeep = preview !== null && preview.depth > preview.room;
   const ready = !sending && preview !== null && !tooDeep && (stepId !== undefined || (chosenLabel !== '' && place.laneId !== ''));
-
-  const changeContent = (text: string, file: string | null) => {
-    // A collection is opened as projects, never inserted: said before anything is sent, the text left as it was.
-    if (isCollection(text)) {
-      setFailure({ content, error: { message: t('files.insert_collection'), faults: [] } });
-      return;
-    }
-    setContent(text);
-    setFileName(file);
-  };
-  const readFile = async (file: File | undefined) => {
-    if (file === undefined) return;
-    const read = await readInserted(file, t, map.raci_letters);
-    if ('text' in read) changeContent(read.text, file.name);
-    else setFailure({ content, error: { message: read.refusal, faults: [] } });
-  };
 
   const submit = async () => {
     if (preview === null) return;
@@ -222,8 +253,7 @@ export function useInsertForm(editor: MapEditor, map: MapView, origin: Insertion
         refused = caught;
         return null;
       }
-    });
-    setSending(false);
+    }).finally(() => { setSending(false); });
     if (reply !== null) {
       editor.notify(t('files.inserted', { steps: preview.steps, maps: preview.maps }), 'success');
       if (reply.id !== null) {
@@ -234,7 +264,8 @@ export function useInsertForm(editor: MapEditor, map: MapView, origin: Insertion
       return;
     }
     if (refused === null) return;
-    setFailure({ content, error: { message: messageOf(refused), faults: faultsOf(refused) } });
+    // Said with the text shown now, whatever it became while the host answered: the refusal of a sending is always read.
+    fail({ message: messageOf(refused), faults: faultsOf(refused) });
     // A map changed since the preview: it is read again, and the file with it.
     if (isApiError(refused) && refused.status === 409) {
       void editor.reload();
@@ -244,6 +275,6 @@ export function useInsertForm(editor: MapEditor, map: MapView, origin: Insertion
 
   // A refusal of the sending or of the reading of a file stays until the text changes; the reading of the host comes after it.
   const error = failure !== null && failure.content === content ? failure.error : read.error;
-  return { content, fileName, preview, error, label: label ?? preview?.label ?? '', place, offeredFlow: first.flow, withSheets, ready, tooDeep,
-    changeContent, readFile, submit, setLabel, setPlace, setWithSheets };
+  return { content, fileName: text.fileName, source: text.source, preview, error, label: label ?? preview?.label ?? '', place, offeredFlow: first.flow, withSheets, ready, sending, tooDeep,
+    edit: text.edit, readFile: text.readFile, submit, setLabel, setPlace, setWithSheets };
 }

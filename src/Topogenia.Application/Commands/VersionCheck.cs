@@ -20,9 +20,8 @@ public sealed class VersionCheck
     private readonly Func<ProjectWorkspace, IVersionedRecord?> find;
     private readonly bool goneIsReached;
 
-    private VersionCheck(RecordKey key, int expected, Func<ProjectWorkspace, IVersionedRecord?> find, bool goneIsReached = false)
+    private VersionCheck(int expected, Func<ProjectWorkspace, IVersionedRecord?> find, bool goneIsReached = false)
     {
-        Key = key;
         Expected = expected;
         this.find = find;
         this.goneIsReached = goneIsReached;
@@ -30,8 +29,6 @@ public sealed class VersionCheck
 
     /// <summary>The version of a record the client did not read, since it did not exist: the records start at 1.</summary>
     public const int NoRecord = 0;
-
-    public RecordKey Key { get; }
 
     public int Expected { get; }
 
@@ -45,14 +42,24 @@ public sealed class VersionCheck
 
     /// <summary>The expected version of a record of type <typeparamref name="T"/>.</summary>
     public static VersionCheck Of<T>(RecordKey key, int expected)
-        where T : class, IVersionedRecord => new(key, expected, workspace => workspace.Find<T>(key));
+        where T : class, IVersionedRecord => new(expected, workspace => workspace.Find<T>(key));
+
+    /// <summary>
+    /// The expected version of the record a request does not name itself, found on the workspace: the sheet that bears an
+    /// operation, the summary named by its map (3.6, the entry of a translation).
+    /// </summary>
+    public static VersionCheck OfFound(int expected, Func<ProjectWorkspace, IVersionedRecord?> find)
+    {
+        ArgumentNullException.ThrowIfNull(find);
+        return new(expected, find);
+    }
 
     /// <summary>
     /// The expected version of a record the request erases: a record already gone is the state asked, whatever version the
     /// client read (AR-107); a record still there is checked as by <see cref="Of{T}"/>.
     /// </summary>
     public static VersionCheck OfErasure<T>(RecordKey key, int expected)
-        where T : class, IVersionedRecord => new(key, expected, workspace => workspace.Find<T>(key), goneIsReached: true);
+        where T : class, IVersionedRecord => new(expected, workspace => workspace.Find<T>(key), goneIsReached: true);
 
     /// <summary>
     /// INTROUVABLE when the record is not in the workspace (unless the client read none, or the request erases it),
@@ -70,7 +77,7 @@ public sealed class VersionCheck
             return;
         throw DomainException.Conflict(ErrorCodes.VersionConflict, new Dictionary<string, object?>
         {
-            ["object"] = Key.Type,
+            ["object"] = record.Key.Type,
             ["updated_by"] = record.UpdatedBy ?? (record as ICreationAudited)?.CreatedBy,
             ["updated_at"] = record.UpdatedAt ?? (record as ICreationAudited)?.CreatedAt,
         });

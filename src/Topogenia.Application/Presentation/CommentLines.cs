@@ -131,6 +131,23 @@ public static class CommentLineRules
         return writes;
     }
 
+    /// <summary>
+    /// What the change of the language of origin of a project changes in the comments (ADR 100), among the lines kept and
+    /// the languages of origin of their subjects before it (<paramref name="origins"/>): the line in the new language
+    /// becomes the original and the former original its translation, both texts typed, as the closed core keeps the former
+    /// original of its texts. Written by the assistant or a workbook and left so, the former original would fall at the
+    /// next change of the new one. The lines in the other languages stay as they are.
+    /// </summary>
+    public static IReadOnlyList<CommentLineWrite> OriginChanged(IReadOnlyList<CommentLine> kept, IReadOnlyDictionary<Guid, string> origins, string to,
+        OperationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(kept);
+        ArgumentNullException.ThrowIfNull(origins);
+        return [.. kept
+            .Where(line => IsAutomatic(line.Source) && origins.TryGetValue(line.SubjectId, out var from) && from != to && (line.Language == from || line.Language == to))
+            .Select(line => Write(line.SubjectId, line.Language, line.Text, CommentSource.Manual, line, context))];
+    }
+
     /// <summary>The line of a subject in a language written over the one kept (none: created), its version moved on by one, by the actor of the context at its time.</summary>
     public static CommentLineWrite Write(Guid subjectId, string language, string text, CommentSource source, CommentLine? kept, OperationContext context)
     {

@@ -54,9 +54,10 @@ public sealed class CommandTemplateTests
     {
         // The change of the language of origin reads the translations of every text and renders no view of a map: what
         // it loads must not depend on the content of the view (the comments are read beside, the summaries always are).
+        // Since the lot 13 it exchanges the texts of the sheets, of the documents and of the pain points too (13.14).
         var languages = new LanguageSettings(["fr", "en"], "fr", new Dictionary<string, string> { ["fr"] = "Acteur 1" });
         var command = new ChangeOriginLanguageCommand(Guid.NewGuid(), "en", languages);
-        Assert.Equal(WorkspaceContent.Translations, command.Content);
+        Assert.Equal(WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations, command.Content);
     }
 
     [Fact]

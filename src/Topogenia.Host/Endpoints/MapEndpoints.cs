@@ -2,6 +2,8 @@
 // The HTTP entry points of a map and of its lanes: read, history, action plan, comments of presentation, undo, redo, delete the detail, reattach, lanes and their rows (annex A 1, spec 3.6, ADR 096, ADR 099).
 
 using Microsoft.AspNetCore.Mvc;
+using Topogenia.Application.Assistant;
+using Topogenia.Application.Exchange;
 using Topogenia.Host.Api.Assistant;
 using Topogenia.Host.Api.Exchange;
 using Topogenia.Host.Api.Lanes;
@@ -44,11 +46,15 @@ public static class MapEndpoints
         // The copy of the map and of the maps below it that an image carries (plan 3.1, L7), as the copy of a project.
         maps.MapPut("/summaries", async (Guid id, MapSummariesBody body, MapSummaryApi api, CancellationToken token) =>
             TypedResults.Ok(await api.WriteAsync(id, body, token)));
-        maps.MapGet("/pmap", async (Guid id, string? purpose, PmapApi api, HttpResponse response, CancellationToken token) =>
+        maps.MapGet("/pmap", async (Guid id, string? purpose, [FromQuery(Name = "compatible_35")] string? compatible35, PmapApi api, HttpResponse response,
+            CancellationToken token) =>
         {
-            var copy = await api.MapCopyAsync(id, purpose, token);
+            var copy = await api.MapCopyAsync(id, purpose, compatible35, token);
             if (copy.DepthCut)
                 response.Headers[PmapApi.WarningHeader] = PmapApi.DepthTruncatedWarning;
+            // A text without a name of file is shown or printed, never kept: nothing to announce.
+            if (copy.FileName is not null)
+                response.Headers[PmapApi.LeftOutHeader] = PmapApi.LeftOutValue(PmapLeftOutView.Of(copy));
             return TypedResults.File(System.Text.Encoding.UTF8.GetBytes(copy.Content), "text/plain; charset=utf-8", copy.FileName);
         }).Produces(StatusCodes.Status200OK, typeof(Stream), "text/plain");
         // A .pmap file inserted as a detailed step (3.3, F-208): its preview, then its copy in one operation with If-Match.
@@ -62,24 +68,7 @@ public static class MapEndpoints
         maps.MapPut("/lane-order", async (Guid id, [FromBody] List<Guid> order, LaneApi api, CancellationToken token) =>
             TypedResults.Ok(await api.ReorderAsync(id, order, token)));
 
-        // The panel of the assistant (3.0): its state, the exchange in a stream of JSON lines, the prompt copied, the reply pasted.
-        var limit = new RequestSizeLimitAttribute(AssistantPanelApi.BodyLimit);
-        maps.MapGet("/assistant", async (Guid id, AssistantPanelApi api, CancellationToken token) => TypedResults.Ok(await api.StatusAsync(id, token)))
-            .WithTags("Assistant");
-        maps.MapPost("/assistant/exchanges", async (Guid id, AssistantAskBody body, AssistantPanelApi api, HttpContext http, CancellationToken token) =>
-        {
-            await api.ExchangeAsync(id, body, http, token);
-            return TypedResults.Empty;
-        }).WithMetadata(limit).Produces<AssistantEvent>(StatusCodes.Status200OK, AssistantPanelApi.StreamType).WithTags("Assistant");
-        maps.MapPost("/assistant/prompt", async (Guid id, AssistantAskBody body, AssistantPanelApi api, CancellationToken token) =>
-            TypedResults.Ok(await api.PromptAsync(id, body, token))).WithMetadata(limit).WithTags("Assistant");
-        maps.MapPost("/assistant/replies", async (Guid id, AssistantPasteBody body, AssistantPanelApi api, CancellationToken token) =>
-            TypedResults.Ok(await api.PastedAsync(id, body, token))).WithMetadata(limit).WithTags("Assistant");
-        // A proposal on the map open (3.0, lot 3): its preview, and its application in one operation with If-Match.
-        maps.MapPost("/assistant/preview", async (Guid id, ProposalBody body, ProposalApi api, CancellationToken token) =>
-            TypedResults.Ok(await api.PreviewAsync(id, body, token))).WithMetadata(limit).WithTags("Assistant");
-        maps.MapPost("/assistant/apply", async (Guid id, ProposalBody body, [FromHeader(Name = "If-Match")] string? ifMatch, ProposalApi api,
-            CancellationToken token) => TypedResults.Ok(await api.ApplyAsync(id, body, ifMatch, token))).WithMetadata(limit).WithTags("Assistant");
+        MapAssistantRoutes(maps);
 
         var lanes = routes.MapGroup("/api/lanes/{id:guid}").WithTags("Lanes");
         lanes.MapPatch("", async (Guid id, UpdateLaneBody body, [FromHeader(Name = "If-Match")] string? ifMatch, LaneApi api, CancellationToken token) =>
@@ -89,5 +78,53 @@ public static class MapEndpoints
         // Rows inserted into a lane, or an empty row taken out (3.1, ADR 096): the steps and passages under them move, one operation.
         lanes.MapPost("/rows", async (Guid id, InsertRowsBody body, LaneApi api, CancellationToken token) => TypedResults.Ok(await api.InsertRowsAsync(id, body, token)));
         lanes.MapDelete("/rows/{row:int}", async (Guid id, int row, LaneApi api, CancellationToken token) => TypedResults.Ok(await api.RemoveRowAsync(id, row, token)));
+    }
+
+    /// <summary>
+    /// The routes of the assistant on a map: its panel, the translation of the whole project by batches, the proposal on the map
+    /// open.
+    /// </summary>
+    private static void MapAssistantRoutes(RouteGroupBuilder maps)
+    {
+        // The panel of the assistant (3.0): its state, the exchange in a stream of JSON lines, the prompt copied, the reply pasted. Each body
+        // of the assistant is bounded by what it may hold and read once the right is granted (independent review of the rights, M-DD-1).
+        var limit = new RequestSizeLimitAttribute(AssistantPanelApi.BodyLimit);
+        maps.MapGet("/assistant", async (Guid id, AssistantPanelApi api, CancellationToken token) => TypedResults.Ok(await api.StatusAsync(id, token)))
+            .WithTags("Assistant");
+        maps.MapPost("/assistant/exchanges", async (Guid id, AssistantPanelApi api, HttpContext http, CancellationToken token) =>
+        {
+            await api.ExchangeAsync(id, http, token);
+            return TypedResults.Empty;
+        }).WithMetadata(limit).Accepts<AssistantAskBody>("application/json").Produces<AssistantEvent>(StatusCodes.Status200OK, AssistantPanelApi.StreamType).WithTags("Assistant");
+        maps.MapPost("/assistant/prompt", async (Guid id, HttpRequest request, AssistantPanelApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.PromptAsync(id, request, token))).WithMetadata(limit).Accepts<AssistantAskBody>("application/json").WithTags("Assistant");
+        maps.MapPost("/assistant/replies", async (Guid id, HttpRequest request, AssistantPanelApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.PastedAsync(id, request, token))).WithMetadata(new RequestSizeLimitAttribute(AssistantPanelApi.PastedLimit))
+            .Accepts<AssistantPasteBody>("application/json").WithTags("Assistant");
+        // A translation of the whole project by batches (3.6, lot 13, cadrage 6.1): the run by a model in a stream of JSON lines; the batches
+        // planned, the batch copied and the reply pasted when no model is configured.
+        var resumed = new RequestSizeLimitAttribute(AssistantTranslationApi.ResumeLimit);
+        maps.MapPost("/assistant/translations", async (Guid id, AssistantTranslationApi api, HttpContext http, CancellationToken token) =>
+        {
+            await api.RunAsync(id, http, token);
+            return TypedResults.Empty;
+        }).WithMetadata(resumed).Accepts<TranslationAsk>("application/json").Produces<TranslationEvent>(StatusCodes.Status200OK, AssistantPanelApi.StreamType).WithTags("Assistant");
+        // Whether a run of the project in a language is still under way, the batch a stop lets end included (review L): « Resume » waits for it.
+        maps.MapGet("/assistant/translations/run", async (Guid id, string? language, AssistantTranslationApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.StateAsync(id, language, token))).WithTags("Assistant");
+        maps.MapPost("/assistant/translations/plan", async (Guid id, HttpRequest request, AssistantTranslationApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.PlanAsync(id, request, token))).WithMetadata(resumed).Accepts<TranslationAsk>("application/json").WithTags("Assistant");
+        maps.MapPost("/assistant/translations/prompt", async (Guid id, HttpRequest request, AssistantTranslationApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.CopyAsync(id, request, token))).Accepts<TranslationCopyAsk>("application/json").WithTags("Assistant");
+        maps.MapPost("/assistant/translations/replies", async (Guid id, HttpRequest request, AssistantTranslationApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.PasteAsync(id, request, token))).WithMetadata(new RequestSizeLimitAttribute(AssistantTranslationApi.ReplyLimit))
+            .Accepts<TranslationPasteAsk>("application/json").WithTags("Assistant");
+        // A proposal on the map open (3.0, lot 3): its preview, and its application in one operation with If-Match.
+        var proposal = new RequestSizeLimitAttribute(ProposalApi.BodyLimit);
+        maps.MapPost("/assistant/preview", async (Guid id, HttpRequest request, ProposalApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.PreviewAsync(id, request, token))).WithMetadata(proposal).Accepts<ProposalBody>("application/json").WithTags("Assistant");
+        maps.MapPost("/assistant/apply", async (Guid id, HttpRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, ProposalApi api,
+            CancellationToken token) => TypedResults.Ok(await api.ApplyAsync(id, request, ifMatch, token))).WithMetadata(proposal)
+            .Accepts<ProposalBody>("application/json").WithTags("Assistant");
     }
 }

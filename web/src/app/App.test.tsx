@@ -249,7 +249,7 @@ describe('Ctrl+S of a project linked to its shared file (ADR 129 point 13, B-2.5
       code: 'CONGES', projectId: GUID_A, handle, fileName: handle.name, contentSha256: 'a'.repeat(64), structureVersion: 3,
       exchangedAt: '2026-11-28T09:00:00.000Z', stamp: { lastModified: 1, size: 1 },
     }));
-    fakeApi({ [`GET /api/projects/${GUID_A}`]: { json: { id: GUID_A, code: 'CONGES', name: 'Conges', version: 1, structure_version: 3 } } });
+    fakeApi({ [`GET /api/projects/${GUID_A}`]: { json: { id: GUID_A, code: 'CONGES', name: 'Conges', source_language: 'fr', name_translations: {}, version: 1, structure_version: 3 } } });
     start(fakeSource([profileOf({ desktop: true })]).source, { ...SCREENS, home: () => <p>home</p> });
     await screen.findByText('home');
     // Nothing shown is linked: all is saved, as before.
@@ -267,5 +267,15 @@ describe('Ctrl+S of a project linked to its shared file (ADR 129 point 13, B-2.5
     expect(await screen.findByTestId('sharing-fault-text')).toHaveTextContent(i18next.t('sharing.fault.denied'));
     expect(queryPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
     expect(toasts.getState().toasts.map((toast) => toast.text)).toEqual([i18next.t('app.autosaved')]);
+  });
+});
+
+describe('the tooltip of the brand, by the language of the interface (task 2.22, reprise c)', () => {
+  it('joins the home and the name with its version by the Japanese middle dot, without a space, in Japanese', async () => {
+    start(fakeSource([profileOf({ language: 'ja', effective_language: 'ja' })]).source);
+    const brand = await screen.findByTestId('header-brand');
+    await waitFor(() => {
+      expect(brand).toHaveAttribute('title', `ホームに戻る・${i18next.t('app.name')} ${__APP_VERSION__}`);
+    });
   });
 });

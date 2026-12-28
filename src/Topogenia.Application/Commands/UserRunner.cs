@@ -21,7 +21,11 @@ namespace Topogenia.Application.Commands;
 /// <item>a request that names a project gets it from <see cref="IAccessReader"/> in the expected state, live or in the
 /// trash (INTROUVABLE otherwise, or for a non-member), with the role it declares;</item>
 /// <item>a request that writes runs whole in one unit of work, with a new operation context on each attempt (ADR 030, 033);
-/// a read runs each port call in one consistent read (ADR 031);</item>
+/// a read runs each port call in one consistent read (ADR 031), or all of them in the same one when its answer puts
+/// several together (<see cref="UserRequest{TResult}.ReadsInSnapshot"/>, ADR 164);</item>
+/// <item>a request that writes from a project it does not lock reads it first, whole, in one consistent read of its own
+/// (<see cref="UserRequest{TResult}.PreparesInSnapshot"/>, ADR 164): the right is checked before that reading, then
+/// again in the unit;</item>
 /// <item>the projects a list may show are decided here once: those of the member, every one for an administrator
 /// (`Droits.cs:30`);</item>
 /// <item>a request that lacks the version its mode requires is refused once its right is checked, VERSION_REQUISE
@@ -40,10 +44,12 @@ public sealed class UserRunner
     private readonly LanguageSettings languages;
     private readonly IVersionRequirement versions;
     private readonly SignInCache signedIn;
+    private readonly IReadSnapshot snapshot;
 
     public UserRunner(IUnitOfWork unitOfWork, IAccessReader access, UserPorts ports, ICurrentUser currentUser, IClock clock,
-        AppSettings settings, LanguageSettings languages, IVersionRequirement versions, SignInCache signedIn)
+        AppSettings settings, LanguageSettings languages, IVersionRequirement versions, SignInCache signedIn, IReadSnapshot snapshot)
     {
+        this.snapshot = snapshot;
         this.signedIn = signedIn;
         this.versions = versions;
         this.unitOfWork = unitOfWork;
@@ -59,11 +65,17 @@ public sealed class UserRunner
     {
         var (user, requirement) = DemandUser(request);
         if (!request.InUnitOfWork)
-            return await request.RunAsync(await ScopeAsync(request, requirement, user, cancellationToken), cancellationToken);
+        {
+            async Task<TResult> ReadAsync(CancellationToken token) =>
+                await request.RunAsync(await ScopeAsync(request, requirement, user, lockTarget: false, token), token);
+            return request.ReadsInSnapshot ? await snapshot.RunAsync(ReadAsync, cancellationToken) : await ReadAsync(cancellationToken);
+        }
         try
         {
-            return await unitOfWork.RunAsync(async token => await request.RunAsync(await ScopeAsync(request, requirement, user, token), token),
-                cancellationToken);
+            if (request.PreparesInSnapshot)
+                await PrepareAsync(request, requirement, user, cancellationToken);
+            return await unitOfWork.RunAsync(
+                async token => await request.RunAsync(await ScopeAsync(request, requirement, user, request.LocksTarget, token), token), cancellationToken);
         }
         finally
         {
@@ -71,6 +83,14 @@ public sealed class UserRunner
             signedIn.Forget(user.Id);
         }
     }
+
+    /// <summary>What the request reads of a project it does not lock, in one consistent read ended before the unit begins; nothing is locked.</summary>
+    private Task PrepareAsync<TResult>(UserRequest<TResult> request, AccessRequirementAttribute requirement, CurrentUser user, CancellationToken cancellationToken) =>
+        snapshot.RunAsync(async token =>
+        {
+            await request.PrepareAsync(await ScopeAsync(request, requirement, user, lockTarget: false, token), token);
+            return true;
+        }, cancellationToken);
 
     /// <summary>
     /// The right of a request checked alone, before the request receives what it reads (the body of an import, audit
@@ -135,6 +155,10 @@ public sealed class UserRunner
             throw new InvalidOperationException($"The request {request.GetType().Name} declares a right that needs a target it does not name.");
         if (request.LocksTarget && (request.Target is null || !request.InUnitOfWork))
             throw new InvalidOperationException($"The request {request.GetType().Name} locks a target without a target or a unit of work.");
+        if (request.PreparesInSnapshot && !request.InUnitOfWork)
+            throw new InvalidOperationException($"The request {request.GetType().Name} prepares what it writes without a unit of work.");
+        if (request.ReadsInSnapshot && request.InUnitOfWork)
+            throw new InvalidOperationException($"The request {request.GetType().Name} reads in a snapshot and writes in a unit of work.");
         AccessPolicy.DemandUser(requirement, user);
         return (user, requirement);
     }
@@ -149,13 +173,13 @@ public sealed class UserRunner
     }
 
     private async Task<UserScope> ScopeAsync<TResult>(UserRequest<TResult> request, AccessRequirementAttribute requirement, CurrentUser user,
-        CancellationToken cancellationToken)
+        bool lockTarget, CancellationToken cancellationToken)
     {
         Guid? projectId = null;
         if (request.Target is { } target)
         {
             projectId = await DemandTargetAsync(target, request.TargetsTrash, requirement, user, cancellationToken);
-            if (request.LocksTarget)
+            if (lockTarget)
                 await unitOfWork.LockProjectAsync(projectId.Value, cancellationToken);
         }
         VersionCheck.EnsureRead(versions);

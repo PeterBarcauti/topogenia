@@ -1,5 +1,5 @@
 // StructureEntries.cs
-// project.json, members.json and maps.json of the package (spec 7.2): project, members, maps, lanes, steps, flows, frames.
+// project.json, members.json and maps.json of the package (spec 7.2): project, members, maps, lanes, steps, flows, frames; the names of tools and the marks « to check » of the format 2.6.
 
 using System.Text.Json.Nodes;
 using Topogenia.Application.Presentation;
@@ -34,7 +34,50 @@ internal static class StructureEntries
         people.WriteAudit(node, project.CreatedAt, project.CreatedBy, project.UpdatedAt, project.UpdatedBy);
         SnapshotEntries.Write(node, scope, people, baselineCode);
         Voices(node, scope);
+        Tools(node, scope, people);
         return new JsonObject { ["project"] = node };
+    }
+
+    /// <summary>The key of the names of tools of the project (format 2.6, lot 13 cadrage 2.5).</summary>
+    public const string ToolsKey = "tools";
+
+    /// <summary>The key of the mark « to check » of a lane, a step, a flow or a note (format 2.6), written only when it is set.</summary>
+    public const string ReviewKey = "needsReview";
+
+    /// <summary>
+    /// The names of tools of the project (format 2.6), by name, each with its dates and authors; no key while none is
+    /// translated (<see cref="ExportScope.Tools"/>). An export the version 3.5 reads leaves them out and counts them.
+    /// </summary>
+    private static void Tools(JsonObject project, ExportScope scope, People people)
+    {
+        if (scope.Tools.Count == 0)
+            return;
+        if (scope.Compatible)
+        {
+            scope.Leave(left => left with { Tools = left.Tools + scope.Tools.Count });
+            return;
+        }
+        scope.Mark26();
+        project[ToolsKey] = new JsonArray([.. scope.Tools.Select(tool =>
+        {
+            var node = new JsonObject { ["name"] = tool.Name };
+            people.WriteAudit(node, tool.CreatedAt, tool.CreatedBy, tool.UpdatedAt, tool.UpdatedBy);
+            return (JsonNode)node;
+        })]);
+    }
+
+    /// <summary>The mark « to check » of a lane, a step or a flow (format 2.6): written when set, or counted by an export the 3.5 reads.</summary>
+    private static void Review(JsonObject node, ExportScope scope, bool needsReview)
+    {
+        if (!needsReview)
+            return;
+        if (scope.Compatible)
+        {
+            scope.Leave(left => left with { ReviewMarks = left.ReviewMarks + 1 });
+            return;
+        }
+        scope.Mark26();
+        node[ReviewKey] = true;
     }
 
     /// <summary>The key of the voices of a project, on its project (format 2.4, ADR 103): the field a refusal of its lines names.</summary>
@@ -154,6 +197,7 @@ internal static class StructureEntries
             node["headcount"] = headcount;
         people.Write(node, "actor", lane.ActorUserId);
         people.WriteAudit(node, lane.CreatedAt, lane.CreatedBy, lane.UpdatedAt, lane.UpdatedBy);
+        Review(node, scope, lane.NeedsReview);
         return node;
     }
 
@@ -174,6 +218,7 @@ internal static class StructureEntries
             });
         node["raci"] = new JsonArray([.. raci]);
         Comment(node, CommentSubject.Of(step), scope.Comments[step.Id].Select(line => line.AsLine()));
+        Review(node, scope, step.NeedsReview);
         return node;
     }
 
@@ -236,6 +281,7 @@ internal static class StructureEntries
         // The comment of presentation of the flow (ADR 099, lot J10): its original is in the language of origin of its source step.
         var source = scope.Workspace.Step(flow.SourceStepId) ?? throw new InvalidOperationException("An exported flow has its source step in the workspace.");
         Comment(node, CommentSubject.Of(flow, source), scope.FlowComments[flow.Id].Select(line => line.AsLine()));
+        Review(node, scope, flow.NeedsReview);
         return node;
     }
 

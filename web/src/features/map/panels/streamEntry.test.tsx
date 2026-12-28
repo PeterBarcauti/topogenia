@@ -1,13 +1,15 @@
 // streamEntry.test.tsx
 // The value stream layer on the canvas and its entries (spec 14.5, 14.6): the cartouches and the events drawn with the layer only, the quick add hidden; the volume of a start, the share of an exit with the remainder of a decision, the headcount of a lane, each sent once with its version, an empty field clearing it, Escape giving up.
 
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
-import { showEditor } from '../../../test/editor.tsx';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
+import { settleTexts, showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { replyOf, sampleMap, streamOf } from '../../../test/maps.ts';
+import { labelWithShare } from '../model/mapLayout.ts';
+import { edgeLabelSize, estimateMeasure } from '../model/textSize.ts';
 import { runMapCommand } from '../state/EditorContext.tsx';
 import type { StreamEntry } from '../state/floating.ts';
 
@@ -67,6 +69,112 @@ describe('the layer on the canvas (spec 14.5)', () => {
   it('writes an unknown share of an exit of a decision as a question, in the label of the flow', async () => {
     await withLayer();
     expect(screen.getAllByTestId('edge-share').map((share) => share.textContent)).toEqual(['?', '?']);
+  });
+});
+
+describe('the share after the label of a flow, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The label of each flow that has a share, its text and its share together. */
+  const labels = () => screen.getAllByTestId('edge-share').map((share) => share.closest('.edge-label-text')?.textContent);
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    await withLayer();
+    expect(labels()).toEqual(['non · ?', 'oui · ?']);
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await withLayer();
+    expect(labels()).toEqual(['non・?', 'oui・?']);
+  });
+});
+
+describe('the share after the label of a flow, in the language of the frame that measures and draws it (task 2.22, reprise c r1)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The label of each flow that has a share in the frame given, its text and its share together. */
+  const labelsIn = (frame: HTMLElement) => [...frame.querySelectorAll('[data-testid="edge-share"]')].map((share) => share.closest('.edge-label-text')?.textContent);
+
+  /** The sample with its stream, the map shown in the language given, its presentation opened on F5: its stage. */
+  async function stageShownIn(shown: string): Promise<HTMLElement> {
+    const { editor } = await showEditor(streamed());
+    act(() => {
+      editor.store.getState().show({ language: shown, origin: 'fr', locked: false });
+    });
+    act(() => {
+      fireEvent.keyDown(window, { key: 'F5' });
+    });
+    return screen.findByTestId('presenter-canvas');
+  }
+
+  it('on the canvas of the edition, the language of the interface, as the figures of the flow: the map shown in Japanese, the interface in French', async () => {
+    await loadLanguage('ja');
+    const { editor, canvas } = await withLayer();
+    act(() => {
+      editor.store.getState().show({ language: 'ja', origin: 'fr', locked: false });
+    });
+    expect(labelsIn(canvas)).toEqual(['non · ?', 'oui · ?']);
+  });
+
+  it('in a presentation, the language shown, as the label was measured: the map shown in Japanese, the interface in French', async () => {
+    await loadLanguage('ja');
+    const stage = await stageShownIn('ja');
+    const unknown = { text: '?', remainder: false, unknown: true };
+    const measured = ['non', 'oui'].map((label) => labelWithShare(label, unknown, i18next.getFixedT('ja')));
+    expect(measured).toEqual(['non・?', 'oui・?']);
+    await waitFor(() => { expect(labelsIn(stage)).toEqual(measured); });
+  });
+
+  it('in a presentation, the middle dot between spaces of a map shown in French, the interface in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const stage = await stageShownIn('fr');
+    await waitFor(() => { expect(labelsIn(stage)).toEqual(['non · ?', 'oui · ?']); });
+  });
+});
+
+describe('the label of a flow on the canvas of the edition: its width measured and its separator drawn in one language, that of the interface (task 2.22, reprise c r1 bis)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The width of the box of a label of that text without a document, as the canvas measures it: the estimate, the page having no canvas. */
+  const widthOf = (text: string): number | undefined => edgeLabelSize(text, 0, estimateMeasure)?.width;
+
+  /** The label of the flow « non » as drawn on the canvas: its text, and the width of the box the routing gave it. */
+  function drawnLabel(canvas: HTMLElement): { text: string; width: number } {
+    const label = [...canvas.querySelectorAll<HTMLElement>('.edge-label-text')].find((item) => item.textContent.startsWith('non'));
+    return { text: label?.textContent ?? '', width: Number.parseFloat(label?.closest<HTMLElement>('.edge-label')?.style.width ?? '') };
+  }
+
+  /** The canvas with its layer, in the interface given, the map shown in the language given. */
+  async function canvasIn(screenLanguage: string, shown: string): Promise<HTMLElement> {
+    await loadLanguage('ja');
+    await i18next.changeLanguage(screenLanguage);
+    const { editor, canvas } = await withLayer();
+    act(() => {
+      editor.store.getState().show({ language: shown, origin: 'fr', locked: false });
+    });
+    await settleTexts();
+    return canvas;
+  }
+
+  it('the two separators give two widths: the essays below tell the language of the measure', () => {
+    expect(widthOf('non · ?')).not.toBe(widthOf('non・?'));
+  });
+
+  it('the interface in French, the map shown in Japanese: measured and drawn with the middle dot between spaces', async () => {
+    expect(drawnLabel(await canvasIn('fr', 'ja'))).toEqual({ text: 'non · ?', width: widthOf('non · ?') });
+  });
+
+  it('the interface in Japanese, the map shown in French: measured and drawn with the Japanese middle dot', async () => {
+    expect(drawnLabel(await canvasIn('ja', 'fr'))).toEqual({ text: 'non・?', width: widthOf('non・?') });
   });
 });
 

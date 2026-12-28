@@ -90,7 +90,8 @@ public sealed class CommonRulesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
     public async Task The_message_is_in_the_language_of_the_profile_else_of_the_browser_else_french(EngineKind kind)
     {
         var project = await ProjectAsync(kind);
-        using var stranger = project.Stranger;
+        // A stranger of its own: the language kept on his profile stays there, and the host is shared by the class.
+        using var stranger = project.Host.As($@"TEST\lang{Guid.NewGuid():N}"[..21]);
         var url = $"/api/maps/{project.RootMapId}";
         static string Message(ApiResponse response) => response.Json.GetProperty("message").GetString()!;
         var french = Message(await stranger.GetAsync(url));

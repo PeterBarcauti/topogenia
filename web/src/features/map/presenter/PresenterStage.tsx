@@ -17,6 +17,7 @@ import { useOnlineVoicesAllowed } from './onlineVoices.ts';
 import { PresenterFlow } from './PresenterFlow.tsx';
 import { PresenterRules } from './PresenterRules.tsx';
 import { PresenterTitle } from './PresenterTitle.tsx';
+import { PresenterUnread } from './PresenterUnread.tsx';
 import { useBeforeAfter, useBeforeAfterAutoAdvance } from './useBeforeAfter.ts';
 import { useReducedMotion } from './usePresenterCamera.ts';
 import { usePresentation } from './usePresentation.ts';
@@ -71,10 +72,11 @@ function PresenterStage({
       {!beforeAfter.absentMap && <PresenterCounters editor={editor} presentation={presentation} />}
       <PresenterBeforeAfter editor={editor} presentation={presentation} beforeAfter={beforeAfter} rootProjectId={rootProjectId} rootRole={rootRole} />
       {!beforeAfter.absentMap && <PresenterRules editor={editor} presentation={presentation} rootProjectId={rootProjectId} />}
-      {!beforeAfter.absentMap && <PresenterCaption editor={editor} presentation={presentation} silent={voice.silent} />}
+      {!beforeAfter.absentMap && <PresenterCaption editor={editor} presentation={presentation} silent={voice.silent} readers={voice.settled ? voice.readers : null} />}
       <PresenterComment editor={editor} presentation={presentation} keyed={focus.keyed} />
       <PresenterBar editor={editor} presentation={presentation} fullscreen={fullscreen} voice={voice} />
       {screen !== 'map' && <div className={screen === 'black' ? 'presenter-blank presenter-blank--black' : 'presenter-blank presenter-blank--white'} data-testid="presenter-blank" />}
+      {!beforeAfter.absentMap && <PresenterUnread editor={editor} presentation={presentation} voice={voice} />}
       <PresenterAlert editor={editor} />
     </div>
   );

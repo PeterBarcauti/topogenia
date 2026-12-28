@@ -4,6 +4,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { listed, sentences } from '../../../shared/i18n/assembly.ts';
 import { titleIn, nameIn } from '../../../shared/i18n/languageNames.ts';
 import { formsUnsaved, subscribeWrites } from '../../../shared/state/pendingWrites.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
@@ -141,7 +142,7 @@ function Languages({ dialog, actions }: { dialog: Of<'refuse_languages'>; action
   const names = dialog.languages.map((code, index) => (index === 0 ? titleIn(code, i18n.language) : nameIn(code, i18n.language)));
   return (
     <Notice testId="sharing-languages" title={t('sharing.languages_title')} offerSaveAs={dialog.offerSaveAs} actions={actions}>
-      <p role="alert">{t('sharing.languages_refused', { languages: names.join(', ') })}</p>
+      <p role="alert">{t('sharing.languages_refused', { languages: listed(names, t) })}</p>
     </Notice>
   );
 }
@@ -176,10 +177,10 @@ function Permission({ dialog, actions }: { dialog: Of<'permission'>; actions: Sh
 function Message({ dialog, actions }: { dialog: Of<'other_project'> | Of<'in_trash'> | Of<'busy_other_tab'> | Of<'host_refused'>; actions: SharingActions }) {
   const { t } = useTranslation();
   const offerSaveAs = 'offerSaveAs' in dialog && dialog.offerSaveAs;
-  const text = dialog.kind === 'other_project' ? `${t('sharing.other_project', { file_code: dialog.fileCode, code: dialog.code })} ${t('sharing.nothing_written')}`
+  const text = dialog.kind === 'other_project' ? sentences([t('sharing.other_project', { file_code: dialog.fileCode, code: dialog.code }), t('sharing.nothing_written')], t)
     : dialog.kind === 'in_trash' ? t('sharing.in_trash', { code: dialog.code })
-      : dialog.kind === 'busy_other_tab' ? `${t('sharing.busy_other_tab')} ${t('sharing.nothing_written')}`
-        : `${dialog.message} ${t('sharing.nothing_written')}`;
+      : dialog.kind === 'busy_other_tab' ? sentences([t('sharing.busy_other_tab'), t('sharing.nothing_written')], t)
+        : sentences([dialog.message, t('sharing.nothing_written')], t);
   return (
     <Notice testId={`sharing-${dialog.kind.replaceAll('_', '-')}`} offerSaveAs={offerSaveAs} actions={actions}>
       <p role="alert">{text}</p>

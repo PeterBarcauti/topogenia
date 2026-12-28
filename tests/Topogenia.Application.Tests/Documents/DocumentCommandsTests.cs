@@ -184,12 +184,14 @@ public sealed class DocumentCommandsTests
         var used = await AddAsync(project, far, "Planning");
         await AddAsync(project, step, "Facture");
         await project.Runner.RunAsync(new UseDocumentCommand(step, used, new DocumentUseInput(null)), Token);
+        project.Database.Add(new Translation(TranslationObject.Document, used, TranslationField.Name, "ja", "計画", TranslationSource.Manual, TestProject.Now, project.Facilitator.Id));
         var calls = project.Database.Calls.Count;
         var available = await project.ActingAs(project.Reader).Queries.RunAsync(new GetAvailableDocumentsQuery(step), Token);
         var group = Assert.Single(available);
         Assert.Equal((far, used, true), (group.Producer.Id, Assert.Single(group.Documents).Document.Id, group.Documents[0].Used));
+        Assert.Equal(("ja", "計画"), Assert.Single(group.Documents[0].Translations.Select(pair => (pair.Key, pair.Value.Text))));
         Assert.Equal(["access", "load"], project.Database.Calls.Skip(calls));
-        Assert.Equal(WorkspaceContent.Documents, project.Database.LoadedContents[^1]);
+        Assert.Equal(WorkspaceContent.Documents | WorkspaceContent.Translations, project.Database.LoadedContents[^1]);
         Assert.False(new GetAvailableDocumentsQuery(step).ReadsMapView);
         Assert.Equal(ErrorCodes.NotFound, (await Assert.ThrowsAsync<DomainException>(() =>
             project.ActingAs(project.Stranger).Queries.RunAsync(new GetAvailableDocumentsQuery(step), Token))).Code);

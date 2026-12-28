@@ -4,6 +4,7 @@
 import { FileCode, Map as MapIcon, Maximize } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { aside } from '../../../../shared/i18n/assembly.ts';
 import { Button } from '../../../../shared/ui/Button.tsx';
 import { useShortcutLabel } from '../../../../shared/ui/useShortcutLabel.ts';
 import { useEditor } from '../../state/EditorContext.tsx';
@@ -22,7 +23,7 @@ export function BpmnToolbar({ onExport, onClose, onFit }: { onExport: () => void
           onChange={(event) => { editor.preferences.getState().set('showBpmnDetails', event.target.checked); }} />
         <span>{t('bpmn.details')}</span>
       </label>
-      <Button testId="bpmn-fit" icon={Maximize} variant="secondary" disabled={onFit === null} onClick={() => { onFit?.(); }} title={`${t('bpmn.fit_help')} (${shortcut('Shift+1')})`}>{t('bpmn.fit')}</Button>
+      <Button testId="bpmn-fit" icon={Maximize} variant="secondary" disabled={onFit === null} onClick={() => { onFit?.(); }} title={aside(t('bpmn.fit_help'), shortcut('Shift+1'), t)}>{t('bpmn.fit')}</Button>
       <span className="bpmn-toolbar-gap" />
       <Button testId="bpmn-export-open" icon={FileCode} onClick={onExport}>{t('bpmn.export')}</Button>
       <Button testId="bpmn-close" icon={MapIcon} variant="secondary" onClick={onClose} title={t('bpmn.close_help')}>{t('bpmn.close')}</Button>

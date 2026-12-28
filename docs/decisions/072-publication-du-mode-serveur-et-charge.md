@@ -42,3 +42,8 @@ et ne peut pas l'être (prompt 4.4) ; il n'y a qu'un compte Windows ; aucun obje
 - 30 sessions d'un même compte, faute d'autres comptes : l'hôte ne garde par utilisateur que son profil, l'écart est
   écrit dans la vérification.
 - Le ZIP du serveur se construit une fois le guide d'exploitation écrit (P7-T04).
+
+## Révision (3.6, lot 13, ADR 162)
+
+- **Point 2.** `maxAllowedContentLength` de `web.config` passe de 101 à 121 Mio (126 877 696 octets), pour laisser passer
+  un paquet de 120 Mio et rendre le refus au JSON de l'application.

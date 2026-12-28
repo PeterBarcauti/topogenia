@@ -65,7 +65,8 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
         reporter.Phase(AssistantPhase.Waiting);
         var attempt = new Attempt(Client(transport, connection.Secret, ExchangeLimit, 2), connection.Secret, reporter, clock, limit.Token, cancellationToken);
         var (first, refused) = await StreamAsync(attempt, Parameters(model, prompt));
-        if (!refused)
+        // Instructions of their own impose no format: there is none to ask again without.
+        if (!refused || prompt.RawSystem is not null)
             return first;
         var (told, toldRefused) = await StreamAsync(attempt, Parameters(model, prompt, imposed: false));
         return ProviderErrors.AfterSecondAttempt(first, told, toldRefused);
@@ -155,7 +156,9 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
     public static MessageCreateParams Parameters(string model, AssistantPrompt prompt, bool imposed = true)
     {
         ArgumentNullException.ThrowIfNull(prompt);
-        var system = new List<TextBlockParam> { new() { Text = AssistantInstructions.System, CacheControl = new CacheControlEphemeral() } };
+        if (prompt.RawSystem is { } raw)
+            return RawParameters(model, prompt, raw);
+        var system = new List<TextBlockParam> { new() { Text = AssistantInstructions.SystemOf(prompt), CacheControl = new CacheControlEphemeral() } };
         if (AssistantInstructions.SchemaOf(prompt) is { } schema)
             system.Add(new TextBlockParam { Text = schema, CacheControl = new CacheControlEphemeral() });
         if (!imposed)
@@ -184,7 +187,21 @@ public sealed class AnthropicConnector(HttpClient? http = null, Uri? address = n
         };
     }
 
-    private static Effort EffortOf(AssistantPrompt prompt) => AssistantInstructions.EffortOf(prompt.Intent) == "medium" ? Effort.Medium : Effort.High;
+    /// <summary>
+    /// The request of an exchange with instructions of its own (<see cref="AssistantPrompt.RawSystem"/>): they alone as the
+    /// system, cached, the request with its files, a high effort, and no format of the reply (the model writes the text asked).
+    /// </summary>
+    private static MessageCreateParams RawParameters(string model, AssistantPrompt prompt, string system) => new()
+    {
+        Model = model,
+        MaxTokens = prompt.MaxOutputTokens,
+        System = new List<TextBlockParam> { new() { Text = system, CacheControl = new CacheControlEphemeral() } },
+        Messages = new List<MessageParam> { User(prompt.Attachments, prompt.Request, cached: true) },
+        Thinking = new ThinkingConfigAdaptive { Display = Display.Summarized },
+        OutputConfig = new OutputConfig { Effort = Effort.High },
+    };
+
+    private static Effort EffortOf(AssistantPrompt prompt) => AssistantInstructions.EffortOf(prompt) == "medium" ? Effort.Medium : Effort.High;
 
     /// <summary>A message of the person: its text alone, or its blocks when files are joined to it.</summary>
     private static UserMessageParam User(IReadOnlyList<AssistantAttachment> files, string text, bool cached) =>

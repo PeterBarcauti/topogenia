@@ -25,3 +25,14 @@ export function linesByReason(ignored: readonly Schema<'IgnoredRow'>[], unknownK
     .map((reason) => ({ reason, lines: all.filter((row) => row.reason === reason).map((row) => row.line).sort((a, b) => a - b) }))
     .filter((group) => group.lines.length > 0);
 }
+
+/** The numbers of lines in increasing order, one by one or, when three or more follow each other, by the first and the last (« 5-9 »), to be listed. */
+export function lineRanges(lines: readonly number[]): string[] {
+  const runs: { first: number; last: number }[] = [];
+  for (const line of lines) {
+    const run = runs.at(-1);
+    if (run?.last === line - 1) run.last = line;
+    else runs.push({ first: line, last: line });
+  }
+  return runs.flatMap(({ first, last }) => (last > first + 1 ? [`${String(first)}-${String(last)}`] : [first, last].slice(0, last - first + 1).map(String)));
+}

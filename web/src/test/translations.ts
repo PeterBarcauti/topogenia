@@ -1,14 +1,26 @@
 // translations.ts
-// Fictional texts of a project to translate, its comments of presentation among them, and the workbook opened again, for the tests of the translations (annex B 5).
+// Fictional texts of a project to translate, its comments of presentation among them, and the workbook opened again, for the tests of the translations (annex B 5); the texts of the workbook of the 3.6, read from their fragment until the language files hold them.
 
 import ExcelJS from 'exceljs';
 import type { Schema } from '../api/client.ts';
 import type { FakeReply } from './fakeApi.ts';
-import { i18next, type Translate } from '../shared/i18n/i18n.ts';
+import { i18next, loadLanguage, type Translate } from '../shared/i18n/i18n.ts';
+import enTexts from '../shared/i18n/fragments/36-lot13-t24.en.json';
+import frTexts from '../shared/i18n/fragments/36-lot13-t24.fr.json';
+import jaTexts from '../shared/i18n/fragments/36-lot13-t24.ja.json';
 
 export const PROJECT = '0192f0a0-0000-7000-8000-000000000001';
 export const STEP = '0192f0a0-0000-7000-8000-000000000002';
 export const FLOW = '0192f0a0-0000-7000-8000-000000000003';
+
+/** The texts of the workbook of the 3.6 (task 13.24) in the three languages of their fragment, four of them in place of those of the 3.5, French shown. */
+export async function loadWorkbookTexts(): Promise<void> {
+  for (const [language, texts] of [['fr', frTexts], ['en', enTexts], ['ja', jaTexts]] as const) {
+    await loadLanguage(language);
+    i18next.addResourceBundle(language, 'translation', texts, true, true);
+  }
+  await i18next.changeLanguage('fr');
+}
 
 /** The texts of the interface in French, as the tests of the screens show them. */
 export const french: Translate = (key, options) => i18next.getFixedT('fr')(key, options);
@@ -28,8 +40,10 @@ export const flowCommentOf = (): Schema<'FlowCommentText'> => ({
 /** Three texts in reading order: the project, a step entered in French, a flow label entered in English; then the comments given, those of the steps, then those of the flows. */
 export function textsOf(languages: readonly string[] = ['fr', 'en'], scope = 'missing', comments: readonly Schema<'CommentText'>[] = [],
   flowComments: readonly Schema<'FlowCommentText'>[] = []): Schema<'TranslationList'> {
+  // The field the host names for each text of the 3.5 (the name of a project, the label of a step or of a flow); none awaits a review.
+  const field = (type: Schema<'TranslationObject'>): Schema<'TranslationField'> => (type === 'project' ? 'name' : 'label');
   const text = (type: Schema<'TranslationObject'>, id: string, code: string, context: string, language: string, original: string) =>
-    ({ type, id, code, context, language, original, translations: {}, sources: {} });
+    ({ type, id, field: field(type), code, context, language, original, translations: {}, sources: {}, stale: [] });
   return {
     project_id: PROJECT, project_code: 'VIS', scope, languages: [...languages],
     texts: [

@@ -1,9 +1,10 @@
 // DescribeDialog.tsx
-// « Décrire un processus » from the home page (administrator): the panel of the assistant on a project yet to create, its proposal opened as a new project after its code and name are confirmed (spec 3.0 section 3.2).
+// « Décrire un processus » from the home page (administrator): the panel of the assistant on a project yet to create, its proposal opened as a new project after its code and name are confirmed; its line of the place of the data follows a switch to copy and paste (spec 3.0 section 3.2, ADR 142).
 
 import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useStore } from 'zustand';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { OpenPmapDialog } from '../../project/files/OpenPmapDialog.tsx';
@@ -39,6 +40,9 @@ export function DescribeDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => () => {
     store.getState().stop();
   }, [store]);
+  // A request refused because no model is called any more went by copy and paste: the line says it at once (ADR 142 point 3).
+  const copying = useStore(store, (state) => state.mode) === 'copy_paste';
+  const line = where !== null && copying ? t('assistant.panel.destination_copy_paste') : where;
   const close = () => {
     store.getState().stop();
     onClose();
@@ -47,7 +51,7 @@ export function DescribeDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={t('assistant.panel.describe_title')} testId="describe-dialog" onClose={close} wide>
       <div className="describe-panel" data-testid="describe-panel">
-        {where !== null && <p className="assistant-destination describe-where" data-testid="assistant-destination"><Icon icon={ShieldCheck} size={14} />{where}</p>}
+        {line !== null && <p className="assistant-destination describe-where" data-testid="assistant-destination"><Icon icon={ShieldCheck} size={14} />{line}</p>}
         <AssistantThread context={{ store, status: null, home: true, createProject: (pmap) => { store.getState().stop(); setCreating(pmap); } }} />
         <div className="assistant-foot">
           <Composer store={store} placeholder={t('assistant.panel.placeholder')} />

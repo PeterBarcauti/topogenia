@@ -1,19 +1,23 @@
 // tableImport.test.ts
-// A table opened as a process (plan 3.1, L5; 3.5 F-95, F-111, F-114): CSV and Excel cells, Visio Data Visualizer, roles with ASCI by default, localised lane and phase headers across scripts, work durations and bounds at the minimal .pmap version (1.2 or 1.4), every output valid against the published JSON schemas; a workbook read in the page within its bounds (CYB-01).
+// A table opened as a process (plan 3.1, L5; 3.5 F-95, F-111, F-114): CSV and Excel cells, Visio Data Visualizer, roles with ASCI by default, localised lane and phase headers across scripts, the layers of the language recognised and chosen (3.6, C2), work durations and bounds at the minimal .pmap version (1.2 or 1.4), every output valid against the published JSON schemas; a workbook read in the page within its bounds (CYB-01).
 
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import ExcelJS from 'exceljs';
-import { workbookSheets } from '../../map/export/workbook.ts';
-import { i18next, loadLanguage, type Translate } from '../../../shared/i18n/i18n.ts';
+import type { Schema } from '../../../api/client.ts';
+import { buildMapWorkbook, type MapPicture, workbookSheets } from '../../map/export/workbook.ts';
+import { BUNDLED_LANGUAGES, i18next, loadLanguage, type Translate } from '../../../shared/i18n/i18n.ts';
 import {
   forgedWorkbook, guardRangeWalks, guardRowWalks, RANGED_ROWS, RANGED_WORKBOOKS, row, sharingBytes, spyLoads, stored, zerosDeflated, zipOf, type ForgedEntry,
 } from '../../../test/forgedWorkbook.ts';
-import { sampleMap } from '../../../test/maps.ts';
+import { laneOf, mapOf, sampleMap, sheetOf as summaryOf, stepOf, streamOf } from '../../../test/maps.ts';
 import { bytesOf } from '../../../test/translations.ts';
 import { leadTimeOf, plainText, TableError, tableToPmap, workMinutesOf } from './tableImport.ts';
-import { cellText, csvRows, decodeCsv, separatorOf, workbookSheets as readSheets } from './tableRead.ts';
+import { decodeText } from '../../../shared/text/decodeText.ts';
+import type { TableLanguages } from './tableLanguage.ts';
+import { cellText, csvRows, separatorOf, type TableSheet, workbookSheets as readSheets } from './tableRead.ts';
 
 const t: Translate = (key, options) => i18next.t(key, options);
 const schemaDir = join(import.meta.dirname, '..', '..', '..', '..', '..', 'schemas');
@@ -62,8 +66,8 @@ describe('a CSV read (RFC 4180)', () => {
   });
 
   it('reads UTF-8, its mark of order left out, or else Windows-1252, as Excel writes it', () => {
-    expect(decodeCsv(new TextEncoder().encode('\uFEFFÉtape;Couloir').buffer)).toBe('Étape;Couloir');
-    expect(decodeCsv(new Uint8Array([0xc9, 0x74, 0x61, 0x70, 0x65]).buffer)).toBe('Étape');
+    expect(decodeText(new TextEncoder().encode('\uFEFFÉtape;Couloir').buffer, 'fr').text).toBe('Étape;Couloir');
+    expect(decodeText(new Uint8Array([0xc9, 0x74, 0x61, 0x70, 0x65]).buffer, 'fr').text).toBe('Étape');
     expect([cellText({ result: 4 }), cellText({ richText: [{ text: 'a' }, { text: 'b' }] }), cellText({ text: 'lien', hyperlink: 'x' }), cellText(null)]).toEqual(['4', 'ab', 'lien', '']);
   });
 });
@@ -206,6 +210,31 @@ describe('localised lane and phase headers across languages (3.5, F-114)', () =>
       expect(file.map.lanes.map((lane) => lane.name)).toEqual(['Sales']);
       expect(file.map.steps.map((step) => step.label)).toEqual(['Step A']);
       expect(file.uncertainties).toEqual([expectedPhaseDoubt]);
+    }
+  });
+});
+
+describe('the layers of the languages of a table (plan III.C, C2)', () => {
+  it('Code | Step | 担当 | Type | Next, Japanese chosen under a French interface, is read with its lane column and its types 判断 and 待ち', async () => {
+    await loadLanguage('ja');
+    const rows = [['Code', 'Step', '担当', 'Type', 'Next'], ['1', '貸出受付', 'L1', '判断', '2'], ['2', '書類確認', 'L2', '待ち', '']];
+    const file = JSON.parse(tableToPmap([{ name: 'Feuil1', rows }], 'Achats', t, 'ASCI', { interface: 'fr', chosen: 'ja' })) as Pmap;
+    expect(validate12(file), JSON.stringify(validate12.errors)).toBe(true);
+    expect(file.map.lanes.map((lane) => lane.name)).toEqual(['L1', 'L2']);
+    expect(file.map.steps.map((step) => step.type ?? 'task')).toEqual(['decision', 'wait']);
+    expect(flowsOf(file)).toEqual(['貸出受付>書類確認']);
+    // As the 3.5 reads it: the lane by default, the types unknown.
+    expect(open(rows).map.lanes.map((lane) => lane.name)).toEqual([t('files.table.default_lane')]);
+  });
+
+  it('a column named by the actor label after the lane column of the 3.5 leaves it the lane, on its left or on its right', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    for (const header of [['ID', 'ステップ', '担当', 'レーン'], ['ID', 'ステップ', 'レーン', '担当']]) {
+      const lane = header.indexOf('レーン');
+      const rows = [header, ['1', '貸出受付', '', ''], ['2', '確認', '', '']].map((cells, index) => (index === 0 ? cells : cells.map((cell, column) => (column === lane ? `L${String(index)}` : column === 5 - lane ? 'P' : cell))));
+      const file = JSON.parse(tableToPmap([{ name: 'Feuil1', rows }], 'Achats', t, 'ASCI', { interface: 'ja' })) as Pmap;
+      expect([header.join(' | '), file.map.lanes.map((item) => item.name)]).toEqual([header.join(' | '), ['L1', 'L2']]);
     }
   });
 });
@@ -406,5 +435,121 @@ describe('the cells of a merge read as before, by a copy bounded by the grid (CY
     const started = performance.now();
     for (const bytes of [overlap, RANGED_WORKBOOKS.overlappingMerges]) await expect(readSheets(bytes)).rejects.toThrow(new TableError('files.unreadable'));
     expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
+/** The reference of the 648 readings of the 3.5 (workbookReadings.test.ts), read here and never written. */
+const READINGS_FILE = join(import.meta.dirname, '../../../test/oracle/workbook-readings.json');
+const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+/** The map of the reference of the 648 readings, as workbookReadings.test.ts writes it: the same workbooks, so the same readings. */
+function referenceMap(letters: string): Schema<'MapView'> {
+  const stream = (id: string, overrides: Partial<Schema<'StepStream'>>): Schema<'StepStream'> => ({
+    step_id: id, throughput: null, entry: null, entry_volume: null, inflows: [], opened_by: null, executions: null, basis: 'none', work_minutes: null,
+    work_origin: 'none', lead_hours: null, lead_origin: 'none', expected_lead_hours: null, work_per_case_minutes: null, charge_hours: null, fte: null,
+    human: true, from_draft: false, ...overrides,
+  });
+  return mapOf({
+    lanes: [laneOf('l1', 0, { name: 'Commercial', translations: { en: 'Sales' } }), laneOf('l2', 1, { name: 'Comptabilité', type: 'department' })],
+    steps: [
+      stepOf('s1', 'l1', 0, { type: 'start', label: 'Demande reçue' }),
+      stepOf('s2', 'l1', 1, { label: 'Vérifier la demande', translations: { en: 'Check the request' }, sheet: summaryOf({ duration_minutes: 20, duration_min_minutes: 10, duration_max_minutes: 35 }) }),
+      stepOf('s3', 'l2', 2, { label: 'Valider', sheet: summaryOf({ duration_minutes: 45 }) }),
+      stepOf('s4', 'l2', 3, { type: 'end', label: 'Facture émise' }),
+    ],
+    flows: [
+      { id: 'f1', source_step_id: 's1', target_step_id: 's2', label: null, documents: [], version: 1, translations: {} },
+      { id: 'f2', source_step_id: 's2', target_step_id: 's3', label: 'oui', documents: [], version: 1, translations: { en: 'yes' } },
+      { id: 'f3', source_step_id: 's3', target_step_id: 's4', label: null, documents: [], version: 1, translations: {} },
+    ],
+    raci_letters: letters,
+    raci: [
+      { step_id: 's2', lane_id: 'l2', role: 'A' }, { step_id: 's2', lane_id: 'l2', role: 'C' }, { step_id: 's3', lane_id: 'l1', role: 'I' },
+      ...(letters.includes('S') ? [{ step_id: 's3', lane_id: 'l1', role: 'S' as const }] : []),
+    ],
+    value_stream: streamOf({
+      steps: {
+        s2: stream('s2', { throughput: 141.5, executions: 141.5, basis: 'per_case', work_minutes: 20, work_origin: 'sheet', lead_hours: 14, lead_origin: 'sheet', work_per_case_minutes: 20 }),
+        s3: stream('s3', { throughput: 141.5, executions: 141.5, basis: 'per_case', work_minutes: 45, work_origin: 'sheet', lead_hours: 2, lead_origin: 'sheet', work_per_case_minutes: 45 }),
+      },
+    }),
+  });
+}
+
+/** The sheets of an exported workbook as the import reads them, with the picture of the map as its last sheet when given. */
+async function exportedSheets(map: Schema<'MapView'>, language: string, translate: Translate, picture?: MapPicture) {
+  const blob = await buildMapWorkbook(workbookSheets(map, language, translate, true), { title: 'Visits', classification: 'Internal' }, { header: null, letters: {} }, picture);
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  return readSheets(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+}
+
+type ReadMap = Pmap['map'];
+/** What a reading gave, as the reference keeps it: the map of the workbook whole, then of its sheet of the value stream alone, null when refused. */
+function readingsOf(sheets: readonly TableSheet[], translate: Translate, letters: string, languages?: TableLanguages): (ReadMap | null)[] {
+  return [sheets, sheets.slice(3, 4)].map((part) => {
+    try {
+      return (JSON.parse(tableToPmap(part, 'Reading', translate, letters, languages)) as Pmap).map;
+    } catch {
+      return null;
+    }
+  });
+}
+
+/** What the 3.5 read and the path of the application lost: a lane but the one by default, a step with its lane, its type, its durations and its roles, an arrow. */
+function lost(before: ReadMap | null, after: ReadMap | null, byDefault: string): string[] {
+  if (before === null) return [];
+  if (after === null) return ['refused'];
+  const laneName = (map: ReadMap, id: string) => map.lanes.find((lane) => lane.id === id)?.name ?? id;
+  const label = (map: ReadMap, id: string) => map.steps.find((step) => step.id === id)?.label ?? id;
+  const losses = before.lanes.filter((lane) => lane.name !== byDefault && !after.lanes.some((other) => other.name === lane.name)).map((lane) => `lane ${lane.name}`);
+  for (const step of before.steps) {
+    const kept = after.steps.find((other) => other.label === step.label);
+    const lane = laneName(before, step.lane);
+    const same = kept !== undefined && (lane === byDefault || lane === laneName(after, kept.lane)) && (step.type === undefined || step.type === kept.type)
+      && Object.entries(step.sheet ?? {}).every(([key, value]) => JSON.stringify(kept.sheet?.[key as keyof PmapStepSheet]) === JSON.stringify(value))
+      && Object.entries(step.raci ?? {}).every(([id, letter]) => Object.entries(kept.raci ?? {}).some(([other, mine]) => mine === letter && laneName(after, other) === laneName(before, id)));
+    if (!same) losses.push(`step ${step.label}`);
+  }
+  // An arrow without a label in the 3.5 is kept with or without one: a label found since is a gain.
+  const arrowsOf = (map: ReadMap, labelled: boolean) => map.flows.map((flow) => `${label(map, flow.source)}>${label(map, flow.target)}${labelled && flow.label !== undefined ? `:${flow.label}` : ''}`);
+  const now = new Set([...arrowsOf(after, true), ...arrowsOf(after, false)]);
+  return [...losses, ...arrowsOf(before, true).filter((arrow) => !now.has(arrow)).map((arrow) => `arrow ${arrow}`)];
+}
+
+describe('the workbooks the application exports, read by the path of the application (3.6, C2)', () => {
+  it('nothing the 3.5 read is lost: each step, lane, arrow and duration of the 648 reference readings is still there with the languages given; gains allowed', async () => {
+    const reference = JSON.parse(readFileSync(READINGS_FILE, 'utf8')) as { readings: Record<string, Record<string, { sha: string } | undefined> | undefined> };
+    for (const language of BUNDLED_LANGUAGES) await loadLanguage(language);
+    const translate = (language: string): Translate => (key, options) => i18next.getFixedT(language)(key, options);
+    const problems: string[] = [];
+    for (const language of BUNDLED_LANGUAGES) {
+      await i18next.changeLanguage(language);
+      for (const [setting, letters] of [['RACI', 'ACI'], ['RASCI', 'ASCI']] as const) {
+        const sheets = await exportedSheets(referenceMap(letters), language, translate(language));
+        for (const reader of BUNDLED_LANGUAGES) {
+          const where = `${language} ${setting} under ${reader}`;
+          const before = readingsOf(sheets, translate(reader), letters);
+          if (sha(JSON.stringify(before)) !== reference.readings[`${language} ${setting}`]?.[reader]?.sha) problems.push(`${where}: not the reading of the reference`);
+          const after = readingsOf(sheets, translate(reader), letters, { interface: reader });
+          for (const [index, part] of ['whole', 'stream'].entries()) problems.push(...lost(before[index] ?? null, after[index] ?? null, translate(reader)('files.table.default_lane')).map((loss) => `${where}, ${part}: ${loss}`));
+        }
+      }
+    }
+    await i18next.changeLanguage('fr');
+    expect(problems).toEqual([]);
+  }, 600_000);
+
+  it('a workbook whose last sheet is « Carte », a picture under a single cell (task 2.9), is read again as without it, with and without the languages', async () => {
+    const picture = {
+      name: 'Carte', width: 640, height: 320,
+      dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+    };
+    const [plain, pictured] = await Promise.all([exportedSheets(referenceMap('ASCI'), 'fr', t), exportedSheets(referenceMap('ASCI'), 'fr', t, picture)]);
+    expect([pictured.map((sheet) => sheet.name), pictured.at(-1)?.rows[0]?.[0]]).toEqual([[...plain.map((sheet) => sheet.name), 'Carte'], 'Internal']);
+    for (const languages of [undefined, { interface: 'fr' }]) {
+      const file = tableToPmap(pictured, 'Visites', t, 'ASCI', languages);
+      expect(file).toBe(tableToPmap(plain, 'Visites', t, 'ASCI', languages));
+      expect([(JSON.parse(file) as Pmap).map.steps.length, (JSON.parse(file) as Pmap).map.flows.length]).toEqual([4, 3]);
+    }
   });
 });

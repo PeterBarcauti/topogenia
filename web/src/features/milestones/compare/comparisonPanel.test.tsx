@@ -1,8 +1,9 @@
 // comparisonPanel.test.tsx
 // The panel of the differences of a comparison (contract 4.2 to 4.7, ADR 130): the list by kind with its counts, a line that shows its element, the notes of the head, the reader without any draft, the gap in words, the strip, no difference.
 
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { showEditor } from '../../../test/editor.tsx';
 import { sampleMap } from '../../../test/maps.ts';
 import { ACH_PROJECT_ID, BEFORE_WORKSHOP_ID, comparisonApi, comparisonOf, differenceOf, EMPTY_DIFFERENCE, readerComparison } from '../../../test/milestones.ts';
@@ -31,6 +32,49 @@ const unfold = (object: string) => {
   });
   return group;
 };
+
+describe('the list of the differences in French, as the 3.5 wrote it (task 2.22)', () => {
+  beforeEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  afterEach(async () => {
+    await i18next.changeLanguage('en');
+  });
+
+  it('joins the counts and the fields changed by commas', () => {
+    showPanel(comparisonOf());
+    expect(screen.getByTestId('comparison-counts-step')).toHaveTextContent('1 Ajout, 1 Modification, 1 Retrait');
+    expect(within(unfold('step')).getAllByRole('button')[0]?.textContent).toBe('ModificationACH-E004Commander en ligneLibellé, Automatisation');
+  });
+
+  it('joins the sentences of a list cut by a space', () => {
+    showPanel(comparisonOf({ difference: differenceOf({ truncated: true, changes: [] }) }));
+    expect(screen.getByTestId('comparison-truncated').textContent).toBe(
+      'Liste coupée à 2 000 différences. Les comptes restent complets. Les marques des cartes sont donc partielles : un élément sans marque a pu changer.');
+  });
+});
+
+describe('the list of the differences in Japanese (task 2.22)', () => {
+  beforeEach(async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+  });
+
+  afterEach(async () => {
+    await i18next.changeLanguage('en');
+  });
+
+  it('joins the counts and the fields changed by the ideographic comma, the sentences of a list cut by nothing', () => {
+    showPanel(comparisonOf());
+    expect(screen.getByTestId('comparison-counts-step').textContent).toContain('追加 1 件、変更 1 件、削除 1 件');
+    expect(within(unfold('step')).getAllByRole('button')[0]?.textContent).toMatch(/ラベル、自動化$/);
+    cleanup();
+    showPanel(comparisonOf({ difference: differenceOf({ truncated: true, changes: [] }) }));
+    expect(screen.getByTestId('comparison-truncated').textContent).toBe(
+      '一覧は 2,000 件の差分で切れています。件数は完全なままです。そのため、マップ上の印は一部だけです。印のない要素も変更されている可能性があります。');
+  });
+});
 
 describe('the list of the differences', () => {
   it('lists the changes by kind in the order received with their counts', () => {

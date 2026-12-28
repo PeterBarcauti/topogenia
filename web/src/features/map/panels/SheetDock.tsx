@@ -1,16 +1,21 @@
 // SheetDock.tsx
-// The sheet panel of the step open, given what the map knows: the step and its lane in the language shown, the project read, the sections folded at each opening unless « Tout déplier » was asked since the map opened (the inputs unfolded for this opening when a pain point is asked), the gauge, the person responsible, the map read again; the focus given back to the step (annex B 4, AR-91, ADR 102, NF08).
+// The sheet panel of the step open, given what the map knows: the step and its lane in the language shown, the project read, the sections folded at each opening unless « Tout déplier » was asked since the map opened (the inputs unfolded for this opening when a pain point is asked), the gauge, the person responsible, the map read again, the marks of the sheets whose typing was lost, the notes sorted by the AI, the language the maps are shown in with its corrections (3.6, lot 13); the focus given back to the step (annex B 4, AR-91, ADR 102, ADR 144, NF08).
 
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import { api, type Schema } from '../../../api/client.ts';
+import { nameLanguage } from '../../../shared/i18n/textLanguage.ts';
+import { shownText } from '../../../shared/i18n/shownText.ts';
+import { chooseProcessLanguage } from '../../../shared/state/processLanguage.ts';
 import { SheetPanel } from '../../sheet/SheetPanel.tsx';
 import { SHEET_SECTIONS, type SheetProject, type SheetSection } from '../../sheet/SheetContext.tsx';
 import { laneName, stepLabel } from '../model/mapLayout.ts';
 import { focusBackOnStep } from '../canvas/stepFocus.ts';
 import { assignStep, showSheetSummary } from '../state/actions/sheet.ts';
+import { sortNotes } from '../state/actions/sheetNotes.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
 import { bpmnView } from '../bpmn/bpmnState.ts';
+import { translatedInto } from '../state/actions/translations.ts';
 
 /**
  * The project of the map, read once when a sheet first opens (`GET /api/projects/{id}`, open to every member): its
@@ -67,9 +72,20 @@ export function SheetDock({ map, stepId, project, report }: { map: Schema<'MapVi
   const lane = map.lanes.find((candidate) => candidate.id === step.lane_id);
   return (
     <SheetPanel
-      step={{ id: step.id, code: step.code, label: stepLabel(step, language), laneName: lane === undefined ? '' : laneName(lane, language), assigneeUserId: step.assignee_user_id }}
+      step={{
+        id: step.id, code: step.code, label: stepLabel(step, language), laneName: lane === undefined ? '' : laneName(lane, language), laneSourceName: lane?.name, assigneeUserId: step.assignee_user_id,
+        labelLanguage: nameLanguage(language, step.source_language, step.translations), laneLanguage: lane === undefined ? null : nameLanguage(language, lane.source_language, lane.translations),
+      }}
       project={project}
       codeOf={(id) => map.steps.find((candidate) => candidate.id === id)?.code ?? null}
+      labelOf={(id) => {
+        const other = map.steps.find((candidate) => candidate.id === id);
+        return other === undefined ? null : shownText(other.label, other.source_language, other.translations[language], language);
+      }}
+      translation={{
+        projectId: map.project_id, language, origin: map.languages.origin, languages: editor.languages, preferred: translatedInto(map, editor.languages, language),
+        onShow: (wanted) => { chooseProcessLanguage(map.project_id, wanted); },
+      }}
       folded={folded}
       onFold={(section, value) => { setOwn((current) => ({ ...current, [section]: value })); }}
       onFoldAll={(value) => {
@@ -82,7 +98,8 @@ export function SheetDock({ map, stepId, project, report }: { map: Schema<'MapVi
       onAssign={(userId) => assignStep(editor, step.id, userId)}
       notify={editor.notify}
       desktop={editor.desktop}
-      onReport={report.onReport} painFocus={report.focus} onPainFocused={report.onFocused} readOnly={bpmnOpen}
+      onReport={report.onReport} painFocus={report.focus} onPainFocused={report.onFocused} readOnly={bpmnOpen} marks={editor.sheetMarks}
+      onSortNotes={(save) => sortNotes(editor, step.id, save)}
       // Read only beside the view in BPMN 2.0: no load of a rules file either, the only write the sheet would offer (R2-6).
       rules={{ projectId: map.project_id, canLoad: map.rights.structure && !bpmnOpen, onLoad: () => { editor.floating.getState().open({ kind: 'rules-load' }); } }} />
   );

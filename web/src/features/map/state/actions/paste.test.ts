@@ -65,9 +65,9 @@ describe('the paste of a copy (B-2.7-07, B-2.7-15, B-2.7-18, B-2.7-22, B-2.3-30)
     takeToClipboard(editor, ['a', 'b'], 'copy');
     await paste(editor, { cell: { laneId: 'A', column: 5, row: 0 } });
     expect(callsTo(sent, 'POST', PASTE)[0]?.body).toEqual({
-      steps: [{ key: 'c0', label: 'Saisir', type: 'task', lane_id: 'A', column: 5, row: 0, value_class: 'waste' },
-        { key: 'c1', label: 'Conforme ?', type: 'decision', lane_id: 'B', column: 6, row: 0, value_class: null }],
-      flows: [{ source: 'c0', target: 'c1', label: 'oui', source_side: 'right', target_side: null }], anchor: null,
+      steps: [{ key: 'a', label: 'Saisir', type: 'task', lane_id: 'A', column: 5, row: 0, value_class: 'waste' },
+        { key: 'b', label: 'Conforme ?', type: 'decision', lane_id: 'B', column: 6, row: 0, value_class: null }],
+      flows: [{ source: 'a', target: 'b', label: 'oui', source_side: 'right', target_side: null }], anchor: null,
     });
     expect([editor.store.getState().selection, clipboard.getState().content?.mode]).toEqual([{ steps: ['n1', 'n2'], flows: [] }, 'copy']);
   });
@@ -127,9 +127,9 @@ describe('the duplication (B-2.7-23, B-2.7-24)', () => {
     const { editor } = await editorOf(map);
     takeToClipboard(editor, ['c'], 'cut');
     await duplicate(editor, ['a', 'b']);
-    expect(callsTo(sent, 'POST', PASTE)[0]?.body).toMatchObject({ steps: [{ key: 'c0', lane_id: 'A', column: 2, row: 0 }, { key: 'c1', lane_id: 'B', column: 3, row: 0 }], anchor: null });
+    expect(callsTo(sent, 'POST', PASTE)[0]?.body).toMatchObject({ steps: [{ key: 'a', lane_id: 'A', column: 2, row: 0 }, { key: 'b', lane_id: 'B', column: 3, row: 0 }], anchor: null });
     // The copies keep the sides chosen for the flow copied (ADR 091 § 5, audit 3.1.0 2.3).
-    expect(callsTo(sent, 'POST', PASTE)[0]?.body).toMatchObject({ flows: [{ source: 'c0', target: 'c1', source_side: 'right', target_side: null }] });
+    expect(callsTo(sent, 'POST', PASTE)[0]?.body).toMatchObject({ flows: [{ source: 'a', target: 'b', source_side: 'right', target_side: null }] });
     expect([editor.store.getState().selection.steps, clipboard.getState().content?.mode]).toEqual([['d1', 'd2'], 'cut']);
   });
 });

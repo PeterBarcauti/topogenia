@@ -25,10 +25,15 @@ describe('the files generated from the contract', () => {
     expect(names.filter((name) => !schema.includes(`        ${name}: {`) && !schema.includes(`        ${name}: `))).toEqual([]);
   });
 
-  it('list the ten operations whose body or reply is a file (the copy of a map for an image SVG, plan 3.1 L7; the file of the business rules previewed and loaded, plan 3.5; the voice of a sentence, lot 13 of the 3.5), and the two streams of the assistant (read by sendStream), and only them', () => {
+  it('list the thirteen operations whose body or reply is a file (the image of a map joined, replaced and read, plan 3.6; the copy of a map for an image SVG, plan 3.1 L7; the file of the business rules previewed and loaded, plan 3.5; the voice of a sentence, lot 13 of the 3.5), and the four streams of the assistant (read by sendStream: the two exchanges, the capture of a whiteboard and the translation by batches, lot 13 of the 3.6), and only them', () => {
     expect(exchangesOf(contract)).toEqual({
+      'GET /api/attachments/{id}/content': { reply: 'blob', accept: 'image/png' },
+      'PUT /api/attachments/{id}/content': { body: 'binary' },
+      'POST /api/maps/{id}/attachments': { body: 'binary' },
+      'POST /api/assistant/capture': { reply: 'blob', accept: 'application/x-ndjson' },
       'POST /api/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
       'POST /api/maps/{id}/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
+      'POST /api/maps/{id}/assistant/translations': { reply: 'blob', accept: 'application/x-ndjson' },
       'GET /api/maps/{id}/pmap': { reply: 'text', accept: 'text/plain' },
       'POST /api/maps/{id}/speech': { reply: 'blob', accept: 'audio/wav' },
       'GET /api/projects/{id}/pmap': { reply: 'text', accept: 'text/plain' },

@@ -3,7 +3,11 @@
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PMAP_FORMAT, type PmapDocument } from '../../../../shared/pmap.ts';
+import i18next from 'i18next';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Schema } from '../../../../api/client.ts';
+import { PMAP_FORMAT, type PmapDocument, type PmapStep } from '../../../../shared/pmap.ts';
 import { captureDownloads } from '../../../../test/downloads.ts';
 import { callsTo, fakeApi, type FakeRoutes } from '../../../../test/fakeApi.ts';
 import { memoryStorage, renderMapScreen, sourceOf } from '../../../../test/editor.tsx';
@@ -34,7 +38,7 @@ const map = () => {
   return { ...base, steps: base.steps.map((step) => (step.id === 's2' ? stepOf('s2', 'l1', 1, { label: 'Vérifier la demande', sub_map_id: 'm2', sub_map_empty: false }) : step)) };
 };
 
-function arrange(storage = memoryStorage(), given: PmapDocument = copy, routes: FakeRoutes = {}) {
+function arrange(storage = memoryStorage(), given: PmapDocument = copy, routes: FakeRoutes = {}, shown: Schema<'MapView'> = map()) {
   const sent = fakeApi({
     ...routes,
     [`GET /api/maps/${MAP_ID}/pmap`]: { text: JSON.stringify(given) },
@@ -42,7 +46,7 @@ function arrange(storage = memoryStorage(), given: PmapDocument = copy, routes: 
     [`GET /api/projects/${PROJECT_ID}`]: { json: { classification: 'internal', members: [], sharing_group_label: null } },
   });
   const navigate = vi.fn();
-  const editor = createMapEditor({ source: sourceOf(map()), storage, navigate });
+  const editor = createMapEditor({ source: sourceOf(shown), storage, navigate });
   renderMapScreen({ mapId: MAP_ID, editor });
   return { sent, navigate, editor, storage };
 }
@@ -294,6 +298,22 @@ describe('the place of the view in BPMN 2.0 (trial of the 3.3)', () => {
     await screen.findByTestId('map-canvas');
     await waitFor(() => { expect(viewportOf()).toMatch(/scale\(1\.5\)$/); });
   });
+
+  it('opened from a map whose top is in sight, the view shows the top of its pool under its bar', async () => {
+    // The root of the view is lower than the one of the map, by its bar: the step handed would put the top of the pool under it.
+    const rect = (top: number): DOMRect => ({ left: 0, top, right: 0, bottom: top, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) });
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function place(this: HTMLElement) {
+      return rect(this.classList.contains('bpmn-canvas') ? 44 : 0);
+    });
+    try {
+      tellView(MAP_ID, 'map', () => ({ code: 'VIS-E003', page: { x: 400, y: 30 }, zoom: 1, top: 16 }));
+      arrange();
+      await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+      expect(viewportOf()).toMatch(/,16px\) scale\(1\)$/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe('« Show all » of the view in BPMN 2.0 (arbitration of the lot 1 of the 3.4)', () => {
@@ -372,7 +392,7 @@ describe('the names of the documents under the steps (R8)', () => {
           sheet: {
             outputs: [
               { id: 'VIS-E002-S1', name: 'Bon de commande client' },
-              { id: 'VIS-E002-S2', name: 'Registre ERP achats', medium: 'software' as const },
+              { id: 'VIS-E002-S2', name: 'Registre Calc achats', medium: 'software' as const },
               { id: 'VIS-E002-S3', name: 'Attestation de conformité' },
               { id: 'VIS-E002-S4', name: 'Bordereau de livraison final' },
             ],
@@ -387,7 +407,7 @@ describe('the names of the documents under the steps (R8)', () => {
     expect(screen.getAllByTestId('bpmn-note')).toHaveLength(1);
     const boxes = items.map((group) => ({ ...nameBox(group), y: Number(group.querySelector('text')?.getAttribute('y')) }));
     expect(boxes.map((box) => box.title)).toEqual([
-      'Bon de commande client', 'Registre ERP achats', 'Attestation de conformité', 'Bordereau de livraison final',
+      'Bon de commande client', 'Registre Calc achats', 'Attestation de conformité', 'Bordereau de livraison final',
     ]);
     // At least two distinct vertical rows of documents are drawn.
     expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBeGreaterThanOrEqual(2);
@@ -406,5 +426,173 @@ describe('the names of the documents under the steps (R8)', () => {
     const topDocs = boxes.filter((box) => Math.abs(box.y - topY) < 1);
     expect(topDocs).toHaveLength(1);
     expect(topDocs[0]?.right ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(noteX - 12);
+  });
+});
+
+/** A copy of lanes by name, a start step in each so that each lane is drawn. */
+const copyOfLanes = (names: readonly string[]): PmapDocument => ({
+  format: PMAP_FORMAT, version: '1.5', project: { code: 'VIS', name: 'Visites', language: 'fr' },
+  map: {
+    lanes: names.map((name, at) => ({ id: `VIS-C0${String(at + 1)}`, name })),
+    steps: names.map((_, at): PmapStep => ({ id: `VIS-E00${String(at + 1)}`, lane: `VIS-C0${String(at + 1)}`, label: `Step ${String(at + 1)}`, type: 'start', column: at })),
+    flows: [],
+  },
+});
+
+/** The lane groups of the drawing and the pool, by the title written in each. */
+const frameOf = (title: string): HTMLElement => {
+  const frames = [...screen.getAllByTestId('bpmn-lane'), screen.getByTestId('bpmn-pool')];
+  const found = frames.find((frame) => frame.querySelector('.bpmn-lane-name')?.textContent === title);
+  if (found === undefined) throw new Error(`No frame is titled ${title}.`);
+  return found;
+};
+const nameOf = (frame: HTMLElement): Element => frame.querySelector('.bpmn-lane-name') as Element;
+const isVertical = (frame: HTMLElement): boolean => nameOf(frame).classList.contains('bpmn-lane-name--vertical');
+/** The text of the stylesheet of the view, read from the file as the browser reads it. */
+const css = (): string => readFileSync(join(process.cwd(), 'src', 'styles', 'bpmn.css'), 'utf8');
+
+describe('the title of a lane and of the pool in the view in BPMN 2.0 (lot 2, B3)', () => {
+  const shownAs = (name: string): Schema<'MapView'> => ({ ...map(), name });
+  it('a title where wide characters dominate is written vertically by the writing mode, never stacked', async () => {
+    const titles = ['カスタマー対応', 'RACI マトリクス', '客户服务部门', '고객 지원 부서'];
+    arrange(memoryStorage(), copyOfLanes(titles), {}, shownAs('プロセス管理'));
+    await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+    for (const title of [...titles, 'プロセス管理']) {
+      const name = nameOf(frameOf(title));
+      // One text written whole in the middle of its band: no turn, no letter put under the one before.
+      expect([isVertical(frameOf(title)), name.querySelectorAll('tspan').length, name.textContent, name.getAttribute('transform')]).toEqual([true, 0, title, null]);
+    }
+    expect(css()).toMatch(/\.bpmn-lane-name--vertical\s*\{[^}]*writing-mode:\s*vertical-rl/);
+  });
+
+  it('a title is vertical when more than half of its characters, spaces left out, are wide', async () => {
+    const titles = ['AB承認', 'ABC承認', '承認 AB', '承認承認 A'];
+    arrange(memoryStorage(), copyOfLanes(titles));
+    await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+    expect(titles.map((title) => isVertical(frameOf(title)))).toEqual([false, false, false, true]);
+  });
+
+  it('a title left in French stays turned', async () => {
+    arrange();
+    await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+    for (const title of ['Commercial', 'Comptabilité', 'Visites']) {
+      // Short, it is written whole, with no title element.
+      expect([isVertical(frameOf(title)), nameOf(frameOf(title)).getAttribute('transform'), frameOf(title).querySelector('title')]).toEqual([false, expect.stringMatching(/^rotate\(-90 /) as unknown, null]);
+    }
+  });
+
+  it('a title in half-width katakana (ﾌﾟﾛｾｽ) is not counted wide and stays turned', async () => {
+    arrange(memoryStorage(), copyOfLanes(['ﾌﾟﾛｾｽ', 'ﾌﾟﾛｾｽ ﾏﾈｰｼﾞｬ 承']));
+    await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+    for (const frame of screen.getAllByTestId('bpmn-lane')) expect([isVertical(frame), nameOf(frame).getAttribute('transform')]).toEqual([false, expect.stringMatching(/^rotate\(-90 /) as unknown]);
+  });
+
+  it('a lane or pool title is bounded by its height in every language', async () => {
+    const long = ['Ressources humaines et relations sociales du site de production ', 'Human resources and labour relations of the production site ',
+      '人事部門と生産拠点における労使関係の調整および採用に関する業務全般 ', '人力资源部门与生产基地劳资关系协调及招聘相关业务的全部工作 '];
+    const titles = long.map((text) => text.repeat(2).trim());
+    arrange(memoryStorage(), copyOfLanes(titles), {}, shownAs(titles[2] as string));
+    await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+    const frames = [...screen.getAllByTestId('bpmn-lane'), screen.getByTestId('bpmn-pool')];
+    expect(frames).toHaveLength(titles.length + 1);
+    for (const frame of frames) {
+      const text = nameOf(frame).textContent;
+      expect(text.endsWith('…')).toBe(true);
+      expect(estimateMeasure(text, { size: 12, weight: 600 })).toBeLessThanOrEqual(Number(frame.querySelector('.bpmn-lane-body')?.getAttribute('height')));
+      expect(titles).toContain(frame.querySelector('title')?.textContent); // the whole title on hover
+    }
+  });
+});
+
+describe('the names of the documents in the languages without spaces (lot 2, B3)', () => {
+  it('a document name holds on two lines', async () => {
+    const names = ['取引先ごとの請求書の月次集計と承認済み一覧表', '各供应商每月发票汇总及已批准清单一览表', 'Invoices of every supplier summed by month and approved'];
+    const steps = copy.map.steps ?? [];
+    const several: PmapDocument = { ...copy, map: { ...copy.map, steps: steps.map((step) => (step.id !== 'VIS-E002' ? { ...step, sheet: {} } : { ...step, sheet: {
+      outputs: names.map((name, at) => ({ id: `VIS-E002-S${String(at + 1)}`, name })) } })) } };
+    arrange(memoryStorage(), several);
+    await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+    const boxes = screen.getAllByTestId('bpmn-data').map(nameBox);
+    expect(boxes.map((box) => box.title).sort()).toEqual([...names].sort());
+    for (const box of boxes) expect([box.lines.length <= 2, box.lines.at(-1)?.endsWith('…'), box.right - box.left <= 90]).toEqual([true, true, true]);
+  });
+});
+
+/** A project in Japanese, shown in French: the lane and the step of the first column are not translated, the others are. */
+const japanese: PmapDocument = {
+  format: PMAP_FORMAT, version: '1.5', project: { code: 'VIS', name: 'Visites', language: 'ja' },
+  map: {
+    lanes: [{ id: 'VIS-C01', name: 'サポート部' }, { id: 'VIS-C02', name: '経理', type: 'department', translations: { fr: 'Comptabilité' } }],
+    steps: [
+      { id: 'VIS-E001', lane: 'VIS-C01', label: '依頼受付', type: 'start', column: 0 },
+      { id: 'VIS-E002', lane: 'VIS-C02', label: '確認', column: 1, translations: { fr: 'Vérifier la demande' }, sheet: { outputs: [{ id: 'VIS-E002-S1', name: '見積書' }] } },
+      { id: 'VIS-E003', lane: 'VIS-C02', label: '適合', type: 'decision', column: 2, sheet: { uses: [{ document: 'VIS-E002-S1', pain_point: '遅い' }] } },
+      { id: 'VIS-E004', lane: 'VIS-C02', label: '請求', type: 'end', column: 3, translations: { fr: 'Facture émise' } },
+    ],
+    flows: [{ source: 'VIS-E001', target: 'VIS-E002', label: '承認' }, { source: 'VIS-E002', target: 'VIS-E003', label: '可', translations: { fr: 'oui' } }],
+  },
+};
+const shownJapanese = (): Schema<'MapView'> => {
+  const base = map();
+  const [first, second] = base.lanes as [Schema<'LaneView'>, Schema<'LaneView'>];
+  const [s1, s2, s3, s4] = base.steps as [Schema<'StepView'>, Schema<'StepView'>, Schema<'StepView'>, Schema<'StepView'>];
+  return {
+    ...base, name: 'プロセス管理', source_language: 'ja', languages: { origin: 'ja', total: 9, written: { ja: 9, fr: 5 } },
+    lanes: [{ ...first, name: 'サポート部', source_language: 'ja', translations: {} }, { ...second, name: '経理', source_language: 'ja', translations: { fr: 'Comptabilité' } }],
+    steps: [
+      { ...s1, label: '依頼受付', source_language: 'ja', translations: {} },
+      { ...s2, label: '確認', source_language: 'ja', translations: { fr: 'Vérifier la demande' }, sub_map_id: null, markers: {
+        documents: [{ document_id: 'd1', name: '見積書', direction: 'output', medium: null, language: 'ja' }],
+        pain_points: [{ pain_point_id: 'p1', code: 'P1', description: '遅い' }], pain_point_languages: { p1: 'ja' } } },
+      { ...s3, label: '適合', source_language: 'ja', translations: {} },
+      { ...s4, label: '請求', source_language: 'ja', translations: { fr: 'Facture émise' } },
+    ],
+  };
+};
+describe('the language of each text of the view in BPMN 2.0 (lot 2, B8)', () => {
+  const langOf = (element: Element | null): string | null => element?.getAttribute('lang') ?? null;
+  const withLanguage = async (language: string, run: () => Promise<void>): Promise<void> => {
+    await i18next.changeLanguage(language);
+    try { await run(); } finally { await i18next.changeLanguage('en'); }
+  };
+  const stepOfCode = (code: string): Element => screen.getAllByTestId('bpmn-node').find((node) => node.getAttribute('data-step') === code) as Element;
+
+  it('a text receives lang only when its language differs from the page', async () => {
+    await withLanguage('fr', async () => {
+      arrange(memoryStorage(), japanese, {}, shownJapanese());
+      await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+      // Written in Japanese, shown in French without a translation: the lane, the pool, the step, the label of the flow it leaves, the document, the note.
+      expect(langOf(nameOf(frameOf('サポート部')))).toBe('ja');
+      expect(langOf(nameOf(frameOf('プロセス管理')))).toBe('ja');
+      expect(langOf(stepOfCode('VIS-E001').querySelector('text'))).toBe('ja');
+      expect(langOf(stepOfCode('VIS-E003').querySelector('text'))).toBe('ja');
+      const labels = [...document.querySelectorAll('.bpmn-edge-label text')];
+      expect(Object.fromEntries(labels.map((label) => [label.textContent, langOf(label)]))).toEqual({ 承認: 'ja', oui: null });
+      expect(langOf(screen.getByTestId('bpmn-data').querySelector('text'))).toBe('ja');
+      expect(langOf(screen.getByTestId('bpmn-note').querySelector('text'))).toBe('ja');
+      // Translated into the language of the page: nothing.
+      expect(langOf(nameOf(frameOf('Comptabilité')))).toBeNull();
+      expect(langOf(stepOfCode('VIS-E002').querySelector('text'))).toBeNull();
+      expect(langOf(stepOfCode('VIS-E004').querySelector('text'))).toBeNull();
+    });
+  });
+
+  it('on a Japanese page a Japanese text carries nothing', async () => {
+    await withLanguage('ja', async () => {
+      arrange(memoryStorage(), japanese, {}, shownJapanese());
+      await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+      expect(langOf(nameOf(frameOf('サポート部')))).toBeNull();
+      expect(screen.getByTestId('bpmn-drawing').querySelectorAll('[lang]')).toHaveLength(0);
+    });
+  });
+
+  it('a French map in a French interface carries no lang attribute', async () => {
+    await withLanguage('fr', async () => {
+      arrange();
+      await screen.findByTestId('bpmn-drawing', {}, DRAWN);
+      const drawing = screen.getByTestId('bpmn-drawing');
+      expect(drawing.querySelectorAll('[lang]')).toHaveLength(0);
+      expect(drawing.querySelectorAll('.bpmn-lane-name--vertical')).toHaveLength(0);
+    });
   });
 });

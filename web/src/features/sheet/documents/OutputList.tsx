@@ -5,6 +5,7 @@ import { useContext, useId, useState } from 'react';
 import { Flame, Pencil, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { listed } from '../../../shared/i18n/assembly.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { consumersOf, entryOf, NEW_DOCUMENT, type Consumer, type DocumentEntry } from '../model/documents.ts';
 import { ReportTargets, useSheet } from '../SheetContext.tsx';
@@ -13,6 +14,8 @@ import { DocumentLocationButtons } from './DocumentLocationButtons.tsx';
 import { DocumentButtons, DocumentIcon, DocumentName, PainPointLine, useDocumentDetails } from './DocumentParts.tsx';
 import { removeDocument, saveDocument, setConsumerPainPointStatus } from './documentWrites.ts';
 import { PainPointStatusField } from './PainPointStatusField.tsx';
+import { TextMarks } from '../translation/TextMarks.tsx';
+import { useSheetTexts } from '../translation/useSheetTexts.ts';
 
 /**
  * The pain point a consumer noted on the document, under the line of the output (B-4-80); where the sheet leads to the
@@ -56,24 +59,26 @@ function OutputLine({ output, onEdit }: { output: Schema<'StepOutput'>; onEdit: 
   const sheet = useSheet();
   const details = useDocumentDetails();
   const reportable = useContext(ReportTargets);
+  const text = useSheetTexts().document(output.document);
   const id = useId();
   const consumers = consumersOf(output, sheet.view, sheet.props.codeOf);
   const named = consumers.map((consumer) => {
     const code = consumer.code ?? t('sheet.document.another_map');
     return consumer.percent === null ? code : t('sheet.document.used_by_percent', { code, percent: consumer.percent });
   });
-  const use = named.length > 0 ? t('sheet.document.used_by', { steps: named.join(', ') }) : t('sheet.document.not_used');
+  const use = named.length > 0 ? t('sheet.document.used_by', { steps: listed(named, t) }) : t('sheet.document.not_used');
   // The sheet of a consumer the map shows, which the person may fill, from a sheet that leads to others.
   const reaches = (consumer: Consumer) => sheet.props.onReport !== undefined && consumer.code !== null && reportable(consumer.stepId);
   return (
     <li className="output" data-testid={`output-${output.document.id}`}>
       <div className="entry-row">
         <DocumentIcon document={output.document} />
-        <DocumentName document={output.document} id={`${id}-name`} />
+        <DocumentName document={output.document} id={`${id}-name`} shown={text.shown} />
+        <TextMarks text={text} label={output.document.name} />
         <span className="link-btns">
-          <DocumentLocationButtons document={output.document} />
+          <DocumentLocationButtons document={output.document} name={text.shown.text} />
           {sheet.view.permissions.fill && (
-            <DocumentButtons name={output.document.name} busy={sheet.documentBusy} testId={`output-${output.document.id}`} onEdit={() => { onEdit(entryOf(output.document)); }}
+            <DocumentButtons name={text.shown.text} busy={sheet.documentBusy} testId={`output-${output.document.id}`} onEdit={() => { onEdit(entryOf(output.document)); }}
               onRemove={() => void removeDocument(sheet, output.document)} />
           )}
         </span>

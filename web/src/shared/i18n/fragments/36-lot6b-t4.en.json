@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "failures": {
+        "sheet_unsaved": "A sheet entry is not saved: nothing is sent.",
+        "sheet_lost": "Some notes of this sheet were not saved. Open the sheet again to check them."
+      }
+    }
+  }
+}

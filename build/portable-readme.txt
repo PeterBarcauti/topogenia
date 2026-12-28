@@ -53,3 +53,31 @@ the site in the browser: "SiteLinks": false in %LOCALAPPDATA%\{{PRODUCT}}\settin
 {{PRODUCT}}; the person can still change the file). Free to use, including in a company. Licences: licenses folder;
 using {{PRODUCT}} means accepting them, including the Microsoft terms of the Windows components. Components:
 sbom.cdx.json.
+Check the copy against the SHA-256 published beside the ZIP (.sha256 file), in PowerShell:
+  Get-FileHash -Algorithm SHA256 .\{{PRODUCT}}-*-portable.zip
+The file is not signed: Windows may show a SmartScreen warning on the first launch.
+
+------------------------------------------------------------------------------------------------------------------
+
+{{PRODUCT}} {{VERSION}} - PC モード（ポータブル版）
+
+ZIP ファイルを自分用のフォルダーに展開し、展開したファイルはすべて同じフォルダーにまとめておきます。
+{{PRODUCT}}.exe をダブルクリックすると、ブラウザーでアプリケーションが開きます。
+アプリケーションはウィンドウなしで動作します。アイコンは時計の近くにあり、
+クリックすると [{{PRODUCT}} を開く] と [{{PRODUCT}} を終了] が表示されます。
+終了するには、右上のアカウントメニューで [{{PRODUCT}} を終了] を選ぶか、アイコンのメニューを使います。
+もう一度起動しても、動作中のアプリケーションをブラウザーで開くだけです。
+データ、バックアップ、ログは %LOCALAPPDATA%\{{PRODUCT}} にあります。
+利用者が操作しない限り、インターネットには何も送信されません。AI アシスタントは既定ではオフです。
+[AI の設定] で外部のプロバイダーを設定すると、アシスタントに依頼したときに限り、
+アプリケーションはそのプロバイダーだけを呼び出します。発表のオンライン音声は、許可した場合にだけ使われます。
+クリックしたときに限り、Web サイトのバージョンページとテンプレートギャラリーがブラウザーで開きます。
+%LOCALAPPDATA%\{{PRODUCT}}\settings.json に「"SiteLinks": false」と書き込むと、これらのリンクは表示されなくなります
+（{{PRODUCT}} を再起動してください。このファイルは利用者がいつでも変更できます）。
+企業での利用を含め、無料で自由に使用できます。ライセンスは licenses フォルダーにあります。
+{{PRODUCT}} を使用すると、Windows コンポーネントに関する Microsoft の使用条件を含め、
+これらのライセンスに同意したものとみなされます。同梱のコンポーネントは sbom.cdx.json に記載されています。
+コピーを確認するには、ZIP と一緒に公開されている SHA-256 フィンガープリント（.sha256 ファイル）と照合します。
+PowerShell では次のコマンドを使います。
+  Get-FileHash -Algorithm SHA256 .\{{PRODUCT}}-*-portable.zip
+このファイルには署名がないため、初回起動時に Windows の SmartScreen の警告が表示される場合があります。

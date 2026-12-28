@@ -1,5 +1,5 @@
 // JourneyConnector.cs
-// The fake connector of the assistant in the journeys: the test of the connection, and exchanges played from the request (answer, questions, findings, proposal, a proposal corrected, a translation, levels, a report, a refusal, a slow reply, the files received), never a real model.
+// The fake connector of the assistant in the journeys: the test of the connection, and exchanges played from the request (answer, questions, findings, proposal, a proposal corrected, a translation, a batch of texts translated, levels, a report, a refusal, a slow reply, the files received), never a real model.
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -17,7 +17,8 @@ namespace Topogenia.EndToEnd;
 /// report (practice `report`, plan 3.1 L4), the story of its steps with a problem and an action; a
 /// creation, a proposal of three lanes and six steps (questions when the request asks for them, a `.pmap` to correct
 /// first when it says « invalide »); a translation (practice `translate`, ADR 083) gets the map open, every level, its
-/// lanes, steps and project translated into its language, a request that says « tradu » the way to the button of the
+/// lanes, steps and project translated into its language, or its batch of texts (lot 13), each under its key with the
+/// code of the language before it; a request that says « tradu » gets the way to the button of the
 /// translations; one that says « niveaux » gets the map open in
 /// two levels, one that says « un seul niveau » the project brought back to one level from its schema (ADR 082); a
 /// request that says « lent » takes three seconds and tells its progress, one that says « refus » is declined.
@@ -68,6 +69,8 @@ public sealed class JourneyConnector(AssistantConnector kind) : IAssistantConnec
         object reply;
         if (correcting)
             reply = Proposal("Proposition corrigée.", ValidPmap);
+        else if (prompt.TranslationBatch is { } batch)
+            reply = Translations(batch);
         else if (prompt.Intent == AssistantIntent.Translate && prompt.OpenMap is { } open && prompt.Languages?.Target is { } target)
             reply = Proposal($"Le processus traduit ({target}).", Translated(open, target));
         else if (request.Contains("tradu", StringComparison.OrdinalIgnoreCase))
@@ -169,6 +172,14 @@ public sealed class JourneyConnector(AssistantConnector kind) : IAssistantConnec
             ? steps.EnumerateArray().Select(step => (step.GetProperty("id").GetString()!, step.GetProperty("label").GetString()!)).ToList()
             : [];
     }
+
+    /// <summary>The translations of a batch (3.6, lot 13), in its order: each text under its key, « CODE » before it.</summary>
+    private static object Translations(AssistantTranslationBatch batch) => new
+    {
+        form = "translations", message = string.Empty, cited = Array.Empty<string>(), questions = Array.Empty<object>(), findings = Array.Empty<object>(),
+        pmap = (string?)null,
+        translations = batch.Entries.Select(entry => new { key = entry.Key, text = $"{batch.Target.ToUpperInvariant()} {entry.Text}" }).ToArray(),
+    };
 
     /// <summary>The map open as it is, each lane and step given its English translation: « EN » before its text.</summary>
     private static string Translated(string openMap, string language)

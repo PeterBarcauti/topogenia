@@ -4,9 +4,10 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { memoryComments, memoryVoices, showEditorWith } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
+import { noteOf } from '../../../test/mapNotes.ts';
 import { flowOf, laneOf, mapOf, PROJECT_ID, stepOf } from '../../../test/maps.ts';
 import { key } from '../../../test/presenterStage.tsx';
 import type { MilestonesView, StateComparisonView, StateMapView } from '../../milestones/api/milestonesApi.ts';
@@ -192,18 +193,22 @@ describe('Before and after in presentation (lot 8, P2, IV.J, contrat-api-D.md)',
   });
 });
 
+/** The state of a map with a note of the workshop on it. */
+const annotated = (state: StateMapView): StateMapView => ({ ...state, view: { ...state.view, notes: [noteOf('n2', { text: 'Note du côté montré' })] } });
+
 /** « Before and after » opened on the side After, the comparison given; its gap card opened by its button when asked. */
-async function openAfterSide(comparison: StateComparisonView, gap: boolean) {
+async function openAfterSide(comparison: StateComparisonView, gap: boolean, shown?: string) {
   fakeApi({
     [`GET /api/projects/${PROJECT_ID}/milestones`]: { json: milestonesFixture(true) },
     [`GET /api/projects/${PROJECT_ID}/comparison`]: { json: comparison },
     [`GET /api/projects/${PROJECT_ID}/comparison/map`]: [
       { json: stateMapFixture('eph1', 'milestone', false, false, 'facilitator') },
-      { json: stateMapFixture('eph2', 'current', true, false, 'facilitator') },
+      { json: annotated(stateMapFixture('eph2', 'current', true, false, 'facilitator')) },
     ],
   });
-  const live = mapOf({ rights: { structure: true, role: 'facilitator' }, steps: [stepOf('s1', 'l1', 0)], lanes: [laneOf('l1', 0)] });
-  await showEditorWith({ comments: memoryComments().source, voices: memoryVoices().source }, live);
+  const live = mapOf({ rights: { structure: true, role: 'facilitator' }, steps: [stepOf('s1', 'l1', 0)], lanes: [laneOf('l1', 0)], notes: [noteOf('n1', { text: 'Atelier du 20 décembre' })] });
+  const { editor } = await showEditorWith({ comments: memoryComments().source, voices: memoryVoices().source }, live);
+  if (shown !== undefined) act(() => { editor.store.getState().show({ language: shown, origin: 'fr', locked: false }); });
   key('F5');
   const button = await screen.findByTestId('presenter-before-after');
   act(() => {
@@ -235,6 +240,15 @@ describe('the way of a gap said in words, and the list cut said with its marks (
     expect([gain('other_wait_hours')?.getAttribute('title'), gain('other_wait_hours')?.textContent]).toEqual([null, 'inchangé']);
   });
 
+  it('draws no note of the workshop on either side, and those of the map again once left (C5-01)', async () => {
+    await openAfterSide(comparisonFixture(), false);
+    expect(screen.getByTestId('presenter').querySelector('.export-notes')).toBeNull();
+    act(() => { screen.getByTestId('presenter-side-before').click(); });
+    expect(screen.getByTestId('presenter').querySelector('.export-notes')).toBeNull();
+    key('Escape');
+    await waitFor(() => { expect(screen.getByTestId('presenter').querySelector('.export-notes')).toHaveTextContent('Atelier du 20 décembre'); });
+  });
+
   it('a first Escape closes the gap card, a second leaves « Before and after »', async () => {
     await openAfterSide(comparisonFixture(), true);
     expect(screen.getByTestId('presenter-before-after-indicators')).toBeInTheDocument();
@@ -251,6 +265,39 @@ describe('the way of a gap said in words, and the list cut said with its marks (
     await openAfterSide({ ...cut, difference: { ...cut.difference, truncated: true } }, false);
     expect(screen.getByTestId('presenter-before-after-truncated')).toHaveTextContent(
       'Liste coupée à 2 000 différences. Les comptes restent complets. Les marques des cartes sont donc partielles : un élément sans marque a pu changer.');
+  });
+});
+
+describe('the way of a gap and the list cut, in Japanese (task 2.22)', () => {
+  it('the way of a gap follows its figure after the ideographic comma, the sentences of the list cut without a space', async () => {
+    const cut = comparisonFixture();
+    await loadLanguage('ja');
+    // The map shown in Japanese too: the rows are in the language of the map, the list cut in the one of the interface.
+    await openAfterSide({ ...cut, difference: { ...cut.difference, truncated: true } }, true, 'ja');
+    await act(async () => { await i18next.changeLanguage('ja'); });
+    const gap = screen.getByTestId('presenter-before-after-indicators');
+    const gain = (code: string) => within(within(gap).getByTestId(`presenter-gap-${code}`)).getAllByRole('cell')[2];
+    expect(gain('lead_hours')).toHaveTextContent(/、改善$/);
+    expect(gain('open_pain_points')).toHaveTextContent(/、悪化$/);
+    expect(screen.getByTestId('presenter-before-after-truncated').textContent).toBe(
+      '一覧は 2,000 件の差分で切れています。件数は完全なままです。そのため、マップ上の印は一部だけです。印のない要素も変更されている可能性があります。');
+  });
+});
+
+describe('the gap card of a map shown in Japanese, the interface in French (decision 158, point 8)', () => {
+  it('writes every word of a row in the language shown, its headers and its title in the language of the interface', async () => {
+    await loadLanguage('ja');
+    await openAfterSide(comparisonFixture(), true, 'ja');
+    const gap = screen.getByTestId('presenter-before-after-indicators');
+    const row = (code: string) => within(gap).getByTestId(`presenter-gap-${code}`);
+    const gain = (code: string) => within(row(code)).getAllByRole('cell')[2];
+    await waitFor(() => { expect(gain('lead_hours')).toHaveTextContent(/、改善$/); });
+    expect([gain('lead_hours')?.getAttribute('title'), gain('open_pain_points')?.getAttribute('title')]).toEqual(['改善', '悪化']);
+    expect(gain('other_wait_hours')?.textContent).toBe('変化なし');
+    expect([...gap.querySelectorAll('tbody tr')].filter((line) => /[à-ÿ]|inconnu|mieux|moins/u.test(line.textContent))).toEqual([]);
+    expect(gap.querySelector('tbody')).toHaveAttribute('lang', 'ja');
+    expect(within(gap).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(
+      ['snapshots.indicator', 'comparison.before', 'comparison.after', 'snapshots.gain'].map((name) => i18next.getFixedT('fr')(name)));
   });
 });
 

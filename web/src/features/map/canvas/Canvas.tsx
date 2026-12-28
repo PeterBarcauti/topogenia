@@ -3,8 +3,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import {
-  Background, BackgroundVariant, ConnectionMode, ControlButton, Controls, MiniMap, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow, useStore as useFlowStore,
-  useStoreApi, ViewportPortal,
+  Background, BackgroundVariant, ConnectionMode, ControlButton, Controls, MiniMap, ReactFlow, ReactFlowProvider, SelectionMode, useStore as useFlowStore, ViewportPortal,
 } from '@xyflow/react';
 import { ArrowLeftToLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,20 +23,22 @@ import { LaneBackground } from '../nodes/LaneBackground.tsx';
 import { RowBandView } from '../nodes/RowBand.tsx';
 import { StepNodeView } from '../nodes/StepNode.tsx';
 import { StreamCardView } from '../nodes/StreamCard.tsx';
-import { choiceOf, takeArrival } from '../state/arrival.ts';
 import { useEditor, useMapState } from '../state/EditorContext.tsx';
 import { withRouteDraft } from '../state/mapStore.ts';
 import { handedPlace, useTellView, type PlacedStep } from '../state/viewHandover.ts';
 import { ArrowMarker } from './ArrowMarker.tsx';
 import { DropPreviewView } from './DropPreview.tsx';
 import { ExportCaption } from './ExportCaption.tsx';
+import { ExportNotes, useExportNotes } from './ExportNotes.tsx';
 import { FitButton, useFit, ZoomLevel } from './FitControl.tsx';
 import { flowElements, rowBandNodes, type FlowEdge, type MapNode } from './flowElements.ts';
+import { NoteLayer } from '../notes/NoteLayer.tsx';
 import { useBoundedViewport } from './useBoundedViewport.ts';
 import { useCanvasKeys } from './useCanvasKeys.ts';
 import { useClicks, useElementStates, useMenus, useSelectionAndDrag } from './useCanvasEvents.ts';
 import { capturing, useCaptureTarget } from './useExport.ts';
 import { RouteHandles } from './RouteHandles.tsx';
+import { useReveal } from './useReveal.ts';
 import { useHeaderWheel } from './useHeaderWheel.ts';
 import { useTextMeasure } from './useTextMeasure.ts';
 
@@ -113,7 +114,8 @@ function MapFlow({ map, showCodes, alwaysShowPictos }: CanvasProps) {
   const states = useElementStates(editor, map, showCodes);
   const { nodes, edges } = useMemo(() => flowElements(layout, states), [layout, states]);
   const root = useRef<HTMLDivElement>(null);
-  const bounds = useCaptureTarget(editor, root, nodes, layout.flows);
+  const notes = useExportNotes(map, layout, language, measure);
+  const bounds = useCaptureTarget(editor, root, nodes, layout.flows, notes);
   const { dragged, preview, ...selectionAndDrag } = useSelectionAndDrag(editor, map);
   // The steps dragged where the pointer holds them; the rows their drop or a pull would give a lane, in its colour (ADR 096).
   const shown = useMemo((): MapNode[] => {
@@ -131,10 +133,9 @@ function MapFlow({ map, showCodes, alwaysShowPictos }: CanvasProps) {
   useTellView(map.id, 'map', root, placed, view, width, height);
   useHandedStart(map.id, placed, root, change);
   useHeaderWheel(root, view, change);
-  useReveal(editor);
+  useReveal(map, layout, change);
   useFit(editor, fit);
   useDrawnSides(editor, layout);
-  useArrival(editor, map);
   const labels = useFlowLabels();
   const { className, hand } = useCanvasClass(alwaysShowPictos);
   const canEdit = map.rights.structure;
@@ -149,7 +150,9 @@ function MapFlow({ map, showCodes, alwaysShowPictos }: CanvasProps) {
         {/* The arrow head lives in the view, so that the image of an export carries it with the flows. */}
         <ViewportPortal><ArrowMarker /></ViewportPortal>
         {preview !== null && <ViewportPortal><DropPreviewView preview={preview} /></ViewportPortal>}
+        <NoteLayer map={map} layout={layout} />
         <RouteHandles map={map} layout={layout} />
+        <ExportNotes map={map} layout={layout} notes={notes} language={language} />
         <ExportCaption bounds={bounds} />
         <Background variant={BackgroundVariant.Dots} gap={DOT_GAP} color="var(--canvas-dot)" />
         <MiniMap<MapNode> pannable zoomable nodeColor={minimapColour} className="map-minimap" />
@@ -166,10 +169,6 @@ function MapFlow({ map, showCodes, alwaysShowPictos }: CanvasProps) {
   );
 }
 
-/**
- * Gives the editor the way to put steps in view (the codes of a reply of the assistant, spec 3.0 section 3.4): the first
- * step at the centre of the canvas, at the zoom of now, by React Flow, whose move the bounded view takes as any other.
- */
 /**
  * A switch from the view in BPMN 2.0 puts the step it showed in the middle where it stood, at its zoom (trial of the 3.3);
  * any other opening starts at the start of the map (B-7-09). Once, before the first painting.
@@ -192,37 +191,6 @@ function useDrawnSides(editor: ReturnType<typeof useEditor>, layout: MapLayout) 
       editor.canvas.showDrawn(null);
     };
   }, [editor, layout]);
-}
-
-/** The object a mention of the control named on this map before it was shown: chosen and put in view (F-64). */
-function useArrival(editor: ReturnType<typeof useEditor>, map: Schema<'MapView'>) {
-  useEffect(() => {
-    const subject = takeArrival(map.id);
-    if (subject === null) return;
-    const { steps, flows, inView } = choiceOf(map, subject);
-    if (inView.length === 0) return;
-    editor.store.setState({ selection: { steps, flows } });
-    editor.canvas.reveal(inView);
-  }, [editor, map]);
-}
-
-function useReveal(editor: ReturnType<typeof useEditor>) {
-  const flow = useReactFlow<MapNode, FlowEdge>();
-  const flowStore = useStoreApi<MapNode, FlowEdge>();
-  useEffect(() => {
-    editor.canvas.showReveal((stepIds) => {
-      const node = stepIds[0] === undefined ? undefined : flow.getNode(stepIds[0]);
-      if (node === undefined) return;
-      const { width, height } = flowStore.getState();
-      const { zoom } = flow.getViewport();
-      const x = width / 2 - (node.position.x + (node.width ?? 0) / 2) * zoom;
-      const y = height / 2 - (node.position.y + (node.height ?? 0) / 2) * zoom;
-      void flow.setViewport({ x, y, zoom }, { duration: 200 });
-    });
-    return () => {
-      editor.canvas.showReveal(null);
-    };
-  }, [editor, flow, flowStore]);
 }
 
 /** The canvas of one map; React Flow keeps its own store for it. */

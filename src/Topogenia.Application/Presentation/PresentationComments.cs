@@ -98,6 +98,8 @@ public sealed class ReadPresentationCommentsQuery(Guid mapId) : UserRequest<IRea
 {
     public override AccessTarget? Target => AccessTarget.Map(mapId);
 
+    public override bool ReadsInSnapshot => true;
+
     public override async Task<IReadOnlyList<PresentationCommentView>> RunAsync(UserScope scope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);

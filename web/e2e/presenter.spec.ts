@@ -448,3 +448,22 @@ test('F-209: in a large window, a long lane name keeps its two lines', async ({ 
   expect(longest.top, longest.text).toBeGreaterThanOrEqual(longest.band.top - 0.5);
   expect(longest.bottom, longest.text).toBeLessThanOrEqual(longest.band.bottom + 0.5);
 });
+
+test('F-290: F1 in the full screen of a presentation leaves it open, opens no tab and says in its stage that the help does not open there', async ({ page, api }) => {
+  const mapId = await imported(page, api);
+  await openMap(page, mapId);
+  const opened: string[] = [];
+  page.context().on('page', (tab) => opened.push(tab.url()));
+  await page.getByTestId('ribbon-present').click();
+  await expect(stage(page)).toBeVisible();
+  // The browser must have given the full screen: without it the journey fails, it never passes (a browser that refuses it proves nothing).
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+  await page.keyboard.press('F1');
+  const alert = page.getByTestId('presenter-alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('L’aide (F1) ne s’ouvre pas en plein écran');
+  // The notice stands in the element shown in full screen, and the presentation is still open.
+  expect(await page.evaluate(() => document.fullscreenElement?.contains(document.querySelector('[data-testid="presenter-alert"]')) ?? false)).toBe(true);
+  await expect(stage(page)).toBeVisible();
+  expect([opened, page.context().pages().length]).toEqual([[], 1]);
+});

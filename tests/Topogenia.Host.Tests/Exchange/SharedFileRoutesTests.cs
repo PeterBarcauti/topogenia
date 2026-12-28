@@ -245,10 +245,20 @@ public sealed class SharedFileRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
         return output.ToArray();
     }
 
+    /// <summary>The version of the format the manifest of a package says.</summary>
+    private static string? FormatOf(byte[] package)
+    {
+        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
+        using var manifest = archive.GetEntry("manifest.json")!.Open();
+        using var document = JsonDocument.Parse(manifest);
+        return document.RootElement.GetProperty("formatVersion").GetString();
+    }
+
     /// <summary>
     /// `fingerprint_only=true` gives the fingerprint of the whole preview, by the same function of the reader, on a
-    /// package 2.5 and on a package 2.3 (the sample), where it is taken on the entries its own manifest announces, before
-    /// any conversion; for a new project and for a replacement.
+    /// package of the current format (the sample) and on one of a format before it (a project without anything the 3.6
+    /// adds), where it is taken on the entries its own manifest announces, before any conversion; for a new project and
+    /// for a replacement.
     /// </summary>
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
@@ -257,7 +267,9 @@ public sealed class SharedFileRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
         var project = await ProjectAsync(kind);
         using var admin = project.Admin;
         using var facilitator = project.Facilitator;
-        foreach (var package in new[] { (await ExportAsync(project)).Bytes, File.ReadAllBytes(RepositoryPaths.Of("samples", "conges.topogenia")) })
+        byte[][] packages = [(await ExportAsync(project)).Bytes, File.ReadAllBytes(RepositoryPaths.Of("samples", "conges.topogenia"))];
+        Assert.Equal([false, true], packages.Select(package => FormatOf(package) == PackageFormat.Version));
+        foreach (var package in packages)
         {
             var whole = (await PreviewNewAsync(project, package)).GetProperty("content_sha256").GetString();
 

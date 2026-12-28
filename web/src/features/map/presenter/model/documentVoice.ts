@@ -91,8 +91,8 @@ export function kindOf(document: SpokenDocument): DocumentKind {
   }
 }
 
-/** The marks of an email answered or forwarded, at the head of its subject. */
-const MAIL_MARKS = /^(?:(?:re|tr|fw|fwd)\s*:\s*)+/iu;
+/** The marks of an email answered or forwarded, at the head of its subject; the colon is the ASCII one or the full width one (U+FF1A). */
+const MAIL_MARKS = /^(?:(?:re|tr|fw|fwd)\s*[:\uFF1A]\s*)+/iu;
 /** An email address: no word of a title. */
 const MAIL_ADDRESS = /\S+@\S+/gu;
 /**
@@ -227,4 +227,28 @@ export function documentSaid(document: SpokenDocument, t: Translate): string {
 /** The documents of a sentence, in the order of the map; two said the same way are said once. */
 export function documentsSaid(documents: readonly SpokenDocument[], t: Translate): string[] {
   return [...new Set(documents.map((document) => documentSaid(document, t)))];
+}
+
+/**
+ * The documents a sentence names when it says `most` of them at most and counts the others: the first of each way of
+ * saying them, in the order of the map. A document only counted lends its language to no word of the sentence.
+ */
+export function documentsNamed<Named extends SpokenDocument>(documents: readonly Named[], t: Translate, most: number): Named[] {
+  const ways = new Map<string, Named>();
+  for (const document of documents) {
+    const said = documentSaid(document, t);
+    if (!ways.has(said)) ways.set(said, document);
+  }
+  return [...ways.values()].slice(0, most);
+}
+
+/**
+ * The language of what is said of the name of a document (3.6, lot 13, task 13.29): the one the map given says (the
+ * language shown once translated, else the one it was entered in), else the one given, of its step; null when nothing
+ * of its name is said, its type alone, which is in the words of the sentence.
+ */
+export function spokenLanguageOf(document: SpokenDocument & { readonly language?: string | null | undefined }, fallback: string): string | null {
+  if (contentOf(document.name) === '') return null;
+  const entered = document.language?.trim() ?? '';
+  return entered === '' ? fallback : entered;
 }

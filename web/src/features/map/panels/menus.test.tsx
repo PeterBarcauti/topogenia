@@ -3,9 +3,9 @@
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { fitInWindow, menuPlacement, menuUnder } from '../../../shared/ui/menuPlacement.ts';
-import { showEditor } from '../../../test/editor.tsx';
+import { settleTexts, showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { MAP_ID, replyOf, sampleMap } from '../../../test/maps.ts';
 import { setClipboard } from '../state/clipboard.ts';
@@ -327,5 +327,60 @@ describe('the questions before a deletion (B-2.3-39, B-2.3-40, B-2.4-18, B-2.4-5
     await vi.waitFor(() => {
       expect(callsTo(sent, 'DELETE', '/api/lanes/l2').map((call) => [...call.query.entries()])).toEqual([[['steps', 'move'], ['to', 'l1']], [['steps', 'delete']]]);
     });
+  });
+});
+
+describe('the steps that may take a detailed map, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The choices of the question before the deletion of a detailed step: its code and its label for each step that may take its map. */
+  async function choices(): Promise<(string | null)[]> {
+    const { canvas, editor } = await showEditor(macroMap());
+    act(() => {
+      editor.store.setState({ selection: { steps: ['s2'], flows: [] } });
+    });
+    fireEvent.keyDown(node(canvas, 's1'), { key: 'Delete' });
+    return [...screen.getByTestId('macro-dialog-to').querySelectorAll('option')].slice(1).map((option) => option.textContent);
+  }
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    expect(await choices()).toEqual(['VIS-E003 · Conforme ?']);
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    expect(await choices()).toEqual(['VIS-E003・Conforme ?']);
+  });
+});
+
+describe('the steps that may take a detailed map keep the language of the interface, whatever the language the map is shown in (task 2.22, reprise c r1 bis)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The choices of the question before the deletion of a detailed step, s3 labelled as given, the interface and the map shown in the languages given. */
+  async function choicesIn(screenLanguage: string, shown: string, label: { label: string; source_language: string }): Promise<(string | null)[]> {
+    await loadLanguage('ja');
+    await i18next.changeLanguage(screenLanguage);
+    const base = macroMap();
+    const { canvas, editor } = await showEditor({ ...base, steps: base.steps.map((step) => (step.id === 's3' ? { ...step, ...label, translations: {} } : step)) });
+    act(() => {
+      editor.store.getState().show({ language: shown, origin: label.source_language, locked: false });
+      editor.store.setState({ selection: { steps: ['s2'], flows: [] } });
+    });
+    fireEvent.keyDown(node(canvas, 's1'), { key: 'Delete' });
+    await settleTexts();
+    return [...screen.getByTestId('macro-dialog-to').querySelectorAll('option')].slice(1).map((option) => option.textContent);
+  }
+
+  it('the interface in French, a Japanese label, the map shown in Japanese: the middle dot between spaces', async () => {
+    expect(await choicesIn('fr', 'ja', { label: '適合', source_language: 'ja' })).toEqual(['VIS-E003 · 適合']);
+  });
+
+  it('the interface in Japanese, a French label, the map shown in French: the Japanese middle dot', async () => {
+    expect(await choicesIn('ja', 'fr', { label: 'Conforme ?', source_language: 'fr' })).toEqual(['VIS-E003・Conforme ?']);
   });
 });

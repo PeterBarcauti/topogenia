@@ -3,7 +3,7 @@
 
 import { createStore } from 'zustand/vanilla';
 import type { Schema } from '../../api/client.ts';
-import type { ProjectLanguages } from './processLanguage.ts';
+import { processLanguage, shownLanguage, type ProjectLanguages } from './processLanguage.ts';
 
 /** A map of the breadcrumb: its name as entered, the language it was entered in, and its translations (1.x `ArianeVue`). */
 export interface Crumb {
@@ -48,3 +48,10 @@ export interface OpenProject {
 
 /** The project open, null on the screens without a map; the editor sets it when a map opens and clears it when it leaves. */
 export const openProject = createStore<{ project: OpenProject | null }>()(() => ({ project: null }));
+
+/** The language a project is shown in, read out of a component: the one of the header for the project open; for another, the one chosen in the page, else the one of the interface. */
+export function languageShownOf(projectId: string, interfaceLanguage: string): string {
+  const { project } = openProject.getState();
+  const chosen = processLanguage.getState().chosen[projectId];
+  return project?.id === projectId ? shownLanguage(chosen, project.languages, interfaceLanguage) : chosen ?? interfaceLanguage;
+}

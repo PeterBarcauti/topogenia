@@ -9,7 +9,7 @@ namespace Topogenia.Interchange.Packages;
 /// <summary>
 /// The shape of a version of the format (ADR 053): the <c>formatVersion</c>, the content entries in the order of the
 /// archive, those of them that a package may leave out (members.json, the people, up to 2.4; with rules.json and
-/// milestones.json from 2.5, format 2.4), and the schema published for it, whose root describes the manifest and whose
+/// milestones.json from 2.5, format 2.4; with notes.json and attachments.json from 2.6), and the schema published for it, whose root describes the manifest and whose
 /// definition named after each entry describes that entry. A later format keeps the definition of each earlier one, so
 /// that its packages are checked against their own schema before they are converted.
 /// </summary>

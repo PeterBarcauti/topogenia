@@ -4,7 +4,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import enTexts from '../../../shared/i18n/fragments/36-lot13-t15.en.json';
+import frTexts from '../../../shared/i18n/fragments/36-lot13-t15.fr.json';
+import { BUNDLED_LANGUAGES, i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { createMapEditor } from '../../map/state/editor.ts';
 import { memoryStorage, renderMapScreen, showEditor, sourceOf } from '../../../test/editor.tsx';
 import { callsTo, fakeApi, type FakeReply } from '../../../test/fakeApi.ts';
@@ -46,7 +48,7 @@ async function proposed(canPropose = true, previewed: Schema<'ProposalPreviewVie
     [STATUS]: status(canPropose), [`POST /api/maps/${MAP_ID}/assistant/exchanges`]: stream,
     [`POST /api/maps/${MAP_ID}/assistant/preview`]: { json: previewed },
     [`POST /api/maps/${MAP_ID}/assistant/apply`]: {
-      json: { id: null, code: null, ids: [], operation_id: null, warnings: [], structure_version: 42, map: applied, history: { undo: [], redo: [] } },
+      json: { id: null, code: null, ids: [], operation_id: 'o1', warnings: [], structure_version: 42, map: applied, history: { undo: [], redo: [] } },
     },
   });
   const shown = await showEditor(sampleMap());
@@ -55,6 +57,71 @@ async function proposed(canPropose = true, previewed: Schema<'ProposalPreviewVie
   await screen.findByTestId('assistant-proposal');
   return { sent, ...shown };
 }
+
+describe('the notes and the marks of a proposal (3.6)', () => {
+  it('names the notes a proposal adds and the marks « to check » it sets, in each language of the interface (3.6)', async () => {
+    // The texts of this task are still in its fragment: read as their merge will write them.
+    i18next.addResourceBundle('fr', 'translation', frTexts, true, false);
+    await loadLanguage('en');
+    i18next.addResourceBundle('en', 'translation', enTexts, true, false);
+    await proposed(true, {
+      structure_version: 41, empty: false, warnings: [], mode: 'in_place', reasons: [], missing: [],
+      changes: [
+        { kind: 'step', code: 'VIS-E002', id: 's2', text: 'Vérifier', action: 'changed', fields: ['needs_review'] },
+        { kind: 'note', code: 'VIS-E002', id: null, text: 'Mot illisible', action: 'added', fields: [] },
+      ],
+    });
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    const list = await screen.findByTestId('assistant-changes');
+    expect(list).toHaveTextContent('AjoutnoteVIS-E002Mot illisible');
+    expect(list).toHaveTextContent('ModificationétapeVIS-E002Vérifierà vérifier');
+    await i18next.changeLanguage('en');
+    await waitFor(() => { expect(screen.getByTestId('assistant-changes')).toHaveTextContent('AddednoteVIS-E002Mot illisible'); });
+    expect(screen.getByTestId('assistant-changes')).toHaveTextContent('ChangedstepVIS-E002Vérifierto check');
+  });
+});
+
+describe('the roles of a proposal (3.6)', () => {
+  it('names the RACI of a step whose roles a proposal changes, in each language of the interface', async () => {
+    const roles: Schema<'ProposalPreviewView'> = {
+      ...preview, warnings: [], changes: [{ kind: 'step', code: 'VIS-E002', id: 's2', text: 'Vérifier', action: 'changed', fields: ['label', 'raci'] }],
+    };
+    await proposed(true, roles);
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    expect(within(await screen.findByTestId('assistant-changes')).getByRole('listitem')).toHaveTextContent('libellé, RACI');
+    await Promise.all(BUNDLED_LANGUAGES.map(loadLanguage));
+    expect(BUNDLED_LANGUAGES.map((language) => i18next.getResource(language, 'translation', 'comparison.field.raci') as unknown)).toEqual(BUNDLED_LANGUAGES.map(() => 'RACI'));
+  });
+});
+
+describe('what a proposal takes away and what it leaves', () => {
+  it('names what goes with a step and a flow removed, in each language of the interface', async () => {
+    const gone: Schema<'ProposalPreviewView'> = {
+      ...preview, warnings: [], changes: [
+        { kind: 'step', code: 'VIS-E003', id: 's3', text: 'Conforme ?', action: 'removed', fields: ['raci', 'sheet', 'note', 'presentation_comment'] },
+        { kind: 'flow', code: null, id: 'f2', text: 'VIS-E002 -> VIS-E003', action: 'removed', fields: ['flow_presentation_comment'] },
+      ],
+    };
+    await proposed(true, gone);
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    const list = await screen.findByTestId('assistant-changes');
+    expect(list).toHaveTextContent('SuppressionétapeVIS-E003Conforme ?RACI, fiche, note, commentaire');
+    expect(list).toHaveTextContent('SuppressionflècheVIS-E002 -> VIS-E003commentaire de relais');
+    await Promise.all(BUNDLED_LANGUAGES.map(loadLanguage));
+    for (const key of ['comparison.gap.unchanged', 'assistant.panel.change_kinds.note', 'assistant.panel.translation.comment_mark', 'assistant.panel.translation.flow_comment_mark'])
+      expect(BUNDLED_LANGUAGES.filter((language) => typeof i18next.getResource(language, 'translation', key) !== 'string')).toEqual([]);
+  });
+
+  it('says which step keeps its sheet when nothing else changes, and offers nothing to apply', async () => {
+    await proposed(true, {
+      ...preview, empty: true, warnings: [], changes: [{ kind: 'step', code: 'VIS-E002', id: 's2', text: 'Vérifier', action: 'kept', fields: ['sheet'] }],
+    });
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    expect(await screen.findByTestId('assistant-preview-empty')).toHaveTextContent('Cette proposition ne change rien à la carte.');
+    expect(within(screen.getByTestId('assistant-changes')).getByRole('listitem')).toHaveTextContent('inchangéétapeVIS-E002Vérifierfiche');
+    expect(screen.queryByTestId('assistant-apply')).toBeNull();
+  });
+});
 
 describe('a proposal on a map with content', () => {
   it('previews its changes, marks the steps it changes or removes, and applies with the version of its preview', async () => {
@@ -133,6 +200,27 @@ describe('a proposal on a map with content', () => {
     await userEvent.click(screen.getByTestId('assistant-refine'));
     expect(screen.getByTestId('assistant-field')).toHaveValue('Garde la proposition, mais ');
     expect(screen.getByTestId('assistant-intent')).toHaveTextContent('Modifier la carte');
+  });
+});
+
+describe('the fields a change touches, as the language of the interface lists them (task 2.22)', () => {
+  const touching: Schema<'ProposalPreviewView'> = {
+    ...preview, warnings: [], changes: [{ kind: 'step', code: 'VIS-E002', id: 's2', text: 'Vérifier', action: 'changed', fields: ['label', 'lane', 'sheet'] }],
+  };
+  const fieldsShown = async () => {
+    await proposed(true, touching);
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    return (await screen.findByTestId('assistant-changes')).querySelector('.change-fields')?.textContent;
+  };
+
+  it('in French by commas, as the 3.5 wrote them', async () => {
+    expect(await fieldsShown()).toBe('libellé, couloir, fiche');
+  });
+
+  it('in Japanese by the ideographic comma alone', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    expect(await fieldsShown()).toBe('ラベル、レーン、シート');
   });
 });
 

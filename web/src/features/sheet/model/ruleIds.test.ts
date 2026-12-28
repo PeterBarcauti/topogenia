@@ -1,8 +1,16 @@
 // ruleIds.test.ts
-// The numbers of the rules a sheet cites (contract A, section 5.1): their form, compared exactly; a character out of the set named, the number kept as typed; a number cited twice or a 51st refused, never dropped; what a typing ends; the proposals of the rule set.
+// The numbers of the rules a sheet cites (contract A, section 5.1): their form, compared exactly; a character out of the set named, the number kept as typed; a number cited twice or a 51st refused, never dropped; what a typing ends, at the separators an input method types too; a number typed in full width cited in ASCII (decision 152, amendment 1); the proposals of the rule set.
 
-import { describe, expect, it } from 'vitest';
-import { characterName, hasRuleFaults, proposedRules, ruleIdFaults, RULES_MAX, savableRuleIds, type KnownRule, typedRuleIds, unsavedRuleIds } from './ruleIds.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { characterName, citedRuleId, hasRuleFaults, proposedRules, ruleIdFaults, RULES_MAX, savableRuleIds, type KnownRule, typedRuleIds, unsavedRuleIds } from './ruleIds.ts';
+
+/** A browser set to Turkish: every locale lower-casing is asked in that language, as the browser would. */
+function inTurkishBrowser(): void {
+  const original: unknown = Reflect.get(String.prototype, 'toLocaleLowerCase');
+  vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (this: string) {
+    return String(Reflect.apply(original as () => string, this, ['tr']));
+  });
+}
 
 const ids = (count: number): string[] => Array.from({ length: count }, (_, index) => `PRET-${String(index + 1).padStart(3, '0')}`);
 
@@ -58,6 +66,45 @@ describe('the numbers typed', () => {
     expect(typedRuleIds(' , ,')).toEqual({ ended: [], typing: '' });
     expect(typedRuleIds('PRÉT 1,')).toEqual({ ended: ['PRÉT 1'], typing: '' });
   });
+
+  it('typed rule numbers are ended by the full width and ideographic commas too', () => {
+    // Japanese: the ideographic comma, the full width comma and semicolon, the half width ideographic comma.
+    expect(typedRuleIds('PRET-001、ASSUR-7，B-2；C-3､ D')).toEqual({ ended: ['PRET-001', 'ASSUR-7', 'B-2', 'C-3'], typing: ' D' });
+    // Chinese: the full width comma of a pinyin input method.
+    expect(typedRuleIds('CN-1，CN-2，')).toEqual({ ended: ['CN-1', 'CN-2'], typing: '' });
+    // The middle dot ends nothing: it stays in the number, for its fault to name it.
+    expect(typedRuleIds('A・B､')).toEqual({ ended: ['A・B'], typing: '' });
+  });
+});
+
+describe('the numbers typed in full width (decision 152, amendment 1)', () => {
+  it('a number typed in full width is cited in ASCII, its case kept, and any other sign stays for its fault to name', () => {
+    // A Japanese or a Chinese input method in full width: letters, digits, the dot, the underscore, the hyphen it types.
+    const typed = ['ＰＲＩＭ－１', 'ｒｇ＿０１．２', 'ｐｒｉｍ－１', 'ＲＧー０１', 'ＰＲＩＭ＃１', 'ＲＧ\u3000０１'];
+    const cited = typed.map(citedRuleId);
+    expect(cited).toEqual(['PRIM-1', 'rg_01.2', 'prim-1', 'RGー01', 'PRIM＃1', 'RG\u300001']);
+    expect(ruleIdFaults(cited)).toEqual([
+      { kind: 'character', id: 'RGー01', at: 3, character: 'ー' },
+      { kind: 'character', id: 'PRIM＃1', at: 4, character: '＃' },
+      { kind: 'character', id: 'RG\u300001', at: 5, character: 'U+3000' },
+    ]);
+    // Cited by a separator, a number is folded; what is still typed stays as written.
+    expect(typedRuleIds(' ＰＲＩＭ－１ 、ｒｇ＿０')).toEqual({ ended: ['PRIM-1'], typing: 'ｒｇ＿０' });
+    // French and English unchanged.
+    expect(['PRET-001', ' A.b_c-9 ', 'PRÉT 1', 'pret-001'].map(citedRuleId)).toEqual(['PRET-001', 'A.b_c-9', 'PRÉT 1', 'pret-001']);
+  });
+
+  it('the numbers proposed are found by a typing in full width, the titles by the typing as written', () => {
+    const rules: readonly KnownRule[] = [
+      { id: 'PRIM-1', title: 'Contrôle', status: 'approved' },
+      { id: 'SEC-2', title: 'ＩＤとパスワードの管理', status: 'approved' },
+      { id: 'SEC-3', title: '密码更改', status: 'approved' },
+    ];
+    const found = (typing: string) => proposedRules(rules, typing, []).map((rule) => rule.id);
+    expect([found('ｐｒｉｍ'), found('ＰＲＩＭ－１'), found('ｓｅｃ－')]).toEqual([['PRIM-1'], ['PRIM-1'], ['SEC-2', 'SEC-3']]);
+    // Japanese and Chinese titles, a title in full width letters found by them.
+    expect([found('パスワード'), found('ＩＤ'), found('密码')]).toEqual([['SEC-2'], ['SEC-2'], ['SEC-3']]);
+  });
 });
 
 describe('the proposals of the rule set', () => {
@@ -95,5 +142,19 @@ describe('the numbers a sheet with a fault is saved with (cross review 2, R2-9)'
     expect(unsavedRuleIds(['PRET-001', 'ASSUR 7', 'PRET-001'])).toEqual(['ASSUR 7']);
     expect(unsavedRuleIds(Array.from({ length: 51 }, (_, index) => `R-${String(index)}`))).toEqual(['R-50']);
     expect(unsavedRuleIds(['PRET-001'])).toEqual([]);
+  });
+});
+
+describe('the proposals in a Turkish browser (F-284)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('in a Turkish browser, pri finds PRIM-1 by number and by title', () => {
+    const rules: readonly KnownRule[] = [
+      { id: 'PRIM-1', title: 'Contrôle', status: 'approved' },
+      { id: 'QUAL-2', title: 'PRIME de qualité', status: 'approved' },
+    ];
+    inTurkishBrowser();
+    expect(proposedRules(rules, 'pri', []).map((rule) => rule.id)).toEqual(['PRIM-1', 'QUAL-2']);
+    expect(proposedRules(rules, 'PRI', []).map((rule) => rule.id)).toEqual(['PRIM-1', 'QUAL-2']);
   });
 });

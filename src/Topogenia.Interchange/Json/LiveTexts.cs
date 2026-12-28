@@ -33,6 +33,8 @@ internal static class LiveTexts
         ["project"] = "project", ["members"] = "member", ["maps"] = "map", ["lanes"] = "lane", ["steps"] = "step", ["step"] = "step",
         ["flows"] = "flow", ["sheets"] = "sheet", ["documents"] = "document", ["painPoints"] = "painPoint", ["translations"] = "translation",
         ["snapshots"] = "snapshot", ["voices"] = "voice", ["milestones"] = "milestone",
+        // The records of the format 2.6 (lot 13): a name of tool of the project, a note, the header of an attachment.
+        ["tools"] = "tool", ["notes"] = "note", ["attachments"] = "attachment",
     };
 
     /// <summary>
@@ -110,12 +112,16 @@ internal static class LiveTexts
     /// <summary>
     /// The field as the core names it: the record that holds the text (the last array or object of a record on the path),
     /// then the names under it, the indices left out: <c>/maps/0/steps/2/label</c> is <c>step.label</c>,
-    /// <c>/sheets/0/procedure/1/text</c> is <c>sheet.procedure.text</c>.
+    /// <c>/sheets/0/procedure/1/text</c> is <c>sheet.procedure.text</c>, <c>/project/tools/0/name</c> is <c>tool.name</c>.
     /// </summary>
     private static string FieldOf(string[] segments)
     {
         var names = segments.Where(segment => !segment.All(char.IsAsciiDigit)).ToList();
-        var record = names.FindLastIndex(name => Records.ContainsKey(name) && name != names[^1]);
+        // The translations deposited for a validated version are no record of their own: the core names them under
+        // their sheet (<c>sheet.versions.translations.text</c>, format 2.6).
+        var deposited = names.IndexOf("versions");
+        var record = names.FindLastIndex(name => Records.ContainsKey(name) && name != names[^1]
+            && !(name == "translations" && deposited >= 0 && names.IndexOf(name) == deposited + 1));
         return record < 0 ? string.Join('.', names) : string.Join('.', names.Skip(record + 1).Prepend(Records[names[record]]));
     }
 }

@@ -3,10 +3,10 @@
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { showEditor } from '../../../test/editor.tsx';
-import { MAP_ID, sampleMap, streamOf } from '../../../test/maps.ts';
-import { checkLinesOf, streamPanelOf } from '../model/streamPanel.ts';
+import { laneOf, MAP_ID, sampleMap, streamOf } from '../../../test/maps.ts';
+import { checkGroupsOf, checkLinesOf, streamPanelOf } from '../model/streamPanel.ts';
 import { focusOnArrival, takeArrival } from '../state/arrival.ts';
 
 beforeEach(async () => {
@@ -73,7 +73,7 @@ describe('the figures of the panel (spec 3.0 section 15.3)', () => {
       ['DUREE_MANQUANTE', 'Durée manquante', ['VIS-E005']], ['DELAI_PAR_DEFAUT', 'Sans délai : durée retenue', ['VIS-E003']],
     ]);
     expect(figure.warnings).toBe(4);
-    expect(checkLinesOf(claims(), writing).map((line) => plain(line.text))).toContain('VIS-C02 Comptabilité : Effectif manquant');
+    expect(checkLinesOf(claims(), 'fr', writing).map((line) => plain(line.text))).toContain('VIS-C02 Comptabilité : Effectif manquant');
   });
 });
 
@@ -128,5 +128,82 @@ describe('the panel on the map (spec 3.0 section 15.3)', () => {
     fireEvent.click(within(panel).getByTestId('stream-panel-close'));
     expect(editor.preferences.getState().showValueStream).toBe(false);
     expect(screen.queryByTestId('stream-panel')).toBeNull();
+  });
+});
+
+describe('the head of a group of the check, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The tooltip of the head of each group of the check: its severity and its code. */
+  const heads = (panel: HTMLElement) => [...panel.querySelectorAll('.stream-group-head')].map((head) => head.getAttribute('title'));
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    const { panel } = await withPanel();
+    expect(heads(panel)).toEqual(['Avertissement · VALEUR_BROUILLON', 'Avertissement · EFFECTIF_MANQUANT', 'Avertissement · DUREE_MANQUANTE', 'Information · DELAI_PAR_DEFAUT']);
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const { panel } = await withPanel();
+    expect(heads(panel)).toEqual(['警告・VALEUR_BROUILLON', '警告・EFFECTIF_MANQUANT', '警告・DUREE_MANQUANTE', '情報・DELAI_PAR_DEFAUT']);
+  });
+});
+
+describe('the subject of a check, by the language shown (task 2.24)', () => {
+  const issue = (ids: { step_id?: string | null; lane_id?: string | null; map_id?: string }) => ({
+    code: 'DUREE_MANQUANTE', severity: 'warning' as const, map_id: ids.map_id ?? MAP_ID, step_id: ids.step_id ?? null, lane_id: ids.lane_id ?? null,
+  });
+  const subject = (code: string, label: string, map_id = MAP_ID) => ({ code, label, source_language: 'ja', map_id });
+  /** A Japanese map: a step and a lane translated into English, a step and a lane without a translation, a detailed map of the host. */
+  const japanese = (translated: boolean) => {
+    const map = claims();
+    const en: Record<string, string> = translated ? { en: 'Check the request' } : {};
+    const lane: Record<string, string> = translated ? { en: 'Reception' } : {};
+    return {
+      ...map, source_language: 'ja',
+      steps: map.steps.map((step) => (step.id === 's2' ? { ...step, label: '受注確認', source_language: 'ja', translations: en } : step)),
+      lanes: [laneOf('l1', 0, { name: '受付', source_language: 'ja', translations: lane })],
+      value_stream: { ...map.value_stream, issues: [issue({ step_id: 's2' }), issue({ lane_id: 'l1' }), issue({ map_id: 'm9' })] },
+      stream_subjects: {
+        s2: subject('VIS-E002', '受注確認'), l1: subject('VIS-C01', '受付'), m9: subject('VIS-E009', '出荷', 'm9'),
+      },
+    };
+  };
+  const named = (map: ReturnType<typeof japanese>, shown: string) => checkGroupsOf(map, shown, writing).flatMap((group) => group.subjects.map((one) => [one.name, one.language]));
+
+  it('the subject of a check is named in the language shown, on screen and in the workbook', () => {
+    expect(named(japanese(true), 'en')).toEqual([['VIS-E002 Check the request', 'en'], ['VIS-C01 Reception', 'en'], ['VIS-E009 出荷', 'ja']]);
+    expect(checkLinesOf(japanese(true), 'en', writing).map((line) => plain(line.text))).toEqual([
+      'VIS-E002 Check the request : Durée manquante', 'VIS-C01 Reception : Durée manquante', 'VIS-E009 出荷 : Durée manquante',
+    ]);
+  });
+
+  it('a subject without a translation keeps its entered name', () => {
+    expect(named(japanese(false), 'en')).toEqual([['VIS-E002 受注確認', 'ja'], ['VIS-C01 受付', 'ja'], ['VIS-E009 出荷', 'ja']]);
+  });
+
+  it('a detailed map keeps the label of the host', () => {
+    const map = japanese(true);
+    expect(checkGroupsOf(map, 'en', writing)[0]?.subjects.at(-1)).toMatchObject({ name: 'VIS-E009 出荷', language: 'ja', stepId: null, laneId: null, mapId: 'm9' });
+  });
+
+  it('a shown language of und is no language shown: the entered name and its language stay', () => {
+    expect(named(japanese(true), 'und')).toEqual([['VIS-E002 受注確認', 'ja'], ['VIS-C01 受付', 'ja'], ['VIS-E009 出荷', 'ja']]);
+  });
+
+  it('an empty translation: the name and the language it is written in go together', () => {
+    const map = japanese(false);
+    const emptied = { ...map, steps: map.steps.map((step) => (step.id === 's2' ? { ...step, translations: { en: '' } } : step)) };
+    const [step] = checkGroupsOf(emptied, 'en', writing).flatMap((group) => group.subjects);
+    expect([step?.name, step?.language]).toEqual(['VIS-E002 ', 'en']);
+  });
+
+  it('a map shown in its own language is written as before', () => {
+    expect(named(japanese(true), 'ja')).toEqual([['VIS-E002 受注確認', 'ja'], ['VIS-C01 受付', 'ja'], ['VIS-E009 出荷', 'ja']]);
+    expect(checkLinesOf(claims(), 'fr', writing).map((line) => plain(line.text))).toContain('VIS-C02 Comptabilité : Effectif manquant');
+    expect(checkGroupsOf(claims(), 'fr', writing)[0]?.subjects.map((one) => [one.name, one.language])).toEqual([['VIS-E003 Conforme ?', 'fr'], ['VIS-E002 Vérifier la demande', 'fr']]);
   });
 });

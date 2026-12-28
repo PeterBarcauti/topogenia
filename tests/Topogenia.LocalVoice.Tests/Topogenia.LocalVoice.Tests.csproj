@@ -1,0 +1,18 @@
+<!-- Topogenia.LocalVoice.Tests.csproj -->
+<!-- Tests of the local voice: the normalisation of the three languages, the WAV files, the check of the engines and of the packs with a fake engine; real synthesis only when LOCAL_VOICE_FILES names the folder of the engines and of the packs -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Topogenia.LocalVoice/Topogenia.LocalVoice.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

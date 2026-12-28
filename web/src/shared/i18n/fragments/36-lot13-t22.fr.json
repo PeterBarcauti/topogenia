@@ -1,0 +1,23 @@
+{
+  "history": {
+    "actions": {
+      "creer_note": "ajout de note",
+      "modifier_note": "modification de note",
+      "deplacer_note": "déplacement de note",
+      "ordonner_notes": "ordre des notes",
+      "supprimer_note": "suppression de note",
+      "ranger_note": "rangement de la note dans la fiche",
+      "lever_marque": "retrait de la marque « à vérifier »",
+      "joindre_image": "ajout d’image",
+      "retirer_image": "retrait d’image",
+      "remplacer_image": "remplacement d’image"
+    }
+  },
+  "search": {
+    "kinds": {
+      "actor": "Acteur",
+      "note": "Note",
+      "description": "Description du projet"
+    }
+  }
+}

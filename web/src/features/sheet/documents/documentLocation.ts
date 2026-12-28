@@ -13,9 +13,9 @@ export function copyKindOf(document: Document): CopyKind {
   return document.location_type === 'path' ? 'path' : 'link';
 }
 
-/** The text copied: the location as it was entered, or the name of a document that has none. */
-export function copiedTextOf(document: Document): string {
-  return document.location === null || document.location === '' ? document.name : document.location;
+/** The text copied: the location as it was entered, or the name shown of a document that has none. */
+export function copiedTextOf(document: Document, name: string): string {
+  return document.location === null || document.location === '' ? name : document.location;
 }
 
 /** True when the folder of the document can be shown: a path, on the desktop mode only (the host has no such route elsewhere). */

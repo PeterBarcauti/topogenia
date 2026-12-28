@@ -3,7 +3,7 @@
 
 import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, type Translate } from '../../../shared/i18n/i18n.ts';
 import { LANE_HEADER_WIDTH, STEP_HEIGHT, STEP_WIDTH, STREAM_CARD } from '../model/geometry/constants.ts';
 import type { AnalysisMarks } from '../model/analysis.ts';
 import { middleOf } from '../model/analysis.ts';
@@ -61,7 +61,7 @@ export interface FrameNodeData extends Record<string, unknown> {
   readonly remainder: number;
 }
 
-/** A flow drawn on the path of the routing, with its label box, its text and the documents it carries. */
+/** A flow drawn on the path of the routing, with its label box, its text and the documents it carries, named in the language shown. */
 export interface FlowEdgeData extends Record<string, unknown> {
   readonly path: string;
   readonly label: Rect | null;
@@ -77,6 +77,11 @@ export interface FlowEdgeData extends Record<string, unknown> {
   readonly rankAt: Point | null;
   /** Faded while a tile of the analysis holds the focus and the flow plays no part in it. */
   readonly faded: boolean;
+  /**
+   * The texts its label was measured in, given by a presentation (the language shown: task 2.22, reprise c r1); absent on
+   * the canvas of the edition, whose label follows the interface as the figures of the stream (`Canvas.tsx`).
+   */
+  readonly texts?: Translate;
 }
 
 /** What the value stream layer hangs under a step, drawn under the flows (spec 14.5). */
@@ -256,7 +261,7 @@ function flowEdge(flow: MapLayout['flows'][number], states: ElementStates, codes
     ariaLabel: flowNameOf(flow, codes),
     data: {
       // The label is drawn outside the flow, over the view: a flow left out draws none.
-      path: flow.route.path, label: kept ? flow.route.label : null, text: flow.text, untranslated: flow.untranslated, documents: flow.documents, share: flow.share, handoff,
+      path: flow.route.path, label: kept ? flow.route.label : null, text: flow.text, untranslated: flow.untranslated, documents: flow.documentNames, share: flow.share, handoff,
       rankAt: handoff !== null && states.focus?.tile === 'handoffs' ? middleOf(flow.route.points) : null,
       faded: states.focus !== null && (handoff === null || states.focus.tile !== 'handoffs'),
     },

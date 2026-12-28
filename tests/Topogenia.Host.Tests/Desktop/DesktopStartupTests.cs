@@ -271,8 +271,10 @@ public sealed class DesktopStartupTests
     [Fact]
     public void The_paths_of_the_product_default_to_the_local_application_data_and_resolve_a_relative_data_file_in_the_folder()
     {
+        // The local data of the run of these tests (TestLocalData), never those of the machine: no test resolves the
+        // folder where a person keeps real data. The folder of the machine is held by the rules of the architecture.
         var defaults = DesktopPaths.Of(new DesktopOptions());
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var local = TestLocalData.Folder;
         Assert.Equal(Path.Combine(local, "Topogenia"), defaults.Folder);
         Assert.Equal(Path.Combine(local, "Topogenia", "data", "topogenia.db"), defaults.DataFile);
         Assert.Equal((Path.Combine(local, "Topogenia", "backups"), Path.Combine(local, "Topogenia", "logs")), (defaults.BackupsFolder, defaults.LogsFolder));

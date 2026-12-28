@@ -37,28 +37,34 @@ async function laneCode(api: Api, mapId: string, name: string): Promise<string> 
   return (await api.map(mapId)).lanes.find((lane) => lane.name === name)?.code ?? '';
 }
 
-/** Completes the column EN of the sheet of the texts, writes the workbook aside; gives the codes of the rows given. */
-async function translate(path: string, target: string): Promise<string[]> {
+/** A row of the sheet of the texts: its item (« Étape », « Fiche ») and its code. */
+interface Row {
+  readonly item: string;
+  readonly code: string;
+}
+
+/** Completes the column EN of the sheet of the texts, writes the workbook aside; gives the rows given. */
+async function translate(path: string, target: string): Promise<Row[]> {
   const book = new Excel.Workbook();
   await book.xlsx.readFile(path);
   const sheet = book.getWorksheet('Traductions');
   if (sheet === undefined) throw new Error('No sheet « Traductions » in the workbook.');
-  expect([sheet.getRow(1).getCell(3).text, sheet.getRow(1).getCell(5).text, sheet.getRow(1).getCell(6).text]).toEqual(['Code', 'FR', 'EN']);
-  const codes: string[] = [];
+  expect([3, 5, 8, 9].map((column) => sheet.getRow(1).getCell(column).text)).toEqual(['Élément', 'Code', 'FR', 'EN']);
+  const rows: Row[] = [];
   sheet.eachRow((row, line) => {
     if (line === 1) return;
-    codes.push(row.getCell(3).text);
-    const french = row.getCell(5).text;
-    row.getCell(6).value = KNOWN[french] ?? `EN ${french}`;
+    rows.push({ item: row.getCell(3).text, code: row.getCell(5).text });
+    const french = row.getCell(8).text;
+    row.getCell(9).value = KNOWN[french] ?? `EN ${french}`;
   });
   await book.xlsx.writeFile(target);
-  return codes;
+  return rows;
 }
 
 test('the texts downloaded, the column EN completed, the workbook brought back: the map is read again and shows in English, then English becomes the language of origin (B-8.3-61, B-8.3-62, B-5-24, ADR 100)', async ({ page, api }) => {
   const mapId = await openSample(page);
   const ticketing = await laneCode(api, mapId, 'Billetterie Nord');
-  const erp = await laneCode(api, mapId, 'ERP');
+  const systemLane = await laneCode(api, mapId, 'ERP');
 
   await page.getByRole('button', { name: 'Traductions', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Traduire le projet' });
@@ -68,16 +74,16 @@ test('the texts downloaded, the column EN completed, the workbook brought back: 
   expect(file.suggestedFilename()).toMatch(/^VIS_traductions_\d{4}-\d{2}-\d{2}\.xlsx$/);
   await expect(dialog.getByTestId('translations-status')).toContainText('textes à traduire');
 
-  const codes = await translate(await file.path(), test.info().outputPath('translated.xlsx'));
+  const rows = await translate(await file.path(), test.info().outputPath('translated.xlsx'));
   // « Sans traduction »: the lane and the step the file translated already are not given.
-  expect(codes).toContain('VIS-E002');
-  expect(codes).not.toContain(ticketing);
-  expect(codes).not.toContain('VIS-E003');
+  expect(rows).toContainEqual({ item: 'Étape', code: 'VIS-E002' });
+  expect(rows).not.toContainEqual({ item: 'Couloir', code: ticketing });
+  expect(rows).not.toContainEqual({ item: 'Étape', code: 'VIS-E003' });
 
   // The workbook brought back: every row saved, then the map read again (B-5-22, B-5-24).
   const reread = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === `/api/maps/${mapId}`);
   await dialog.getByTestId('translations-file').setInputFiles(test.info().outputPath('translated.xlsx'));
-  await expect(dialog.getByTestId('translations-report')).toContainText(`${String(codes.length)} traductions enregistrées.`);
+  await expect(dialog.getByTestId('translations-report')).toContainText(`${String(rows.length)} traductions enregistrées.`);
   await reread;
   await dialog.getByText('Fermer', { exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -87,7 +93,7 @@ test('the texts downloaded, the column EN completed, the workbook brought back: 
   await expect(page.getByTestId('map-translation')).toContainText('Affiché en English');
   await expect(stepOf(page, 'VIS-E002')).toContainText('Extract the monthly visits');
   await expect(stepOf(page, 'VIS-E004')).toContainText('EN Compléter le fichier du mois');
-  await expect(page.getByTestId(`lane-head-${erp}`)).toContainText('EN ERP');
+  await expect(page.getByTestId(`lane-head-${systemLane}`)).toContainText('EN ERP');
   // What the file had translated stays: the step, the lane, the labels of the flows (B-5-25 to B-5-27).
   await expect(stepOf(page, 'VIS-E003')).toContainText('Build the pivot table');
   await expect(page.getByTestId(`lane-head-${ticketing}`)).toContainText('Ticketing North');

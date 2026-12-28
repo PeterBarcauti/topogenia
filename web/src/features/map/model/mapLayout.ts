@@ -2,6 +2,7 @@
 // The map as the canvas draws it: lane bands, steps in their boxes with what they show, flows routed with their labels, the frame of a dissolution (annex B 2.9 to 2.12, 3).
 
 import type { Schema } from '../../../api/client.ts';
+import type { Translate } from '../../../shared/i18n/i18n.ts';
 import { isWrittenIn, localizedName } from '../../../shared/i18n/localizedName.ts';
 import { chosenRouteOf } from './flowRoutes.ts';
 import { frameBox } from './frame.ts';
@@ -16,6 +17,7 @@ import { gridOfMap, type LaneRows } from './gridShape.ts';
 import { gaugeOf, isMacro, tintNumber, warningsByStep, type Gauge } from './stepFacts.ts';
 import { edgeLabelSize, gatewayLabelSize, type TextMeasure } from './textSize.ts';
 import { flowShareOf, laneStreamOf, streamFigureOf, type FlowShareText, type LaneStreamText, type StreamFigure, type StreamWriting } from './valueStream.ts';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 type MapView = Schema<'MapView'>;
 type StepView = Schema<'StepView'>;
@@ -88,6 +90,8 @@ export interface FlowFigure {
   /** A label not written in the language shown, shown to translate (ADR 083). */
   readonly untranslated: boolean;
   readonly documents: readonly string[];
+  /** The same names in the language shown, each as it was entered for lack of a translation (3.6, lot 13). */
+  readonly documentNames: readonly string[];
   /** The share of the cases of an exit of a gateway under the value stream layer, after the label (spec 14.5). */
   readonly share: FlowShareText | null;
 }
@@ -105,7 +109,7 @@ export interface MapLayout {
 }
 
 /** The text of the label of a flow measured and drawn: its label, then the share of its cases (« non · 15 % »). */
-export const labelWithShare = (text: string, share: FlowShareText | null): string => (share === null ? text : text === '' ? share.text : `${text} \u00b7 ${share.text}`);
+export const labelWithShare = (text: string, share: FlowShareText | null, t: Translate): string => (share === null ? text : text === '' ? share.text : facts([text, share.text], t));
 
 /** The name of a lane in the language shown, else the name entered (B-2.12-05). */
 export const laneName = (lane: LaneView, language: string): string =>
@@ -127,12 +131,13 @@ function flowUntranslated(flow: Schema<'FlowView'>, source: StepView | undefined
   return flow.label !== null && source !== undefined && !isWrittenIn({ name: flow.label, source_language: source.source_language, name_translations: flow.translations }, language);
 }
 
-/** The texts of a map not written in a language, its lanes, steps and labelled flows: what its banner counts (ADR 083). */
+/** The texts of a map not written in a language, its lanes, steps, labelled flows and workshop notes: what its banner counts (ADR 083). */
 export function untranslatedOn(map: MapView, language: string): number {
   const steps = new Map(map.steps.map((step) => [step.id, step]));
   return map.lanes.filter((lane) => !isWrittenIn(laneNamed(lane), language)).length
     + map.steps.filter((step) => !isWrittenIn(stepNamed(step), language)).length
-    + map.flows.filter((flow) => flowUntranslated(flow, steps.get(flow.source_step_id), language)).length;
+    + map.flows.filter((flow) => flowUntranslated(flow, steps.get(flow.source_step_id), language)).length
+    + (map.notes ?? []).filter((note) => !isWrittenIn({ name: note.text, source_language: note.source_language, name_translations: note.translations }, language)).length;
 }
 
 /** A step as the routing reads it: a gateway with the size of its label written under its shape, which no label covers (AR-57). */
@@ -187,14 +192,14 @@ export function layoutMap(map: MapView, language: string, measure: TextMeasure, 
     if (flowUntranslated(flow, source, language)) untranslatedFlows.add(flow.id);
     const route = chosenRouteOf(flow.route);
     routingFlows.push({
-      id: flow.id, sourceId: flow.source_step_id, targetId: flow.target_step_id, label: edgeLabelSize(labelWithShare(text, share), flow.documents.length, measure),
+      id: flow.id, sourceId: flow.source_step_id, targetId: flow.target_step_id, label: edgeLabelSize(stream === null ? text : labelWithShare(text, share, stream.t), flow.documents.length, measure),
       ...(route === undefined ? {} : { route }),
     });
   }
   const { flows: routes, under } = layoutFlows({
     lanes: grid.lanes.map((id) => ({ id, order: grid.rank.get(id) ?? 0, rows: grid.rows.get(id) ?? 1 })), steps: routingSteps, flows: routingFlows, below,
   });
-  const documents = new Map(map.flows.map((flow) => [flow.id, flow.documents]));
+  const documents = new Map(map.flows.map((flow) => [flow.id, { documents: flow.documents, documentNames: flow.documents.map((name, index) => flow.document_translations?.[index]?.[language] ?? name) }]));
   const warnings = warningsByStep(map.warnings);
   return {
     lanes,
@@ -212,7 +217,7 @@ export function layoutMap(map: MapView, language: string, measure: TextMeasure, 
       };
     }),
     flows: routes.map((route) => ({
-      route, text: texts.get(route.id) ?? '', untranslated: untranslatedFlows.has(route.id), documents: documents.get(route.id) ?? [], share: shares.get(route.id) ?? null,
+      route, text: texts.get(route.id) ?? '', untranslated: untranslatedFlows.has(route.id), ...(documents.get(route.id) ?? { documents: [], documentNames: [] }), share: shares.get(route.id) ?? null,
     })),
     frame: frame === null || map.dissolution === null ? null : { frame: map.dissolution, box: frame.box, remainder: remainderSize(map.dissolution) },
     width: mapWidth(steps),

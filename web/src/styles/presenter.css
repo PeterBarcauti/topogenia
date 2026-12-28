@@ -33,6 +33,9 @@
   transition: box-shadow var(--duration-caption);
 }
 .presenter-flow .react-flow__node.is-presented { z-index: 10; }
+/* a note a person put over a step stays over the step shown, never over the exits to choose */
+.presenter-flow .export-notes--over { z-index: 11; }
+.presenter-flow .presenter-fork { z-index: 12; }
 .presenter-flow .react-flow__node.is-lit .step:not(.step--gateway) { box-shadow: 0 0 0 2px var(--ink), var(--shadow-raised); }
 .presenter-flow .react-flow__node.is-presented .gateway-shape { filter: drop-shadow(var(--presenter-lift)); }
 .presenter-flow .react-flow__node.is-presented .gateway-shape polygon { stroke-width: 4; }
@@ -103,13 +106,17 @@
   animation: presenter-in var(--duration-caption) ease-out;
 }
 .presenter-line:empty { display: none; }
+/* the mark of a sentence the voice does not read (3.6, lot 13, task 13.29): under the sentence and smaller, in its colours */
+.presenter-line--unread { margin-top: 6px; padding: 4px 14px; font-size: 15px; font-weight: 400; }
 @keyframes presenter-in { from { opacity: 0; transform: translateY(6px); } }
 
-/* the comment of presentation of the step shown, written where the subtitles stand (ADR 099, F-141, F-175, F-198) */
+/* the comment of presentation of the step shown, written where the subtitles stand (ADR 099, F-141, F-175, F-198);
+   the anchor of an alert of the stage said while it is open (F-252) */
 .presenter-comment {
   position: absolute; left: 50%; bottom: 124px; translate: -50% 0; width: min(760px, calc(100% - 80px)); z-index: 25;
   display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--presenter-glass);
   color: var(--presenter-glass-text); border: 1px solid var(--presenter-glass-border); box-shadow: var(--presenter-lift);
+  anchor-name: --presenter-comment;
 }
 .presenter-comment-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .presenter-comment-label { font-size: 13px; font-weight: 600; color: var(--presenter-glass-muted); }
@@ -265,7 +272,16 @@
   border-radius: var(--radius-large); border-left: 4px solid var(--danger); background: var(--presenter-glass); color: var(--presenter-glass-text);
   font-size: 16px; line-height: 1.4; box-shadow: var(--presenter-lift);
 }
+/* a notice, not a refusal (3.6, lot 13, task 13.29: the sentences that will not be read): the edge of the glass */
+.presenter-alert--calm { border-left-color: var(--presenter-glass-border); }
 .presenter-ba ~ .presenter-alert { top: 152px; }
+/* a comment open, the alert never covers its field (F-252): above its panel, or under it where the screen has no room
+   above it (a small screen, a zoom of 200 %); where the browser places nothing by an anchor, under the foot of the panel,
+   centred on the stage */
+.presenter-comment ~ .presenter-alert { top: auto; bottom: 20px; left: 40px; right: 40px; width: fit-content; margin-inline: auto; translate: none; }
+@supports (anchor-name: --presenter-comment) {
+  .presenter-comment ~ .presenter-alert { position-anchor: --presenter-comment; bottom: calc(anchor(top) + 8px); position-try-fallbacks: flip-block; }
+}
 
 /* the question of the voice, asked once: two answers, each said for where the text goes (essai J2 of 3.2) */
 .presenter-voice-question { margin: 0; font-weight: 600; }

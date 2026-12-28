@@ -14,12 +14,12 @@ namespace Topogenia.Application.Sheets;
 
 /// <summary>
 /// `GET /api/steps/{id}/sheet` (1.x `GET /api/etapes/{id}/fiche`, Lecteur): the sheet as the reader may see it. It reads
-/// the sheets and the documents, never the view of the map.
+/// the sheets, the documents and their translations (3.6), never the view of the map.
 /// </summary>
 [RequiresRole(MemberRole.Reader)]
 public sealed class GetSheetQuery(Guid stepId) : ProjectQuery<SheetView>(AccessTarget.Step(stepId))
 {
-    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Documents;
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations;
 
     public override SheetView Read(ProjectWorkspace workspace, QueryContext context)
     {
@@ -77,6 +77,13 @@ public abstract class StepSheetCommand<TResult>(Guid stepId) : ProjectCommand<TR
 public sealed class SaveSheetCommand(Guid stepId, SheetInput input) : StepSheetCommand<SheetSaveResult>(stepId)
 {
     public override Guid? SheetStepId => Target.Id;
+
+    /// <summary>
+    /// The translations too (3.6, lot 13 cadrage 2.4, 2.5, 2.6): a save marks those of the texts it changes « to review »,
+    /// deposits what the reader of the validated version read of them, and removes those of the names of tools nothing
+    /// cites any more.
+    /// </summary>
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations;
 
     protected override SheetSaveResult Run(ProjectWorkspace workspace, OperationContext context) =>
         SheetWorkflow.Save(workspace, context, Target.Id, input);

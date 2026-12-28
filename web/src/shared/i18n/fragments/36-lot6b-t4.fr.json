@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "failures": {
+        "sheet_unsaved": "Une saisie de fiche n’est pas enregistrée : rien n’est envoyé.",
+        "sheet_lost": "Des notes de cette fiche n’ont pas été enregistrées. Rouvrez la fiche pour les vérifier."
+      }
+    }
+  }
+}

@@ -203,14 +203,14 @@ public sealed class ProjectSearchNarrowingTests
         project.Database.Add(new StepSheet(sheetId, stepId, (SheetStatus)random.Next(4), null, Pick(texts, Purposes), Tool(random), null, null,
             Pick(texts, FreeTexts), "fr", null, TestProject.Now, project.Facilitator.Id, null, null, 1));
         foreach (var (task, position) in Procedure(random, texts).Select((task, position) => (task, position)))
-            project.Database.Add(new SheetOperation(sheetId, position, task.Text, task.Tool, null));
+            project.Database.Add(new SheetOperation(project.NextId(), sheetId, position, task.Text, task.Tool, null));
         var count = random.Next(6);
         foreach (var number in Enumerable.Range(1, count).OrderBy(_ => random.Next()).ToList())
         {
             var tool = number < count && random.Next(3) == 0 ? OlderTool : Tool(random);
             var content = new SheetContent(null, Pick(texts, Purposes), tool, null, null, Procedure(random, texts), Pick(texts, FreeTexts));
             project.Database.Add(new StepSheetVersion(project.NextId(), sheetId, number, SheetJson.Freeze(content), null, null,
-                project.Facilitator.Id, TestProject.Now));
+                project.Facilitator.Id, TestProject.Now) { SourceLanguage = "fr" });
         }
     }
 

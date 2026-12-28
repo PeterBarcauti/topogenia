@@ -2,7 +2,7 @@
 // The image SVG of a map (plan 3.1, L7) and its presentation stage mode (ADR 097): every lane, step, flow and head drawn from the layout, the labels, codes, pictograms and badges as the preferences ask, the value stream under the steps, the line of the classification, and the spotlight rings, lit strokes and opacities of a presentation scene; nothing a reader of Word or PowerPoint would not draw, every number finite; the copy read back whole; the same layout giving the same text.
 
 import type { Schema } from '../../../api/client.ts';
-import { i18next, type Translate } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage, type Translate } from '../../../shared/i18n/i18n.ts';
 import { flowOf, laneOf, mapOf, sampleMap, stepOf, streamOf } from '../../../test/maps.ts';
 import { labelAtTheLimit, STEP_ROOM, stepLabelLines } from '../../../test/officeLabels.ts';
 import { copyMetadata, pmapOfSvg } from '../../project/files/svgCopy.ts';
@@ -10,7 +10,7 @@ import { FORMAT } from '../../project/files/tableImport.ts';
 import { LANE_HEADER_WIDTH } from '../model/geometry/constants.ts';
 import { layoutMap } from '../model/mapLayout.ts';
 import { estimateMeasure, wrapLines } from '../model/textSize.ts';
-import { arialMeasure, graphemes } from './arialWidth.ts';
+import { arialMeasure, graphemes, officeMeasure } from './arialWidth.ts';
 import { mapSvg, svgSize, svgStageFrame, type SvgLook, type SvgSpot } from './svg.ts';
 import { svgIcons, type SvgIcons } from './svgIcons.ts';
 
@@ -36,7 +36,7 @@ beforeEach(async () => {
 });
 
 const pen = (overrides: Partial<Parameters<typeof mapSvg>[1]> = {}) => ({
-  look, t, measure: estimateMeasure, icons, codes: true, pictos: true, raci: false, stream: false, title: 'VIS - Visites', caption: 'Classification : Interne', fonts: null, copy: null, ...overrides,
+  look, t, measure: estimateMeasure, icons, codes: true, pictos: true, raci: false, stream: false, title: 'VIS - Visites', caption: 'Classification : Interne', fonts: null, copy: null, languages: { shown: 'fr', ui: 'fr' }, ...overrides,
 });
 
 /** The image read back as a document of its own. */
@@ -337,5 +337,88 @@ describe('presentation stage spotlight invariants and overrides (I-svg2)', () =>
     const infMargin = svgStageFrame(layout, Number.POSITIVE_INFINITY);
     const defaultMargin = svgStageFrame(layout);
     expect([nanMargin, infMargin]).toEqual([defaultMargin, defaultMargin]);
+  });
+});
+
+describe('the languages of the image SVG (decision 148, point 3)', () => {
+  const english = () => layoutMap(sampleMap(), 'en', estimateMeasure);
+  const tagged = (document: Document): string[] => [...document.querySelectorAll('*')].filter((element) => element.hasAttribute('lang')).map((element) => `${element.tagName}:${element.getAttribute('lang') ?? ''}`);
+
+  it('the root declares the language shown, lang and xml:lang', () => {
+    const root = documentOf(mapSvg(english(), pen({ languages: { shown: 'en', ui: 'en' } }))).documentElement;
+    expect([root.getAttribute('lang'), root.getAttribute('xml:lang')]).toEqual(['en', 'en']);
+    const other = documentOf(mapSvg(english(), pen({ languages: { shown: 'ja', ui: 'en' } }))).documentElement;
+    expect([other.getAttribute('lang'), other.getAttribute('xml:lang')]).toEqual(['ja', 'ja']);
+  });
+
+  it('the groups written in the interface language declare theirs, only where it differs from the root', () => {
+    const stream = { language: 'fr', workdayHours: 7, t };
+    const layout = layoutMap(sampleMap(), 'fr', estimateMeasure, stream);
+    const same = documentOf(mapSvg(layout, pen({ stream: true })));
+    expect(tagged(same)).toEqual(['svg:fr']);
+    const apart = documentOf(mapSvg(layout, pen({ stream: true, languages: { shown: 'fr', ui: 'ja' } })));
+    expect(apart.querySelector('g.caption')?.getAttribute('lang')).toBe('ja');
+    expect(apart.querySelector('g.caption')?.getAttribute('xml:lang')).toBe('ja');
+    expect([...apart.querySelectorAll('g.stream')].every((group) => group.getAttribute('lang') === 'ja')).toBe(true);
+    const types = [...apart.querySelectorAll('g.lane text[font-weight="400"][font-size="12"]')];
+    expect(types.length).toBeGreaterThan(0);
+    expect(types.every((text) => text.getAttribute('lang') === 'ja')).toBe(true);
+    expect([...apart.querySelectorAll('g.lane text[font-size="13"]')].some((text) => text.hasAttribute('lang'))).toBe(false);
+  });
+
+  it('a step in another language than the root declares its own', () => {
+    const document = documentOf(mapSvg(english(), pen({ languages: { shown: 'en', ui: 'en' } })));
+    const lang = (text: string) => [...document.querySelectorAll('text')].find((element) => element.textContent === text)?.getAttribute('lang');
+    // Not translated: shown in its language of origin. Translated, or written in the language shown: no attribute.
+    expect([lang('Demande reçue'), lang('Conforme ?'), lang('Comptabilité'), lang('non')]).toEqual(['fr', 'fr', 'fr', 'fr']);
+    expect([lang('Check the request'), lang('Visits'), lang('yes')]).toEqual([null, null, null]);
+  });
+
+  it('numbers follow the language of the texts', () => {
+    const layout = english();
+    const shared = { ...layout, flows: layout.flows.map((flow) => (flow.route.id === 'f3' ? { ...flow, share: { text: '15 %', remainder: false, unknown: false } } : flow)) };
+    const apart = documentOf(mapSvg(shared, pen({ languages: { shown: 'en', ui: 'fr' } })));
+    const share = [...apart.querySelectorAll('tspan')].find((span) => span.textContent === '15 %');
+    expect([share?.getAttribute('lang'), share?.getAttribute('xml:lang')]).toEqual(['fr', 'fr']);
+    const label = share?.parentElement;
+    expect(label?.textContent).toBe('yes · 15 %');
+    expect(label?.hasAttribute('lang')).toBe(false);
+    const together = documentOf(mapSvg(shared, pen({ languages: { shown: 'en', ui: 'en' } })));
+    expect([...together.querySelectorAll('tspan')].find((span) => span.textContent === '15 %')?.hasAttribute('lang')).toBe(false);
+  });
+
+  it('draws the root without a language where none is given, as a stage does', () => {
+    const { languages, ...bare } = pen();
+    expect(languages).toBeDefined();
+    const document = documentOf(mapSvg(english(), bare));
+    expect([document.documentElement.hasAttribute('lang'), tagged(document)]).toEqual([false, []]);
+  });
+});
+
+describe('the measure for Office takes the widened measure of the cut', () => {
+  const kana = 'あいうえおかきくけこさ';
+  const label = { size: 13, weight: 500 };
+  const onStep = () => mapOf({ lanes: [laneOf('l1', 0)], steps: [stepOf('s1', 'l1', 0, { label: kana })] });
+  const room = (measure: (text: string, font: typeof label) => number) => (text: string) => measure(text, label) <= STEP_ROOM;
+
+  it('the Office measure is the widened measure of the cut: eleven wide characters pass the card in Office, not in the browser', () => {
+    const plain = stepLabelLines(mapSvg(layoutMap(onStep(), 'fr', estimateMeasure), pen({ codes: false })));
+    const office = stepLabelLines(mapSvg(layoutMap(onStep(), 'fr', estimateMeasure), pen({ codes: false, officeMargin: true })));
+    expect(plain).toEqual([kana]);
+    expect(office.length).toBeGreaterThan(1);
+    expect(office.join('')).toBe(kana);
+    expect(office.every(room(officeMeasure))).toBe(true);
+    expect(room(officeMeasure)(kana)).toBe(false);
+  });
+});
+
+describe('the share of a flow after its label in the image SVG, by the language of the texts (task 2.22, reprise c)', () => {
+  it('joins them by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    const layout = layoutMap(sampleMap(), 'ja', estimateMeasure);
+    const shared = { ...layout, flows: layout.flows.map((flow) => (flow.route.id === 'f3' ? { ...flow, share: { text: '15 %', remainder: false, unknown: false } } : flow)) };
+    const drawn = documentOf(mapSvg(shared, pen({ t: i18next.getFixedT('ja'), languages: { shown: 'ja', ui: 'ja' } })));
+    const label = [...drawn.querySelectorAll('tspan')].find((span) => span.textContent === '15 %')?.parentElement;
+    expect(label?.textContent).toBe('oui・15 %');
   });
 });

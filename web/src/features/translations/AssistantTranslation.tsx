@@ -1,12 +1,13 @@
 // AssistantTranslation.tsx
-// « Translate with the assistant », first in the dialog of the translations (ADR 083): the languages of the list, how far each is translated, one chosen and the whole process asked in it; the version of origin never changes.
+// « Translate with the assistant », first in the dialog of the translations (ADR 083): the languages of the list, how far each is translated, one chosen and the whole project asked in it by batches, sheets included (lot 13), the automatic translations and those to review written again when asked, the whole project then, which the box says; the version of origin never changes.
 
-import { useState } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ownName, titleIn } from '../../shared/i18n/languageNames.ts';
 import { coverageOf, type ProjectLanguages } from '../../shared/state/processLanguage.ts';
 import { Button } from '../../shared/ui/Button.tsx';
+import { coverageLine } from './LanguageCoverage.tsx';
 
 export interface AssistantTranslationProps {
   /** The languages of the configuration, in its order. */
@@ -14,31 +15,58 @@ export interface AssistantTranslationProps {
   readonly coverage: ProjectLanguages;
   /** The language chosen first: the one shown, or the one asked from the banner of the map. */
   readonly preselected?: string | undefined;
-  readonly onTranslate: (language: string) => void;
+  readonly onTranslate: (language: string, scope: 'missing' | 'auto') => void;
+}
+
+/** How far an arrow goes in the languages (WAI-ARIA, radio group). */
+const ARROWS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+/** The languages to choose from, one stop of the Tab key: an arrow goes to the next or the one before, around the ends, and chooses it. */
+function LanguageRadios({ targets, coverage, chosen, onChoose }: { targets: readonly string[]; coverage: ProjectLanguages; chosen: string | null; onChoose: (code: string) => void }) {
+  const { t, i18n } = useTranslation();
+  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = ARROWS[event.key];
+    const next = step === undefined ? undefined : targets[(index + step + targets.length) % targets.length];
+    if (step === undefined || next === undefined) return;
+    event.preventDefault();
+    onChoose(next);
+    const beside = event.currentTarget.parentElement?.children[(index + step + targets.length) % targets.length];
+    if (beside instanceof HTMLElement) beside.focus();
+  };
+  return (
+    <div className="language-grid language-grid--compact" role="radiogroup" aria-label={t('translations.assistant_languages')}>
+      {targets.map((code, index) => (
+        <button key={code} type="button" role="radio" aria-checked={code === chosen} tabIndex={code === (chosen ?? targets[0]) ? 0 : -1} className="language-card"
+          data-testid={`translations-assistant-${code}`} onClick={() => { onChoose(code); }} onKeyDown={(event) => { move(event, index); }}>
+          <span className="language-card-own" lang={code}>{ownName(code)}</span>
+          <span className="language-card-in">{titleIn(code, i18n.language)}</span>
+          <span className="language-card-meter" aria-hidden="true"><span style={{ width: `${String(coverageOf(coverage, code))}%` }} /></span>
+          <span className="language-card-percent">{coverageLine(coverage, code, i18n.language, t)}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function AssistantTranslation({ languages, coverage, preselected, onTranslate }: AssistantTranslationProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const hint = useId();
   const targets = languages.filter((code) => code !== coverage.origin);
   const [chosen, setChosen] = useState<string | null>(preselected !== undefined && targets.includes(preselected) ? preselected : null);
-  const percent = (code: string) => new Intl.NumberFormat(i18n.language, { style: 'percent' }).format(coverageOf(coverage, code) / 100);
+  const [again, setAgain] = useState(false);
   return (
     <section className="translation-step translation-assistant" aria-labelledby="translations-assistant" data-testid="translations-assistant">
       <h3 id="translations-assistant" className="dialog-subtitle"><Sparkles size={16} aria-hidden="true" />{t('translations.assistant_title')}</h3>
       <p className="muted">{t('translations.assistant_help', { origin: ownName(coverage.origin) })}</p>
-      <div className="language-grid language-grid--compact" role="radiogroup" aria-label={t('translations.assistant_languages')}>
-        {targets.map((code) => (
-          <button key={code} type="button" role="radio" aria-checked={code === chosen} className="language-card" data-testid={`translations-assistant-${code}`}
-            onClick={() => { setChosen(code); }}>
-            <span className="language-card-own" lang={code}>{ownName(code)}</span>
-            <span className="language-card-in">{titleIn(code, i18n.language)}</span>
-            <span className="language-card-meter" aria-hidden="true"><span style={{ width: `${String(coverageOf(coverage, code))}%` }} /></span>
-            <span className="language-card-percent">{percent(code)}</span>
-          </button>
-        ))}
-      </div>
+      <LanguageRadios targets={targets} coverage={coverage} chosen={chosen} onChoose={setChosen} />
+      <label className="translation-assistant-again">
+        <input type="checkbox" checked={again} aria-describedby={again ? hint : undefined} data-testid="translations-assistant-again" onChange={(event) => { setAgain(event.target.checked); }} />
+        <span>{t('translations.run.scope_auto')}</span>
+      </label>
+      {/* A translation stopped goes on by « Resume » in the panel; started again from here with the box, it translates the whole project. */}
+      {again && <p id={hint} className="muted" data-testid="translations-assistant-again-hint">{t('translations.run.scope_auto_hint')}</p>}
       <Button testId="translations-assistant-run" icon={Sparkles} variant="primary" disabled={chosen === null}
-        onClick={() => { if (chosen !== null) onTranslate(chosen); }}>
+        onClick={() => { if (chosen !== null) onTranslate(chosen, again ? 'auto' : 'missing'); }}>
         {chosen === null ? t('translations.assistant_choose') : t('translations.assistant_run', { language: ownName(chosen) })}
       </Button>
     </section>

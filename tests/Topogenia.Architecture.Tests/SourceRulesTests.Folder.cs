@@ -22,6 +22,9 @@ public sealed partial class SourceRulesTests
     /// <summary>The entry points of the sheet and of the documents, where the route of the folder is declared.</summary>
     private const string SheetRoutes = "src/Topogenia.Host/Endpoints/SheetEndpoints.cs";
 
+    /// <summary>The list of the first-level codes of the errors (ADR 141), which names the class of the codes of the route.</summary>
+    private const string RefusalRegistry = "src/Topogenia.Host/Errors/RefusalCodes.cs";
+
     private static SourceFile Shipped(string path) => SemanticSources.Production.Single(file => file.Path == path);
 
     private static HashSet<string> TypesOf(params SourceFile[] files) => files.SelectMany(ShippedCodeDetectors.DeclaredTypes).ToHashSet(StringComparer.Ordinal);
@@ -277,14 +280,19 @@ public sealed partial class SourceRulesTests
     /// <summary>
     /// Who names the handler of the route: its own file and the entry points of the sheet, twice (its type and its
     /// method), both inside the one route of the folder, a `MapPost`. No other handler calls it: a read of the sheet that
-    /// would show a folder names it and fails here. The composition of the host never names it: it registers the handlers
-    /// by the end of their name (control: this one is among them).
+    /// would show a folder names it and fails here. No other file names it, the list of the first-level codes of the
+    /// errors included. The codes of the refusals of the route, the other type of its file, are named by their file and
+    /// besides by that list alone (ADR 141), which names them once, as a class: never one of the codes, never the
+    /// handler. The composition of the host never names the handler: it registers the handlers by the end of their name
+    /// (control: this one is among them).
     /// </summary>
     [Fact]
     public void The_handler_of_the_folder_is_named_by_its_file_and_by_its_one_route_alone()
     {
         var types = TypesOf(Shipped(FolderRoute));
-        Assert.Equal([FolderRoute, SheetRoutes], FilesUsing(types));
+        Assert.Equal([FolderRoute, SheetRoutes], FilesUsing(new HashSet<string>(["Topogenia.Host.Api.Documents.DocumentFolderApi"], StringComparer.Ordinal)));
+        Assert.Equal([FolderRoute, SheetRoutes, RefusalRegistry], FilesUsing(types));
+        Assert.Equal(["DocumentFolderErrors"], ShippedCodeDetectors.UsesOf(Shipped(RefusalRegistry), types).Select(place => place.Split(' ')[^1]));
         var routes = Shipped(SheetRoutes);
         Assert.Equal(["DocumentFolderApi", "ShowAsync"], ShippedCodeDetectors.UsesOf(routes, types).Select(place => place.Split(' ')[^1]));
         Assert.Equal(["MapPost \"/documents/{documentId:guid}/folder\"", "MapPost \"/documents/{documentId:guid}/folder\""], SurfaceDetectors.RoutesNaming(routes, types));

@@ -28,6 +28,9 @@ public enum LayoutPurpose
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class ApplyLayoutCommand(LayoutRequest request, LayoutPurpose purpose) : ProjectCommand<IReadOnlyList<Guid>>(AccessTarget.Map(request.MapId))
 {
+    /// <summary>The actor of a sheet that is the name of the lane its step arrives in follows the translations of that lane (lot 13, cadrage 2.5).</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Translations;
+
     public override string? LogKind => purpose switch
     {
         LayoutPurpose.Move => OperationKinds.Move,
@@ -37,7 +40,7 @@ public sealed class ApplyLayoutCommand(LayoutRequest request, LayoutPurpose purp
 
     public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;
 
-    public override IReadOnlyList<Guid> Execute(ProjectWorkspace workspace, OperationContext context) => StepLayout.Apply(workspace, request);
+    public override IReadOnlyList<Guid> Execute(ProjectWorkspace workspace, OperationContext context) => StepLayout.Apply(workspace, context, request);
 }
 
 /// <summary>
@@ -47,9 +50,12 @@ public sealed class ApplyLayoutCommand(LayoutRequest request, LayoutPurpose purp
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class MoveStepsCommand(GroupMoveRequest request) : ProjectCommand<IReadOnlyList<Guid>>(AccessTarget.Map(request.MapId))
 {
+    /// <summary>The actor of a sheet that is the name of the lane its step arrives in follows the translations of that lane (lot 13, cadrage 2.5).</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Translations;
+
     public override string? LogKind => OperationKinds.Move;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;
 
-    public override IReadOnlyList<Guid> Execute(ProjectWorkspace workspace, OperationContext context) => StepLayout.MoveGroup(workspace, request);
+    public override IReadOnlyList<Guid> Execute(ProjectWorkspace workspace, OperationContext context) => StepLayout.MoveGroup(workspace, context, request);
 }

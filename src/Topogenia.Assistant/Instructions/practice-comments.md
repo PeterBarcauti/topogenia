@@ -19,11 +19,12 @@ holds no other field. A person reads each comment and keeps, corrects or drops i
 Which entries:
 
 - the ones the request names (steps, flows, a lane, a detailed map, a part of the process); without any, every entry
-  listed, those of the detailed maps as much as those of the map open (« this map » is the map open with its detailed
-  maps, unless the request leaves them out or names one map only);
-- by default only the entries without a comment today; write again an entry that has one only when the request asks
-  for it (« réécris », « améliore », « tous »). A comment typed by a person (`manual`) is replaced only if the person
-  accepts it in the review: write one for it only when the request clearly asks to rewrite the comments already typed.
+  listed, those of the detailed maps as much as those of the map open (a request about the map means the map open with
+  its detailed maps, unless it leaves them out or names one map only);
+- by default only the entries without a comment today; write again an entry that has one only when the request asks to
+  rewrite or improve the comments, or to take them all again, in whatever language it says so. A comment typed by a
+  person (`manual`) is replaced only if the person accepts it in the review: write one for it only when the request
+  clearly asks to rewrite the comments already typed.
 
 How each comment is written:
 

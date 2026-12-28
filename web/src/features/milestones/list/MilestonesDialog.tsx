@@ -15,6 +15,7 @@ import { CURRENT_STATE, deleteMilestone, listMilestones, renameMilestone, setMil
 import { comparisonView } from '../comparisonView.ts';
 import { cancelOnEscape, MilestoneForm, useFocusOnLeave } from './MilestoneForm.tsx';
 import { OpenMilestoneDialog } from './OpenMilestoneDialog.tsx';
+import { factSeparator } from '../../../shared/i18n/assembly.ts';
 
 type MapView = Schema<'MapView'>;
 type Action = 'rename' | 'delete' | 'open';
@@ -81,7 +82,7 @@ function MilestoneLine({ milestone, author, rights, onAct, onCompare }: LineProp
         <span className="snapshot-label">{milestone.name}</span>
         {origin && <span className="tag" data-testid={`milestone-origin-${id}`}>{t('milestones.origin')}</span>}
         <span className="snapshot-date" data-testid={`milestone-by-${id}`}>
-          {t('milestones.by', { date: snapshotDate(milestone.created_at, i18n.language), name: author })}{weight !== null && ` · ${size(weight)}`}
+          {t('milestones.by', { date: snapshotDate(milestone.created_at, i18n.language), name: author })}{weight !== null && `${factSeparator(t)}${size(weight)}`}
         </span>
       </span>
       {milestone.note !== null && <p className="muted" data-testid={`milestone-note-${id}`}>{milestone.note}</p>}

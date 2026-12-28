@@ -211,7 +211,7 @@
       "topogenia.application": {
         "type": "Project",
         "dependencies": {
-          "Topogenia.Core": "[3.5.0, )"
+          "Topogenia.Domain": "[3.6.0, )"
         }
       },
       "topogenia.assistant": {
@@ -222,36 +222,42 @@
           "AWSSDK.SSO": "[4.0.100.23, )",
           "AWSSDK.SSOOIDC": "[4.0.100.22, )",
           "Anthropic": "[13.3.0, )",
-          "Topogenia.Application": "[3.5.0, )"
+          "Topogenia.Application": "[3.6.0, )"
         }
+      },
+      "topogenia.domain": {
+        "type": "Project"
       },
       "topogenia.interchange": {
         "type": "Project",
         "dependencies": {
-          "Topogenia.Application": "[3.5.0, )",
-          "Topogenia.Core": "[3.5.0, )"
+          "Topogenia.Application": "[3.6.0, )",
+          "Topogenia.Domain": "[3.6.0, )"
         }
+      },
+      "topogenia.localvoice": {
+        "type": "Project"
       },
       "topogenia.persistence": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.13, )",
-          "Topogenia.Application": "[3.5.0, )",
-          "Topogenia.Core": "[3.5.0, )"
+          "Topogenia.Application": "[3.6.0, )",
+          "Topogenia.Domain": "[3.6.0, )"
         }
       },
       "topogenia.persistence.sqlite": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.13, )",
-          "Topogenia.Persistence": "[3.5.0, )"
+          "Topogenia.Persistence": "[3.6.0, )"
         }
       },
       "topogenia.persistence.sqlserver": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.13, )",
-          "Topogenia.Persistence": "[3.5.0, )"
+          "Topogenia.Persistence": "[3.6.0, )"
         }
       },
       "Anthropic": {
@@ -359,12 +365,6 @@
         "requested": "[10.0.13, )",
         "resolved": "10.0.13",
         "contentHash": "a+EovgC1fBnwdlQ6cn3j4JFBfKqiFaFvoAhjisOoSvazLAcIznaBzPQP0oYnvccmeXfqUH1KebVZOxSeH6rMaw=="
-      },
-      "Topogenia.Core": {
-        "type": "CentralTransitive",
-        "requested": "[3.5.0, )",
-        "resolved": "3.5.0",
-        "contentHash": "hXNUuP7Jn8ydmn/jw3n0Lrms8M5IWhxNKCrFk868X61j3o0fBf9AsZxCmyNhnm4hk4Q3NBplRJ3lgzY5uXV+9A=="
       }
     }
   }

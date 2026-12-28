@@ -132,7 +132,9 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
     public JsonObject Body(string model, AssistantPrompt prompt, bool imposed = true)
     {
         ArgumentNullException.ThrowIfNull(prompt);
-        var system = new StringBuilder(AssistantInstructions.System);
+        if (prompt.RawSystem is { } raw)
+            return RawBody(model, prompt, raw, imposed);
+        var system = new StringBuilder(AssistantInstructions.SystemOf(prompt));
         if (AssistantInstructions.SchemaOf(prompt) is { } schema)
             system.Append("\n\n").Append(schema);
         if (Provider.Format == ReplyFormat.JsonObject || !imposed)
@@ -151,6 +153,20 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
                 ? new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "reply", ["strict"] = true, ["schema"] = JsonNode.Parse(ReplySchema.For(prompt)) } }
                 : new JsonObject { ["type"] = "json_object" };
         }
+        return body;
+    }
+
+    /// <summary>
+    /// The body of an exchange with instructions of its own (<see cref="AssistantPrompt.RawSystem"/>): they alone as the
+    /// system, the request with its files, and a JSON object asked of the provider, without any schema (the reply is no
+    /// reply of the panel); <paramref name="imposed"/> false, nothing asked of the provider, for the one that refuses it.
+    /// </summary>
+    private JsonObject RawBody(string model, AssistantPrompt prompt, string system, bool imposed)
+    {
+        var messages = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, User(prompt.Attachments, prompt.Request));
+        var body = new JsonObject { ["model"] = model, [Provider.CeilingParameter] = prompt.MaxOutputTokens, ["messages"] = messages };
+        if (imposed)
+            body["response_format"] = new JsonObject { ["type"] = "json_object" };
         return body;
     }
 

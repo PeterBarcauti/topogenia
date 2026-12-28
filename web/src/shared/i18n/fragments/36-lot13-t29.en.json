@@ -1,0 +1,19 @@
+{
+  "presenter": {
+    "unread": {
+      "other_one": "{{count}} sentence will be read in another language: its text is not translated.",
+      "other_other": "{{count}} sentences will be read in another language: their text is not translated.",
+      "silent_one": "{{count}} sentence will not be read aloud.",
+      "silent_other": "{{count}} sentences will not be read aloud.",
+      "detail": "Some sentences will not be read aloud: their text mixes two languages, a comment has no line in the shown language, or this computer has no voice for their language. The subtitle will stay on screen.",
+      "mark": "This sentence is not read aloud."
+    }
+  },
+  "video": {
+    "untranslated_one": "{{count}} step is not translated. The video may play another voice, or stay silent on these sentences.",
+    "untranslated_other": "{{count}} steps are not translated. The video may play another voice, or stay silent on these sentences.",
+    "voice": {
+      "preparing_progress": "Preparing the voice: {{done}} of {{total}}"
+    }
+  }
+}

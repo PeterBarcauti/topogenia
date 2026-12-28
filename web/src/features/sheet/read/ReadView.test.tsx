@@ -21,8 +21,8 @@ afterEach(() => {
 describe('the latest validated version (B-4-58, B-4-59)', () => {
   it('who validated it and when, then only the fields filled, the procedure numbered with its tools and natures, the free text; no field to type in', async () => {
     const content = contentOf({
-      purpose: 'Facturer', tools: 'ERP', frequency: 'monthly', duration_minutes: 30, free_text: 'Notes de l’équipe',
-      procedure: [{ text: 'Extraire', tool: 'ERP', nature: 'extract' }, { text: 'Vérifier', tool: null, nature: 'check' }, { text: 'Envoyer', tool: null, nature: null }],
+      purpose: 'Facturer', tools: 'Calc', frequency: 'monthly', duration_minutes: 30, free_text: 'Notes de l’équipe',
+      procedure: [{ text: 'Extraire', tool: 'Calc', nature: 'extract' }, { text: 'Vérifier', tool: null, nature: 'check' }, { text: 'Envoyer', tool: null, nature: null }],
     });
     await renderSheet(sheetViewOf({ status: 'validated', is_draft: false, validated, content, permissions: reader }));
     const read = screen.getByTestId('sheet-read');
@@ -31,10 +31,10 @@ describe('the latest validated version (B-4-58, B-4-59)', () => {
     expect([...read.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['Facturer', 'Mensuelle', '30 minutes']);
     // The key facts in the head of their section; the tools as pills, in sight whatever is folded (essai J10).
     expect(screen.getByTestId('sheet-summary-facts')).toHaveTextContent('Mensuelle · 30 minutes');
-    expect([...screen.getByTestId('sheet-read-tools').querySelectorAll('.tool-pill')].map((pill) => pill.textContent)).toEqual(['ERP']);
+    expect([...screen.getByTestId('sheet-read-tools').querySelectorAll('.tool-pill')].map((pill) => pill.textContent)).toEqual(['Calc']);
     expect([...read.querySelectorAll('.duration-value')].map((value) => value.textContent)).toEqual(['30 minutes']);
     const steps = within(screen.getByTestId('sheet-read-procedure')).getAllByRole('listitem');
-    expect(steps.map((step) => step.textContent)).toEqual(['Extraire · ERP · Extraire', 'Vérifier · Contrôler', 'Envoyer']);
+    expect(steps.map((step) => step.textContent)).toEqual(['Extraire · Calc · Extraire', 'Vérifier · Contrôler', 'Envoyer']);
     expect(steps.map((step) => step.classList.contains('is-check'))).toEqual([false, true, false]);
     expect(screen.getByTestId('sheet-read-free')).toHaveTextContent('Écrire librementNotes de l’équipe');
     expect([read.querySelectorAll('input, textarea, select').length, screen.queryByRole('button', { name: 'Je valide ma fiche' }), screen.queryByTestId('sheet-saving')]).toEqual([0, null, null]);
@@ -255,3 +255,53 @@ describe('the rules of the sheet read (lot 4, B2)', () => {
     expect(screen.queryByTestId('sheet-read-rules')).toBeNull();
   });
 });
+
+describe('the bounds of the duration and the status of a pain point, by the language of the screen (task 2.22, reprise b)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The duration of fifteen minutes with its bounds, and the line of a pain point in progress, in a language. */
+  async function readIn(language: string): Promise<(string | null | undefined)[]> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    const pain = painPointOf('p1', { code: 'VIS-I002', description: 'Incomplet', status: 'in_progress', lost_hours_per_month: 2 });
+    const inputs = [inputOf(documentOf('d1', { name: 'Devis' }), { used: true, use: documentUseOf('d1', 's2', { pain_point_id: 'p1' }) })];
+    const content = contentOf({ duration_minutes: 15, duration_min_minutes: 10, duration_max_minutes: 25 });
+    const shown = await renderSheet(sheetViewOf({ status: 'validated', is_draft: false, validated, content, permissions: reader, inputs, pain_points: [pain] }));
+    const texts = [screen.getByTestId('sheet-read-duration').querySelector('dd')?.textContent, screen.getByTestId('pain-point-p1').textContent];
+    shown.unmount();
+    return texts;
+  }
+
+  it('writes the status before « : » without a space in English, the bounds between parentheses as before', async () => {
+    expect(await readIn('en')).toEqual(['15 minutes (10 to 25 minutes)', 'VIS-I002 · in progress: Incomplet · 2 h lost per month']);
+  });
+
+  it('writes them with full-width parentheses and the full-width colon without a space in Japanese, in the English form in Chinese', async () => {
+    expect(await readIn('ja')).toEqual(['15 分（10～25 分）', 'VIS-I002・対応中：Incomplet・月 2 時間の損失']);
+    expect(await readIn('zh')).toEqual(['15 分钟 (10 至 25 分钟)', 'VIS-I002 · 进行中: Incomplet · 每月损失 2 小时']);
+  });
+});
+
+describe('the facts of the sheet read, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  it('join the key facts, the tool and the nature of a task, the details of a document and the action plan by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const content = contentOf({ frequency: 'monthly', duration_minutes: 30, procedure: [{ text: 'Extraire', tool: 'Calc', nature: 'extract' }, { text: 'Vérifier', tool: null, nature: 'check' }] });
+    const pain = painPointOf('p1', { code: 'VIS-I002', description: 'Incomplet', action: 'Relire le devis', owner: 'Paie', due_date: '2026-12-15' });
+    const inputs = [inputOf(documentOf('d1', { name: 'Devis' }), { used: true, use: documentUseOf('d1', 's2', { wait_hours: 4, percent_complete_accurate: 60, pain_point_id: 'p1' }) })];
+    const outputs = [{ document: documentOf('o1', { step_id: 's2', name: 'Facture' }), used_by: [documentUseOf('o1', 's3')] }];
+    await renderSheet(sheetViewOf({ status: 'validated', is_draft: false, validated, content, permissions: reader, inputs, outputs, pain_points: [pain] }));
+    expect(screen.getByTestId('sheet-summary-facts')).toHaveTextContent('毎月・30 分');
+    expect(within(screen.getByTestId('sheet-read-procedure')).getAllByRole('listitem').map((step) => step.textContent)).toEqual(['Extraire・Calc・抽出', 'Vérifier・確認']);
+    expect(screen.getByTestId('input-d1').querySelector('.entry-details')?.textContent).toBe('待ち 4 時間・そのまま使える割合 60%・Camille Bernard が登録');
+    expect(screen.getByTestId('output-o1').querySelector('.entry-details')?.textContent).toBe('VIS-E003 が使用・Camille Bernard が登録');
+    expect(screen.getByTestId('pain-point-plan-p1').textContent).toBe('対策：Relire le devis・担当者：Paie・期限：2026/12/15');
+  });
+});
+

@@ -1,5 +1,5 @@
 // PmapBuild.cs
-// A new project built from a .pmap document by the rules of the domain: what an opening and a duplication write (A-2.17-38 to 42), its rule set with it (1.6).
+// A new project built from a .pmap document by the rules of the domain: what an opening and a duplication write (A-2.17-38 to 42), its rule set with it (1.6), its notes, marks and translations of the 3.6 (1.7).
 
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Errors;
@@ -63,6 +63,11 @@ public static partial class PmapBuild
         var builder = new Builder(workspace, context, file.Language, inputs.Languages);
         builder.Fill(created.RootMap.Id, created.FirstLane, document.Map, "map");
         builder.Sheets();
+        builder.Tools(file.ToolTranslations);
+        // The translations of the description of the project (1.7), kept whatever the name chosen at the opening.
+        if (file.Description is not null && file.DescriptionTranslations.Count > 0)
+            Builder.Rule("project.description_translations", () => TranslationRules.WriteManual(workspace, context, TranslationObject.Project, project.Id,
+                TranslationField.Description, file.DescriptionTranslations.ToDictionary(pair => pair.Key, pair => (string?)pair.Value, StringComparer.Ordinal), inputs.Languages));
         WithRules(workspace, context, document.Rules);
         var violations = ImportedProjects.Violations(workspace);
         if (violations.Count > 0)
@@ -134,6 +139,7 @@ public static partial class PmapBuild
             };
             workspace.Put(first);
             Headcount(first.Id, file, $"{path}.lanes[0]");
+            MarkLane(first.Id, file);
             var lanes = new Dictionary<string, Guid>(StringComparer.Ordinal) { [file.Id] = first.Id };
             for (var i = 1; i < map.Lanes.Count; i++)
             {
@@ -141,6 +147,7 @@ public static partial class PmapBuild
                 lanes[lane.Id] = StructureEdits.NewLane(workspace, context, mapId, lane.Name, language, Codes.Parse<LaneType>(lane.Type, "type"),
                     lane.Color ?? LaneColors.ForIndex(i), i).Id;
                 Headcount(lanes[lane.Id], lane, $"{path}.lanes[{i}]");
+                MarkLane(lanes[lane.Id], lane);
             }
             for (var i = 0; i < map.Lanes.Count; i++)
                 Rule($"{path}.lanes[{i}]", () => TranslationRules.WriteManual(workspace, context, TranslationObject.Lane, lanes[map.Lanes[i].Id], Optional(map.Lanes[i].Translations), languages));
@@ -154,9 +161,12 @@ public static partial class PmapBuild
                 foreach (var (lane, role) in step.Raci)
                     Role(steps[step.Id], lanes[lane], role, $"{stepPath}.raci");
                 built.Add((step, steps[step.Id], stepPath));
+                MarkStep(steps[step.Id], step);
+                Notes(NoteAnchor.OnStep(steps[step.Id]), step.Notes, stepPath);
                 if (step.SubMap is { } subMap)
                     SubMap(steps[step.Id], step, subMap, $"{stepPath}.sub_map");
             }
+            Notes(NoteAnchor.Header(mapId), map.Notes, path);
             // The summary of the map (1.4, ADR 094), once its levels are built: it describes the map as opened; the file is the
             // person's, who chose to open it. Written in the language of the file, before its translations: one into the
             // language of the project is a translation, not the text itself (audit of the copy 64, P1-04).
@@ -212,9 +222,30 @@ public static partial class PmapBuild
                 builtFlows.Add((flow, created.Id));
                 if (flow.Route is { } route)
                     Rule($"{flowPath}.route", () => FlowRoutes.Set(workspace, context, RouteRequest(created, route, lanes)));
-                Rule($"{flowPath}.translations", () => TranslationRules.WriteManual(workspace, context, TranslationObject.Flow, created.Id, Optional(flow.Translations), languages));
+                if (created.Label is null)
+                    Rule($"{flowPath}.translations", () => KeepToReview(created, flow));
+                else
+                    Rule($"{flowPath}.translations", () => TranslationRules.WriteManual(workspace, context, TranslationObject.Flow, created.Id, Optional(flow.Translations), languages));
+                MarkFlow(created.Id, flow);
+                Notes(NoteAnchor.OnFlow(created.Id), flow.Notes, flowPath);
             }
             Flows += map.Flows.Count;
+        }
+
+        /// <summary>
+        /// The translations a file gives to a flow without a label (a copy of the 3.5 may write some): no entry by hand, as they
+        /// translate no text, they are kept « to review » as those of a label emptied, for the label the flow may take.
+        /// </summary>
+        private int KeepToReview(Flow created, PmapFlow flow)
+        {
+            var origin = TranslationRules.Original(workspace, TranslationObject.Flow, created.Id).Language;
+            var kept = TranslationRules.CheckManual(Optional(flow.Translations), origin, TranslationObject.Flow, languages).Where(entry => entry.Text is not null).ToList();
+            foreach (var entry in kept)
+            {
+                workspace.Put(new Translation(TranslationObject.Flow, created.Id, TranslationRules.FieldOf(TranslationObject.Flow), entry.Language, entry.Text!, TranslationSource.Manual,
+                    context.Now, context.ActorId) { Stale = true });
+            }
+            return kept.Count;
         }
 
         /// <summary>
@@ -237,11 +268,19 @@ public static partial class PmapBuild
 
         private static FlowSide? Side(string? code) => code is null ? null : Codes.Parse<FlowSide>(code, "side");
 
-        /// <summary>The sub-map of a step: it takes the label and the language of the step (A-2.7), and its first lane from the file.</summary>
+        /// <summary>
+        /// The sub-map of a step: it takes the label, the language and the translations of the step (A-2.7), as a step
+        /// detailed by hand does (`SubMapRules.Detail`), and its first lane from the file. The model of a duplication may
+        /// give it a name of its own (<see cref="PmapMap.OwnName"/>), which then takes the place of the label.
+        /// </summary>
         private void SubMap(Guid stepId, PmapStep step, PmapMap subMap, string path)
         {
-            var map = new ProcessMap(context.NewId(), workspace.ProjectId, stepId, step.Label, language, context.Now, context.ActorId, null, null, null, null, 1);
+            var map = new ProcessMap(context.NewId(), workspace.ProjectId, stepId, subMap.OwnName?.Text ?? step.Label, language, context.Now, context.ActorId, null, null, null, null, 1);
             workspace.Put(map);
+            if (subMap.OwnName is { } own)
+                Rule(path, () => TranslationRules.WriteManual(workspace, context, TranslationObject.Map, map.Id, Optional(own.Translations), languages));
+            else
+                TranslationRules.Copy(workspace, context, TranslationObject.Step, stepId, TranslationObject.Map, map.Id);
             var file = subMap.Lanes[0];
             var lane = StructureEdits.NewLane(workspace, context, map.Id, file.Name, language, Codes.Parse<LaneType>(file.Type, "type"),
                 file.Color ?? LaneColors.ForIndex(0), 0);

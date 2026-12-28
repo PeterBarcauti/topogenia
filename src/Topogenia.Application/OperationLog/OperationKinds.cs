@@ -55,4 +55,34 @@ public static class OperationKinds
 
     /// <summary>New in 3.5: one end of a flow moved to another step of its map, its route left to the drawing (ADR 119), one gesture undone by one undo.</summary>
     public const string ReconnectFlow = "changer_extremite_lien";
+
+    /// <summary>New in 3.6 (lot 13, cadrage 3.6): a note of a map created by the facilitator; the gestures of a contributor on his notes are not logged.</summary>
+    public const string CreateNote = "creer_note";
+
+    /// <summary>New in 3.6: the text of a note changed, with what the same request changed of its place.</summary>
+    public const string UpdateNote = "modifier_note";
+
+    /// <summary>New in 3.6: a note moved away from its object, or given another anchor.</summary>
+    public const string MoveNote = "deplacer_note";
+
+    /// <summary>New in 3.6: a note put at another rank among the notes of its anchor.</summary>
+    public const string RankNote = "ordonner_notes";
+
+    /// <summary>New in 3.6: a note put in the trash.</summary>
+    public const string DeleteNote = "supprimer_note";
+
+    /// <summary>New in 3.6 (task 13.11): a note filed into the sheet of its step, one gesture on the note and the sheet undone by one undo.</summary>
+    public const string FileNote = "ranger_note";
+
+    /// <summary>New in 3.6 (cadrage 2.9): the mark "to check" taken off one element, or off a whole map at once.</summary>
+    public const string ClearReview = "lever_marque";
+
+    /// <summary>New in 3.6 (cadrage 2.10): an image attached to a map.</summary>
+    public const string Attach = "joindre_image";
+
+    /// <summary>New in 3.6: an image of a map put in the trash.</summary>
+    public const string RemoveAttachment = "retirer_image";
+
+    /// <summary>New in 3.6: an image of a map replaced by another file, one gesture undone by one undo.</summary>
+    public const string ReplaceAttachment = "remplacer_image";
 }

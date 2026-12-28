@@ -282,6 +282,16 @@ describe('saveAs', () => {
     expect(journal).toEqual([`pickToSave CONGES_Conges${PACKAGE_EXTENSION}`]);
   });
 
+  it('save as proposes a name in any writing under its own form, and never a reserved code alone (ADR 148 point 5)', async () => {
+    const { journal, deps, projectId } = setUp();
+    await saveAs(deps, { id: projectId, code: 'CONGES', name: '受注・出荷' });
+    await saveAs(deps, { id: projectId, code: 'CONGES', name: 'Заявка на отпуск' });
+    await saveAs(deps, { id: projectId, code: 'CON', name: '!!!' });
+    expect(journal).toEqual([
+      `pickToSave CONGES_受注-出荷${PACKAGE_EXTENSION}`, `pickToSave CONGES_Заявка-на-отпуск${PACKAGE_EXTENSION}`, `pickToSave _CON${PACKAGE_EXTENSION}`,
+    ]);
+  });
+
   it('save as refuses while another tab saves the same project, and keeps the link when the writing fails', async () => {
     const { deps, projectId, lock, disk, store, link } = setUp();
     disk.state.picked = handleOf(`autre${PACKAGE_EXTENSION}`);

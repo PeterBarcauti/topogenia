@@ -1,7 +1,7 @@
 // rulesField.test.tsx
-// The field of the rules a sheet applies: a number added by Enter, a comma or leaving the field, the last taken by Backspace, a cross on each pill; the proposals of the rule set chosen by the keyboard or the mouse; a fault said under the field, the number kept as typed.
+// The field of the rules a sheet applies: a number added by Enter, a comma or leaving the field, the last taken by Backspace, a cross on each pill; the proposals of the rule set chosen by the keyboard or the mouse; a fault said under the field, the number kept as typed; while a conversion is open, a proposal clicked cites nothing, and the arrows and Escape are its own (1.10 r2), a conversion of one character emptied right after the focus back, its compositionupdate first (Blink), still open for Enter (1.10 r2 bis), Japanese and Chinese compositions simulated.
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { i18next } from '../../../shared/i18n/i18n.ts';
@@ -202,5 +202,104 @@ describe('the faults of the field of the rules', () => {
       await user.tab();
       expect(element).toHaveFocus();
     }
+  });
+});
+
+/** A conversion begun in the field that has the focus: its start, then one input for each state composed; gives its last state. */
+const composing = (states: readonly string[]): string => {
+  act(() => {
+    field().focus();
+  });
+  fireEvent.compositionStart(field());
+  for (const value of states) fireEvent.change(field(), { target: { value } });
+  return states.at(-1) ?? '';
+};
+
+const options = () => screen.queryAllByRole('option');
+
+// A search composed: Japanese, a number typed in full width; Chinese, the letters of a pinyin input method, shown as they are composed.
+const SEARCHES = [['Japanese', ['Ｐ', 'ＰＲＥＴ']], ['Chinese', ['p', 'pr', 'pre', 'pret']]] as const;
+
+describe('the field of the rules while a conversion is open (decision 152, point 9; 1.10 r2)', () => {
+  it('a proposal clicked while a conversion is open cites nothing; at its end, the field left cites the number once', () => {
+    // Japanese and Chinese, each a number typed in full width: the proposal is the rule it names.
+    const runs = [['Japanese', ['Ｐ', 'ＰＲＥＴ', 'ＰＲＥＴ－００１'], 'PRET-001', 'Règle PRET-001, approuvée'], ['Chinese', ['Ａ', 'ＡＳＳＵＲ', 'ＡＳＳＵＲ－１'], 'ASSUR-1', 'Règle ASSUR-1, retirée']] as const;
+    for (const [family, states, id, label] of runs) {
+      const seen = vi.fn();
+      const { unmount } = render(<Held seen={seen} />);
+      const last = composing(states);
+      const proposal = screen.getByRole('option', { name: new RegExp(id) });
+      fireEvent.mouseDown(proposal);
+      fireEvent.click(proposal);
+      expect([family, pills(), seen.mock.calls.length, (field() as HTMLInputElement).value]).toEqual([family, [], 0, last]);
+      fireEvent.compositionEnd(field(), { data: last });
+      act(() => {
+        field().blur();
+      });
+      expect([family, pills(), seen.mock.calls]).toEqual([family, [label], [[[id]]]]);
+      unmount();
+    }
+  });
+
+  it('ArrowDown while a conversion is open is its own: no proposal taken, its default action kept; at its end it takes them again', () => {
+    for (const [family, states] of SEARCHES) {
+      const { unmount } = render(<Held seen={vi.fn()} />);
+      const last = composing(states);
+      const kept = fireEvent.keyDown(field(), { key: 'ArrowDown' });
+      expect([family, options().length, kept, field().getAttribute('aria-activedescendant')]).toEqual([family, 2, true, null]);
+      fireEvent.compositionEnd(field(), { data: last });
+      fireEvent.keyDown(field(), { key: 'ArrowDown' });
+      expect([family, field().getAttribute('aria-activedescendant')]).toEqual([family, options()[0]?.id]);
+      unmount();
+    }
+  });
+
+  it('ArrowUp while a conversion is open is its own: no proposal taken, its default action kept; at its end it takes them again', () => {
+    for (const [family, states] of SEARCHES) {
+      const { unmount } = render(<Held seen={vi.fn()} />);
+      const last = composing(states);
+      const kept = fireEvent.keyDown(field(), { key: 'ArrowUp' });
+      expect([family, options().length, kept, field().getAttribute('aria-activedescendant')]).toEqual([family, 2, true, null]);
+      fireEvent.compositionEnd(field(), { data: last });
+      for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp']) fireEvent.keyDown(field(), { key });
+      expect([family, field().getAttribute('aria-activedescendant')]).toEqual([family, options()[0]?.id]);
+      unmount();
+    }
+  });
+
+  it('Escape while a conversion is open is its own: the proposals stay, nothing above hears it; at its end it closes them again', () => {
+    for (const [family, states] of SEARCHES) {
+      const above = vi.fn();
+      const { unmount } = render(<div onKeyDown={above}><Held seen={vi.fn()} /></div>);
+      const last = composing(states);
+      const kept = fireEvent.keyDown(field(), { key: 'Escape' });
+      expect([family, options().length, kept, above.mock.calls.length]).toEqual([family, 2, true, 0]);
+      fireEvent.compositionEnd(field(), { data: last });
+      fireEvent.keyDown(field(), { key: 'Escape' });
+      expect([family, options().length, above.mock.calls.length]).toEqual([family, 0, 0]);
+      unmount();
+    }
+  });
+});
+
+describe('the field of the rules, a conversion of one character emptied right after the focus back (decision 152, point 9; 1.10 r2 bis, MIN-r2-1)', () => {
+  it('compositionupdate, then deleteContentBackward (Blink): the conversion is still open and Enter cites nothing; at its end, Enter cites the number typed before, once', () => {
+    const seen = vi.fn();
+    render(<Held seen={seen} />);
+    act(() => {
+      field().focus();
+    });
+    fireEvent.change(field(), { target: { value: 'PRET-001' } });
+    composing(['PRET-001わ']);
+    // The window left and back, then the conversion emptied: compositionupdate first, as Blink sends it.
+    fireEvent.blur(field());
+    fireEvent.focus(field());
+    fireEvent.compositionUpdate(field(), { data: '' });
+    fireEvent.input(field(), { target: { value: 'PRET-001' }, inputType: 'deleteContentBackward' });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect([pills(), seen.mock.calls.length, (field() as HTMLInputElement).value]).toEqual([[], 0, 'PRET-001']);
+    fireEvent.compositionEnd(field(), { data: '' });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect([pills(), seen.mock.calls]).toEqual([['Règle PRET-001, approuvée'], [[['PRET-001']]]]);
   });
 });

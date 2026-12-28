@@ -3,7 +3,7 @@
 
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { chooseProcessLanguage, processLanguage } from '../../../shared/state/processLanguage.ts';
 import { memoryStorage, openSheetOf, renderMapScreen, showEditor, sourceOf } from '../../../test/editor.tsx';
 import { callsTo, fakeApi, heldReply, type FakeReply } from '../../../test/fakeApi.ts';
@@ -574,5 +574,17 @@ describe('Edit the plan, the step that receives on another map than the pain poi
       expect(rows()).toHaveLength(1);
     });
     expect(edits()).toHaveLength(0);
+  });
+});
+
+describe('the count of the plan, by the language of the screen (task 2.22, reprise c)', () => {
+  it('joins the late lines and the lines shown by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await planning();
+    await vi.waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    expect(status().textContent).toBe('期限超過：1・表示中の問題点：3 件中 2 件');
   });
 });

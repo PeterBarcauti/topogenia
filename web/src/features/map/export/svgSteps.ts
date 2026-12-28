@@ -10,7 +10,7 @@ import { readableDuration } from '../model/stepFacts.ts';
 import { wrapLines, type TextFont, type TextMeasure } from '../model/textSize.ts';
 import type { StreamCase, StreamFigure } from '../model/valueStream.ts';
 import { hasPictos } from '../nodes/Pictos.tsx';
-import { clamped, esc, iconOf, lineOf, MONO, num, rectOf, stripeOf } from './svgDraw.ts';
+import { clamped, esc, iconOf, interfaceTag, lineOf, MONO, num, originTag, rectOf, stripeOf, type SvgLanguages } from './svgDraw.ts';
 import type { SvgIconName, SvgIcons } from './svgIcons.ts';
 
 /** The colours of the image, read from the tokens of the charter at the export (spec 9.2: no colour is written in the code). */
@@ -72,6 +72,9 @@ export interface SvgPresentation {
   readonly fadedFlowOpacity?: number;
 }
 
+/** The light a scene throws on what the map holds: its spot and the opacities of what it leaves aside. */
+export type SvgLight = Omit<SvgPresentation, 'accent' | 'background' | 'stageMargin'>;
+
 /** What the steps are drawn with: the colours, the texts, the measure of the canvas, the icons, the preferences of the person. */
 export interface StepPen {
   readonly look: SvgLook;
@@ -82,6 +85,8 @@ export interface StepPen {
   readonly pictos: boolean;
   readonly raci: boolean;
   readonly stream: boolean;
+  /** The language shown and the one of the interface: each text that differs from the root declares its own (decision 148); none on a stage. */
+  readonly languages?: SvgLanguages;
   /** The marks of the layer « Analysis »: with the layer on, or asked by the poster of the map (Makigami M9); none else. */
   readonly analysis?: SvgAnalysis | null;
   /** The spotlight of a presentation scene when drawing a frame of the presentation stage (ADR 097); none for static exports. */
@@ -103,9 +108,8 @@ const GATEWAYS: Readonly<Partial<Record<string, SvgIconName>>> = { decision: 'de
 
 const inkOf = (pen: StepPen, figure: StepFigure): string => pen.look.inks[figure.tint - 1] ?? pen.look.text;
 
-function stepStateOf(pen: StepPen, id: string): SpotStepState {
-  const presentation = pen.presentation ?? null;
-  if (presentation === null || !presentation.spot.dim) return 'none';
+function stepStateOf({ presentation }: { readonly presentation?: SvgLight | null }, id: string): SpotStepState {
+  if (presentation == null || !presentation.spot.dim) return 'none';
   const { spot } = presentation;
   if (id === spot.presented) return 'presented';
   if (spot.lit.has(id)) return 'lit';
@@ -165,7 +169,8 @@ function cardTextOf(pen: StepPen, figure: StepFigure): string {
   if (pen.codes) out.push(lineOf(x, y, 12, { font: CODE, fill: pen.look.textMuted, anchor, family: MONO }, esc(step.code)));
   y += codeHeight;
   const fill = figure.untranslated ? pen.look.textMuted : pen.look.text;
-  lines.forEach((line, index) => out.push(lineOf(x, y + index * lineHeight, lineHeight, { font: LABEL, fill, anchor, italic: figure.untranslated }, esc(line))));
+  const tag = originTag(pen.languages, figure.untranslated, step.source_language);
+  lines.forEach((line, index) => out.push(lineOf(x, y + index * lineHeight, lineHeight, { font: LABEL, fill, anchor, italic: figure.untranslated, tag }, esc(line))));
   return out.join('');
 }
 
@@ -189,19 +194,20 @@ function gatewayOf(pen: StepPen, figure: StepFigure, marker: SvgIconName, stroke
     : figure.under === 'left' ? [centre - UNDER_STEP.shift - width, centre - UNDER_STEP.shift, 'end' as const] : [centre - width / 2, centre, 'middle' as const];
   out.push(`<rect x="${num(left)}" y="${num(top)}" width="${num(width)}" height="${num(lines.length * GATEWAY_LABEL.lineHeight)}" fill="${figure.parity === 'odd' ? look.laneOdd : look.laneEven}"/>`);
   const fill = step.type === 'decision' ? look.text : look.textMuted;
-  lines.forEach((line, index) => out.push(lineOf(x, top + index * GATEWAY_LABEL.lineHeight, GATEWAY_LABEL.lineHeight, { font: GATEWAY, fill, anchor, italic: figure.untranslated }, esc(line))));
+  const tag = originTag(pen.languages, figure.untranslated, step.source_language);
+  lines.forEach((line, index) => out.push(lineOf(x, top + index * GATEWAY_LABEL.lineHeight, GATEWAY_LABEL.lineHeight, { font: GATEWAY, fill, anchor, italic: figure.untranslated, tag }, esc(line))));
   return out.join('');
 }
 
 /** The pictograms of a step: its documents, its open pain points in muted red, the duration of its sheet; right of a card, centred under a diamond. */
 function pictosOf(pen: StepPen, figure: StepFigure): string {
   const { box, step } = figure;
-  const { look, measure, icons } = pen;
+  const { look, measure, icons, t } = pen;
   const duration = step.sheet.duration_minutes ?? 0;
   const items: { icon: SvgIconName; text: string; fill: string }[] = [
     ...(step.markers.documents.length > 0 ? [{ icon: 'documents' as const, text: String(step.markers.documents.length), fill: look.textMuted }] : []),
     ...(step.markers.pain_points.length > 0 ? [{ icon: 'painPoints' as const, text: String(step.markers.pain_points.length), fill: look.dangerMuted }] : []),
-    ...(duration > 0 ? [{ icon: 'duration' as const, text: readableDuration(duration), fill: look.textMuted }] : []),
+    ...(duration > 0 ? [{ icon: 'duration' as const, text: readableDuration(duration, t), fill: look.textMuted }] : []),
   ];
   const widths = items.map((item) => 10 + 3 + measure(item.text, MICRO));
   const total = widths.reduce((sum, width) => sum + width, 0) + 8 * Math.max(0, items.length - 1);
@@ -210,7 +216,7 @@ function pictosOf(pen: StepPen, figure: StepFigure): string {
   let x = gateway ? box.x + STEP_WIDTH / 2 - total / 2 : box.x + 160 - total;
   const out = gateway ? [rectOf(x - 4, top - 1, total + 8, 12, 6, `fill="${look.surface}"`)] : [];
   items.forEach((item, index) => {
-    out.push(iconOf(icons, item.icon, x, top, 10, item.fill, 2.25), lineOf(x + 13, top, 10, { font: MICRO, fill: item.fill }, esc(item.text)));
+    out.push(iconOf(icons, item.icon, x, top, 10, item.fill, 2.25), lineOf(x + 13, top, 10, { font: MICRO, fill: item.fill, tag: interfaceTag(pen.languages) }, esc(item.text)));
     x += (widths[index] ?? 0) + 8;
   });
   return out.join('');
@@ -230,7 +236,7 @@ function pillOf(pen: StepPen, at: { left: number; top: number }, content: { icon
   const width = content.padding[0] + 11 + 4 + pen.measure(content.text, BADGE) + content.padding[1];
   const out = outline ? [rectOf(at.left - 2, at.top - 2, width + 4, 22, 11, `fill="${pen.look.surface}"`)] : [];
   out.push(rectOf(at.left, at.top, width, 18, 9, `fill="${content.ground}"`), iconOf(pen.icons, content.icon, at.left + content.padding[0], at.top + 3.5, 11, content.ink, 2.25));
-  out.push(lineOf(at.left + content.padding[0] + 15, at.top, 18, { font: BADGE, fill: content.ink }, esc(content.text)));
+  out.push(lineOf(at.left + content.padding[0] + 15, at.top, 18, { font: BADGE, fill: content.ink, tag: interfaceTag(pen.languages) }, esc(content.text)));
   return out.join('');
 }
 
@@ -319,12 +325,15 @@ function handoffBadgeOf(pen: StepPen, analysis: SvgAnalysis, figure: StepFigure,
     { icon: 'handoff', text, ground: analysis.look.badgeBg, ink: analysis.look.badgeFg, padding: [5, 7] }, true);
 }
 
-function stepOpacityOf(presentation: SvgPresentation | null, state: SpotStepState): number | null {
+function stepOpacityOf(presentation: SvgLight | null, state: SpotStepState): number | null {
   if (presentation === null) return null;
   if (state === 'visited') return presentation.visitedOpacity ?? DEFAULT_VISITED_OPACITY;
   if (state === 'faded') return presentation.fadedStepOpacity ?? DEFAULT_FADED_STEP_OPACITY;
   return null;
 }
+
+/** The opacity of a step on a presentation stage, by its identifier, for what follows its light (its notes); null where it is drawn whole. */
+export const stepLight = (presentation: SvgLight | null, id: string): number | null => stepOpacityOf(presentation, stepStateOf({ presentation }, id));
 
 /**
  * A step and what hangs on it, in the order the canvas paints them; under the layer « Analysis », the dashes of a break

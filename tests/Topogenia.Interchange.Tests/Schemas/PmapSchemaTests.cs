@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Topogenia.Interchange.Pmap;
 using Topogenia.Interchange.Schemas;
 using Topogenia.Interchange.Tests.Support;
@@ -93,6 +94,108 @@ public sealed class PmapSchemaTests
             Errors(document => Item(document, "steps", 2)["sheet"] = new JsonObject { ["uses"] = new JsonArray(Use("lost")) }));
         var statuses = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot.Path, "schemas", PublishedSchemas.PmapFile)))!["$defs"]!["use"]!["properties"]!["pain_point_status"]!["enum"]!;
         Assert.Equal(Domain.Values.Codes.All<Domain.Values.PainPointStatus>(), statuses.AsArray().Select(code => code!.GetValue<string>()));
+    }
+
+    /// <summary>
+    /// The colour of a felt pen of a note is an open code, without any bound of length: the reader takes an unknown one as
+    /// `other`. As every open string of the file, it carries no control of direction and no non-character: the reader
+    /// refuses them at the same place.
+    /// </summary>
+    [Theory]
+    [InlineData("red", true)]
+    [InlineData("Turquoise du feutre neuf", true)]
+    [InlineData(null, true)]
+    [InlineData("red\u202E", false)]
+    [InlineData("\u2066red", false)]
+    [InlineData("red\uFFFE", false)]
+    [InlineData("\uFFFF", false)]
+    public void The_ink_colour_of_a_note_takes_any_code_but_no_control_of_direction_nor_non_character(string? ink, bool taken)
+    {
+        // No bound: a code of 5 000 characters is taken by both (null stands for it here).
+        var code = ink ?? new string('x', 5_000);
+        void Ink(JsonObject document) => document["map"]!["notes"] = new JsonArray(new JsonObject { ["text"] = "Relevé", ["ink_color"] = code });
+        var file = JsonNode.Parse(Sample("minimal.pmap"))!.AsObject();
+        file["version"] = PmapFormat.Version;
+        Ink(file);
+
+        var read = PmapReader.Read(file.ToJsonString(), new PmapReadSettings(Languages, "ACI"));
+
+        Assert.Equal(taken ? [] : ["/map/notes/0/ink_color:not"], Errors(Ink));
+        Assert.Equal(taken ? [] : ["map.notes[0].ink_color"], read.Errors.Select(error => error.Path));
+        if (taken)
+            Assert.Equal(ink == "red" ? "red" : "other", Assert.Single(read.Document!.Map.Notes).InkColor);
+    }
+
+    /// <summary>
+    /// Entries of the names of tools of a project, each with the place refused, null when it is taken: a slash and a middle
+    /// dot tie the parts of one name; a line break at an end is trimmed by the reader before it looks; a separator joins two
+    /// tools, in a name as in a translation.
+    /// </summary>
+    public static TheoryData<string, string?> ToolNames => new()
+    {
+        { """{ "name": "Excel / Calc", "translations": { "en": "Spreadsheet / Calc", "ja": "\u8868\u8A08\u7B97\u30FB\u96C6\u8A08" } }""", null },
+        { """{ "name": "Jauge-étalon (atelier 2)", "translations": { "en": "Master gauge (bay 2)", "ja": "\u30B2\u30FC\u30B8\uFF65\u6E2C\u5B9A\u5668" } }""", null },
+        { """{ "name": "Tableur\n", "translations": { "en": "  Spreadsheet\r\n", "de": "" } }""", null },
+        { """{ "name": "Tableur, Messagerie", "translations": { "en": "Spreadsheet" } }""", "name" },
+        { """{ "name": "Tableur", "translations": { "ja": "\u8868\u8A08\u7B97\u3001\u30E1\u30FC\u30EB" } }""", "translations/ja" },
+        { """{ "name": "Tableur", "translations": { "en": "Spreadsheet\nMail" } }""", "translations/en" },
+    };
+
+    /// <summary>The minimal file with one entry of the names of tools.</summary>
+    internal static JsonObject WithToolName(string entry)
+    {
+        var file = JsonNode.Parse(Sample("minimal.pmap"))!.AsObject();
+        file["version"] = PmapFormat.Version;
+        file["project"]!["tool_translations"] = new JsonArray(JsonNode.Parse(entry));
+        return file;
+    }
+
+    [Theory]
+    [MemberData(nameof(ToolNames))]
+    public void A_name_of_tool_that_holds_two_tools_is_refused_by_the_schema_where_the_reader_refuses_it(string entry, string? refused)
+    {
+        var file = WithToolName(entry);
+        var languages = new Domain.Values.LanguageSettings(["fr", "en", "ja", "de"], "fr", new Dictionary<string, string> { ["fr"] = "Acteur 1" });
+
+        var read = PmapReader.Read(file.ToJsonString(), new PmapReadSettings(languages, "ACI"));
+
+        Assert.Equal(refused is null ? [] : ["project.tool_translations[0]." + refused.Replace('/', '.')], read.Errors.Select(error => error.Path));
+        Assert.Equal(refused is null ? [] : [$"/project/tool_translations/0/{refused}:not"],
+            Schema.Validate(JsonSerializer.SerializeToElement(file)).Select(error => error.Path + ":" + error.Keyword));
+    }
+
+    /// <summary>
+    /// The schema refuses a text for its separators when the reader does, and never more: the reader trims a text, then
+    /// looks for a separator in it. Every text of four signs at most from those that decide (a letter, blanks, line breaks,
+    /// separators, a middle dot), then every character of the plane on either side of a line break, which proves that the
+    /// blanks of the schema are those the reader trims. The published pattern is read here without the second of clock the
+    /// validator gives to one match, which a loaded machine may use up once among so many.
+    /// </summary>
+    [Fact]
+    public void The_schema_refuses_the_separators_the_reader_refuses_and_no_other_text()
+    {
+        const string Signs = "a \n\r\u3000\u0085,;\u3001\uFF64\uFEFF\u30FB";
+        var texts = new List<string> { "" };
+        for (int length = 0, from = 0; length < 4; length++)
+        {
+            var until = texts.Count;
+            for (; from < until; from++)
+                texts.AddRange(Signs.Select(sign => texts[from] + sign));
+        }
+        var plane = Enumerable.Range(0, 0x10000).Select(code => (char)code).Where(character => !char.IsSurrogate(character))
+            .SelectMany(character => new[] { $"{character}\nb", $"b\r{character}", $"b{character}b" });
+
+        var rule = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot.Path, "schemas", PublishedSchemas.PmapFile)))!["$defs"]!["without_tool_separator"]!.AsObject();
+        Assert.Equal(["description", "not"], rule.Select(keyword => keyword.Key));
+        var pattern = Assert.Single(rule["not"]!.AsObject());
+        Assert.Equal("pattern", pattern.Key);
+        var separated = new Regex(pattern.Value!.GetValue<string>(), RegexOptions.CultureInvariant);
+
+        var wrong = texts.Concat(plane).Where(text =>
+            !separated.IsMatch(text)
+            != Domain.Translations.TranslationRules.MayTranslate(Domain.Values.TranslationObject.Tool, text.Trim()));
+
+        Assert.Empty(wrong.Take(10).Select(text => string.Join(' ', text.Select(character => $"U+{(int)character:X4}"))));
     }
 
     [Fact]

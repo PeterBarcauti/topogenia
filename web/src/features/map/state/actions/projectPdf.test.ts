@@ -1,5 +1,5 @@
 // projectPdf.test.ts
-// The task of the PDF of the project against a fake host: the walk first, the copy for a pdf read once from the map the export starts at and the only source of the sheets, the action plan from its route, the progress, the abandon (nothing more read, nothing written, nothing saved), a refusal of the host, the name of the file.
+// The task of the PDF of the project against a fake host: the walk first, the copy for a pdf read once from the map the export starts at and the only source of the sheets, the action plan from its route, the progress, the abandon (nothing more read, nothing written, nothing saved), a refusal of the host given to the dialog, the name of the file.
 
 import type { Schema } from '../../../../api/client.ts';
 import { i18next } from '../../../../shared/i18n/i18n.ts';
@@ -15,10 +15,10 @@ import type { ProjectPdfChoice } from '../../export/project/projectPdf.ts';
 import { wrapLines } from '../../model/textSize.ts';
 import { exportProjectPdf, type ProjectPdfAsk, type ProjectPdfStatus } from './projectPdf.ts';
 
-// The faces of Inter read from the package on the disk: jsdom serves no file of the application.
+// The faces of Inter read from the package on the disk, and those of the reduced fonts as the plugin of the build serves them: jsdom serves no file of the application.
 vi.mock('../../export/pdfFonts.ts', async () => {
-  const { interFonts } = await import('../../../../test/pdf.ts');
-  return { pdfFonts: () => Promise.resolve(interFonts()) };
+  const { fontSource, interFonts } = await import('../../../../test/pdf.ts');
+  return { pdfFonts: () => Promise.resolve(interFonts()), pdfFontSource: () => Promise.resolve(fontSource()) };
 });
 
 // The writing of the document passing the bound of the pages, when the test says so (a real document of 1 000 pages is not written here).
@@ -157,7 +157,7 @@ const RULE_SET = {
 };
 
 describe('the annex of the rules: the rule set read once, only for sheets that cite one (lot 4, C3)', () => {
-  it('the sheets citing rules, the rule set is read once in the language of the interface, after the copy, and the annex closes the document', { timeout: 15_000 }, async () => {
+  it('the sheets citing rules, the rule set is read once in the language of the process, after the copy, and the annex closes the document', { timeout: 15_000 }, async () => {
     const { sent, outcome } = await run(SHEETS, routesOf({ 'GET /api/maps/root/pmap': { text: JSON.stringify(CITING) }, [`GET ${RULES_ROUTE}`]: { json: RULE_SET } }));
     expect(outcome).toEqual({ kind: 'done' });
     expect(callsTo(sent, 'GET', RULES_ROUTE).map((call) => call.query.get('language'))).toEqual(['fr']);
@@ -382,11 +382,11 @@ describe('the refusals', () => {
     expect([sent, notes, downloads.files]).toEqual([[], [], []]);
   });
 
-  it('a refusal of the host fails the export and nothing is downloaded', { timeout: 15_000 }, async () => {
-    const copy = await run(SHEETS, routesOf({ 'GET /api/maps/root/pmap': { refused: 403, code: 'ACCES_REFUSE' } }));
-    expect([copy.outcome, copy.notes, downloads.files]).toEqual([{ kind: 'failed' }, [['L’export a échoué. Réessayer dans un instant.', 'error']], []]);
-    const map = await run(SHEETS, routesOf({ 'GET /api/maps/ma': { refused: 404, code: 'INTROUVABLE' } }));
-    expect([map.outcome, map.notes, downloads.files]).toEqual([{ kind: 'failed' }, [['L’export a échoué. Réessayer dans un instant.', 'error']], []]);
+  it('a refusal of the host fails the export, its message given to the dialog that stays open, and nothing is downloaded', { timeout: 15_000 }, async () => {
+    const copy = await run(SHEETS, routesOf({ 'GET /api/maps/root/pmap': { refused: 403, code: 'ACCES_REFUSE', message: 'Cette carte ne vous est pas ouverte.' } }));
+    expect([copy.outcome, copy.notes, downloads.files]).toEqual([{ kind: 'failed', message: 'Cette carte ne vous est pas ouverte.' }, [], []]);
+    const map = await run(SHEETS, routesOf({ 'GET /api/maps/ma': { refused: 404, code: 'INTROUVABLE', message: 'La carte est introuvable.' } }));
+    expect([map.outcome, map.notes, downloads.files]).toEqual([{ kind: 'failed', message: 'La carte est introuvable.' }, [], []]);
     expect(map.sent.filter((call) => call.path.endsWith('/pmap'))).toEqual([]);
   });
 });

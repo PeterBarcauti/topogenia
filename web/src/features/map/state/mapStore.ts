@@ -38,12 +38,15 @@ export type ExportFormat = 'pdf' | 'png' | 'svg' | 'xlsx' | 'md' | 'wall';
 
 /**
  * An export running: its format, the line of the classification printed under the image of a PNG (S-4.1-08), and the
- * steps of a selection copied as an image, the rest of the map left out (ADR 109); absent, the whole map.
+ * steps of a selection copied as an image, the rest of the map left out (ADR 109); absent, the whole map; the workshop
+ * notes of the map drawn in the image captured (3.6, lot 13), absent when it has none or hides them. The summary
+ * sheet of an improvement (§ 2.9 of the lot 6) runs as `sheet`: it holds off the other exports, never the canvas.
  */
 export interface ExportRun {
-  readonly format: ExportFormat;
+  readonly format: ExportFormat | 'sheet';
   readonly caption: string | null;
   readonly steps?: readonly string[];
+  readonly notes?: boolean;
 }
 
 /**
@@ -59,7 +62,7 @@ export interface Shown {
 
 /**
  * A translation of the assistant previewed (ADR 083): its language and the texts it would write, by identifier of the
- * object (the project, the lanes, the steps, the flows). The map shows them in place, in that language and locked,
+ * object (the project, the lanes, the steps, the flows, the notes). The map shows them in place, in that language and locked,
  * until the translation is applied or put aside; nothing is written.
  */
 export interface PreviewedTranslation {
@@ -91,13 +94,21 @@ function withPreviewed(map: MapView, { language, texts }: PreviewedTranslation):
     const text = texts[item.id];
     return text === undefined ? item : { ...item, translations: { ...item.translations, [language]: text } };
   };
-  return { ...map, rights: { ...map.rights, structure: false }, lanes: map.lanes.map(into), steps: map.steps.map(into), flows: map.flows.map(into) };
+  return {
+    ...map, rights: { ...map.rights, structure: false }, lanes: map.lanes.map(into), steps: map.steps.map(into), flows: map.flows.map(into),
+    ...(map.notes === undefined ? {} : { notes: map.notes.map(into) }),
+  };
 }
 
 /** A tile of the panel « Analysis » in focus: what it shows (the handoffs, the value, the breaks of medium, plan 3.1), and whether a click holds it. */
 export interface AnalysisFocus {
   readonly tile: 'handoffs' | 'value' | 'breaks';
   readonly held: boolean;
+}
+
+/** The workshop note a result of the search leads to: a new object each time it is asked, so that the same note is brought into view again. */
+export interface SoughtNote {
+  readonly id: string;
 }
 
 export interface MapState {
@@ -137,12 +148,16 @@ export interface MapState {
   readonly newStepType: StepType;
   /** The steps and flows chosen; they survive the readings of the map (B-2.3-28). */
   readonly selection: Selection;
+  /** The workshop note a result of the search leads to, null else: it is seen beside the objects chosen, never chosen itself (3.6, lot 13). */
+  readonly soughtNote: SoughtNote | null;
   /** Hand at each opening, never kept (B-2.1-11, B-7-07). */
   readonly tool: Tool;
   /** The Space bar held: the Hand for the time being (B-2.3-06). */
   readonly spaceHand: boolean;
   /** The step whose sheet is open, never kept (B-2.3-13, B-7-10); the panel comes with the sheet (P6-T07). */
   readonly openSheet: string | null;
+  /** How many times a write of the map changed the sheet open: each one reads it again (3.6, lot 13, « file into the sheet »). */
+  readonly sheetReading: number;
   /** The sheets open with their sections unfolded, asked by « Tout déplier »: false at each opening of the map, never kept (essai J10). */
   readonly sheetsUnfolded: boolean;
   /** An undo or a redo asked and not answered yet: the buttons wait for it (B-2.6-06). */
@@ -219,7 +234,7 @@ export function createMapStore(source: MapSource = hostSource): StoreApi<MapStat
   };
   return createStore<MapState>()((setState, getState) => ({
     map: null, shown: null, translating: false, history: null, loading: false, error: null, mode: 'normal', linkSource: null, editing: null, editingSeed: null,
-    newStepType: 'task', selection: NO_SELECTION, tool: 'hand', spaceHand: false, openSheet: null, sheetsUnfolded: false, replaying: false, exporting: null, marks: {}, routeDraft: null, previewed: null,
+    newStepType: 'task', selection: NO_SELECTION, soughtNote: null, tool: 'hand', spaceHand: false, openSheet: null, sheetReading: 0, sheetsUnfolded: false, replaying: false, exporting: null, marks: {}, routeDraft: null, previewed: null,
     analysisFocus: null, rowsAtLeast: {}, rowsDraft: null,
     show(shown) {
       if (chosen !== null && chosen.language === shown.language && chosen.origin === shown.origin && chosen.locked === shown.locked) return;

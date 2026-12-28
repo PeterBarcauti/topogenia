@@ -1,11 +1,12 @@
 <!-- PMAP_GUIDE_IA.md -->
-<!-- Guide à donner à une IA pour traduire une description de processus, un récit compris, en fichier .pmap 1.6, règles de gestion comprises -->
+<!-- Guide à donner à une IA pour traduire une description de processus, un récit compris, en fichier .pmap 1.7, règles de gestion, notes et traductions comprises -->
 
-# Guide .pmap pour une IA : traduire un processus en fichier (format 1.6)
+# Guide .pmap pour une IA : traduire un processus en fichier (format 1.7)
 
 Ce guide suffit pour produire un fichier `.pmap` que l'application ouvre du premier coup, à partir de n'importe quelle
 description d'un processus : récit, compte rendu d'entretien, procédure, tableau, photo de croquis. Référence complète :
-`docs/format-pmap.md` et `schemas/pmap-1.6.schema.json` (`schemas/pmap-1.5.schema.json` pour un fichier sans règles).
+`docs/format-pmap.md` et `schemas/pmap-1.7.schema.json` (chaque version garde son schéma : `schemas/pmap-1.6.schema.json`,
+`schemas/pmap-1.5.schema.json`).
 
 **Sortie attendue : un seul objet JSON, rien avant, rien après.** Noms de propriétés et valeurs codées en anglais
 minuscule, exactement comme ci-dessous ; textes (noms, libellés) dans la langue du processus. Toute propriété inconnue
@@ -16,7 +17,8 @@ fait refuser le fichier.
 ```
 {
   "format": "topogenia",                 obligatoire, toujours "topogenia"
-  "version": "1.5",                      obligatoire : "1.5", ou "1.6" si le fichier porte des règles (section 7 ter)
+  "version": "1.5",                      obligatoire : "1.5", "1.6" avec des règles (section 7 ter), "1.7" avec une note, une marque
+                                         « à vérifier » ou une traduction de la section 7 quater
   "generated_by": "...",                 facultatif, informatif
   "project": { "name": "...", ... },     obligatoire
   "map": { "lanes": [...], "steps": [...], "flows": [...] },   obligatoire, carte racine
@@ -33,7 +35,7 @@ fait refuser le fichier.
 |---|---|---|
 | `name` | oui | Nom du processus, 200 car. max |
 | `code` | non | 3 à 6 lettres majuscules (`ACH`). En cas de doute, l'omettre : il est demandé à l'ouverture |
-| `language` | non | `fr` ou `en` : langue des textes du fichier |
+| `language` | non | Le code d'une langue configurée dans l'application (`fr`, `en`, `ja`…) : langue des textes du fichier |
 | `description` | non | 4 000 car. max : périmètre, déclencheur, résultat, volumes, contexte |
 | `translations` | non | `{ "en": "Supplier invoice processing" }` |
 | `workday_hours` | non | Journée de travail en heures, 1 à 24 (7 par défaut) : **seulement si la source la donne** (section 7 bis) |
@@ -56,7 +58,7 @@ fait refuser le fichier.
 | `name` | oui | 150 car. max : « Comptabilité fournisseurs », « ERP », « Acheteur » |
 | `type` | non | `person` (défaut : une personne ou un rôle), `department` (un service), `system` (un logiciel qui agit seul, section 3) |
 | `color` | non | `#RRGGBB` ; à omettre (alternance automatique) |
-| `translations` | non | Nom dans l'autre langue |
+| `translations` | non | Nom dans une autre langue configurée |
 | `headcount` | non | Effectif : entier, 0 à 100 000 personnes ; pas sur un couloir `system` ; **seulement s'il est donné** |
 
 **step** (étape)
@@ -65,7 +67,7 @@ fait refuser le fichier.
 |---|---|---|
 | `id` | oui | Identifiant libre, unique dans tout le fichier |
 | `lane` | oui | `id` d'un couloir **de la même carte** : l'acteur qui réalise (R) |
-| `label` | oui | 150 car. max, verbe à l'infinitif + complément : « Saisir la facture » |
+| `label` | oui | 150 car. max, dans l'ordre de la langue du fichier (section 3 bis) : une tâche dit l'action et son objet, « Saisir la facture » |
 | `type` | non | Voir tableau ci-dessous ; défaut `task` |
 | `column` | non | Entier 0 à 10 000, position de gauche à droite (section 4) |
 | `row` | non | Entier 0 à 50, rangée dans le couloir ; défaut 0 |
@@ -73,7 +75,7 @@ fait refuser le fichier.
 | `value_class` | non | Valeur pour le client (1.4) : `value_added`, `necessary` (sans valeur mais nécessaire), `waste` (gaspillage) ; seulement si le croquis le dit, jamais sur `start`, `end`, `parallel`, `inclusive` |
 | `raci` | non | Rôles des **autres** couloirs de la carte : `{ "dir": "A", "com": "I" }` (section 5) |
 | `sub_map` | non | Carte détaillée de l'étape, même forme que `map` (section 6) |
-| `translations` | non | Libellé dans l'autre langue |
+| `translations` | non | Libellé dans une autre langue configurée |
 | `comment` | non | 1.5 : ce que la présentation dit de l'étape à la place de ses propres phrases, une à trois phrases, 500 car. max : `{ "text": "...", "translations": { "en": "..." } }` ; **seulement si on te le demande** |
 | `sheet` | non | Fiche de l'étape (section 7) |
 | `volume` | non | Sur un `start` seulement : `{ "quantity": 120, "period": "month" }`, quantité 0 à 1 000 000, période `day` (jour ouvré), `week`, `month`, `year` ; **seulement s'il est donné** |
@@ -81,10 +83,10 @@ fait refuser le fichier.
 | `type` | Sens | Quand l'utiliser |
 |---|---|---|
 | `task` | Tâche | Une action faite par l'acteur du couloir |
-| `wait` | Attente | Un délai, une attente d'un tiers (« Attendre l'avoir ») |
+| `wait` | Attente | Un délai, une attente d'un tiers, nommée par la chose attendue (section 3 bis) : « Attendre l'avoir » |
 | `start` | Début | Ce qui déclenche le processus (« Facture reçue », « Lundi matin », « Fin du mois ») |
 | `end` | Fin | Le résultat obtenu (« Facture payée »), dans le couloir de celui qui l'obtient |
-| `decision` | OU exclusif | Une question, une seule branche suivie ; libellé en question, flèches sortantes `oui` / `non` |
+| `decision` | OU exclusif | Une seule branche suivie ; libellé et flèches sortantes selon la langue du fichier (section 3 bis) : en français, une question, flèches `oui` / `non` |
 | `parallel` | ET | Ouvre des branches faites en même temps ; un second `parallel` les referme |
 | `inclusive` | OU inclusif | Une ou plusieurs branches selon le cas ; un second `inclusive` les referme |
 
@@ -94,8 +96,8 @@ fait refuser le fichier.
 |---|---|---|
 | `source` | oui | `id` de l'étape de départ |
 | `target` | oui | `id` de l'étape d'arrivée, **même carte** |
-| `label` | non | 60 car. max : réponse d'une décision, condition (« > 10 k€ ») |
-| `translations` | non | Libellé dans l'autre langue |
+| `label` | non | 60 car. max : réponse d'une décision (section 3 bis), condition (« > 10 k€ ») |
+| `translations` | non | Libellé dans une autre langue configurée |
 | `share` | non | Sur une flèche qui sort d'une `decision` ou d'un `inclusive` seulement : part des dossiers en %, 0 à 100 (2 décimales) ; **seulement si elle est donnée** |
 | `route` | non | **Ne pas l'écrire** : c'est le tracé que la personne choisit dans l'application ; une proposition l'ignore |
 | `comment` | non | 1.5 : ce que la présentation dit pendant le passage d'une étape à la suivante, même forme que celui d'une étape ; **seulement si on te le demande** |
@@ -105,7 +107,7 @@ fait refuser le fichier.
 | Champ | Obligatoire | Valeur |
 |---|---|---|
 | `text` | oui | Le résumé de la carte, une phrase de 200 car. max sur une ligne : qui fait quoi, du déclencheur au résultat |
-| `translations` | non | Le résumé dans l'autre langue |
+| `translations` | non | Le résumé dans une autre langue configurée |
 
 **Ne pas l'écrire** de soi-même : la personne le rédige ou le relit dans l'application. Quand le fichier donné en porte un,
 le garder tel quel ; pour une traduction, le traduire dans `translations` comme les autres textes.
@@ -144,7 +146,7 @@ celles des cartographies de flux de valeur et de BPMN.
    elle est admise, et elle montre une reprise : la garder visible.
 7. **Système et automatisation.** Une étape déjà faite par un logiciel seul : `automated`, dans son couloir `system` ;
    un projet d'automatisation en cours : `in_progress`, dans le couloir de la personne qui la fait encore.
-8. **RACI** quand la source dit qui approuve, est consulté ou informé (section 5).
+8. **RACI** quand la source dit qui approuve, soutient, est consulté ou informé (section 5).
 9. **Niveaux.** Les grandes étapes d'abord, le détail en dessous (section 6) : une étape décrite en plusieurs
    sous-actions faites par plusieurs acteurs → `sub_map` sur cette étape ; des sous-actions faites par le même acteur →
    le déroulé de sa fiche (`procedure`).
@@ -152,6 +154,30 @@ celles des cartographies de flux de valeur et de BPMN.
     sa fiche (section 7).
 11. **Doutes.** Tout ce qui est deviné, illisible ou contradictoire → une phrase dans `uncertainties`. Ne jamais
     inventer une étape, un acteur, une durée ou un document absents de la source.
+
+## 3 bis. Libellés : l'ordre de la langue
+
+Un libellé s'écrit comme une personne du métier l'écrit dans la langue du fichier (`language`), dans l'ordre de cette
+langue : le français et l'anglais placent le verbe avant son complément ; d'autres langues, comme le japonais, où le
+verbe vient en dernier, le placent après.
+
+- **Tâche** : l'action et son objet. En français ou en anglais, le verbe à l'infinitif puis le complément (« Saisir la
+  facture ») ; dans une langue où le verbe vient en dernier, le complément puis le verbe : en japonais, tâche
+  « 注文書を確認する », ou sa forme nominale, tâche « 注文書を確認 ».
+- **Attente** : la chose attendue. En français, « Attendre l'avoir » ; en japonais, la chose attendue suivie de « 待ち »,
+  sans verbe : attente « 回答待ち ».
+- **Décision** : en français ou en anglais, une question (« Facture conforme ? ») ; en japonais, un critère nominal,
+  sans point d'interrogation : critère « 在庫の有無 ». Une question japonaise ne s'écrit que si la source l'écrit ainsi
+  (question « 納期に間に合うか ») : elle est recopiée telle quelle, avec son « ？ » si elle le porte. Ne jamais ajouter
+  « ？ », ni réécrire une question en critère ou un critère en question.
+- **Sorties d'une décision** : la réponse, dans la langue du fichier : en français « oui » et « non » ; en japonais,
+  d'après le critère, sorties « あり／なし » pour une présence et sorties « 可／否 » pour un accord ; « OK／NG »
+  seulement si la source l'écrit. Une sortie porte un résultat : « 〜判定 » nomme une tâche de jugement, jamais une
+  sortie.
+- **Traduction** (`translations`) : elle garde la forme du libellé d'origine. Une décision écrite en question reste une
+  question, et son « ? » devient « ？ » en japonais, ce qui n'est pas un ajout ; un critère reste un critère ; une
+  sortie garde son sens : son libellé reste écrit dans la langue de la carte, et sa traduction le rend dans la langue
+  cible, sans le remplacer par « あり／なし » ou « 可／否 ».
 
 ## 4. Placement
 
@@ -166,8 +192,8 @@ celles des cartographies de flux de valeur et de BPMN.
 ## 5. RACI
 
 - R (réalise) = le couloir de l'étape (`lane`), jamais écrit ailleurs.
-- `raci` ne cite que d'autres couloirs **de la même carte** : `A` approuve (un seul par étape), `C` est consulté, `I`
-  est informé (`S` seulement si l'application est réglée en RASCI).
+- `raci` ne cite que d'autres couloirs **de la même carte** : `A` approuve (un seul par étape), `S` soutient, `C` est
+  consulté, `I` est informé. Les rôles d'une carte reçue se gardent tels quels, `S` compris.
 - Pas de `raci` sur `start`, `end`, `parallel`, `inclusive`. Facultatif partout : ne le remplir que si la source le dit.
 
 ## 6. Niveaux et cartes détaillées (`sub_map`)
@@ -190,7 +216,7 @@ Règles de forme :
   `flows`.
 - Pas de flèche entre une carte et sa carte détaillée : l'étape détaillée fait le lien.
 - Interdite sur `start`, `end`, `parallel`, `inclusive`. 12 niveaux au plus (4 conseillés). Une carte détaillée sans
-  étape est ignorée.
+  étape est ignorée, sauf si elle porte des notes (section 7 quater).
 
 ## 7. Fiches d'étape (`sheet`) : extraire d'un récit ce qui décrit une étape
 
@@ -201,9 +227,9 @@ facultative : n'écrire que ce que la source dit. Pas de fiche sur `start`, `end
 |---|---|---|
 | `actor` | Qui fait l'étape, quand le couloir est un service (« l'assistante du service ») | « c'est l'assistante de la compta qui... » ; un rôle, jamais un nom de personne |
 | `purpose` | À quoi sert l'étape | « pour que... », « afin de... », « sinon... » |
-| `tools` | Outils employés | « dans l'ERP », « sur Excel », « par mail » |
+| `tools` | Outils employés | « dans l'ERP », « sur le tableur », « par mail » |
 | `frequency` | `daily`, `weekly`, `monthly`, `month_end_close` (à chaque clôture), `quarterly`, `yearly`, `occasional`, `per_case` (à chaque dossier) | « chaque matin », « tous les lundis », « à la clôture », « pour chaque demande » |
-| `duration_minutes` | Durée d'une exécution, en minutes : le temps de travail | « ça prend un quart d'heure » → 15 ; « une demi-journée » → 240 |
+| `duration_minutes` | Durée d'une exécution, en minutes : le temps de travail | « ça prend un quart d'heure » → 15 ; « une demi-journée » : 210 si la journée du projet est de 7 h (la journée par défaut, quand le fichier ne donne pas `workday_hours`), 225 à 7,5 h |
 | `duration_min_minutes`, `duration_max_minutes` | 1.4 : la durée la plus courte et la plus longue, en minutes, seulement si la source les donne ; la plus courte au plus la durée, la plus longue au moins la durée | « un quart d'heure, entre dix minutes et une demi-heure » → 10 et 30 |
 | `lead_time` | Délai d'une exécution, attentes comprises : `{ "value": 2, "unit": "day" }`, unité `minute`, `hour` ou `day` (jour ouvré) | « il faut compter deux jours », « c'est traité dans l'heure » |
 | `procedure` | Sous-actions de l'acteur, dans l'ordre : `{ "text", "tool", "nature" }` | « d'abord..., puis..., ensuite... » |
@@ -259,8 +285,9 @@ le fichier peut porter leurs **définitions** : c'est le référentiel du projet
 - **`rules`** : les définitions, **seulement si la source les donne** (une procédure qui énonce ses règles, un tableau
   de règles). Si la source est un document de règles au format 1.0 (`docs/regles-1.0.md`), ne le recopie pas : la
   personne le charge dans l'application, qui en tient le référentiel ; écris seulement les numéros dans les fiches.
-- **`version`** vaut `"1.6"` dès que le fichier porte `rules` ou un `sheet.rules`. Une version 3.5 de l'application lit
-  les deux versions ; une 3.4 ne lit pas un fichier 1.6 : sans règle, `"1.5"` garde le fichier lisible par elle.
+- **`version`** vaut `"1.6"` dès que le fichier porte `rules` ou un `sheet.rules`, sauf si la section 7 quater demande
+  `"1.7"`, qui porte aussi les règles. Une version 3.5 de l'application lit la 1.5 et la 1.6 ; une 3.4 ne lit pas un
+  fichier 1.6 : sans règle, `"1.5"` garde le fichier lisible par elle.
 
 Fragment (le fichier complet et valide est `samples/demande-achat.pmap`) :
 
@@ -303,12 +330,56 @@ Ici `ACH-007` est cité sans définition : la source le nomme sans en donner le 
 - **Aucun caractère invisible** copié d'un autre document (les caractères de sens d'écriture, `U+202A` à `U+202E` et
   `U+2066` à `U+2069`, ou `U+FFFE` et `U+FFFF`) : un fichier 1.6 qui en porte un, où que ce soit, est refusé.
 
+## 7 quater. Notes, doutes et traductions (1.7)
+
+Une **note** est un texte court posé sur la carte, à côté de ce qu'il commente : une remarque du croquis, un papillon collé
+près d'une boîte. Une **marque « à vérifier »** dit qu'une personne doit relire un élément que la lecture a deviné. Les deux
+évitent de forcer une remarque dans une fiche, ou de taire un doute.
+
+- **`notes`**, sur `map` (ou une `sub_map`), sur une étape ou sur une flèche : `[{ "text": "..." }]`, dans l'ordre de la
+  source, chacune sur l'élément qu'elle commente ; sur `map` si elle parle de toute la carte. Ce qui se range dans une
+  fiche (section 7) y va d'abord : une note ne répète pas une durée, un outil ni un document.
+- **`needs_review`** : `true` sur le couloir, l'étape, la flèche ou la note dont la lecture est douteuse (mot à moitié
+  effacé, flèche au départ incertain). Ne jamais écrire `false`. Le doute qui change le sens du processus va aussi dans
+  `uncertainties`, qui l'explique.
+- **`ink_color`** d'une note : la couleur du feutre, seulement si le croquis en montre plusieurs.
+- **`offset`** d'une note : la place que l'application a donnée à la note. Ne pas l'écrire ; le garder tel quel quand le
+  fichier donné en porte.
+- **Les traductions** ne s'écrivent que si la source les donne, ou si elles sont demandées ; une langue par clé, configurée
+  dans l'application, jamais celle du fichier.
+- **`version`** vaut `"1.7"` dès qu'un de ces champs est écrit ; sans eux, garder `"1.5"` ou `"1.6"` : une version 3.5 de
+  l'application ne lit pas un fichier 1.7.
+
+Fragment :
+
+```
+"steps": [
+  { "id": "relever", "lane": "atelier", "label": "Relever la mesure", "needs_review": true,
+    "notes": [ { "text": "Vérifier le calibre avant la mesure", "ink_color": "red" } ] }
+],
+"notes": [ { "text": "Carte relevée au tableau de l'atelier" } ]
+```
+
+| Champ | Où | Valeur |
+|---|---|---|
+| `notes` | `map`, étape, flèche | Liste de notes ; 2 000 au plus dans le fichier |
+| `text` | note | Obligatoire, 2 000 car. max |
+| `ink_color` | note | `black`, `blue`, `red`, `green`, `orange`, `purple`, `yellow`, `pink` ou `other` |
+| `needs_review` | couloir, étape, flèche, note | `true` seulement |
+| `offset` | note d'une étape ou d'une flèche | `{ "x": 40, "y": -120 }`, deux entiers de -600 à 600 ; jamais sur une note de `map` |
+| `translations` | note, ligne de `procedure`, document de `outputs` ou `inputs` | Par langue : `{ "en": "Read the gauge" }` |
+| `description_translations` | `project` | La description par langue |
+| `actor_translations`, `purpose_translations`, `free_text_translations` | fiche | Par langue, avec le texte d'origine. Un acteur qui porte le nom de son couloir prend les traductions du couloir : ne pas écrire les siennes |
+| `pain_point_translations`, `action_translations` | `uses` | Par langue, avec le texte d'origine |
+| `tool_translations` | `project` | `[{ "name": "Pied à coulisse", "translations": { "en": "Caliper" } }]` : un outil que cite une fiche, une seule fois ; ni virgule, ni point-virgule, ni retour à la ligne, dans le nom comme dans ses traductions |
+| `id` | ligne de `procedure` | Écrit par l'application ; ne pas l'écrire, le garder quand le fichier donné en porte |
+
 ## 8. Règles qui font refuser le fichier
 
 Vérifier avant de rendre le fichier :
 
-- [ ] `format` = `"topogenia"`, `version` = `"1.5"` (ou `"1.6"` dès que `rules` ou un `sheet.rules` est écrit),
-      `project.name` et `map.lanes` présents.
+- [ ] `format` = `"topogenia"`, `version` = `"1.5"` (`"1.6"` dès que `rules` ou un `sheet.rules` est écrit, `"1.7"` dès
+      qu'un champ de la section 7 quater l'est), `project.name` et `map.lanes` présents.
 - [ ] Aucune propriété hors de ce guide ; valeurs codées exactement comme écrites ici.
 - [ ] Chaque `id` est unique dans tout le fichier (couloirs, étapes et documents, toutes cartes).
 - [ ] Chaque `step.lane` et chaque clé de `raci` désigne un couloir de la **même** carte.
@@ -326,6 +397,8 @@ Vérifier avant de rendre le fichier :
 - [ ] 5 000 étapes, 200 couloirs par carte, 12 niveaux.
 - [ ] Règles (1.6) : chaque numéro une seule fois dans `rules.items` et dans une fiche, 50 numéros au plus par fiche ;
       `title`, `text` et `example` en objets par langue ; `status` présent ; aucun caractère invisible.
+- [ ] Notes et traductions (1.7) : `text` présent ; pas d'`offset` sur une note de `map` ; un nom d'outil une seule fois dans
+      `tool_translations`, sans séparateur ; chaque traduction dans une langue configurée.
 
 Ne bloquent pas (signalés à l'ouverture) : étape sans flèche, plusieurs débuts ou fins.
 
@@ -333,7 +406,7 @@ Ne bloquent pas (signalés à l'ouverture) : étape sans flèche, plusieurs déb
 
 Tous les éléments du format : décision, branches parallèles du même acteur (rangées), attente et boucle, système
 automatisé, RACI, carte détaillée placée automatiquement, traductions, fiches tirées d'un récit, incertitudes. Sans
-règles, il reste en 1.5 ; un exemple 1.6 avec ses règles est `samples/demande-achat.pmap` (section 7 ter).
+règle ni note, il reste en 1.5 ; un exemple 1.6 avec ses règles est `samples/demande-achat.pmap` (section 7 ter).
 
 ```json
 {

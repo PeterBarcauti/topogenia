@@ -1,0 +1,19 @@
+{
+  "files": {
+    "table": {
+      "header_unit": "Column “{{header}}”: numbers without a unit read as {{unit}}.",
+      "wait_column": "Column “{{header}}” not read: waiting is part of the lead time.",
+      "lane_missing": "Steps without a lane (first: row {{row}}), placed in “{{lane}}”.",
+      "label_parts": "Row {{row}}: labels and next steps differ in number; check the labels.",
+      "no_links_sheet": "No links sheet: the columns {{words}} are looked for on its first row.",
+      "links_sheet_unused": "Sheet “{{sheet}}” not read: no row links two steps of the table."
+    }
+  },
+  "locale": {
+    "units": {
+      "minute": "none",
+      "hour": "none",
+      "day": "none"
+    }
+  }
+}

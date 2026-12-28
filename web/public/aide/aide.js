@@ -1,5 +1,5 @@
 // aide.js
-// The help of Topogenia: the summary follows the reading, a search through every section, the captures enlarged, the progress of the reading; no library, nothing sent anywhere.
+// The help of Topogenia: the summary follows the reading, a search through every chapter and section in any script, the captures enlarged, the progress of the reading, the keys of an input method let through; no library, nothing sent anywhere.
 
 (() => {
   'use strict';
@@ -8,8 +8,49 @@
   root.classList.add('js');
   const one = (selector, scope = document) => scope.querySelector(selector);
   const all = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
-  /** A text compared without its case nor its accents: « Étape » finds « etape ». */
-  const fold = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  /** The letters the decomposition leaves whole and the search of the application spells otherwise (its table in web/src/shared/text/fold.ts); those of two letters never apply here. */
+  const SPELLED = new Map([['\u00df', 'ss'], ['\u0153', 'oe'], ['\u00e6', 'ae'], ['\u00f8', 'o'], ['\u0142', 'l'], ['\u0111', 'd'], ['\u0131', 'i'], ['\u03c2', '\u03c3'], ['\u2018', "'"], ['\u2019', "'"], ['\u2013', '-'], ['\u2014', '-']]);
+  /** The half width, never folded: a half-width voiced kana is two characters for one. */
+  const HALF_WIDTH = /[\uff61-\uffdc\uffe8-\uffee]/u;
+  const folds = new Map();
+  /**
+   * One character folded as the search of the application folds it (the decomposition of compatibility, the case, the
+   * marks U+0300 to U+036F, the spaces, the katakana U+30A1 to U+30F6 and U+30FD moved to the hiragana, the letters spelled
+   * otherwise), then composed again; kept as it is when that fold would change its length, or when it is of the half width.
+   */
+  const foldOne = (character) => {
+    let folded = folds.get(character);
+    if (folded === undefined) {
+      folded = '';
+      for (const part of character.normalize('NFKD')) {
+        for (const lower of part.toLowerCase()) {
+          const code = lower.codePointAt(0);
+          if (code >= 0x300 && code <= 0x36f) continue;
+          if (/\p{White_Space}/u.test(lower)) folded += ' ';
+          else if ((code >= 0x30a1 && code <= 0x30f6) || code === 0x30fd) folded += String.fromCodePoint(code - 0x60);
+          else folded += SPELLED.get(lower) ?? lower;
+        }
+      }
+      folded = folded.normalize('NFC');
+      if (folded.length !== character.length || HALF_WIDTH.test(character)) folded = character;
+      folds.set(character, folded);
+    }
+    return folded;
+  };
+  /**
+   * A text compared as the search of the application compares it, each fold that keeps the length: « Étape » finds
+   * « etape », the apostrophe of the keyboard finds the typographic one, a word in katakana finds it in hiragana, a
+   * full-width F1 or yen sign finds the ordinary one. Its length is kept unit for unit, a place found in it marking the
+   * text of origin: the marks U+0300 to U+036F go, the text is composed again, each other character stays one character;
+   * a letter the application spells with two, or the half width, stays as it is.
+   */
+  const fold = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u0080-\u{10ffff}]/gu, foldOne).toLowerCase();
+  /** The scripts written without spaces between words, by closed ranges of code points: the list of the search of the application (kana, ideograms). */
+  const WITHOUT_SPACES = [[0x3006, 0x3007], [0x3041, 0x3096], [0x30a1, 0x30fa], [0x31f0, 0x31ff], [0x3400, 0x4dbf], [0x4e00, 0x9fff], [0xf900, 0xfaff], [0x20000, 0x3ffff]];
+  /** A word asked: two characters at least, counted by code points, or a single one of a script without spaces; a Latin letter alone asks nothing. */
+  const isWord = (word) => Array.from(word).length > 1 || WITHOUT_SPACES.some(([first, last]) => word.codePointAt(0) >= first && word.codePointAt(0) <= last);
+  /** A key an input method takes, its conversion under way or its code 229 (Safari ends the conversion first): it belongs to the conversion. */
+  const taken = (event) => event.isComposing || event.keyCode === 229;
 
   const sidebar = one('#sidebar');
   const toggle = one('#nav-toggle');
@@ -100,24 +141,31 @@
     if (event.target === viewer || event.target.closest('.lightbox-close')) viewer.close();
   });
 
-  // The search: every section of the help, its number, its title and its text; all the words asked must be in it.
+  // The search: every chapter of the help, its number, its name and its opening text, and every section, its number, its
+  // title and its text; all the words asked must be in it. A subtitle carries the number of the section before it in its
+  // chapter, or the one of its chapter.
   const input = one('#search');
   const list = one('#results');
-  const sections = all('main h3[id]').map((heading) => {
+  /** The text after a heading up to the next one, of the elements `kept` lets through. */
+  const textAfter = (heading, kept = () => true) => {
     const parts = [];
-    for (let node = heading.nextElementSibling; node !== null && !/^H[23]$/.test(node.tagName); node = node.nextElementSibling) parts.push(node.textContent);
-    const chapter = heading.closest('.chapter');
-    const title = one('.text', heading)?.textContent ?? heading.textContent;
-    const text = parts.join(' ').replace(/\s+/g, ' ').trim();
-    return {
-      id: heading.id,
-      number: one('.num', heading)?.textContent ?? '',
-      title,
-      chapter: one('.chapter-head h2 .text', chapter)?.textContent ?? '',
-      text,
-      foldedTitle: fold(title),
-      foldedText: fold(text),
-    };
+    for (let node = heading.nextElementSibling; node !== null && !/^H[23]$/.test(node.tagName); node = node.nextElementSibling) {
+      if (kept(node)) parts.push(node.textContent);
+    }
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  };
+  const entry = (id, number, title, chapter, text) => ({ id, number, title, chapter, text, foldedTitle: fold(title), foldedText: fold(text) });
+  const sections = all('main .chapter').flatMap((chapter) => {
+    const head = one('.chapter-head', chapter);
+    const name = one('h2 .text', head)?.textContent ?? '';
+    let number = one('h2 .num', head)?.textContent ?? '';
+    // The opening of a chapter comes before its first section; its pager is no text of it.
+    const entries = [entry(one('h2[id]', head).id, number, name, name, textAfter(head, (node) => node.tagName !== 'NAV'))];
+    for (const heading of all('h3[id]', chapter)) {
+      number = one('.num', heading)?.textContent ?? number;
+      entries.push(entry(heading.id, number, one('.text', heading)?.textContent ?? heading.textContent, name, textAfter(heading)));
+    }
+    return entries;
   });
 
   /** A part of a text with the words asked marked, built as nodes: the search never writes HTML. */
@@ -142,13 +190,24 @@
     return span;
   };
 
-  /** Around the first word found, a passage of the text; its start and end cut at a space. */
+  /**
+   * Around the first word asked that the text holds, a passage of it: its start cut at a space between the start of the
+   * passage and the word, its end at a space between the word and the end of the passage, never beyond; by characters
+   * when no space is in reach. A section found by its title alone gives the start of its text.
+   */
   const passage = (section, words) => {
-    const at = Math.max(0, section.foldedText.indexOf(words[0]));
+    const word = words.find((each) => section.foldedText.includes(each)) ?? '';
+    const at = word === '' ? 0 : section.foldedText.indexOf(word);
     let start = Math.max(0, at - 60);
     let end = Math.min(section.text.length, at + 120);
-    if (start > 0) start = section.text.indexOf(' ', start) + 1;
-    if (end < section.text.length) end = Math.max(at + words[0].length, section.text.lastIndexOf(' ', end));
+    if (start > 0) {
+      const space = section.text.indexOf(' ', start);
+      if (space !== -1 && space < at) start = space + 1;
+    }
+    if (end < section.text.length) {
+      const space = section.text.lastIndexOf(' ', end);
+      if (space >= at + word.length) end = space;
+    }
     return `${start > 0 ? '… ' : ''}${section.text.slice(start, end)}${end < section.text.length ? ' …' : ''}`;
   };
 
@@ -172,7 +231,7 @@
     chosen = -1;
   };
   const search = () => {
-    const words = fold(input.value).split(/\s+/).filter((word) => word.length > 1);
+    const words = fold(input.value).split(/\s+/).filter(isWord);
     list.replaceChildren();
     if (words.length === 0) {
       close();
@@ -224,7 +283,10 @@
   };
   input.addEventListener('input', search);
   input.addEventListener('focus', () => { if (input.value.trim() !== '') search(); });
+  // A key the input method takes is its own, in the three listeners of keys: the Enter that confirms a conversion opens no
+  // result, the Escape that gives it up empties no field and closes no summary, its Space and arrows forget no section.
   input.addEventListener('keydown', (event) => {
+    if (taken(event)) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (found.length > 0) choose((chosen + (event.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length);
@@ -251,20 +313,20 @@
   const forget = () => { aimed = null; };
   addEventListener('wheel', forget, { passive: true });
   addEventListener('touchmove', forget, { passive: true });
-  addEventListener('keydown', (event) => { if (['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End', ' '].includes(event.key)) forget(); });
+  addEventListener('keydown', (event) => { if (!taken(event) && ['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End', ' '].includes(event.key)) forget(); });
   addEventListener('scroll', () => { requestAnimationFrame(() => { if (aimed !== null && aimed === current) forget(); }); }, { passive: true });
 
-  // The other language of the help opens at the same place: both are made from one manual, their sections bear the same names.
-  const other = one('.lang-switch');
-  if (other !== null) {
+  // Each other language of the help opens at the same place: all are made from one manual, their sections bear the same names.
+  all('.lang-switch').forEach((other) => {
     other.addEventListener('click', () => {
       const target = aimed ?? current ?? location.hash.slice(1);
       other.href = `${other.getAttribute('href').split('#')[0]}${target === '' ? '' : `#${target}`}`;
     });
-  }
+  });
 
   // « / » or Ctrl+K: to the search, from anywhere but a field.
   document.addEventListener('keydown', (event) => {
+    if (taken(event)) return;
     const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select') !== null;
     if (((event.key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) && !viewer.open) {
       event.preventDefault();

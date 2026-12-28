@@ -514,6 +514,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{id}/export/left-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExportPackageBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExportLeftOutView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{id}/search": {
         parameters: {
             query?: never;
@@ -740,6 +781,7 @@ export interface paths {
             parameters: {
                 query?: {
                     with_sheets?: string;
+                    compatible_35?: string;
                 };
                 header?: never;
                 path: {
@@ -756,6 +798,46 @@ export interface paths {
                     };
                     content: {
                         "text/plain": components["schemas"]["Stream"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/pmap/left-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    with_sheets?: string;
+                    compatible_35?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PmapLeftOutView"];
                     };
                 };
             };
@@ -1983,6 +2065,7 @@ export interface paths {
             parameters: {
                 query?: {
                     purpose?: string;
+                    compatible_35?: string;
                 };
                 header?: never;
                 path: {
@@ -2084,7 +2167,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StructureReply"];
+                        "application/json": components["schemas"]["InsertionReply"];
                     };
                 };
             };
@@ -2327,6 +2410,209 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["AssistantPastedView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/assistant/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TranslationAsk"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/x-ndjson": components["schemas"]["TranslationEvent"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/assistant/translations/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    language?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TranslationRunStateView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/assistant/translations/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TranslationAsk"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TranslationPlanView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/assistant/translations/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TranslationCopyAsk"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TranslationCopiedView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/assistant/translations/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TranslationPasteAsk"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TranslationBatchOutcomeView"];
                     };
                 };
             };
@@ -2997,7 +3283,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StructureReply"];
+                        "application/json": components["schemas"]["InsertionReply"];
                     };
                 };
             };
@@ -3451,6 +3737,844 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoteView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateNoteBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateNoteBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/notes/{id}/rank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RankNoteBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{id}/review-mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{id}/file-into-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    kind?: string;
+                };
+                header?: {
+                    "X-File-Name"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": components["schemas"]["Stream"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": components["schemas"]["Stream"];
+                        "image/jpeg": components["schemas"]["Stream"];
+                        "image/webp": components["schemas"]["Stream"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: {
+                    kind?: string;
+                };
+                header?: {
+                    "X-File-Name"?: string;
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": components["schemas"]["Stream"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lanes/{id}/review-mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steps/{id}/review-mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flows/{id}/review-mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{id}/review-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    project_id?: string;
+                    user_id?: string;
+                    kind?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IReadOnlyListOfAuditEntry"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HealthReply"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HealthStatusReply"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/quit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/writes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DesktopWritesBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/speech/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IReadOnlyListOfLocalVoiceReply"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/speech/video-voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IReadOnlyListOfLocalVoiceReply"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/sample-project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportedProject"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4144,7 +5268,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AvailableOutputs"][];
+                        "application/json": components["schemas"]["AvailableOutputsView"][];
                     };
                 };
             };
@@ -4414,6 +5538,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{id}/translations/{type}/{objectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                    type: string;
+                    objectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TranslateTextBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TranslatedTextView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trash": {
         parameters: {
             query?: never;
@@ -4514,197 +5683,6 @@ export interface paths {
                 };
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    from?: string;
-                    to?: string;
-                    project_id?: string;
-                    user_id?: string;
-                    kind?: string;
-                    limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["IReadOnlyListOfAuditEntry"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HealthReply"];
-                    };
-                };
-                /** @description Service Unavailable */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HealthStatusReply"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/desktop/quit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Accepted */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/desktop/writes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DesktopWritesBody"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/desktop/sample-project": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ImportedProject"];
-                    };
-                };
-            };
-        };
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4926,6 +5904,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantCaptureStatusView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssistantCaptureBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/x-ndjson": components["schemas"]["AssistantEvent"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5009,6 +6045,12 @@ export interface components {
              * @description The instant of the last change of its status, in universal time; null for a pain point without history (a package may bring none).
              */
             status_changed_at: null | string;
+            /**
+             * @description The language the pain point was entered in (decision 148, B8), the one of its description, its action and its owner.
+             *     Always given.
+             */
+            language?: null | string;
+            translations?: null | components["schemas"]["PainPointTranslationView"];
         };
         /** @description The action plan of a map (`ActionPlan`), in its order, and the hours lost per month of its open lines, added exactly. */
         ActionPlanView: {
@@ -5078,7 +6120,8 @@ export interface components {
         /**
          * @description `POST /api/maps/{id}/assistant/exchanges` and its kin: the practice of the tile (`free` without one), the request, the
          *     codes of the steps selected, the former turns of the panel, the files joined to the request, the language of a
-         *     translation (practice `translate`, ADR 083), and the maps whose summary is asked (practice `summaries`, plan 3.1, lot R).
+         *     translation (practice `translate`, ADR 083), the maps whose summary is asked (practice `summaries`, plan 3.1, lot R),
+         *     and the step whose notes are sorted into its sheet (practice `notes`, ADR 143).
          */
         AssistantAskBody: {
             intent: null | string;
@@ -5088,6 +6131,34 @@ export interface components {
             files?: components["schemas"]["AssistantFileBody"][];
             language?: null | string;
             maps?: null | string[];
+            /** Format: uuid */
+            step?: null | string;
+        };
+        /** @description `POST /api/assistant/capture`: one to four photos of one board, each with a name and its content in base64. No prompt: the host sends its own. */
+        AssistantCaptureBody: {
+            files?: components["schemas"]["AssistantFileBody"][];
+        };
+        /**
+         * @description The state of the direct way (`GET /api/assistant/capture`): open or not, and why not; where the photos would go (the
+         *     connector, its model and region); the bounds of the photos (how many, the largest, all together, in bytes); the
+         *     ceiling of the reply of the settings; whether the photos go through a server of the organisation first (said by the host).
+         */
+        AssistantCaptureStatusView: {
+            available: boolean;
+            reason: null | string;
+            connector: string;
+            model: null | string;
+            region: null | string;
+            /** Format: int32 */
+            max_images: number;
+            /** Format: int64 */
+            image_bytes: number;
+            /** Format: int64 */
+            total_bytes: number;
+            /** Format: int32 */
+            max_output_tokens: number;
+            /** @description The host runs in server mode: the photos leave the browser for it, then go from it to the provider. */
+            via_server?: boolean;
         };
         /** @description A chapter of the story: its title, its short title for the boxes of fixed size, the codes of its steps, its text. */
         AssistantChapterView: {
@@ -5157,9 +6228,21 @@ export interface components {
             scope: string;
             map_name: null | string;
         };
+        /** @description A section of the sheet proposed left out: its name and the code of its refusal. */
+        AssistantDroppedFieldView: {
+            field: string;
+            code: string;
+        };
+        /** @description A line of the procedure proposed left out: its rank in the reply, counted from 1, and the code of its refusal. */
+        AssistantDroppedLineView: {
+            /** Format: int32 */
+            rank: number;
+            code: string;
+        };
         /**
          * @description A line of the stream of an exchange (`application/x-ndjson`): `started` with where the data go, `progress` with the
-         *     phase, the last thought of the model, the characters written and the time, then one `reply` or one `failure`.
+         *     phase, the last thought of the model, the characters written and the time, then one `reply` or one `failure`. The
+         *     reply of a capture of a whiteboard (3.6) is the text of the model as it wrote it (`raw_text`), read by the page.
          */
         AssistantEvent: {
             type: string;
@@ -5174,6 +6257,7 @@ export interface components {
             failure?: null | string;
             detail?: null | string;
             cost?: null | components["schemas"]["AssistantCostView"];
+            raw_text?: null | string;
         };
         /**
          * @description A fault of the `.pmap` of a proposal, as the opening of a file reports it (A-1.2-19): its place in the file and its code;
@@ -5264,7 +6348,8 @@ export interface components {
         };
         /**
          * @description `POST /api/maps/{id}/assistant/replies`: the exchange as for a model, and the reply pasted from the AI of the person;
-         *     its files are not read again (the person joined them in their AI).
+         *     its files are not read again (the person joined them in their AI). For the practice `notes`, the step and the version
+         *     of the sheet copied with the prompt (ADR 143).
          */
         AssistantPasteBody: {
             intent: null | string;
@@ -5274,6 +6359,10 @@ export interface components {
             reply: null | string;
             language?: null | string;
             maps?: null | string[];
+            /** Format: uuid */
+            step?: null | string;
+            /** Format: int32 */
+            sheet_version?: null | number;
         };
         /** @description The reply pasted as the panel shows it, or the reason it cannot be read. */
         AssistantPastedView: {
@@ -5294,9 +6383,11 @@ export interface components {
             detail: string;
             kind: string;
         };
-        /** @description The whole prompt of an exchange, to copy into the AI of the person. */
+        /** @description The whole prompt of an exchange, to copy into the AI of the person; for the practice `notes`, the version of the sheet read with it, to give back at the paste (ADR 143). */
         AssistantPromptView: {
             prompt: string;
+            /** Format: int32 */
+            sheet_version?: null | number;
         };
         /**
          * @description The proposal of the model (spec 3.0 section 7): the `.pmap` 1.1 of the state wanted, what it holds, the points it asks a
@@ -5318,6 +6409,21 @@ export interface components {
             sheets: number;
             uncertainties: string[];
             faults: components["schemas"]["AssistantFaultView"][];
+        };
+        /** @description The sections of a sheet proposed by the model, named as those of the sheet, without its notes nor its rules: what the review may apply. */
+        AssistantProposedSheetView: {
+            actor: null | string;
+            purpose: null | string;
+            tools: null | string;
+            frequency: null | components["schemas"]["Frequency"];
+            /** Format: double */
+            duration_minutes: null | number;
+            procedure: components["schemas"]["ProcedureTask"][];
+            lead_time: null | components["schemas"]["LeadTime"];
+            /** Format: double */
+            duration_min_minutes: null | number;
+            /** Format: double */
+            duration_max_minutes: null | number;
         };
         /** @description A question of the model, with the choices it offers (none for a free answer). */
         AssistantQuestionView: {
@@ -5353,6 +6459,7 @@ export interface components {
              * @description The texts of the comments of a translation that name no comment asked, and the entries that could not be read, left aside (F-177); null for any other reply.
              */
             unrecognized_comments?: null | number;
+            sheet_notes?: null | components["schemas"]["AssistantSheetNotesView"];
         };
         /**
          * @description The report of a map written with the model (plan 3.1, L4): what it says in a minute, how its actors share the work, its
@@ -5414,6 +6521,30 @@ export interface components {
             port?: null | number;
         };
         /**
+         * @description The sheet of the practice `notes` as the panel shows it for review (3.6, lot 6 bis, ADR 143, point 10): the step aimed,
+         *     the version of its sheet the reply answers (the one read with the prompt, or the one copied with it), whether the sheet
+         *     read again at the paste changed since the copy, its status and its content read with the prompt (the rules cited and the
+         *     notes included), the sections proposed, the documents, pain points and uncertainties the model noted, and the lines
+         *     and the sections left out with their rank or their name and the code of their refusal.
+         */
+        AssistantSheetNotesView: {
+            /** Format: uuid */
+            step_id: string;
+            step_code: string;
+            step_label: string;
+            /** Format: int32 */
+            version: number;
+            changed_since_copy: boolean;
+            status: components["schemas"]["SheetStatus"];
+            current: components["schemas"]["SheetContent"];
+            proposed: components["schemas"]["AssistantProposedSheetView"];
+            documents: string[];
+            pain_points: string[];
+            uncertainties: string[];
+            dropped_lines: components["schemas"]["AssistantDroppedLineView"][];
+            dropped_fields: components["schemas"]["AssistantDroppedFieldView"][];
+        };
+        /**
          * @description The state of the assistant for a map, read when the panel opens: a model to call or the copy and paste (the connector
          *     None or Copier-coller), whether the classification of the project may be sent, what the person may ask of it (a
          *     proposal needs the facilitator), whether the map is empty (the tiles then offer to create), and the selection
@@ -5467,6 +6598,33 @@ export interface components {
             reply: null | string;
             files?: components["schemas"]["AssistantFileBody"][];
         };
+        /**
+         * @description What an attachment of a map shows (3.6, lot 13 cadrage 2.10): a diagram that is not a process, or the cleaned photo.
+         * @enum {string}
+         */
+        AttachmentKind: "diagram" | "photo";
+        /** @description A live attachment of a map: its content is read by its own route, one image at a time. */
+        AttachmentView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            map_id: string;
+            kind: components["schemas"]["AttachmentKind"];
+            name: string;
+            media_type: string;
+            /** Format: int64 */
+            content_bytes: number;
+            /** Format: int32 */
+            width_px: number;
+            /** Format: int32 */
+            height_px: number;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int32 */
+            version: number;
+        };
         /** @description One event of the audit trail as an administrator reads it: identifiers, kind, time, details (spec 5.5). */
         AuditEntry: {
             /** Format: uuid */
@@ -5486,15 +6644,18 @@ export interface components {
         AutoRoutesBody: {
             flows: null | string[];
         };
-        /** @description An output of the "Other" window, with the marker of a document the step already uses. */
-        AvailableOutput: {
+        /** @description The outputs of one step of the map, for the "Other" window. */
+        AvailableOutputsView: {
+            producer: components["schemas"]["Step"];
+            documents: components["schemas"]["AvailableOutputView"][];
+        };
+        /** @description An output of the "Other" window, whether the step already uses it, and the translations of its name by language (3.6, lot 13). */
+        AvailableOutputView: {
             document: components["schemas"]["Document"];
             used: boolean;
-        };
-        /** @description The outputs of one step of the map, for the "Other" window. */
-        AvailableOutputs: {
-            producer: components["schemas"]["Step"];
-            documents: components["schemas"]["AvailableOutput"][];
+            translations: {
+                [key: string]: components["schemas"]["TextTranslationView"];
+            };
         };
         /** @description The source of a target state as the person sees it, its code when it is visible. */
         BaselineSource: {
@@ -5506,6 +6667,62 @@ export interface components {
          * @enum {string}
          */
         BaselineSourceState: "visible" | "hidden" | "missing";
+        /** @description A text whose translation is at fault, or failed when asked again: its key, what it names, why, the words that place it, its step and its map. */
+        BatchFaultView: {
+            key: string;
+            type: string;
+            /** Format: uuid */
+            id: string;
+            field: string;
+            reason: string;
+            context: string;
+            /** Format: uuid */
+            step_id: null | string;
+            /** Format: uuid */
+            map_id: null | string;
+        };
+        /**
+         * @description A text of a batch copied, given back with the reply pasted: its key, what it names, its original as it was sent, the
+         *     words that place it, and the step and the map it belongs to, which a text at fault opens.
+         */
+        BatchKeyView: {
+            key: string;
+            type: string;
+            /** Format: uuid */
+            id: string;
+            field: string;
+            original: string;
+            context: string;
+            /** Format: uuid */
+            step_id: null | string;
+            /** Format: uuid */
+            map_id: null | string;
+        };
+        /**
+         * @description A text the page asks in a batch to copy: its key of the plan, the same when it is asked again (a reply of another batch
+         *     then names no text of this one), what it names, and why it is asked again when an earlier reply gave it wrong
+         *     (BatchFaults).
+         */
+        BatchSubjectAsk: {
+            key: null | string;
+            type: null | string;
+            /** Format: uuid */
+            id: string;
+            field: null | string;
+            retry?: null | string;
+        };
+        /**
+         * @description What a text of a batch names, as a row of the workbook names it: its key in the whole translation (`TK7Q2M4-0061`, with the mark of the plan), kept from
+         *     batch to batch and when it is asked again, the code of its type, its object, the code of its field (empty for a comment
+         *     of presentation).
+         */
+        BatchSubjectView: {
+            key: string;
+            type: string;
+            /** Format: uuid */
+            id: string;
+            field: string;
+        };
         /**
          * @description Whether "before and after" is offered (contract D, 1.2): on the milestone of origin alone (ADR 120, point 5), never on
          *     the link to a source; the reason when it is not: `not_a_target_state`, or `target_without_origin` for a target state
@@ -5713,6 +6930,23 @@ export interface components {
             target_step_id: null | string;
             label: null | string;
         };
+        /**
+         * @description `POST /api/maps/{id}/notes`: the text, and the step or the flow the note lies on, neither for the header of the map; its
+         *     offset from its object, the two axes together or none; the colour of its ink, a code of the closed list, any other one
+         *     kept as `other`.
+         */
+        CreateNoteBody: {
+            text: null | string;
+            /** Format: uuid */
+            step_id: null | string;
+            /** Format: uuid */
+            flow_id: null | string;
+            /** Format: int32 */
+            offset_x: null | number;
+            /** Format: int32 */
+            offset_y: null | number;
+            ink_color: null | string;
+        };
         /** @description `POST /api/projects` (1.x `ProjetDemande`). */
         CreateProjectBody: {
             code: null | string;
@@ -5814,6 +7048,12 @@ export interface components {
             direction: components["schemas"]["DocumentDirection"];
             /** @description The medium the document is carried on (Makigami M3), a code of its list (`paper`, `email`, `spreadsheet`, `file`, `software`, `other`); null when none was entered. */
             medium?: null | string;
+            /** @description The language the name of the document was entered in (decision 148, B8). */
+            language?: null | string;
+            /** @description The translations of the name of the document, by language (3.6, lot 13). */
+            translations?: {
+                [key: string]: string;
+            };
         };
         /**
          * @description The medium a document is carried on (Makigami M3, plan 3.1); `other` is never compared for a break of medium.
@@ -5876,7 +7116,7 @@ export interface components {
         /** @description The body of every error of the API: the stable code, the message in the language of the user, the values. */
         ErrorBody: {
             /** @enum {string} */
-            code: "ACCES_REFUSE" | "ADRESSE_INVALIDE" | "ADRESSE_INVALIDE_REGLE" | "CARTE_MODIFIEE" | "CARTE_RACINE" | "CHAMP_OBLIGATOIRE" | "CHEMIN_NON_PRIS_EN_CHARGE" | "CHEMIN_TROP_LONG" | "CLASSEUR_TROP_DE_LIGNES" | "COLLECTION_TROP_DE_PROCESSUS" | "COMMANDE_ERREURS" | "COMMANDE_SYNTAXE" | "COMMANDE_VIDE" | "CONFIRMATION_INVALIDE" | "CONFLIT_INTEGRITE" | "CONFLIT_UNICITE" | "CONFLIT_VERSION" | "COULOIR_CIBLE_INVALIDE" | "COULOIR_DERNIER" | "COULOIR_NON_VIDE" | "COULOIR_SUPPRIME" | "DETAIL_ABSENT" | "DISPOSITION_CASE_OCCUPEE" | "DOCUMENTS_EN_CAUSE_AUTRES" | "DOCUMENT_EN_CAUSE" | "DOCUMENT_SANS_CHEMIN" | "DOCUMENT_UTILISE_PAR_CIBLE" | "DOSSIER_ACCES_REFUSE" | "DOSSIER_INJOIGNABLE" | "DOSSIER_INTROUVABLE" | "DOSSIER_OUVERTURE_EN_COURS" | "EN_TETE_MANQUANT" | "ERREUR_INTERNE" | "ETAPE_DEJA_DETAILLEE" | "ETAPE_HORS_CARTE" | "ETAPE_INCONNUE" | "ETAPE_NON_DETAILLABLE" | "ETAPE_SANS_CONTENU" | "FICHE_ETAT_INVALIDE" | "FICHE_VIDE" | "FICHIER_INVALIDE" | "FICHIER_SANS_FEUILLE_PROJET" | "FICHIER_TROP_GROS" | "FREQUENCES_MELANGEES" | "HTTPS_EXIGE" | "IA_CLASSIFICATION_REFUSEE" | "IA_CONTENU_TROP_GRAND" | "IA_FICHIERS_TROP_LOURDS" | "IA_FICHIERS_TROP_NOMBREUX" | "IA_FICHIER_ANCIEN_FORMAT" | "IA_FICHIER_FORMAT" | "IA_FICHIER_ILLISIBLE" | "IA_FICHIER_PROTEGE" | "IA_FICHIER_TROP_GROS" | "IA_INDISPONIBLE" | "INSERTION_PROJET_PLUS_STRICT" | "INTROUVABLE" | "JALONS_LIMITE" | "JALONS_VOLUME" | "JALON_ILLISIBLE" | "LANGUE_INVALIDE" | "LIEN_DOUBLON" | "LIEN_HORS_CARTE" | "LIEN_REFLEXIF" | "MACRO_CHOIX_REQUIS" | "MEMBRE_DOUBLON" | "MEMBRE_LOGIN_INVALIDE" | "MEMBRE_ROLE_INVALIDE" | "NOM_CHAMP_ACTION" | "NOM_CHAMP_ACTOR" | "NOM_CHAMP_AWS_PROFILE" | "NOM_CHAMP_DESCRIPTION" | "NOM_CHAMP_DISPLAY_NAME" | "NOM_CHAMP_DUE_DATE" | "NOM_CHAMP_DURATION_MAX_MINUTES" | "NOM_CHAMP_DURATION_MINUTES" | "NOM_CHAMP_DURATION_MIN_MINUTES" | "NOM_CHAMP_FREE_TEXT" | "NOM_CHAMP_FREQUENCY" | "NOM_CHAMP_FTE_HOURS_PER_MONTH" | "NOM_CHAMP_HEADCOUNT" | "NOM_CHAMP_LABEL" | "NOM_CHAMP_LEAD_TIME" | "NOM_CHAMP_LOCATION" | "NOM_CHAMP_LOST_HOURS_PER_MONTH" | "NOM_CHAMP_MEDIUM" | "NOM_CHAMP_MODEL" | "NOM_CHAMP_NAME" | "NOM_CHAMP_NOTE" | "NOM_CHAMP_OWNER" | "NOM_CHAMP_PAIN_POINT" | "NOM_CHAMP_PERCENT_COMPLETE_ACCURATE" | "NOM_CHAMP_PROCEDURE" | "NOM_CHAMP_PURPOSE" | "NOM_CHAMP_REGION" | "NOM_CHAMP_RESOURCE" | "NOM_CHAMP_RULES" | "NOM_CHAMP_SHARE" | "NOM_CHAMP_SHARED_FOLDER" | "NOM_CHAMP_SHARING_GROUP_LABEL" | "NOM_CHAMP_TEXT" | "NOM_CHAMP_TOOLS" | "NOM_CHAMP_TRANSLATIONS" | "NOM_CHAMP_TRANSLATION_GLOSSARY" | "NOM_CHAMP_VOLUME" | "NOM_CHAMP_WAIT_HOURS" | "NOM_CHAMP_WORKDAY_HOURS" | "NON_AUTHENTIFIE" | "OPERATION_DEPASSEE" | "ORDRE_COULOIRS_INVALIDE" | "PAQUET_FICHIER_EN_CAUSE" | "PAQUET_INVALIDE" | "PAQUET_INVALIDE_ARCHIVE" | "PAQUET_INVALIDE_CONTENT" | "PAQUET_INVALIDE_ENTRIES" | "PAQUET_INVALIDE_FORMAT" | "PAQUET_INVALIDE_HASH" | "PAQUET_INVALIDE_JSON" | "PAQUET_INVALIDE_LOGIN" | "PAQUET_INVALIDE_PATH" | "PAQUET_INVALIDE_REFERENCE" | "PAQUET_INVALIDE_SCHEMA" | "PAQUET_INVALIDE_SIZE" | "PAQUET_INVALIDE_STRUCTURE" | "PAQUET_INVALIDE_VALUES" | "PAQUET_TROP_RECENT" | "PMAP_CARTE_SANS_COULOIR" | "PMAP_CASE_DOUBLE" | "PMAP_COLONNE" | "PMAP_COLONNES_PARTIELLES" | "PMAP_COULEUR" | "PMAP_COULOIR_FORME" | "PMAP_COULOIR_INCONNU" | "PMAP_ETAPE_AUTRE_CARTE" | "PMAP_ETAPE_FORME" | "PMAP_ETAPE_INCONNUE" | "PMAP_FICHE_FORME" | "PMAP_FICHE_TYPE" | "PMAP_FORMAT" | "PMAP_ID_DOUBLON" | "PMAP_ID_INVALIDE" | "PMAP_ID_VIDE" | "PMAP_INCERTITUDE_TEXTE" | "PMAP_JSON" | "PMAP_LANGUE" | "PMAP_LIEN_DOUBLON" | "PMAP_LIEN_FORME" | "PMAP_LIEN_REFLEXIF" | "PMAP_OBLIGATOIRE" | "PMAP_PASSAGE_SANS_COLONNES" | "PMAP_PAS_OBJET" | "PMAP_PROFONDEUR" | "PMAP_PROPRIETE_INCONNUE" | "PMAP_RACI_FORME" | "PMAP_RACI_PROPRE_COULOIR" | "PMAP_RACI_ROLE" | "PMAP_RACI_R_AILLEURS" | "PMAP_RACI_TYPE" | "PMAP_RACI_UN_SEUL_A" | "PMAP_RANGEE" | "PMAP_SORTIE_INCONNUE" | "PMAP_SOUS_CARTE_FORME" | "PMAP_SOUS_CARTE_SANS_CONTENU" | "PMAP_TEXTE_VIDE" | "PMAP_TRADUCTION_TEXTE" | "PMAP_TROP_COULOIRS" | "PMAP_TROP_ETAPES" | "PMAP_TYPE_LISTE" | "PMAP_TYPE_NOMBRE" | "PMAP_TYPE_OBJET" | "PMAP_TYPE_TEXTE" | "PMAP_USAGE_DOUBLON" | "PMAP_VALEUR" | "PMAP_VERSION" | "PMAP_VIDE" | "POINT_PRIS" | "PROJET_CODES_CORBEILLE_EPUISES" | "PROJET_CODE_CORBEILLE" | "PROJET_CODE_EXISTANT" | "PROJET_CODE_INVALIDE" | "PROJET_SANS_ANIMATEUR" | "PROPOSITION_NOUVEAU_PROJET" | "QUELQU_UN" | "RANGEE_NON_VIDE" | "RATTACHEMENT_INVALIDE" | "REGLES_CLE_DOUBLE" | "REGLES_ENCODAGE" | "REGLES_FORMAT" | "REGLES_JSON" | "REGLES_RACINE" | "REGLES_TEXTE" | "REGLES_TYPE" | "REGLE_ADDRESS" | "REGLE_BLANK" | "REGLE_CHARACTER" | "REGLE_DATE" | "REGLE_DUPLICATE" | "REGLE_LANGUAGE" | "REGLE_LANGUAGE_DUPLICATE" | "REGLE_MISSING" | "REGLE_NO_LANGUAGE" | "REGLE_RANGE" | "REGLE_SHAPE" | "REGLE_STATUS" | "REGLE_TOO_LONG" | "REGLE_TOO_MANY" | "REMONTEE_EN_COURS" | "REMONTEE_EN_COURS_DESSOUS" | "REMONTEE_TERMINEE" | "REQUETE_INVALIDE" | "REQUETE_TROP_GROSSE" | "REQUETE_TROP_GROSSE_KO" | "RESUMES_A_JOUR" | "TEMPS_HEURES_FEW" | "TEMPS_HEURES_MANY" | "TEMPS_HEURES_ONE" | "TEMPS_HEURES_OTHER" | "TEMPS_INSTANT" | "TEMPS_JOURS_FEW" | "TEMPS_JOURS_MANY" | "TEMPS_JOURS_ONE" | "TEMPS_JOURS_OTHER" | "TEMPS_MINUTES_FEW" | "TEMPS_MINUTES_MANY" | "TEMPS_MINUTES_ONE" | "TEMPS_MINUTES_OTHER" | "TEXTE_HTML_INTERDIT" | "TEXTE_TROP_LONG" | "TRADUCTIONS_INVALIDES" | "TRADUCTION_INCOMPLETE" | "TRANSFERT_CYCLE" | "TRANSFERT_HORS_PROJET" | "USAGE_EXISTANT" | "VALEUR_INVALIDE" | "VERSION_INVALIDE" | "VERSION_REQUISE" | "VOIX_INDISPONIBLE" | "VOIX_INTROUVABLE";
+            code: "ACCES_REFUSE" | "ADRESSE_INVALIDE" | "CARTE_MODIFIEE" | "CARTE_RACINE" | "CHAMP_OBLIGATOIRE" | "CHEMIN_NON_PRIS_EN_CHARGE" | "CHEMIN_TROP_LONG" | "COMMANDE_ERREURS" | "COMMANDE_SYNTAXE" | "COMMANDE_VIDE" | "CONFIRMATION_INVALIDE" | "CONFLIT_INTEGRITE" | "CONFLIT_UNICITE" | "CONFLIT_VERSION" | "COULOIR_CIBLE_INVALIDE" | "COULOIR_DERNIER" | "COULOIR_NON_VIDE" | "COULOIR_SUPPRIME" | "DETAIL_ABSENT" | "DISPOSITION_CASE_OCCUPEE" | "DOCUMENT_SANS_CHEMIN" | "DOCUMENT_UTILISE_PAR_CIBLE" | "DOSSIER_ACCES_REFUSE" | "DOSSIER_INJOIGNABLE" | "DOSSIER_INTROUVABLE" | "DOSSIER_OUVERTURE_EN_COURS" | "EN_TETE_MANQUANT" | "ERREUR_INTERNE" | "ETAPE_DEJA_DETAILLEE" | "ETAPE_HORS_CARTE" | "ETAPE_INCONNUE" | "ETAPE_NON_DETAILLABLE" | "ETAPE_SANS_CONTENU" | "FICHE_ETAT_INVALIDE" | "FICHE_VIDE" | "FICHIER_INVALIDE" | "FICHIER_SANS_FEUILLE_PROJET" | "FICHIER_TROP_GROS" | "FREQUENCES_MELANGEES" | "HTTPS_EXIGE" | "IA_CLASSIFICATION_REFUSEE" | "IA_CONTENU_TROP_GRAND" | "IA_FICHIERS_TROP_LOURDS" | "IA_FICHIERS_TROP_NOMBREUX" | "IA_FICHIER_ANCIEN_FORMAT" | "IA_FICHIER_FORMAT" | "IA_FICHIER_ILLISIBLE" | "IA_FICHIER_PROTEGE" | "IA_FICHIER_TROP_GROS" | "IA_INDISPONIBLE" | "IA_PHOTO_METADONNEES" | "IA_PHOTO_TROP_GRANDE" | "IA_TRADUCTION_EN_COURS" | "INSERTION_PROJET_PLUS_STRICT" | "INTROUVABLE" | "JALONS_LIMITE" | "JALONS_VOLUME" | "JALON_ILLISIBLE" | "LANGUE_INVALIDE" | "LIEN_DOUBLON" | "LIEN_HORS_CARTE" | "LIEN_REFLEXIF" | "MACRO_CHOIX_REQUIS" | "MEMBRE_DOUBLON" | "MEMBRE_LOGIN_INVALIDE" | "MEMBRE_ROLE_INVALIDE" | "NON_AUTHENTIFIE" | "NOTES_CARTE_LIMITE" | "NOTES_PROJET_LIMITE" | "OPERATION_DEPASSEE" | "ORDRE_COULOIRS_INVALIDE" | "OUTILS_TRADUCTION_DOUBLON" | "PAQUET_INVALIDE" | "PAQUET_TROP_RECENT" | "PIECES_LIMITE" | "PIECES_VOLUME" | "PIECE_FORMAT" | "PIECE_JOINTE_ILLISIBLE" | "PIECE_METADONNEES" | "PIECE_TROP_GROSSE" | "POINT_PRIS" | "PROJET_CODES_CORBEILLE_EPUISES" | "PROJET_CODE_CORBEILLE" | "PROJET_CODE_EXISTANT" | "PROJET_CODE_INVALIDE" | "PROJET_SANS_ANIMATEUR" | "PROPOSITION_NOUVEAU_PROJET" | "RANGEE_NON_VIDE" | "RATTACHEMENT_INVALIDE" | "REMONTEE_EN_COURS" | "REMONTEE_EN_COURS_DESSOUS" | "REMONTEE_TERMINEE" | "REQUETE_INVALIDE" | "REQUETE_TROP_GROSSE" | "RESUMES_A_JOUR" | "TEXTE_HTML_INTERDIT" | "TEXTE_TROP_LONG" | "TRADUCTIONS_INVALIDES" | "TRADUCTION_INCOMPLETE" | "TRANSFERT_CYCLE" | "TRANSFERT_HORS_PROJET" | "USAGE_EXISTANT" | "VALEUR_INVALIDE" | "VERSION_INVALIDE" | "VERSION_REQUISE" | "VOIX_INDISPONIBLE" | "VOIX_INTROUVABLE";
             message: string;
             details: {
                 [key: string]: unknown;
@@ -5888,13 +7128,23 @@ export interface components {
          */
         ExecutionBasis: "none" | "per_case" | "default_per_case" | "cadence" | "occasional" | "detailed";
         /**
+         * @description What an export would leave out, said before it is confirmed (lot 13, Q4): the version of the format its package would
+         *     follow and the exact count of each kind and of all of them, zero everywhere for the standard export.
+         */
+        ExportLeftOutView: {
+            format_version: null | string;
+            left_out: components["schemas"]["PackageLeftOut"];
+        };
+        /**
          * @description `POST /api/projects/{id}/export`: `without_people` is required (spec 5.4: an absent field is an error, never a
          *     silent default); the interface checks it by default (AR-34). `with_milestones` is optional and true when absent
-         *     (3.5, ADR 127: the default decided for the milestones, which the interface always sends).
+         *     (3.5, ADR 127: the default decided for the milestones, which the interface always sends). `compatible_35` is
+         *     optional and false when absent (3.6, lot 13, Q4): the format is then the oldest that holds the whole project.
          */
         ExportPackageBody: {
             without_people: null | boolean;
             with_milestones?: null | boolean;
+            compatible_35?: null | boolean;
         };
         /**
          * @description Where the work or the lead time of a step comes from.
@@ -6035,6 +7285,14 @@ export interface components {
              */
             share_percent?: null | number;
             route?: null | components["schemas"]["FlowRouteView"];
+            /** @description The mark « to check » a proposal set (3.6, lot 13, cadrage 2.9), until a person takes it off. */
+            needs_review?: boolean;
+            /** @description The translations of the names of IReadOnlyList&lt;string&gt; FlowView.Documents, in their order (3.6, lot 13), each by language, empty for a name not translated. */
+            document_translations?: {
+                [key: string]: string;
+            }[];
+            /** @description The languages whose translation of the label is « to review », its original changed since (3.6, lot 13), for the facilitator who alone may confirm them; empty for anyone else. */
+            stale?: string[];
         };
         /**
          * @description The reply of « assign » and « remove »: the fields of StructureReply (`id` is the dissolution) and the
@@ -6195,6 +7453,25 @@ export interface components {
             better: null | boolean;
         };
         /**
+         * @description The reply of an insertion and of a replacement: the fields of StructureReply (`id` and `code` are the
+         *     detailed step, `ids` its new detailed map) and the `shared_tools`, the names that several tools of the file would have
+         *     borne in the project (3.6, ADR 163 point 5), those tools having kept their own; none without the sheets.
+         */
+        InsertionReply: {
+            /** Format: uuid */
+            id: null | string;
+            code: null | string;
+            ids: string[];
+            /** Format: uuid */
+            operation_id: null | string;
+            warnings: string[];
+            /** Format: int32 */
+            structure_version: number;
+            map: null | components["schemas"]["MapView"];
+            history: null | components["schemas"]["HistoryView"];
+            shared_tools: components["schemas"]["SharedToolName"][];
+        };
+        /**
          * @description `POST /api/maps/{id}/insert-pmap`: the text of the file, the lane of the new step, its label (the one proposed when
          *     empty), the sheets taken or not; its place, a column and a row, or a step of the map it goes `before` or `after` in the
          *     flow (`anchor_step_id`, `position`, after by default), or a flow of the map it goes on, cut in two (`flow_id`, which
@@ -6236,6 +7513,7 @@ export interface components {
         };
         IReadOnlyListOfAuditEntry: components["schemas"]["AuditEntry"][];
         IReadOnlyListOfCommentDraftBody: components["schemas"]["CommentDraftBody"][];
+        IReadOnlyListOfLocalVoiceReply: components["schemas"]["LocalVoiceReply"][];
         IReadOnlyListOfMapSummaryBody: components["schemas"]["MapSummaryBody"][];
         IReadOnlyListOfPastedFlowBody: components["schemas"]["PastedFlowBody"][];
         IReadOnlyListOfPastedStepBody: components["schemas"]["PastedStepBody"][];
@@ -6277,6 +7555,18 @@ export interface components {
              * @description The headcount of a lane of people (spec 14.2, S4).
              */
             headcount?: null | number;
+            /** @description The mark « to check » a proposal set (3.6, lot 13, cadrage 2.9), until a person takes it off. */
+            needs_review?: boolean;
+            /** @description The languages whose translation of the name is « to review », its original changed since (3.6, lot 13), for the facilitator who alone may confirm them; empty for anyone else. */
+            stale?: string[];
+        };
+        /** @description A part of the texts of a project: their number, and for each language the number written in it. */
+        LanguageCountsView: {
+            /** Format: int32 */
+            total: number;
+            written: {
+                [key: string]: number;
+            };
         };
         /** @description `PUT /api/me/last-project` (AR-49, route named by the host): the project the user has just opened. */
         LastProjectBody: {
@@ -6321,6 +7611,11 @@ export interface components {
         ListOfProposalFlowCommentBody: components["schemas"]["ProposalFlowCommentBody"][];
         ListOfStepCellBody: components["schemas"]["StepCellBody"][];
         ListOfTranslationRowBody: components["schemas"]["TranslationRowBody"][];
+        /** @description A local voice: the name to give `POST /api/maps/{id}/speech` as `voice`, and its language (« ja-JP »). */
+        LocalVoiceReply: {
+            name: string;
+            language: string;
+        };
         /** @enum {null|string} */
         LocationType: "url" | "path" | null;
         /**
@@ -6481,6 +7776,16 @@ export interface components {
                 [key: string]: components["schemas"]["StreamSubjectView"];
             };
             summary?: null | components["schemas"]["MapSummaryView"];
+            dissolution_languages?: null | components["schemas"]["RemainderLanguagesView"];
+            /** @description The live notes of the map (3.6, lot 13, cadrage 2.7): those of its header, of its steps and of its flows, in the order of the core. */
+            notes?: components["schemas"]["NoteView"][];
+            /** @description The headers of the images joined to the map (3.6, lot 13, cadrage 2.10), by creation; their contents are read one by one. */
+            attachments?: components["schemas"]["AttachmentView"][];
+            /**
+             * @description The languages whose translation of the name of the map is « to review » (3.6, lot 13), for the facilitator alone. The
+             *     name of a detailed map is the label of the step it details: translated and confirmed with it.
+             */
+            stale?: string[];
         };
         /**
          * @description The breaks of medium of a map and its detailed maps (Makigami M3, ADR 095): its steps where a document received on one
@@ -6590,6 +7895,53 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** @enum {null|string} */
+        NoteInk: "black" | "blue" | "red" | "green" | "orange" | "purple" | "yellow" | "pink" | "other" | null;
+        /** @description What a person may do with one note: change its text, move it, give it another anchor, delete it. */
+        NotePermissions: {
+            edit: boolean;
+            move: boolean;
+            reanchor: boolean;
+            delete: boolean;
+        };
+        /**
+         * @description A live note: exactly one of MapId (the header of the map), StepId and
+         *     FlowId names its anchor; the offset is null where the drawing chooses the place. Its rank is the one
+         *     among the notes of its anchor. Stale lists the languages whose translation written by hand is « to
+         *     review », its text having changed since. The gestures the reader may make are computed by the core (Q7), never guessed
+         *     by the page: a member reads every note of a map he reads.
+         */
+        NoteView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            map_id: null | string;
+            /** Format: uuid */
+            step_id: null | string;
+            /** Format: uuid */
+            flow_id: null | string;
+            text: string;
+            source_language: string;
+            translations: {
+                [key: string]: string;
+            };
+            stale: string[];
+            /** Format: int32 */
+            offset_x: null | number;
+            /** Format: int32 */
+            offset_y: null | number;
+            /** Format: int32 */
+            sort_order: number;
+            needs_review: boolean;
+            ink_color: null | components["schemas"]["NoteInk"];
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int32 */
+            version: number;
+            permissions: components["schemas"]["NotePermissions"];
+        };
         /** @description `POST /api/projects/{id}/milestones/{milestoneId}/open`: the free code of the new project, and its name (none: the one the milestone keeps). */
         OpenMilestoneBody: {
             code: null | string;
@@ -6681,6 +8033,44 @@ export interface components {
              * @description Among int PackageCounts.PresentationComments, those the import leaves out, in a language this installation does not configure (AR-119).
              */
             ignored_comments?: number;
+            /**
+             * Format: int32
+             * @description The notes of its maps (format 2.6): none by default, and none in a package of an earlier format.
+             */
+            notes?: number;
+            /**
+             * Format: int32
+             * @description The attachments of its maps, by header (format 2.6): none by default, and none in a package of an earlier format.
+             */
+            attachments?: number;
+        };
+        /**
+         * @description What an export the version 3.5 reads leaves out (lot 13, cadrage 5.2), counted so that it is said and never dropped
+         *     silently: the translations of a field or of a type the format 2.5 does not name, those deposited for a validated
+         *     version included; the witnesses « to review » of the translations it does carry; the notes; the attachments; the
+         *     marks « to check » of the lanes, steps and flows; the names of tools; the milestones whose frozen content follows
+         *     the format 2.6.
+         */
+        PackageLeftOut: {
+            /** Format: int32 */
+            translations: number;
+            /** Format: int32 */
+            stale_marks: number;
+            /** Format: int32 */
+            notes: number;
+            /** Format: int32 */
+            attachments: number;
+            /** Format: int32 */
+            review_marks: number;
+            /** Format: int32 */
+            tools: number;
+            /** Format: int32 */
+            milestones: number;
+            /**
+             * Format: int32
+             * @description Everything left out, whatever its kind.
+             */
+            total?: number;
         };
         /** @description A pain point raised on the producing step, or on the map when StepId is null (annex A 2.12). */
         PainPoint: {
@@ -6732,6 +8122,15 @@ export interface components {
          */
         PainPointStatusBody: {
             status: null | string;
+        };
+        /** @description The translations of a pain point by language: of its description, of its action. */
+        PainPointTranslationView: {
+            description: {
+                [key: string]: components["schemas"]["TextTranslationView"];
+            };
+            action: {
+                [key: string]: components["schemas"]["TextTranslationView"];
+            };
         };
         /** @description `POST /api/maps/{id}/paste` (1.x `CollageDemande`: `etapes`, `liens`, `ancre` facultative). */
         PasteBody: {
@@ -6821,6 +8220,25 @@ export interface components {
             label: string;
             /** Format: int32 */
             structure_version: number;
+            /** @description The names several tools of the sheets of the file would bear in the project (3.6, ADR 163 point 5): those tools will keep their own, if the sheets are taken. */
+            shared_tools: components["schemas"]["SharedToolName"][];
+        };
+        /**
+         * @description What a .pmap does not carry of what it copies, counted by kind (lot 13, Q4, additif point 8): the images and the
+         *     witnesses « to review », which no .pmap carries; the translations too long for the file; the notes, the marks « to
+         *     check » and the translations of the 3.6, which a copy « compatible 3.5 » leaves out, zero otherwise.
+         */
+        PmapLeftOutView: {
+            /** Format: int32 */
+            attachments: number;
+            /** Format: int32 */
+            stale_marks: number;
+            /** Format: int32 */
+            notes: number;
+            /** Format: int32 */
+            review_marks: number;
+            /** Format: int32 */
+            translations: number;
         };
         /**
          * @description A project opened from a file or duplicated (reply 201): what the 1.x returned, the sheets written as drafts besides,
@@ -6901,12 +8319,30 @@ export interface components {
             text: null | string;
             tool: null | string;
             nature: null | string;
+            /**
+             * @description The operation the line updates, as the sheet read gives it (3.6, lot 13, cadrage 2.2): sent back, the line moved or
+             *     rewritten keeps its translations. Absent, unknown or unreadable, the line is matched by its text, never refused.
+             */
+            id?: null | string;
         };
-        /** @description A cleaned micro-task of the procedure. */
+        /**
+         * @description A cleaned micro-task of the procedure, with the identifier of its operation when it is known (3.6, lot 13 cadrage
+         *     2.2). The frozen procedure of a validated version carries no identifier. The identifier names the operation, it is
+         *     no part of its content: two tasks are equal when their text, tool and nature are, whatever their identifiers (lot 13
+         *     validation 5.3, point 2), so that a content sent with or without identifiers is the same content. A line moved by
+         *     its identifier is seen by the matching of the save (OperationMatching), not by this equality.
+         */
         ProcedureTask: {
             text: string;
             tool: null | string;
             nature: null | components["schemas"]["OperationNature"];
+            /** Format: uuid */
+            id?: null | string;
+        };
+        /** @description The translations of one line of the procedure read, in its order: what is done, and the name of its tool; null where the line shows in the language of the sheet. */
+        ProcedureTranslationView: {
+            text: null | components["schemas"]["TextTranslationView"];
+            tool: null | components["schemas"]["TextTranslationView"];
         };
         /**
          * @description The site of the product and its page of the Store (ADR 111 point 2), opened by the browser on a click, never called by
@@ -6990,13 +8426,22 @@ export interface components {
         /**
          * @description The languages of the project (ADR 083): its language of origin, in which every text is created and which alone may
          *     change the structure, the number of its texts, and for each language the number written in it (original or
-         *     translation), from which the client shows how far each language is translated.
+         *     translation), from which the client shows how far each language is translated. Its total and its written texts are those
+         *     of the maps, as in the 3.5; the sheets, the notes and the translations « to review » are counted beside them.
          */
         ProjectLanguagesView: {
             origin: string;
             /** Format: int32 */
             total: number;
             written: {
+                [key: string]: number;
+            };
+            /** @description The texts of the sheets, of their documents, pain points and tools, as the viewer reads them (3.6, lot 13, cadrage 3.2): never one of a draft he does not see. */
+            sheets?: components["schemas"]["LanguageCountsView"];
+            /** @description The texts of the notes (3.6, lot 13). */
+            notes?: components["schemas"]["LanguageCountsView"];
+            /** @description For each language, the translations « to review » among those the viewer reads (3.6, lot 13); a language without one is not named. */
+            stale?: {
                 [key: string]: number;
             };
         };
@@ -7047,7 +8492,11 @@ export interface components {
             comments?: components["schemas"]["ProposalCommentBody"][];
             flow_comments?: null | components["schemas"]["ListOfProposalFlowCommentBody"];
         };
-        /** @description A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed. */
+        /**
+         * @description A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed; for an object
+         *     removed, what goes with it (`raci`, `sheet`, `note`, `presentation_comment`, `flow_presentation_comment`); `kept` with the
+         *     field `sheet` for a step that keeps its sheet in the place of the one proposed (ProposalTrial).
+         */
         ProposalChangeView: {
             kind: string;
             code: null | string;
@@ -7104,14 +8553,17 @@ export interface components {
             translations?: components["schemas"]["ProposalTranslatedView"][];
         };
         /**
-         * @description A text a translation by the assistant writes (ADR 083): its kind (`project`, `lane`, `step`, `flow`, and
+         * @description A text a translation by the assistant writes (ADR 083): its kind (`project`, `lane`, `step`, `flow`, since the 3.6 the
+         *     contents too, `sheet`, `operation`, `document`, `pain_point`, `note`, `tool`, and
          *     `presentation_comment` for the comment of presentation of a step, whose identifier is the step, ADR 099 revised, or
          *     `flow_presentation_comment` for the one of a flow, whose identifier is the flow and whose code is the one of the
-         *     label of a flow, `A &gt; B`, lot J10), identifier, code, text of origin and translation; `kept` for a translation
-         *     typed by hand that stays, its own text given.
+         *     label of a flow, `A &gt; B`, lot J10), its field (an object of the 3.6 has several: the actor and the purpose of a
+         *     sheet), identifier, code, text of origin and translation; `kept` for a translation confirmed by a person that stays,
+         *     its own text given.
          */
         ProposalTranslatedView: {
             kind: string;
+            field: string;
             /** Format: uuid */
             id: string;
             code: string;
@@ -7143,6 +8595,11 @@ export interface components {
             /** Format: uuid */
             lane_id: string;
             role: components["schemas"]["RaciRole"];
+        };
+        /** @description `PUT /api/notes/{id}/rank`: the place among the notes of its anchor, from 0. */
+        RankNoteBody: {
+            /** Format: int32 */
+            position: null | number;
         };
         /** @description `POST /api/maps/{id}/reattach` (1.x `RattachementDemande`): the step that receives the sub-map. */
         ReattachBody: {
@@ -7180,6 +8637,21 @@ export interface components {
          * @enum {string}
          */
         RemainderKind: "document" | "usage" | "pain_point";
+        /**
+         * @description The languages of the texts of the remainder of the open frame (decision 148, B8), beside the frame that the closed core
+         *     gives as it is (`FrameView`): the language of the label of the dissolved step, of the name of each document it produced
+         *     or used, by the identifier of the document, and of the description of each of its pain points, by their identifier.
+         *     The remainder is shown to every member with the map: its languages are read by whoever reads its texts.
+         */
+        RemainderLanguagesView: {
+            step_label: string;
+            documents: {
+                [key: string]: string;
+            };
+            pain_points: {
+                [key: string]: string;
+            };
+        };
         RemainderPainPoint: {
             /** Format: uuid */
             id: string;
@@ -7198,6 +8670,15 @@ export interface components {
             is_draft: boolean;
             validated: null | components["schemas"]["SheetVersionView"];
             clarification_request: null | string;
+            /**
+             * @description The language of the sheet read, by the rule of the sheet of a step (decision 148, B8): the language of the sheet
+             *     when the viewer reads its draft or one of its versions, else the language of the dissolved step. Always given.
+             */
+            language?: null | string;
+            /** @description The sheet read, by language it has a translation in (3.6, lot 13), by the rule of the sheet of a step: never a word of a draft to whoever does not see it. */
+            translations?: {
+                [key: string]: components["schemas"]["SheetTranslationView"];
+            };
         };
         /** @description A document that the dissolved step used, with the code of its live producer. */
         RemainderUsage: {
@@ -7365,8 +8846,9 @@ export interface components {
          *     the marks of the words in it (UTF-16 units; retouch R9b: by place, never overlapping nor touching, one at least) and
          *     the first of them as `start` and `length`, the place a result carried before. A document, a
          *     tool, a text of a sheet, a pain point and an action carry the code and the name of their step; a pain point and an
-         *     action, the status of the pain point; a flow, its identifier (ADR 132). A map and its summary carry nothing more: they
-         *     lead to the map of their group.
+         *     action, the status of the pain point; a flow, its identifier (ADR 132); a note, its identifier and the step or the flow
+         *     that bears it (3.6). A map, its summary, the description of the project and a pain point raised on no step carry
+         *     nothing more: they lead to the map of their group.
          */
         SearchHitView: {
             kind: components["schemas"]["SearchKind"];
@@ -7386,17 +8868,23 @@ export interface components {
             status?: null | components["schemas"]["PainPointStatus"];
             /**
              * Format: uuid
-             * @description The flow a result of the kind SearchKind.Flow leads to, null for any other kind (ADR 132).
+             * @description The flow a result of the kind SearchKind.Flow leads to (ADR 132), or that bears the note found; null for any other.
              */
             flow_id?: null | string;
+            /**
+             * Format: uuid
+             * @description The note found (3.6), null for any other kind.
+             */
+            note_id?: null | string;
         };
         /**
          * @description What a result is: a step (name or code), a lane, a document, a tool of a sheet, a pain point (code or description), an
          *     action; since ADR 132 also the label of a flow, the name of a map, its summary, and the purpose, a line of the procedure
-         *     and the free text of a sheet.
+         *     and the free text of a sheet; since the 3.6 (lot 13, cadrage 3.14) the description of the project, the actor of a sheet
+         *     and a note.
          * @enum {string}
          */
-        SearchKind: "step" | "lane" | "document" | "tool" | "pain_point" | "action" | "flow" | "map" | "summary" | "purpose" | "procedure" | "free_text";
+        SearchKind: "step" | "lane" | "document" | "tool" | "pain_point" | "action" | "flow" | "map" | "summary" | "purpose" | "procedure" | "free_text" | "actor" | "note" | "description";
         /** @description The results of one map, with its level (1 for the root map) and its name. */
         SearchMapView: {
             /** Format: uuid */
@@ -7417,6 +8905,14 @@ export interface components {
             lane_id: null | string;
             role: null | string;
         };
+        /**
+         * @description A name that several tools of a file would bear in the language of the project it is inserted into: those tools, in the
+         *     order of the sheets, stay two tools under the names the file gives them, and the person is told.
+         */
+        SharedToolName: {
+            name: string;
+            tools: string[];
+        };
         /** @description `PUT /api/flows/{id}/share` (3.0, ADR 085): the share of the cases of an exit, in percent, or null to clear it. */
         ShareFlowBody: {
             /** Format: double */
@@ -7433,7 +8929,8 @@ export interface components {
         };
         /**
          * @description The cleaned content of a sheet. Only the filled fields carry a value; the procedure keeps the order of the
-         *     request. Equality compares every field, the procedure line by line, the free text and the numbers of the rules in order.
+         *     request. Equality compares every field, the procedure line by line (its content, not the identifiers of its
+         *     operations), the free text and the numbers of the rules in order.
          */
         SheetContent: {
             actor: null | string;
@@ -7516,6 +9013,28 @@ export interface components {
              */
             duration_max_minutes?: null | number;
         };
+        /** @description A name of tool of the project that the sheet read cites: its identifier and its version, to translate it, and its translations by language. */
+        SheetToolView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            version: number;
+            translations: {
+                [key: string]: components["schemas"]["TextTranslationView"];
+            };
+        };
+        /**
+         * @description The sheet read in one language: a text left null shows in the language of the sheet, with its marker, never empty. The
+         *     tools are one text, each name replaced by its translation; the procedure has as many lines as the one read.
+         */
+        SheetTranslationView: {
+            actor: null | components["schemas"]["TextTranslationView"];
+            purpose: null | components["schemas"]["TextTranslationView"];
+            tools: null | components["schemas"]["TextTranslationView"];
+            free_text: null | components["schemas"]["TextTranslationView"];
+            procedure: components["schemas"]["ProcedureTranslationView"][];
+        };
         /** @description The latest validated version of a sheet, shown to every member: its number, when and by whom. */
         SheetVersionView: {
             /** Format: int32 */
@@ -7556,6 +9075,36 @@ export interface components {
             updated_by: null | string;
             /** Format: int32 */
             version: null | number;
+            /**
+             * @description The language of the sheet read (decision 148, B8): the language of the sheet when the viewer reads its draft or one
+             *     of its versions, else the language of the step (a step without a sheet, a draft he may not read). Always given.
+             */
+            language?: null | string;
+            /**
+             * Format: uuid
+             * @description The identifier of the sheet, which names it to translate its texts (3.6); null for a step without a sheet and for whoever does not see its draft.
+             */
+            sheet_id?: null | string;
+            /** @description The sheet read, by language it has a translation in (3.6, lot 13): of the draft for whoever sees it, else of the validated version, never a word of a draft. */
+            translations?: {
+                [key: string]: components["schemas"]["SheetTranslationView"];
+            };
+            /** @description The names of tools of the project the sheet read cites, with their translations (3.6, lot 13). */
+            cited_tools?: components["schemas"]["SheetToolView"][];
+            /** @description The translations of the names of the documents shown, by identifier (3.6, lot 13); a document without translation is not named. */
+            document_translations?: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["TextTranslationView"];
+                };
+            };
+            /** @description The translations of the pain points shown, by identifier (3.6, lot 13); one without translation is not named. */
+            pain_point_translations?: {
+                [key: string]: components["schemas"]["PainPointTranslationView"];
+            };
+            /** @description Whether the viewer may correct the translations of the sheet, of its documents and of its pain points (Q6). */
+            can_translate?: boolean;
+            /** @description Whether the viewer may correct the translation of a name of tool, which holds for the whole project (Q6). */
+            can_translate_tools?: boolean;
         };
         /** @description `POST /api/projects/{id}/snapshots` and `POST /api/projects/{id}/baseline`: the label of the photo. */
         SnapshotBody: {
@@ -7578,6 +9127,7 @@ export interface components {
             baseline: null | components["schemas"]["SnapshotView"];
             comparison: null | components["schemas"]["IndicatorChange"][];
             source?: null | components["schemas"]["BaselineSource"];
+            current_by_role?: null | components["schemas"]["StreamIndicators"];
         };
         /**
          * @description A photo as the panel shows it: its label, origin, date, author, version and indicators, and the comparison of the
@@ -7598,6 +9148,11 @@ export interface components {
             version: number;
             indicators: components["schemas"]["StreamIndicators"];
             changes: components["schemas"]["IndicatorChange"][];
+            /**
+             * @description The comparison of the indicators kept with the indicators now read by the role alone (3.6, ADR 155, point 7), as the
+             *     comparison of two states reads them; always given. `Changes` keeps the reading by the person.
+             */
+            changes_by_role?: components["schemas"]["IndicatorChange"][];
         };
         /**
          * @description `POST /api/maps/{id}/speech`: the text of one sentence (1 to 2,000 characters, the rules of every entered text), the
@@ -7632,6 +9187,10 @@ export interface components {
             sheets: components["schemas"]["SheetsCompared"];
             difference: components["schemas"]["StateDifference"];
             indicators: null | components["schemas"]["IndicatorChange"][];
+            /** @description The pain points of the side before (3.6, ADR 155), always given, with or without the indicators: the same lines for every role. */
+            before_pain_points?: components["schemas"]["StatePainPointLine"][];
+            /** @description The pain points of the side after (3.6, ADR 155), always given, with or without the indicators: the same lines for every role. */
+            after_pain_points?: components["schemas"]["StatePainPointLine"][];
         };
         /**
          * @description The differences between two states: the changes in a fixed order (kind, numbers of the key, direction, name, rank), at
@@ -7671,6 +9230,41 @@ export interface components {
          * @enum {string}
          */
         StateObject: "project" | "map" | "lane" | "step" | "flow" | "sheet" | "document" | "use" | "pain_point";
+        /**
+         * @description A pain point of one side of a comparison (ADR 155, points 2 to 5): its readable code and the number of that code, the
+         *     key that pairs two sides (null for a code without one); its description, its action and its owner, in its own language
+         *     (`Language`); its status, and whether it is open as the map shows it; its hours lost per month; its due day;
+         *     the live step it is raised on, null for a pain point detached from its step. Each value is a field of the core or the
+         *     result of one of its public rules; no identifier.
+         */
+        StatePainPointLine: {
+            code: string;
+            /** Format: int32 */
+            number: null | number;
+            description: string;
+            language: string;
+            status: components["schemas"]["PainPointStatus"];
+            open: boolean;
+            /** Format: double */
+            lost_hours_per_month: null | number;
+            action: null | string;
+            owner: null | string;
+            /** Format: date */
+            due_date: null | string;
+            step: null | components["schemas"]["StatePainPointStep"];
+        };
+        /**
+         * @description The step a line names (ADR 155, points 3 to 5): its readable code, the number of that code (null for a code without
+         *     one), its label as entered and the language of that label, the one of the step itself; never a translation, never an
+         *     identifier.
+         */
+        StatePainPointStep: {
+            code: string;
+            /** Format: int32 */
+            number: null | number;
+            label: string;
+            language: string;
+        };
         /** @description A side of a comparison as the API gives it (contract D, 1.3): its kind, its milestone, the code and the language of origin it writes. */
         StateSideView: {
             state: components["schemas"]["StateKind"];
@@ -7722,6 +9316,11 @@ export interface components {
             volume_quantity?: null | number;
             volume_period?: null | components["schemas"]["VolumePeriod"];
             value_class?: null | components["schemas"]["ValueClass"];
+            /**
+             * @description The mark « to check » on the step (3.6, lot 13 cadrage 2.9): put by a proposal, taken off by an explicit gesture
+             *     or when a person writes its text again; false by default. Out of the fingerprint of a map and of the comparison.
+             */
+            needs_review?: boolean;
         };
         /** @description A step where the medium changes, with each pair of media, in the order of the list. */
         StepBreak: {
@@ -7753,6 +9352,19 @@ export interface components {
         StepMarkersView: {
             documents: components["schemas"]["DocumentMarkerView"][];
             pain_points: components["schemas"]["PainPointMarker"][];
+            /**
+             * @description The language each of these pain points was entered in, by its identifier (decision 148, B8): the marker of the core
+             *     stays as it is.
+             */
+            pain_point_languages?: {
+                [key: string]: string;
+            };
+            /** @description The translations of the description of these pain points, by identifier then by language (3.6, lot 13); one without translation is not named. */
+            pain_point_translations?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
         };
         /** @description An output of the step and the uses that other live steps make of it. */
         StepOutput: {
@@ -7845,6 +9457,10 @@ export interface components {
             markers: components["schemas"]["StepMarkersView"];
             volume?: null | components["schemas"]["IncomingVolume"];
             value_class?: null | components["schemas"]["ValueClass"];
+            /** @description The mark « to check » a proposal set (3.6, lot 13, cadrage 2.9), until a person takes it off. */
+            needs_review?: boolean;
+            /** @description The languages whose translation of the label is « to review », its original changed since (3.6, lot 13), for the facilitator who alone may confirm them; empty for anyone else. */
+            stale?: string[];
         };
         /** Format: binary */
         Stream: string;
@@ -7988,6 +9604,12 @@ export interface components {
             /** Format: int32 */
             length: number;
         };
+        /** @description A translation shown: its text, whether a machine wrote it, and, for whoever sees the draft, whether its original changed since (« to review »). */
+        TextTranslationView: {
+            text: string;
+            automatic: boolean;
+            stale: boolean;
+        };
         /** @description `POST /api/maps/{id}/transfer` (1.x `TransfertDemande`: `etapes`, `couper`, `ancre` facultative). */
         TransferBody: {
             steps: null | components["schemas"]["IReadOnlyListOfStepPlacementBody"];
@@ -7995,13 +9617,16 @@ export interface components {
             anchor: null | components["schemas"]["AnchorBody"];
         };
         /**
-         * @description A live text of the project and its current translations: type, identifier, readable code (`A &gt; B` for a flow),
-         *     context (map, `map / lane` for a step, `A &gt; B` labels for a flow), language of origin and original text.
+         * @description A live text of the project and its current translations: type, identifier, field (two fields of one object are two
+         *     texts, lot 13 cadrage 3.2), readable code (`A &gt; B` for a flow), context (map, `map / lane` for a step, `A &gt; B`
+         *     labels for a flow), language of origin and original text; the languages whose translation is « to review », in
+         *     ordinal order (cadrage 2.4).
          */
         TranslatableText: {
             type: components["schemas"]["TranslationObject"];
             /** Format: uuid */
             id: string;
+            field: components["schemas"]["TranslationField"];
             code: string;
             context: string;
             language: string;
@@ -8010,7 +9635,117 @@ export interface components {
                 [key: string]: string;
             };
             sources: Record<string, never>;
+            stale: string[];
         };
+        /**
+         * @description The text after the entry: its original with its language, every translation it has, and the version to send back in
+         *     `If-Match` with the next entry, the one of the object that bears it (the sheet for an operation).
+         */
+        TranslatedTextView: {
+            type: components["schemas"]["TranslationObject"];
+            /** Format: uuid */
+            id: string;
+            field: components["schemas"]["TranslationField"];
+            language: string;
+            original: null | string;
+            translations: {
+                [key: string]: components["schemas"]["WrittenTranslation"];
+            };
+            /** Format: int32 */
+            version: number;
+            /** Format: int32 */
+            written: number;
+        };
+        /**
+         * @description `PUT /api/projects/{id}/translations/{type}/{objectId}` (3.6): the field of the object, as the list names it, the only
+         *     or the first one of its type when left out, and its translations by language: a text writes one, null deletes it, a
+         *     language left out stays as it is.
+         */
+        TranslateTextBody: {
+            field: null | string;
+            translations: null | {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description A translation by batches asked: the language (a configured one, not the language of origin), the scope (`missing` by
+         *     default, or `auto`), and, when the same translation is resumed, the texts it saved before it stopped, named as its
+         *     progress gave them (`saved`): a text saved so, its original unchanged and its translation still the automatic one, is
+         *     not asked again (review M1: under `auto`, a resume would ask everything). `done` given, even empty, says a resume: the
+         *     host then adds the texts the last run of the project in the language saved, which the page that left it never read
+         *     (review L); left out, the translation is a new one.
+         */
+        TranslationAsk: {
+            language: null | string;
+            scope: null | string;
+            done?: null | string[];
+        };
+        /**
+         * @description A batch read and written: the reason its reply could not be read (`invalid_reply`, `form_refused`, with a detail;
+         *     nothing written then), the translations written, written so already, kept (typed by hand), left aside (their
+         *     original changed), the texts at fault, to ask again, and the translations that named no text of the batch.
+         */
+        TranslationBatchOutcomeView: {
+            failure: null | string;
+            detail: null | string;
+            /** Format: int32 */
+            written: number;
+            /** Format: int32 */
+            unchanged: number;
+            /** Format: int32 */
+            kept: number;
+            /** Format: int32 */
+            changed: number;
+            faults: components["schemas"]["BatchFaultView"][];
+            /** Format: int32 */
+            unrecognized: number;
+        };
+        /** @description A batch planned for the copy and paste: its number, its pass, the texts it names, in their order. */
+        TranslationBatchView: {
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            pass: number;
+            items: components["schemas"]["BatchSubjectView"][];
+        };
+        /** @description The prompt of a batch to copy into the AI of the person, its texts with their keys, and the number of texts asked that are no longer to translate (gone, or written in the language already). */
+        TranslationCopiedView: {
+            prompt: string;
+            items: components["schemas"]["BatchKeyView"][];
+            /** Format: int32 */
+            left: number;
+        };
+        /** @description The batch to copy: the language, its number among the batches and their count, the texts it names. */
+        TranslationCopyAsk: {
+            language: null | string;
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            count: number;
+            items: null | components["schemas"]["BatchSubjectAsk"][];
+        };
+        /**
+         * @description A line of the stream of a translation by batches (`application/x-ndjson`): `started` with where the texts go, then
+         *     `progress` lines (the batch, the texts done, the translations written), a line at least every heartbeat, and one
+         *     `result`, the account of the run, or one `failure` when the code failed after the start.
+         */
+        TranslationEvent: {
+            type: string;
+            destination?: null | components["schemas"]["AssistantDestinationView"];
+            progress?: null | components["schemas"]["TranslationRunProgress"];
+            result?: null | components["schemas"]["TranslationRunResult"];
+            failure?: null | string;
+            /** Format: int32 */
+            elapsed_milliseconds?: null | number;
+        };
+        /**
+         * @description The translated fields (lot 13, cadrage 2.1): the name and the label of the 3.5, then the fields of the 3.6, after them
+         *     so that their order stays. A type takes the fields of `TranslationRules.FieldsOf`; the tools of a sheet and the
+         *     tool of an operation are named by the deposit of a validated version only, their live text being read through the
+         *     names of tools of the project (Q3).
+         * @enum {string}
+         */
+        TranslationField: "name" | "label" | "description" | "actor" | "purpose" | "tools" | "free_text" | "text" | "tool" | "action";
         /** @description `PUT /api/projects/{id}/translation-glossary` (ADR 065, route named by the host): the glossary, or null to remove it. */
         TranslationGlossaryBody: {
             glossary: null | string;
@@ -8046,11 +9781,37 @@ export interface components {
             flow_comments?: components["schemas"]["FlowCommentText"][];
         };
         /**
-         * @description The objects whose entered text is translated; a map summary is the sentence of a map (plan 3.1, lot R).
+         * @description The objects whose entered text is translated; a map summary is the sentence of a map (plan 3.1, lot R). The 3.6 adds
+         *     the sheet of a step, an operation of its procedure, a document, a pain point, a note of a map and a name of tool of
+         *     the project (lot 13, cadrage 2.1), after the six of the 3.5 so that their order stays.
          * @enum {string}
          */
-        TranslationObject: "project" | "map" | "lane" | "step" | "flow" | "summary";
-        /** @description A row of the workbook (1.x `LigneTraduite`: `ligne`, `type`, `id`, `original`, `traductions`). */
+        TranslationObject: "project" | "map" | "lane" | "step" | "flow" | "summary" | "sheet" | "operation" | "document" | "pain_point" | "note" | "tool";
+        /** @description The reply pasted for a batch: the language and the scope of the translation, the texts of the batch as copied, the text pasted. */
+        TranslationPasteAsk: {
+            language: null | string;
+            scope: null | string;
+            items: null | components["schemas"]["BatchKeyView"][];
+            reply: null | string;
+        };
+        /**
+         * @description The batches of a translation planned for the copy and paste, kept by the page: the language and the scope, the texts
+         *     asked, the translations typed by hand kept, the batches.
+         */
+        TranslationPlanView: {
+            language: string;
+            scope: string;
+            /** Format: int32 */
+            texts: number;
+            /** Format: int32 */
+            kept: number;
+            batches: components["schemas"]["TranslationBatchView"][];
+        };
+        /**
+         * @description A row of the workbook (1.x `LigneTraduite`: `ligne`, `type`, `id`, `original`, `traductions`). Since the 3.6 an object
+         *     bears several texts (a sheet its purpose and its free text): `field` names the one translated, as the list gives it;
+         *     left out, the text is the only one of its type, as a workbook of the 3.5 writes it.
+         */
         TranslationRowBody: {
             /** Format: int32 */
             line: null | number;
@@ -8061,7 +9822,72 @@ export interface components {
             translations: null | {
                 [key: string]: string;
             };
+            field?: null | string;
         };
+        /**
+         * @description Where a run by a model is (a line of its stream): its phase (`sending` a batch, `thinking`, `writing` its reply,
+         *     `correcting` a reply that could not be read, `saving`), the batch and their count, the texts done and asked, the
+         *     translations written, kept, and the texts failed so far.
+         */
+        TranslationRunProgress: {
+            phase: string;
+            /** Format: int32 */
+            batch: number;
+            /** Format: int32 */
+            batches: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            texts: number;
+            /** Format: int32 */
+            written: number;
+            /** Format: int32 */
+            kept: number;
+            /** Format: int32 */
+            failed: number;
+            /**
+             * @description The texts saved by the writing this line follows, each named by its type, its object, its field and a fingerprint of
+             *     its original: the page keeps them and gives them back when it resumes the same translation; null on the other lines.
+             */
+            saved?: null | string[];
+        };
+        /**
+         * @description The account of a run by a model: the failure that stopped it with its detail (none when it went to its end), the
+         *     batches and the texts asked, the translations written, written so already, kept (typed by hand, those of the plan
+         *     included), left aside (their original changed during the run), the texts failed each with a link, the cost for the
+         *     administrator, the time.
+         */
+        TranslationRunResult: {
+            failure: null | string;
+            detail: null | string;
+            /** Format: int32 */
+            batches: number;
+            /** Format: int32 */
+            texts: number;
+            /** Format: int32 */
+            written: number;
+            /** Format: int32 */
+            unchanged: number;
+            /** Format: int32 */
+            kept: number;
+            /** Format: int32 */
+            changed: number;
+            failed: components["schemas"]["BatchFaultView"][];
+            cost: null | components["schemas"]["AssistantCostView"];
+            /** Format: int32 */
+            duration_milliseconds: number;
+        };
+        /**
+         * @description Whether a run by a model of the project is still under way in the host (lot 13, review L), in the language asked or in
+         *     another: a batch at the provider, or its writing not finished, the batch that a stop lets end included. The page offers
+         *     « Resume », or starts the next language, once it is not; meanwhile the host refuses a second run of the same project,
+         *     whatever its language (IA_TRADUCTION_EN_COURS).
+         */
+        TranslationRunStateView: {
+            under_way: boolean;
+        };
+        /** @enum {string} */
+        TranslationSource: "auto" | "manual";
         /** @description A project of the trash (1.x `ProjetCorbeille`): deleted when and by whom, purged for good when. */
         TrashItem: {
             /** Format: uuid */
@@ -8075,6 +9901,8 @@ export interface components {
             purge_at: string;
             /** Format: int32 */
             step_count: number;
+            /** @description The language of origin of the project, the one of its name (decision 148, B8), as the list of the projects gives it. Always given. */
+            source_language?: null | string;
         };
         /** @description The trash as the home page shows it (1.x `CorbeilleVue`): the retention in days and the projects, last deleted first. */
         TrashView: {
@@ -8098,6 +9926,21 @@ export interface components {
             translations?: null | {
                 [key: string]: string;
             };
+        };
+        /**
+         * @description `PATCH /api/notes/{id}`: only the fields present change. Exactly one of `map_id` (its header), `step_id` and `flow_id`
+         *     gives the note another anchor; the offset there starts from the place the drawing chooses unless given.
+         */
+        UpdateNoteBody: {
+            text?: components["schemas"]["OptionalOfstring"];
+            offset_x?: components["schemas"]["OptionalOfint"];
+            offset_y?: components["schemas"]["OptionalOfint"];
+            /** Format: uuid */
+            map_id?: null | string;
+            /** Format: uuid */
+            step_id?: null | string;
+            /** Format: uuid */
+            flow_id?: null | string;
         };
         /**
          * @description `PATCH /api/steps/{id}` (1.x `libelle`, `type`, `etat_automatisation`, `assigne_a`, `couloir_id`, `colonne`, `rangee`):
@@ -8173,6 +10016,12 @@ export interface components {
             workday_hours: null | number;
             /** Format: double */
             fte_hours_per_month: null | number;
+        };
+        /** @description A translation as it stands: its text, whether a person or a machine wrote it, and whether its original changed since. */
+        WrittenTranslation: {
+            text: string;
+            source: components["schemas"]["TranslationSource"];
+            stale: boolean;
         };
     };
     responses: never;

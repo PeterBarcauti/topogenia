@@ -22,13 +22,13 @@ export const closing: PmapDocument = {
   format: PMAP_FORMAT, version: '1.5',
   project: { code: 'CLO', name: 'Clôture', language: 'fr', glossary: 'balance = trial balance', workday_hours: 7 },
   map: {
-    lanes: [{ id: 'CLO-C01', name: 'Comptable' }, { id: 'CLO-C02', name: 'Contrôleur', translations: { en: 'Controller' } }, { id: 'CLO-C03', name: 'ERP', type: 'system' }],
+    lanes: [{ id: 'CLO-C01', name: 'Comptable' }, { id: 'CLO-C02', name: 'Contrôleur', translations: { en: 'Controller' } }, { id: 'CLO-C03', name: 'Calc', type: 'system' }],
     steps: [
       { id: 'CLO-E001', lane: 'CLO-C01', label: 'Fin du mois', type: 'start', column: 0, volume: { quantity: 1, period: 'month' } },
       {
         id: 'CLO-E002', lane: 'CLO-C01', label: 'Extraire la balance', column: 1, comment: { text: 'Tout part de la balance.' },
         sheet: {
-          tools: 'ERP', procedure: [{ text: 'Lancer l’extraction', tool: 'ERP', nature: 'extract' }],
+          tools: 'Calc', procedure: [{ text: 'Lancer l’extraction', tool: 'Calc', nature: 'extract' }],
           outputs: [{ id: 'CLO-E002-S1', name: 'Balance', medium: 'spreadsheet', location: '\\\\serveur\\partage\\balance.xlsx' }],
         },
       },
@@ -128,10 +128,10 @@ describe('the BPMN 2.0 diagram of a map', () => {
   it('writes the texts in the language shown, an untranslated one as its original said untranslated', async () => {
     await i18next.changeLanguage('en');
     const definitions = bpmnOf(closing, options({ language: 'en' }));
-    expect(definitions.process.lanes.map((lane) => lane.name)).toEqual(['Comptable', 'Controller', 'ERP']);
+    expect(definitions.process.lanes.map((lane) => lane.name)).toEqual(['Comptable', 'Controller', 'Calc']);
     expect(nodeOf(definitions, 'CLO-E002').translated).toBe(false);
     expect(definitions.process.flows[3]?.name).toBe('yes · 80 %');
-    expect(nodeOf(definitions, 'CLO-E005').documentation).toContain('Responsible: Controller ; Accountable: Comptable');
+    expect(nodeOf(definitions, 'CLO-E005').documentation).toContain('Responsible: Controller; Accountable: Comptable');
   });
 
   it('lays the map out as the map, no form on another, each in its lane, each flow ending on its forms', () => {
@@ -194,7 +194,7 @@ describe('multi-row document layout in .bpmn (F-229)', () => {
               outputs: [
                 { id: 'D1', name: 'Bon de commande client' },
                 { id: 'D2', name: 'Facture fournisseur mensuelle' },
-                { id: 'D3', name: 'Registre ERP comptable', medium: 'software' },
+                { id: 'D3', name: 'Registre Calc comptable', medium: 'software' },
                 { id: 'D4', name: 'Attestation fiscale annuelle' },
                 { id: 'D5', name: 'Bordereau de réception signé' },
               ],
@@ -240,5 +240,59 @@ describe('multi-row document layout in .bpmn (F-229)', () => {
       .filter((shape) => shape.bpmnElement?.$type === 'bpmn:DataObjectReference' || shape.bpmnElement?.$type === 'bpmn:DataStoreReference');
     expect(readDataShapes).toHaveLength(8);
     for (const shape of readDataShapes) expect([shape.label?.bounds?.width, shape.label?.bounds?.height]).toEqual([90, 24]);
+  });
+});
+
+describe('the precisions between parentheses of the diagram, by the language of the screen (task 2.22, reprise b)', () => {
+  /** The name of the role of the lane that approves, and the note of the open pain point, in a language. */
+  async function asidesOf(language: string): Promise<[string | undefined, string | undefined]> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    const definitions = bpmnOf(closing, options({ language }));
+    return [nodeOf(definitions, 'CLO-E005').raciRoles[0]?.name, definitions.process.annotations[0]?.text];
+  }
+
+  it('gives the letter of a role and the hours lost between full-width parentheses without a space in Japanese, in the English form in Chinese', async () => {
+    expect(await asidesOf('ja')).toEqual(['承認者（A）', '[CLO-I001] Balance incomplète（月 3 時間の損失）']);
+    expect(await asidesOf('zh')).toEqual(['批准 (A)', '[CLO-I001] Balance incomplète (每月损失 3 小时)']);
+    expect(await asidesOf('fr')).toEqual(['Approuve (A)', '[CLO-I001] Balance incomplète (3 h perdues par mois)']);
+  });
+});
+
+describe('the share of a flow after its label in the diagram, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The names of the two exits of the decision, in a language. */
+  async function exitsOf(language: string): Promise<(string | null | undefined)[]> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    return bpmnOf(closing, options({ language })).process.flows.slice(3, 5).map((flow) => flow.name);
+  }
+
+  it('joins the label and its share by the Japanese middle dot without a space in Japanese, in the English form in Chinese', async () => {
+    expect(await exitsOf('ja')).toEqual(['oui・80 %', 'non・20 %']);
+    expect(await exitsOf('zh')).toEqual(['oui · 80 %', 'non · 20 %']);
+  });
+});
+
+describe('the comments of presentation of a BPMN 2.0 diagram', () => {
+  it('keeps a comment written in another language only: a step inserted from another language is not left without its comment', () => {
+    const foreign: PmapDocument = {
+      ...closing,
+      map: {
+        ...closing.map,
+        steps: (closing.map.steps ?? []).map((step) => (step.id === 'CLO-E002' ? { ...step, comment: { translations: { de: 'Alles beginnt mit dem Saldo.' } } } : step)),
+        flows: (closing.map.flows ?? []).map((flow) => (flow.label === 'non' ? { ...flow, comment: { translations: { de: 'Noch einmal.' } } } : flow)),
+      },
+    };
+    for (const language of ['fr', 'en']) {
+      const process = bpmnOf(foreign, options({ language })).process;
+      expect(JSON.stringify(process.nodes)).toContain('Alles beginnt mit dem Saldo.');
+      expect(process.flows[4]?.documentation ?? '').toContain('Noch einmal.');
+    }
+    // A comment that has a text in the language asked keeps it, the other language never replaces it.
+    expect(JSON.stringify(bpmnOf(closing, options()).process.nodes)).toContain('Tout part de la balance.');
   });
 });

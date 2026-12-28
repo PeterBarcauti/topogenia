@@ -1,0 +1,70 @@
+{
+  "translations": {
+    "assistant_help": "L’assistant traduit tout le projet dans la langue choisie : cartes détaillées, nom du projet, fiches, irritants, notes et commentaires de présentation compris. La version d’origine ({{origin}}) ne change pas, une traduction saisie à la main est gardée, et chaque lot traduit est enregistré aussitôt : la traduction peut s’arrêter et reprendre. Les noms d’outils restent à traduire à la main.",
+    "run": {
+      "title": "Traduction en {{language}}",
+      "scope_auto": "Refaire aussi les traductions automatiques et celles à revoir",
+      "scope_auto_hint": "Retraduit tout le projet, sauf les traductions saisies à la main qui ne sont pas à revoir. Une traduction arrêtée se continue par « Reprendre », tant que l’onglet reste ouvert.",
+      "preparing": "Préparation des lots…",
+      "phase_sending": "Lot {{batch}} sur {{batches}} : envoi…",
+      "phase_thinking": "Lot {{batch}} sur {{batches}} : l’IA traduit…",
+      "phase_writing": "Lot {{batch}} sur {{batches}} : l’IA écrit sa réponse…",
+      "phase_correcting": "Lot {{batch}} sur {{batches}} : réponse illisible, lot redemandé…",
+      "phase_saving": "Lot {{batch}} sur {{batches}} : enregistrement…",
+      "texts": "{{done}} textes sur {{texts}}",
+      "stop": "Arrêter",
+      "close_hint": "Fermer le panneau ou quitter le projet arrête la traduction après le lot en cours.",
+      "stopped": "Traduction arrêtée. Les lots déjà traduits sont enregistrés ; le lot en cours s’enregistre à sa fin.",
+      "closed": "Traduction arrêtée à la fermeture du panneau. Les lots déjà traduits sont enregistrés ; le lot en cours s’enregistre à sa fin.",
+      "interrupted": "Traduction interrompue. {{reason}} Les lots déjà traduits sont gardés.",
+      "done": "Traduction terminée.",
+      "nothing": "Rien à traduire : tout le projet est déjà traduit dans cette langue.",
+      "resume": "Reprendre",
+      "finishing": "Le dernier lot s’enregistre encore, ou une autre traduction du projet est en cours. « Reprendre » sera possible dès la fin.",
+      "written_one": "{{count}} texte traduit",
+      "written_other": "{{count}} textes traduits",
+      "kept_one": "{{count}} traduction saisie à la main gardée",
+      "kept_other": "{{count}} traductions saisies à la main gardées",
+      "changed_one": "{{count}} texte modifié pendant la traduction",
+      "changed_other": "{{count}} textes modifiés pendant la traduction",
+      "failed_one": "{{count}} texte en échec",
+      "failed_other": "{{count}} textes en échec",
+      "failed_title_one": "Texte en échec",
+      "failed_title_other": "Textes en échec ({{count}})",
+      "open": "Ouvrir",
+      "reason_missing": "absent de la réponse",
+      "reason_twice": "traduit deux fois",
+      "reason_empty": "traduction vide",
+      "reason_too_long": "traduction trop longue",
+      "reason_markup": "balise HTML dans la traduction",
+      "reason_invalid": "caractère refusé",
+      "reason_truncated": "réponse coupée",
+      "tools_by_hand": "Les noms d’outils restent à traduire à la main.",
+      "show": "Voir en {{language}}",
+      "paste_batch": "Lot {{number}} sur {{count}}",
+      "paste_again_one": "{{count}} texte à recopier",
+      "paste_again_other": "{{count}} textes à recopier",
+      "copy": "Copier la consigne",
+      "copied": "Consigne copiée : collez-la dans votre IA, puis sa réponse ici.",
+      "reply": "Réponse de l’IA",
+      "read": "Lire la réponse",
+      "outcome": "Écrits : {{written}}. En échec : {{faults}}.",
+      "unrecognized_one": "{{count}} traduction hors de ce lot écartée.",
+      "unrecognized_other": "{{count}} traductions hors de ce lot écartées.",
+      "again": "Recopier les textes en échec",
+      "next": "Lot suivant",
+      "finish": "Terminer",
+      "batch_gone": "Plus rien à traduire dans ce lot.",
+      "invalid_reply": "Réponse illisible : collez la réponse entière de l’IA.",
+      "form_refused": "Cette réponse n’est pas une liste de traductions : recopiez la consigne.",
+      "other_batch": "Réponse d’un autre lot : rien n’est écrit. Collez celle de ce lot."
+    }
+  },
+  "assistant": {
+    "panel": {
+      "forms": {
+        "translations": "Traductions"
+      }
+    }
+  }
+}

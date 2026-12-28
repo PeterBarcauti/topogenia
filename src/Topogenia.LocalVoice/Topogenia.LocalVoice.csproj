@@ -1,0 +1,4 @@
+<!-- Topogenia.LocalVoice.csproj -->
+<!-- Local voice: a sentence read aloud on the computer by an engine shipped with the product, from voice packs that hold data only; no package, no other project (3.6, lot 12) -->
+<Project Sdk="Microsoft.NET.Sdk">
+</Project>

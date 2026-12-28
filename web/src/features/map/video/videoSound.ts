@@ -3,7 +3,7 @@
 
 import type { VideoTimeline } from './videoTimeline.ts';
 import { VIDEO_FPS, VIDEO_QUEUE_LIMIT, VideoEncodingError, type AudioTrackConfig, type EncodedAudioSample, type VideoContainer } from './videoTypes.ts';
-import { VOICE_SAMPLE_RATE, type SoundDecoder, type SpokenSound } from './videoSpeech.ts';
+import { soundKeyOf, VOICE_SAMPLE_RATE, type SoundDecoder, type SpokenSound } from './videoSpeech.ts';
 
 /** The sound track of a video as the assemblers take it (contract 3.2 of the lot 13): its configuration, and its packets end to end in time order. */
 export interface EncodedSoundTrack {
@@ -119,8 +119,8 @@ export interface SoundPlacement {
 /** Each sentence said at the start of its time in the video, in time order: they never overlap, a pause at least between two. */
 export function placementsOf(timeline: VideoTimeline, sounds: ReadonlyMap<string, SpokenSound>): SoundPlacement[] {
   const perMs = VOICE_SAMPLE_RATE / 1000;
-  return timeline.scenes.flatMap((plan) => plan.lines.flatMap((line, index) => {
-    const sound = sounds.get(line);
+  return timeline.scenes.flatMap((plan) => plan.segments.flatMap((segment, index) => {
+    const sound = sounds.get(soundKeyOf(segment.text, segment.actualLanguage, timeline.language));
     if (sound === undefined || sound.frames === 0) return [];
     const startMs = plan.startMs + (index === 0 ? 0 : (plan.lineEndsMs?.[index - 1] ?? 0));
     return [{ startFrame: Math.round(startMs * perMs), sound }];

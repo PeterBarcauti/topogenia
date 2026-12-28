@@ -2,11 +2,14 @@
 // Scene SVG rasterizer and Canvas 2D compositor for presentation video frames (ADR 097, ADR 131, S-4.1-08): charter tokens read from `:root` with zero colour literals outside `tokens.css`, one `ImageBitmap` at a time closed on scene change, masked passage light with spark and cargo, decision fork numbers, left lane fade via `globalAlpha` on `--surface`, breadcrumb title, counters, MiniMap, balanced two-line subtitles and permanent top-right classification badge.
 
 import type { Schema } from '../../../api/client.ts';
-import { localizedName } from '../../../shared/i18n/localizedName.ts';
-import { mapSvg, svgStageFrame, type SvgAnalysis, type SvgLook, type SvgStageFrame } from '../export/svg.ts';
+import { isWrittenIn, localizedName } from '../../../shared/i18n/localizedName.ts';
+import { joinPieces, piecesOf } from '../../../shared/text/lineBreak.ts';
+import { mapSvg, svgStageFrame, type SvgAnalysis, type SvgLook, type SvgNotes, type SvgStageFrame } from '../export/svg.ts';
 import type { SvgIcons } from '../export/svgIcons.ts';
-import type { MapLayout } from '../model/mapLayout.ts';
-import type { TextMeasure } from '../model/textSize.ts';
+import type { Rect } from '../model/geometry/grid.ts';
+import type { LaneBand, MapLayout } from '../model/mapLayout.ts';
+import { clampLines, type TextMeasure } from '../model/textSize.ts';
+import { cargoLanguage, languageOr } from '../presenter/model/cargo.ts';
 import { laneLines } from '../presenter/model/laneLines.ts';
 import { lightHoles, pointOn } from '../presenter/model/route.ts';
 import { titleLevels } from '../presenter/PresenterTitle.tsx';
@@ -20,6 +23,33 @@ const MAX_BITMAP_SIDE = 8_192;
 const LANE_SOLID_WIDTH = 128;
 const LANE_FADE_STRIPS = 28;
 const LANE_FADE_STEP_PX = 2;
+/** The room of a lane name: the width of the names of the presentation (its column less its margins), the line height 1.2 of the text (`presenter.css`). */
+const LANE_NAME_WIDTH = 154;
+const LANE_NAME_LINE = 1.2;
+/** The title of the map: two lines at most in its box, 20 px a line under a margin of 18. */
+const TITLE_LINES = 2;
+const TITLE_LINE = 20;
+const TITLE_MARGIN = 18;
+/** The widest the label of the documents on a flight goes, its box included. */
+const CARGO_WIDTH = 360;
+const CARGO_PADDING = 24;
+const FONT_FAMILY = '"Inter Variable", system-ui, sans-serif';
+
+/** A context of the canvas told the language of its text: `lang` is not yet in the types of the DOM. */
+type LanguagePen = CanvasRenderingContext2D & { lang: string };
+
+/** The language the browser draws the next texts in: it picks the forms of the characters the writings share (M9). */
+function setLanguage(ctx: CanvasRenderingContext2D, language: string): void {
+  (ctx as LanguagePen).lang = language;
+}
+
+/** The measure of the canvas drawn on: the font set on it as the text is drawn, in the language it has been told. */
+function penMeasure(ctx: CanvasRenderingContext2D): TextMeasure {
+  return (text, font) => {
+    ctx.font = `${String(font.weight)} ${String(font.size)}px ${FONT_FAMILY}`;
+    return ctx.measureText(text).width;
+  };
+}
 
 export interface VideoPalette {
   readonly bgApp: string;
@@ -132,6 +162,8 @@ export interface SceneSvgInputs {
   readonly analysis: SvgAnalysis | null;
   readonly fonts: string | null;
   readonly title: string;
+  /** The workshop notes of the map and their colour; absent, none is drawn (3.6, lot 13). */
+  readonly notes?: SvgNotes;
 }
 
 export async function buildSceneBitmap(
@@ -139,7 +171,7 @@ export async function buildSceneBitmap(
   plan: VideoScenePlan,
   rasterize: SceneRasterizer = defaultSceneRasterizer,
 ): Promise<RasterizedScene> {
-  const frame = svgStageFrame(inputs.layout, STAGE_MARGIN);
+  const frame = svgStageFrame(inputs.layout, STAGE_MARGIN, inputs.notes?.layout);
   const svgText = mapSvg(inputs.layout, {
     look: inputs.palette.svgLook,
     t: inputs.t,
@@ -160,6 +192,7 @@ export async function buildSceneBitmap(
     caption: '',
     fonts: inputs.fonts,
     copy: null,
+    notes: inputs.notes ?? null,
   });
   const desiredScale = Math.min(2, Math.max(1, plan.maxZoom * 1.2));
   // The bound comes last: a very long map goes under half rather than past the side of a bitmap (EFF-01).
@@ -180,12 +213,13 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 function wrapBalancedTwoLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   if (ctx.measureText(text).width <= maxWidth) return [text];
-  const words = text.split(/\s+/).filter((word) => word !== '');
+  // The places a line may break, by the one rule of the lines (decision 147): the spaces, and between two characters of a writing without them.
+  const words = piecesOf(text);
   let best: string[] | null = null;
   let bestDiff = Number.POSITIVE_INFINITY;
   for (let i = 1; i < words.length; i++) {
-    const first = words.slice(0, i).join(' ');
-    const second = words.slice(i).join(' ');
+    const first = joinPieces(words.slice(0, i));
+    const second = joinPieces(words.slice(i));
     const w1 = ctx.measureText(first).width;
     const w2 = ctx.measureText(second).width;
     if (w1 <= maxWidth && w2 <= maxWidth && Math.abs(w1 - w2) < bestDiff) {
@@ -195,7 +229,7 @@ function wrapBalancedTwoLines(ctx: CanvasRenderingContext2D, text: string, maxWi
   }
   if (best !== null) return best;
   const mid = Math.ceil(words.length / 2);
-  return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')].filter((line) => line !== '');
+  return [joinPieces(words.slice(0, mid)), joinPieces(words.slice(mid))].filter((line) => line !== '');
 }
 
 function drawFlightStrokeAndSpark(ctx: CanvasRenderingContext2D, flight: VideoFrameState['flights'][number], palette: VideoPalette): void {
@@ -256,8 +290,13 @@ function drawPassageLights(ctx: CanvasRenderingContext2D, timeline: VideoTimelin
   for (const flight of state.flights) {
     if (flight.spark === null || flight.cargoText === null) continue;
     ctx.save();
-    ctx.font = '500 12.5px "Inter Variable", system-ui, sans-serif';
-    const boxW = ctx.measureText(flight.cargoText).width + 24;
+    // A document is in the language shown once translated, else in the one it was typed in: that of its marker when the view gives it, the map's otherwise.
+    const language = cargoLanguage(timeline, flight.flowId);
+    setLanguage(ctx, language);
+    const cargoFont = { size: 12.5, weight: 500 };
+    const cargoText = clampLines(flight.cargoText, CARGO_WIDTH - CARGO_PADDING, 1, penMeasure(ctx), cargoFont, language)[0] ?? '';
+    ctx.font = `500 12.5px ${FONT_FAMILY}`;
+    const boxW = ctx.measureText(cargoText).width + CARGO_PADDING;
     const boxH = 26;
     const boxX = flight.spark.x - boxW / 2;
     const boxY = flight.spark.y - 44;
@@ -267,7 +306,7 @@ function drawPassageLights(ctx: CanvasRenderingContext2D, timeline: VideoTimelin
     ctx.fillStyle = palette.glassText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(flight.cargoText, flight.spark.x, boxY + boxH / 2);
+    ctx.fillText(cargoText, flight.spark.x, boxY + boxH / 2);
     ctx.restore();
   }
 }
@@ -289,6 +328,30 @@ function drawForkBadges(ctx: CanvasRenderingContext2D, state: VideoFrameState, p
     ctx.fillText(String(fork.number), fork.point.x, fork.point.y + 0.5);
     ctx.restore();
   }
+}
+
+interface LaneNameSlot {
+  readonly top: number;
+  readonly height: number;
+  readonly lines: number;
+  readonly size: number;
+  readonly ink: string;
+}
+
+/** A lane name on the lines its band holds, as the presentation shows it: wrapped by the rule of the lines, the last line ended by an ellipsis when some text is left out, the whole centred on the band; in the language of the name. */
+function drawLaneName(ctx: CanvasRenderingContext2D, band: LaneBand, slot: LaneNameSlot, shown: string): void {
+  const language = band.untranslated ? band.lane.source_language : shown;
+  setLanguage(ctx, language);
+  const names = clampLines(band.name, LANE_NAME_WIDTH, slot.lines, penMeasure(ctx), { size: slot.size, weight: 600 }, language);
+  const step = slot.size * LANE_NAME_LINE;
+  const first = slot.top + slot.height / 2 - ((names.length - 1) * step) / 2;
+  ctx.font = `600 ${String(slot.size)}px ${FONT_FAMILY}`;
+  ctx.fillStyle = slot.ink;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  names.forEach((name, index) => {
+    ctx.fillText(name, 16, first + index * step, LANE_NAME_WIDTH);
+  });
 }
 
 function drawLaneNames(ctx: CanvasRenderingContext2D, timeline: VideoTimeline, state: VideoFrameState, palette: VideoPalette): void {
@@ -313,16 +376,61 @@ function drawLaneNames(ctx: CanvasRenderingContext2D, timeline: VideoTimeline, s
     ctx.globalAlpha = baseAlpha;
     ctx.fillStyle = ink;
     ctx.fillRect(0, top, 4, height);
-    if (lines > 0) {
-      const fontSize = active ? 17 : 15;
-      ctx.font = `600 ${String(fontSize)}px "Inter Variable", system-ui, sans-serif`;
-      ctx.fillStyle = ink;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(band.name, 16, top + height / 2, 154);
-    }
+    if (lines > 0) drawLaneName(ctx, band, { top, height, lines, size: active ? 17 : 15, ink }, timeline.language);
     ctx.restore();
   }
+}
+
+/** The title of the map in its box: wrapped on two lines at most, the box as high as its lines; the one line of a short title as before. */
+function drawTitle(ctx: CanvasRenderingContext2D, timeline: VideoTimeline, palette: VideoPalette): void {
+  const levels = titleLevels(timeline.map.breadcrumb).map((crumb: Schema<'BreadcrumbView'>) => ({ name: crumb.name, source_language: crumb.source_language, name_translations: crumb.translations }));
+  const current = levels.at(-1);
+  if (current === undefined) return;
+  const crumbs = levels.map((level) => localizedName(level, timeline.language));
+  // The title is written in the language of its current level: its own when it is shown untranslated. One language for the
+  // whole title: the levels above it are drawn in the forms of that one (limit).
+  const language = isWrittenIn(current, timeline.language) ? timeline.language : languageOr(current.source_language, timeline.language);
+  ctx.save();
+  setLanguage(ctx, language);
+  const font = { size: 16, weight: 600 };
+  const measure = penMeasure(ctx);
+  const maxW = Math.max(160, timeline.screen.width / 2 - 230);
+  const lines = clampLines(crumbs.join(' › '), maxW - 32, TITLE_LINES, measure, font, language);
+  const pillW = Math.min(maxW, Math.max(0, ...lines.map((line) => measure(line, font))) + 32);
+  roundRect(ctx, TITLE_MARGIN, TITLE_MARGIN, pillW, TITLE_MARGIN + lines.length * TITLE_LINE, 12);
+  ctx.fillStyle = palette.glass;
+  ctx.fill();
+  ctx.fillStyle = palette.glassText;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  lines.forEach((line, index) => {
+    ctx.fillText(line, 34, 37 + index * TITLE_LINE, pillW - 32);
+  });
+  ctx.restore();
+}
+
+/**
+ * The badge of the classification at the top right of a stage of a width (S-4.1-08), on every frame of the video; alone on
+ * a small canvas for a slide without the image of a stop (lot 10). Gives the box it is drawn in.
+ */
+export function drawClassificationBadge(ctx: CanvasRenderingContext2D, screenW: number, palette: VideoPalette, classification: string): Rect {
+  ctx.save();
+  ctx.font = '600 13px "Inter Variable", system-ui, sans-serif';
+  const badgeW = Math.min(360, ctx.measureText(classification).width + 28);
+  const badgeH = 34;
+  const badgeX = screenW - 18 - badgeW;
+  roundRect(ctx, badgeX, 18, badgeW, badgeH, 12);
+  ctx.fillStyle = palette.glass;
+  ctx.fill();
+  ctx.strokeStyle = palette.glassBorder;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = palette.glassText;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(classification, badgeX + badgeW / 2, 18 + badgeH / 2, badgeW - 20);
+  ctx.restore();
+  return { x: badgeX, y: 18, width: badgeW, height: badgeH };
 }
 
 function drawHeaderOverlays(
@@ -331,25 +439,10 @@ function drawHeaderOverlays(
   state: VideoFrameState,
   palette: VideoPalette,
   classification: string,
+  titleBox: boolean,
 ): void {
   const screenW = timeline.screen.width;
-  const crumbs = titleLevels(timeline.map.breadcrumb).map((crumb: Schema<'BreadcrumbView'>) =>
-    localizedName({ name: crumb.name, source_language: crumb.source_language, name_translations: crumb.translations }, timeline.language));
-  if (crumbs.length > 0) {
-    ctx.save();
-    const titleText = crumbs.join(' › ');
-    ctx.font = '600 16px "Inter Variable", system-ui, sans-serif';
-    const maxW = Math.max(160, screenW / 2 - 230);
-    const pillW = Math.min(maxW, ctx.measureText(titleText).width + 32);
-    roundRect(ctx, 18, 18, pillW, 38, 12);
-    ctx.fillStyle = palette.glass;
-    ctx.fill();
-    ctx.fillStyle = palette.glassText;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(titleText, 34, 37, pillW - 32);
-    ctx.restore();
-  }
+  if (titleBox) drawTitle(ctx, timeline, palette);
   if (state.counters !== null) {
     ctx.save();
     const cardW = 140;
@@ -375,25 +468,11 @@ function drawHeaderOverlays(
     }
     ctx.restore();
   }
-  ctx.save();
-  ctx.font = '600 13px "Inter Variable", system-ui, sans-serif';
-  const badgeW = Math.min(360, ctx.measureText(classification).width + 28);
-  const badgeH = 34;
-  const badgeX = screenW - 18 - badgeW;
-  roundRect(ctx, badgeX, 18, badgeW, badgeH, 12);
-  ctx.fillStyle = palette.glass;
-  ctx.fill();
-  ctx.strokeStyle = palette.glassBorder;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = palette.glassText;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(classification, badgeX + badgeW / 2, 18 + badgeH / 2, badgeW - 20);
-  ctx.restore();
+  drawClassificationBadge(ctx, screenW, palette, classification);
 }
 
-function drawFooterOverlays(ctx: CanvasRenderingContext2D, timeline: VideoTimeline, state: VideoFrameState, palette: VideoPalette): void {
+/** The mini-map at the bottom right: the steps, the one presented and those visited marked, and the view on the map. */
+function drawMiniMap(ctx: CanvasRenderingContext2D, timeline: VideoTimeline, state: VideoFrameState, palette: VideoPalette): void {
   const { width: screenW, height: screenH } = timeline.screen;
   const mapW = Math.max(1, timeline.layout.width);
   const mapH = Math.max(1, timeline.layout.height);
@@ -422,6 +501,11 @@ function drawFooterOverlays(ctx: CanvasRenderingContext2D, timeline: VideoTimeli
   ctx.lineWidth = 1.5;
   ctx.strokeRect(ox + (-state.view.x * invZoom) * scale, oy + (-state.view.y * invZoom) * scale, screenW * invZoom * scale, screenH * invZoom * scale);
   ctx.restore();
+}
+
+function drawFooterOverlays(ctx: CanvasRenderingContext2D, timeline: VideoTimeline, state: VideoFrameState, palette: VideoPalette, miniMap: boolean): void {
+  const { width: screenW, height: screenH } = timeline.screen;
+  if (miniMap) drawMiniMap(ctx, timeline, state, palette);
   if (state.subtitle !== '') {
     ctx.save();
     ctx.font = '500 26px "Inter Variable", system-ui, sans-serif';
@@ -446,6 +530,13 @@ function drawFooterOverlays(ctx: CanvasRenderingContext2D, timeline: VideoTimeli
   }
 }
 
+/** What a frame draws over the map besides the lane names and the badge (lot 10): the title box and the mini-map, both unless told not to. */
+export interface StageFrameOptions {
+  readonly titleBox?: boolean;
+  readonly miniMap?: boolean;
+}
+
+/** A frame of the stage; the video gives no options and draws all, a slide leaves out the title box and the mini-map. */
 export function drawVideoFrame(
   ctx: CanvasRenderingContext2D,
   timeline: VideoTimeline,
@@ -453,9 +544,13 @@ export function drawVideoFrame(
   sceneBitmap: RasterizedScene,
   palette: VideoPalette,
   classification: string,
+  options: StageFrameOptions = {},
 ): void {
   const { width, height } = timeline.screen;
   ctx.save();
+  // The legible rendering of the measure of the lines (decision 147), and the language of the texts drawn below.
+  (ctx as CanvasRenderingContext2D & { textRendering: string }).textRendering = 'optimizeLegibility';
+  setLanguage(ctx, timeline.language);
   ctx.fillStyle = palette.bgApp;
   ctx.fillRect(0, 0, width, height);
   ctx.save();
@@ -467,7 +562,7 @@ export function drawVideoFrame(
   drawForkBadges(ctx, state, palette);
   ctx.restore();
   drawLaneNames(ctx, timeline, state, palette);
-  drawHeaderOverlays(ctx, timeline, state, palette, classification);
-  drawFooterOverlays(ctx, timeline, state, palette);
+  drawHeaderOverlays(ctx, timeline, state, palette, classification, options.titleBox ?? true);
+  drawFooterOverlays(ctx, timeline, state, palette, options.miniMap ?? true);
   ctx.restore();
 }

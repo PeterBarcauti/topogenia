@@ -2,7 +2,7 @@
 // What is pinned on a step: the gauge of its sheet by state and completeness, the warning of the layout and its tooltip (annex B 2.10).
 
 import { screen, within } from '@testing-library/react';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { showMap } from '../../../test/editor.tsx';
 import { sampleMap, sheetOf } from '../../../test/maps.ts';
 
@@ -58,6 +58,17 @@ describe('the warnings of the layout (B-2.10-16 to B-2.10-19)', () => {
       'Une étape de fin n’a normalement pas de flèche sortante.',
       'Cette étape n’est reliée à aucune autre : tracer les flèches qui la relient au processus.',
     ]);
+    // A screen reader hears the warnings one sentence after the other (task 2.22).
+    expect(end).toHaveAttribute('aria-label',
+      'Une étape de fin n’a normalement pas de flèche sortante. Cette étape n’est reliée à aucune autre : tracer les flèches qui la relient au processus.');
     expect(within(screen.getByTestId('step-VIS-E002')).queryByTestId('step-warning')).toBeNull();
+  });
+
+  it('in Japanese, the sentences heard one after the other without a space (task 2.22)', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await showMap(sampleMap({ warnings: [{ step_id: 's4', code: 'FIN_LIEN_SORTANT' }, { step_id: 's4', code: 'ETAPE_ISOLEE' }] }));
+    expect(within(screen.getByTestId('step-VIS-E004')).getByTestId('step-warning')).toHaveAttribute('aria-label',
+      '終了ステップには、通常、出ていく矢印はありません。このステップはほかのどのステップともつながっていません。プロセスにつなぐ矢印を引いてください。');
   });
 });

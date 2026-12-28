@@ -1,5 +1,5 @@
 // ActionPlanPanel.tsx
-// The panel « Plan d'actions » docked on the right (ADR 112 point 5): the hours lost by the open pain points, the count of the late ones and of the lines shown, three sorts and three filters, then one line a pain point of the project, which leads to its step on its map (the view in BPMN 2.0 left), and « Edit the plan » and the status list for who may fill the sheet of the step that receives (ADR 112 point 6, ADR 116), the last status written said with « Undo »; Escape closes the panel and gives the focus back to the map.
+// The panel « Plan d'actions » docked on the right (ADR 112 point 5): the hours lost by the open pain points, the count of the late ones and of the lines shown, three sorts and three filters, then one line a pain point of the project, which leads to its step on its map (the view in BPMN 2.0 left), and « Edit the plan » and the status list for who may fill the sheet of the step that receives (ADR 112 point 6, ADR 116), the last status written said with « Undo »; Escape closes the panel and gives the focus back to the map; the description and the action of a pain point in the language shown, or marked with their own (3.6, lot 13).
 
 import { useId, useMemo } from 'react';
 import { Pencil, X } from 'lucide-react';
@@ -9,10 +9,14 @@ import type { Schema } from '../../../api/client.ts';
 import { paths } from '../../../app/router.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { formatDay, localDay } from '../../../shared/i18n/formatDate.ts';
+import { shownText } from '../../../shared/i18n/shownText.ts';
+import { sentenceAround, taggedValue } from '../../../shared/i18n/taggedValue.ts';
+import { nameLanguage, useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
 import { useKeyLayer } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { useDock } from '../../../shared/ui/dock.ts';
 import { FoldButton } from '../../../shared/ui/FoldButton.tsx';
 import { Icon } from '../../../shared/ui/Icon.tsx';
+import { LackMark, TextShown } from '../../../shared/ui/TextShown.tsx';
 import { bpmnView } from '../bpmn/bpmnState.ts';
 import { useLeadTo } from '../panels/useLeadTo.ts';
 import { focusTheMap } from '../search/SearchPanel.tsx';
@@ -22,6 +26,7 @@ import { filterEntries, isLate, planCounts, planEntries, sortEntries, type PlanE
 import { askEdit, planStore } from './planStore.ts';
 import { PlanChangeMessage, PlanStatusList, PlanStatusText } from './PlanStatus.tsx';
 import { closePlan } from './usePlan.ts';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 type MapView = Schema<'MapView'>;
 type ActionPlanLine = Schema<'ActionPlanLine'>;
@@ -91,7 +96,7 @@ function PlanHead({ total, entries, shown, today }: { total: number; entries: re
   return (
     <div className="plan-head">
       <p className="plan-total" data-testid="plan-total">{t('action_plan.total', { hours: new Intl.NumberFormat(i18n.language).format(total) })}</p>
-      <p className="plan-count" role="status">{t('action_plan.late_count', { count: counts.late })} · {t('action_plan.count', { shown, total: counts.total })}</p>
+      <p className="plan-count" role="status">{facts([t('action_plan.late_count', { count: counts.late }), t('action_plan.count', { shown, total: counts.total })], t)}</p>
     </div>
   );
 }
@@ -128,22 +133,26 @@ function PlanControls() {
  */
 function PlanLine({ map, entry, late, onGo, onEdit }: { map: MapView; entry: PlanEntry; late: boolean; onGo: (line: ActionPlanLine) => void; onEdit: (line: ActionPlanLine) => void }) {
   const { t, i18n } = useTranslation();
+  const tag = useTextLanguage();
+  const shown = useMapLanguage();
   const text = useId();
   const { line } = entry;
   const [mapName, , step, lane, , , , , , status] = entry.cells.map(String);
+  const description = shownText(line.description, line.language, line.translations?.description[shown], shown);
+  const action = shownText(line.action ?? '', line.language, line.translations?.action[shown], shown);
   return (
     <li className="plan-line" data-testid={`plan-line-${line.code}`}>
       <button type="button" className="plan-go" aria-label={t('action_plan.go_to', { code: line.step_code })} aria-describedby={text} data-testid={`plan-go-${line.code}`}
         onClick={() => { onGo(line); }}>
         <span id={text} className="plan-line-text">
-          <span className="plan-line-head"><code>{line.code}</code> {line.description}</span>
+          <span className="plan-line-head" lang={tag(description.language)}><code>{line.code}</code> <bdi>{description.text}</bdi> <LackMark shown={description} /></span>
           <span className="plan-line-place">
-            <span><code>{line.step_code}</code> {step}</span>
+            <span lang={tag(nameLanguage(shown, line.step.source_language, line.step.translations))}><code>{line.step_code}</code> {step}</span>
             <span>{t('action_plan.map', { name: mapName })}</span>
-            {lane !== '' && <span>{t('action_plan.lane', { name: lane })}</span>}
+            {lane !== '' && <span>{taggedValue(t, 'action_plan.lane', 'name', lane ?? '', line.lane === null ? undefined : tag(nameLanguage(shown, line.lane.source_language, line.lane.translations)))}</span>}
           </span>
           <span className="plan-line-plan">
-            <span>{entry.noAction ? t('action_plan.no_action') : t('sheet.pain_point.plan_action', { action: line.action })}</span>
+            <span>{entry.noAction ? t('action_plan.no_action') : <>{sentenceAround((value) => t('sheet.pain_point.plan_action', { action: value }), <TextShown shown={action} />)} <LackMark shown={action} /></>}</span>
             {(line.owner ?? '') !== '' && <span>{t('sheet.pain_point.plan_owner', { owner: line.owner })}</span>}
             {line.due_date !== null && (
               <span>

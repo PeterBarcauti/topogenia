@@ -1,0 +1,16 @@
+{
+  "files": {
+    "encoding": {
+      "label": "Codage",
+      "auto": "{{encoding}} (choix automatique)",
+      "help": "Fichier hors UTF-8 : si le texte montré est faux, choisissez son codage."
+    },
+    "language": {
+      "recognized": "Reconnue d’après les en-têtes.",
+      "check": "À vérifier : plusieurs langues sont possibles.",
+      "mixed": "À vérifier : le tableau mêle des langues.",
+      "declared": "Langue déclarée par le fichier.",
+      "help": "Langue du contenu : elle règle la lecture des en-têtes et les noms par défaut."
+    }
+  }
+}

@@ -277,19 +277,20 @@ public sealed class ImportRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
-    public async Task A_package_longer_than_100_megabytes_is_refused_413_before_it_is_read_and_a_longer_one_than_1_megabyte_is_read(EngineKind kind)
+    public async Task A_package_longer_than_120_megabytes_is_refused_413_before_it_is_read_and_a_longer_one_than_1_megabyte_is_read(EngineKind kind)
     {
         var project = await ProjectAsync(kind);
         using var admin = project.Admin;
         var before = await ProjectCountAsync(admin);
-        // The limit as the specification writes it (spec 5.4: 100 MB), not read from the code under test.
-        using var content = new ByteArrayContent(new byte[(100 * 1024 * 1024) + 1]);
+        // The limit as the format 2.6 sets it (120 MiB since a package carries the contents of the attachments; it was 100 in the
+        // spec 5.4), not read from the code under test.
+        using var content = new ByteArrayContent(new byte[(120 * 1024 * 1024) + 1]);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
 
         var refused = await admin.SendContentAsync(HttpMethod.Post, "/api/projects/import?with_members=false", content, null);
         var read = await admin.SendAsync(HttpMethod.Post, "/api/projects/import?with_members=false", new byte[2 * 1024 * 1024], null);
 
-        Assert.Equal(100, refused.Refused(413, "REQUETE_TROP_GROSSE").GetProperty("max").GetInt32());
+        Assert.Equal(120, refused.Refused(413, "REQUETE_TROP_GROSSE").GetProperty("max").GetInt32());
         Assert.Equal("archive", read.Refused(400, "PAQUET_INVALIDE").GetProperty("reason").GetString());
         Assert.Equal(before, await ProjectCountAsync(admin));
     }

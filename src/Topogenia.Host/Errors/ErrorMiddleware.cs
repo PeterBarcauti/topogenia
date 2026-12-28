@@ -18,6 +18,8 @@ namespace Topogenia.Host.Errors;
 /// default language, AR-51), with the display name of the author of a conflicting change (A-2.16-06); a body that cannot be
 /// read is REQUETE_INVALIDE (A-2.18-05, A-2.18-06); any other failure is ERREUR_INTERNE (A-1.1-11), logged by its type
 /// only, never by its message nor its <c>ToString()</c>, which may name the account, the base or the file (ADR 036).
+/// A refusal that leaves a heavy body unread says that the connection of HTTP/1.x closes, so that it serves no other
+/// request behind what is left of that body.
 /// </summary>
 public sealed partial class ErrorMiddleware
 {
@@ -72,12 +74,17 @@ public sealed partial class ErrorMiddleware
             context.Response.Clear();
             if (!StringValues.IsNullOrEmpty(hsts))
                 context.Response.Headers.StrictTransportSecurity = hsts;
+            // A header of the connection has no place in HTTP/2 nor HTTP/3, where a request is a stream of its own.
+            if (OnItsConnection(context.Request.Protocol) && BodySizeLimit.LeftUnread(context))
+                context.Response.Headers.Connection = "close";
             context.Response.StatusCode = status;
             await context.Response.WriteAsJsonAsync(body, json, context.RequestAborted);
             if (failure is DomainException { Code: ErrorCodes.AccessDenied } && user.User is { } refused)
                 await AuditRefusalAsync(context, refused.Id);
         }
     }
+
+    private static bool OnItsConnection(string protocol) => HttpProtocol.IsHttp11(protocol) || HttpProtocol.IsHttp10(protocol);
 
     /// <summary>
     /// The field of a PATCH body whose value has the wrong type (`{"first_visit_done":"yes"}`): VALEUR_INVALIDE with the

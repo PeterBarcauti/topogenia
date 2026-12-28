@@ -2,7 +2,7 @@
 // The status of a project linked to its shared file (ADR 129 point 14): the file, the time of the last save, its day when it is not today, « modified », « changed elsewhere », and its tooltip.
 
 import { render, screen } from '@testing-library/react';
-import { PACKAGE_EXTENSION, i18next } from '../../../shared/i18n/i18n.ts';
+import { PACKAGE_EXTENSION, i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { SharingStatus } from './SharingStatus.tsx';
 
 const FILE = `CONGES_Conges${PACKAGE_EXTENSION}`;
@@ -41,5 +41,14 @@ describe('the status of the shared file', () => {
     render(<SharingStatus fileName={FILE} savedAt={SAVED} modified changedElsewhere now={NOW} />);
     expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${FILE.replace('.', '\\.')} · saved at 0?2:05.PM · modified · changed elsewhere$`));
     expect(screen.getByRole('status')).toHaveAttribute('title', 'Project linked to a shared file. Ctrl+S saves it.');
+  });
+});
+
+describe('modified and changed elsewhere in the status, by the language of the screen (task 2.22, reprise c)', () => {
+  it('follow the time of the save after the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    render(<SharingStatus fileName={FILE} savedAt={SAVED} modified changedElsewhere now={NOW} />);
+    expect(screen.getByRole('status').textContent).toBe(`${FILE}・14:05 に保存・変更済み・別の場所で変更`);
   });
 });

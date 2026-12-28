@@ -1,5 +1,5 @@
 // useCanvasKeys.ts
-// The keys of the canvas on the layer of the one keyboard manager: the commands of the map, the Space bar held for the Hand (on a step or a flow focused too), Enter on a step, a character typed on the step chosen alone (annex B 2.3, 2.5, NF08, AR-151, F-27).
+// The keys of the canvas on the layer of the one keyboard manager: the commands of the map, the Space bar held for the Hand (on a step or a flow focused too), Enter on a step, a character typed on the step chosen alone, the name field held ready under the setting « Conversion input » (annex B 2.3, 2.5, NF08, AR-151, F-27, decision 135).
 
 import { useStoreApi } from '@xyflow/react';
 import { useEffect, useMemo, type RefObject } from 'react';
@@ -7,6 +7,7 @@ import type { KeyHandler } from '../../../shared/keyboard/keyboard.ts';
 import { useKeyLayer } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { noteKeyboard } from '../../../shared/ui/inputModality.ts';
 import type { Point } from '../model/geometry/grid.ts';
+import { useReadyField } from '../nodes/useReadyField.ts';
 import { activateStep } from '../state/actions/stepActivation.ts';
 import { mapKeyHandler } from '../state/commands/mapCommands.ts';
 import type { MapEditor } from '../state/editor.ts';
@@ -74,6 +75,9 @@ function enterHandler(editor: MapEditor): KeyHandler {
     const node = event.type === 'keydown' && event.target instanceof Element ? event.target.closest('.react-flow__node-step') : null;
     const stepId = node?.getAttribute('data-id');
     if (node == null || stepId == null) return false;
+    // The name field held ready stands for its step (decision 135, point 6): the step takes the focus back first, so that
+    // the panel opened takes it as from the step.
+    if (event.target instanceof HTMLElement && event.target.dataset.ready === 'true' && node instanceof HTMLElement) node.focus({ preventScroll: true });
     const box = node.getBoundingClientRect();
     // The panel opened takes the focus: noted before it is drawn, which may come before the other listeners of the key.
     noteKeyboard();
@@ -91,7 +95,7 @@ function enterHandler(editor: MapEditor): KeyHandler {
 function typeHandler(editor: MapEditor): KeyHandler {
   return (event) => {
     const altGr = event.ctrlKey && event.altKey && !event.metaKey;
-    if (event.type !== 'keydown' || event.key.length !== 1 || event.key === ' ' || event.isComposing || ((event.ctrlKey || event.metaKey || event.altKey) && !altGr)) return false;
+    if (event.type !== 'keydown' || event.key.length !== 1 || event.key === ' ' || ((event.ctrlKey || event.metaKey || event.altKey) && !altGr)) return false;
     if (!(event.target instanceof Element) || event.target.closest('.map-canvas') === null) return false;
     const { map, mode, selection, editing, translating } = editor.store.getState();
     const stepId = selection.steps.length === 1 && selection.flows.length === 0 ? selection.steps[0] : undefined;
@@ -103,7 +107,7 @@ function typeHandler(editor: MapEditor): KeyHandler {
   };
 }
 
-/** Registers the keys of the canvas while it is shown; the Hand held is released when the window loses the focus (B-2.3-07). */
+/** Registers the keys of the canvas while it is shown, and holds the name field ready (decision 135); the Hand held is released when the window loses the focus (B-2.3-07). */
 export function useCanvasKeys(editor: MapEditor, pointer: RefObject<Point | null>): void {
   const flow = useStoreApi();
   const space = useMemo(() => spaceHandler(editor, () => flow.getState().transform), [editor, flow]);
@@ -111,6 +115,7 @@ export function useCanvasKeys(editor: MapEditor, pointer: RefObject<Point | null
   const type = useMemo(() => typeHandler(editor), [editor]);
   const commands = useMemo(() => mapKeyHandler(editor, () => pointer.current), [editor, pointer]);
   useKeyLayer('canvas', (event, chord) => (chord === 'Space' ? space(event, chord) : chord === 'Enter' ? enter(event, chord) : type(event, chord) || commands(event, chord)));
+  useReadyField(editor);
   useEffect(() => {
     const release = () => {
       editor.store.setState({ spaceHand: false });

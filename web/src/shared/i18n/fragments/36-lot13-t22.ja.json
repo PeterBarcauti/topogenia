@@ -1,0 +1,23 @@
+{
+  "history": {
+    "actions": {
+      "creer_note": "メモの追加",
+      "modifier_note": "メモの変更",
+      "deplacer_note": "メモの移動",
+      "ordonner_notes": "メモの順序",
+      "supprimer_note": "メモの削除",
+      "ranger_note": "メモのシートへの転記",
+      "lever_marque": "「要確認」マークの解除",
+      "joindre_image": "画像の追加",
+      "retirer_image": "画像の削除",
+      "remplacer_image": "画像の差し替え"
+    }
+  },
+  "search": {
+    "kinds": {
+      "actor": "担当",
+      "note": "メモ",
+      "description": "プロジェクトの説明"
+    }
+  }
+}

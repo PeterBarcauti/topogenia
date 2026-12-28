@@ -2,9 +2,14 @@
 // The profile: read at the start, its effective language applied, the language changed and remembered, the last project opened remembered, a conflict with oneself settled (annex B 1.2, AR-49, AR-106).
 
 import { ApiError } from '../../api/errors.ts';
+import { trackWrites, writesWaiting } from '../../shared/state/pendingWrites.ts';
 import { callsTo, fakeApi } from '../../test/fakeApi.ts';
 import { USER_ID as USER, fakeSource, profileOf } from '../../test/profiles.ts';
-import { apiProfileSource, createProfileStore } from './profileStore.ts';
+import { declareWrites } from '../desktopWrites.ts';
+import { apiProfileSource, createProfileStore, type Profile, type ProfileSource } from './profileStore.ts';
+
+/** A project just opened, which the profile remembers. */
+const OPENED = '0190a1b2-0000-7000-8000-00000000b001';
 
 const conflict = (author: string) => new ApiError(409, 'CONFLIT_VERSION', 'Modifié entre-temps.', { object: 'user', updated_by: author, updated_at: '2026-10-27T21:00:00Z' });
 
@@ -119,5 +124,92 @@ describe('the last project opened (AR-49, B-1.3-02, B-7-05)', () => {
     await store.getState().load();
     await expect(store.getState().rememberProject(VIS)).resolves.toBeUndefined();
     expect(store.getState().profile).toMatchObject({ version: 3, last_project_id: null });
+  });
+});
+
+/** A source whose changes and remembered projects are answered by the test. */
+function slow() {
+  const answers: ((reply: Profile | Error) => void)[] = [];
+  const wait = () => new Promise<Profile>((resolve, reject) => {
+    answers.push((reply) => { if (reply instanceof Error) reject(reply); else resolve(reply); });
+  });
+  const source: ProfileSource = { read: () => Promise.resolve(profileOf()), change: wait, remember: wait };
+  return { source, answer: (reply: Profile | Error) => { answers.shift()?.(reply); } };
+}
+
+describe('the writes of the person in the profile are writes waiting (F-299)', () => {
+  it('a write of the person in the profile (the end of the visit, the language) waits as a pending write until the host answers it, refused or not', async () => {
+    const { source, answer } = slow();
+    const store = createProfileStore(source, () => undefined, 'fr');
+    await store.getState().load();
+    expect(store.writes.unsaved()).toBe(false);
+
+    const changed = store.getState().change({ first_visit_done: true });
+    expect(store.writes.unsaved()).toBe(true);
+    answer(profileOf({ version: 4 }));
+    await changed;
+    expect(store.writes.unsaved()).toBe(false);
+
+    const refused = new ApiError(400, 'LANGUE_INVALIDE', 'Langue inconnue.');
+    const language = store.getState().changeLanguage('en');
+    expect(store.writes.unsaved()).toBe(true);
+    const flushed = store.writes.flush();
+    answer(refused);
+    await flushed;
+    await language;
+    expect(store.writes.unsaved()).toBe(false);
+  });
+
+  it('a change that sends nothing waits for nothing', async () => {
+    const { source } = slow();
+    const store = createProfileStore(source, () => undefined, 'fr');
+    await store.getState().change({ first_visit_done: true });
+    expect(store.writes.unsaved()).toBe(false);
+  });
+
+  it('the queue of the profile tells when what waits changes', async () => {
+    const { source, answer } = slow();
+    const store = createProfileStore(source, () => undefined, 'fr');
+    await store.getState().load();
+    const told = vi.fn();
+    const stop = store.writes.subscribe?.(told) ?? (() => undefined);
+    const changed = store.getState().change({ first_visit_done: true });
+    expect(told).toHaveBeenCalledTimes(1);
+    answer(profileOf({ version: 4 }));
+    await changed;
+    expect(told).toHaveBeenCalledTimes(2);
+    stop();
+    const language = store.getState().changeLanguage('en');
+    answer(profileOf({ version: 5, language: 'en' }));
+    await language;
+    expect(told).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the last project opened is no write of the person (decision 142, amendment 1)', () => {
+  it('the project opened remembered is no write of the person: in flight, nothing waits and nothing is declared to the host (decision 142, amendment 1)', async () => {
+    const { source, answer } = slow();
+    const store = createProfileStore(source, () => undefined, 'fr');
+    await store.getState().load();
+    const sent = fakeApi({ 'POST /api/desktop/writes': { json: null, status: 204 } });
+    const untrack = trackWrites(store.writes);
+    const stop = declareWrites('tab-1');
+    const told = vi.fn();
+    const unsubscribe = store.writes.subscribe?.(told) ?? (() => undefined);
+    try {
+      const remembered = store.getState().rememberProject(OPENED);
+      expect([store.writes.unsaved(), writesWaiting(), told.mock.calls.length]).toEqual([false, false, 0]);
+      answer(profileOf({ version: 4, last_project_id: OPENED }));
+      await remembered;
+      await new Promise((done) => setTimeout(done, 0));
+      // The request left all the same, and its answer is kept; the host was told nothing.
+      expect(store.getState().profile).toMatchObject({ version: 4, last_project_id: OPENED });
+      expect([callsTo(sent, 'POST', '/api/desktop/writes'), told.mock.calls.length, writesWaiting()]).toEqual([[], 0, false]);
+    } finally {
+      unsubscribe();
+      stop();
+      untrack();
+      vi.unstubAllGlobals();
+    }
   });
 });

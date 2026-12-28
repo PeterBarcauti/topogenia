@@ -1,9 +1,10 @@
 // RulesDock.tsx
-// The rule set on the map (lot 4, 2.1 to 2.4): its panel in the dock of the right, for every member, a step chosen leading to its sheet on this map or to its map; the dialogs of the load and of the removal over the map for the facilitator, on the rules read again as they open, the panel then showing the rules the host read after the write.
+// The rule set on the map (lot 4, 2.1 to 2.4): its panel in the dock of the right, for every member, in the language the maps are shown in, a step chosen leading to its sheet on this map or to its map; the dialogs of the load and of the removal over the map for the facilitator, on the rules read again as they open, the panel then showing the rules the host read after the write.
 
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { listed } from '../../../shared/i18n/assembly.ts';
 import { useKeyLayer } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { useDock } from '../../../shared/ui/dock.ts';
 import { LoadRulesDialog } from '../../rules/LoadRulesDialog.tsx';
@@ -17,7 +18,7 @@ import { planStore } from '../plan/planStore.ts';
 import { focusTheMap } from '../search/SearchPanel.tsx';
 import { searchStore } from '../search/searchStore.ts';
 import { closeSearch } from '../search/useSearch.ts';
-import { useEditor } from '../state/EditorContext.tsx';
+import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
 import type { MapEditor } from '../state/editor.ts';
 import { useLeadTo } from './useLeadTo.ts';
 
@@ -58,7 +59,7 @@ function escapeRules(close: () => void): boolean {
 export function RulesDock({ map }: { map: MapView }) {
   const editor = useEditor();
   const leadTo = useLeadTo(map);
-  const { view, error } = useRules(map.project_id);
+  const { view, error } = useRules(map.project_id, useMapLanguage());
   const folded = useDock()?.folded === true;
   const open = (kind: 'rules-load' | 'rules-remove') => {
     editor.floating.getState().open({ kind });
@@ -88,8 +89,9 @@ function useWritten(projectId: string, onClose: () => void, reveal = false) {
   const editor = useEditor();
   return (reply: RulesReply, loaded: boolean) => {
     const { added, modified, removed } = reply.change;
-    const counts = [t('rules.added', { count: added }), t('rules.modified', { count: modified }), t('rules.removed', { count: removed })].join(', ');
-    editor.notify(loaded ? `${t('rules.loaded')} ${counts}` : t('rules.removed_done'), 'success');
+    const counts = listed([t('rules.added', { count: added }), t('rules.modified', { count: modified }), t('rules.removed', { count: removed })], t);
+    // The counts are no sentence of their own: the language writes the whole notice (task 2.22).
+    editor.notify(loaded ? t('rules.loaded_counts', { loaded: t('rules.loaded'), counts }) : t('rules.removed_done'), 'success');
     if (reveal) showRules(editor, projectId);
     else openRulesPanel(projectId);
     onClose();
@@ -108,7 +110,7 @@ function useRefused(error: string | null, onClose: () => void) {
 
 /** The dialog of the load, once the rule set is read again: the version it sends is the one of that reading; from the File menu, the panel revealed. */
 export function RulesLoadFloating({ projectId, reveal, onClose }: { projectId: string; reveal: boolean; onClose: () => void }) {
-  const { view, error, preview, load, reread } = useFreshRules(projectId);
+  const { view, error, preview, load, reread } = useFreshRules(projectId, useMapLanguage());
   const written = useWritten(projectId, onClose, reveal);
   useRefused(error, onClose);
   if (view === null || error !== null) return null;
@@ -117,7 +119,7 @@ export function RulesLoadFloating({ projectId, reveal, onClose }: { projectId: s
 
 /** The question before the removal, once the rule set is read again: the count of the numbers cited is the one of the moment. */
 export function RulesRemoveFloating({ projectId, onClose }: { projectId: string; onClose: () => void }) {
-  const { view, error, remove, reread } = useFreshRules(projectId);
+  const { view, error, remove, reread } = useFreshRules(projectId, useMapLanguage());
   const written = useWritten(projectId, onClose);
   useRefused(error, onClose);
   if (view === null || error !== null) return null;

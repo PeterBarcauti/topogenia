@@ -13,11 +13,13 @@ import type { DrawnSides } from '../model/routeGestures.ts';
 import { createDockStore, type DockState } from './dock.ts';
 import { createFloatingStore, type FloatingState } from './floating.ts';
 import { hostComments, type CommentSource } from '../presenter/comments.ts';
+import { browserPlayer, hostLocalVoices, hostSentence, type LocalVoiceSource, type SentenceSource, type SoundPlayer } from '../presenter/localVoices.ts';
 import { hostOnlineVoices, type OnlineVoiceSource } from '../presenter/onlineVoices.ts';
 import { hostVoices, type VoiceSource } from '../presenter/projectVoices.ts';
 import { createMapStore, hostSource, type MapSource, type MapState } from './mapStore.ts';
 import { createPresenterStore, type PresenterState } from '../presenter/presenterStore.ts';
 import { browserStorage, createPreferencesStore, type PreferencesState, type PreferenceStorage } from './preferences.ts';
+import { createSheetMarks, sheetReady, type SheetGate, type SheetMarks } from './sheetMarks.ts';
 
 type MapView = Schema<'MapView'>;
 type StructureReply = Schema<'StructureReply'>;
@@ -56,6 +58,10 @@ export interface MapEditor {
   readonly canvas: CanvasHandle;
   /** The panel of the assistant of the map and its thread, which lives with the editor and is never kept (spec 3.0 section 3.1-8). */
   readonly assistant: StoreApi<AssistantState>;
+  /** The marks of the sheets whose typing was lost, per step, which live with the editor and are never kept (ADR 144). */
+  readonly sheetMarks: SheetMarks;
+  /** The gate of a sheet of this map (ADR 144 point 3): the writes of the sheets waited for, then the mark of the step read. */
+  readonly sheetReady: (stepId: string) => Promise<SheetGate>;
   /** The width and the folding of the panels docked on the right (spec 3.0 section 15.2). */
   readonly dock: StoreApi<DockState>;
   /** The presentation of the map (ADR 097): off until started, never kept. */
@@ -66,6 +72,10 @@ export interface MapEditor {
   readonly comments: CommentSource;
   /** Whether the classification of the project lets a presentation offer the online voices, the rule of the host (F-137). */
   readonly onlineVoices: OnlineVoiceSource;
+  /** The local voices of the product, the sentences they say and what plays them (3.6, lot 12). */
+  readonly localVoices: LocalVoiceSource;
+  readonly sentence: SentenceSource;
+  readonly player: SoundPlayer;
   /** Where the voices the project keeps are read and written (lot J10). */
   readonly voices: VoiceSource;
 }
@@ -131,6 +141,10 @@ export interface EditorOptions {
   readonly comments?: CommentSource;
   /** Whether the online voices may be offered: the host, a fake in the tests (F-137). */
   readonly onlineVoices?: OnlineVoiceSource;
+  /** The local voices of the product, their sentences and their player: the host and the browser, fakes in the tests (3.6, lot 12). */
+  readonly localVoices?: LocalVoiceSource;
+  readonly sentence?: SentenceSource;
+  readonly player?: SoundPlayer;
   /** Where the voices the project keeps are read and written: the host, a fake in the tests (lot J10). */
   readonly voices?: VoiceSource;
 }
@@ -156,6 +170,8 @@ export function createMapEditor(options: EditorOptions = {}): MapEditor {
       return null;
     }
   };
+  const sheetMarks = createSheetMarks();
+  const sheetGate = (stepId: string) => sheetReady(sheetMarks, stepId);
   const assistant = createAssistantStore({
     mapId: () => store.getState().map?.id ?? null,
     selection: () => {
@@ -163,12 +179,17 @@ export function createMapEditor(options: EditorOptions = {}): MapEditor {
       const chosen = new Set(state.selection.steps);
       return state.map?.steps.filter((step) => chosen.has(step.id)).map((step) => step.code) ?? [];
     },
+    // A request aimed at a sheet passes its gate, and says there why it stopped (ADR 144 points 3 and 4).
+    sheetReady: sheetGate,
+    notify,
   });
   const preferences = createPreferencesStore(options.storage);
   const floating = createFloatingStore();
   return {
     store,
     assistant,
+    sheetMarks,
+    sheetReady: sheetGate,
     preferences,
     floating,
     dock: createDockStore(options.storage === undefined ? browserStorage() : options.storage, { store, assistant, preferences, floating }),
@@ -182,6 +203,9 @@ export function createMapEditor(options: EditorOptions = {}): MapEditor {
     read: options.source ?? hostSource,
     comments: options.comments ?? hostComments,
     onlineVoices: options.onlineVoices ?? hostOnlineVoices,
+    localVoices: options.localVoices ?? hostLocalVoices,
+    sentence: options.sentence ?? hostSentence,
+    player: options.player ?? browserPlayer,
     voices: options.voices ?? hostVoices,
     write(send) {
       const turn = queue.then(() => sendNow(send));

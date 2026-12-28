@@ -1,5 +1,5 @@
 // sbom.mjs
-// Writes the SBOM (CycloneDX 1.5, JSON) of a published mode from its deps.json and the components of build/components.mjs, with the hashes of the packages and their dependencies; arguments: <Desktop|Server|Store> <deps.json> <runtimeconfig.json or -> <out.cdx.json> (spec 5.4, ADR 073).
+// Writes the SBOM (CycloneDX 1.5, JSON) of a published mode from its deps.json and the components of build/components.mjs, with the hashes of the packages and their dependencies, and in the desktop modes the components of the local voice with the digests of their files (build/voice-components.mjs); arguments: <Desktop|Server|Store> <deps.json> <runtimeconfig.json or -> <out.cdx.json> (spec 5.4, ADR 073).
 
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -7,6 +7,8 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { releaseDay } from './archive-dates.mjs';
 import { COPIED_PACKS, components, nugetLicence, root } from './components.mjs';
+import { voiceComponentsOf } from './voice-components.mjs';
+import { voiceTableOf } from './voice-files.mjs';
 
 /** A licence of CycloneDX: an SPDX expression, an SPDX identifier, or a name (a file or an address of a package). */
 function licences(text) {
@@ -168,6 +170,24 @@ function dotnetParts(deps, runtimeConfig, nuget) {
   return { dotnet, provided, superseded, edges, direct: [...direct, ...frameworks] };
 }
 
+/** What CycloneDX calls each kind of component of the local voice. */
+const VOICE_TYPES = { engine: 'application', library: 'library', voice: 'machine-learning-model' };
+
+/**
+ * The components of the local voice of a mode (3.6, lot 12): the engines, the libraries of Visual C++ and the voices of
+ * the desktop packages, each with its files and their SHA-256 as the table of the host gives them; none in the server mode.
+ */
+export function voiceParts(mode, table) {
+  return voiceComponentsOf(mode, table).map((component) => ({
+    type: VOICE_TYPES[component.kind], 'bom-ref': `voice:${component.id}@${component.version}`, name: component.id, version: component.version,
+    description: component.name, licenses: licences(component.licence),
+    components: component.files.map((file) => ({
+      type: 'file', 'bom-ref': `file:${file.name}`, name: file.name, hashes: [{ alg: 'SHA-256', content: file.sha256 }],
+      properties: [{ name: 'size', value: String(file.size) }],
+    })),
+  }));
+}
+
 function main([mode, depsFile, runtimeConfig, out]) {
   if (!['Desktop', 'Server', 'Store'].includes(mode) || !depsFile || !runtimeConfig || !out) {
     console.error('arguments: <Desktop|Server|Store> <deps.json> <runtimeconfig.json or -> <out.cdx.json>');
@@ -179,7 +199,8 @@ function main([mode, depsFile, runtimeConfig, out]) {
   const { nuget, npm, carried } = components();
   const net = dotnetParts(JSON.parse(readFileSync(depsFile, 'utf8')), runtimeConfig, nuget);
   const web = interfaceParts(npm, carried, lock);
-  const list = [...net.dotnet, ...net.superseded, ...net.provided, ...web.served, ...web.inside];
+  const voice = voiceParts(mode, voiceTableOf(root));
+  const list = [...net.dotnet, ...net.superseded, ...net.provided, ...web.served, ...web.inside, ...voice];
   const productRef = `${product}@${version}`;
   const bom = {
     bomFormat: 'CycloneDX', specVersion: '1.5', serialNumber: `urn:uuid:${randomUUID()}`, version: 1,
@@ -205,7 +226,7 @@ function main([mode, depsFile, runtimeConfig, out]) {
   }
   writeFileSync(out, `${JSON.stringify(bom, null, 2)}\n`);
   const hashed = list.filter((component) => component.hashes !== undefined).length;
-  console.log(`${out}: ${net.dotnet.length + net.superseded.length} .NET, ${net.provided.length} provided, ${web.served.length} npm and ${web.inside.length} carried inside them; `
+  console.log(`${out}: ${net.dotnet.length + net.superseded.length} .NET, ${net.provided.length} provided, ${web.served.length} npm and ${web.inside.length} carried inside them, ${voice.length} of the local voice; `
     + `${hashed} with their hashes, ${bom.dependencies.length} entries of dependencies`);
 }
 

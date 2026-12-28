@@ -87,7 +87,7 @@ public sealed class TrashCommandsTests
         var trash = await fixture.Runner.RunAsync(new ListTrashQuery(), Token);
         Assert.Equal(30, trash.RetentionDays);
         var item = Assert.Single(trash.Projects);
-        Assert.Equal(new TrashItem(fixture.Project.ProjectId, "PRJ", "Achats fournisseurs", TestProject.Now, "Anne Animatrice", TestProject.Now.AddDays(30), 1), item);
+        Assert.Equal(new TrashItem(fixture.Project.ProjectId, "PRJ", "Achats fournisseurs", TestProject.Now, "Anne Animatrice", TestProject.Now.AddDays(30), 1) { SourceLanguage = "fr" }, item);
         fixture.ActingAs(fixture.Project.Contributor);
         Assert.Equal(["ACH"], (await fixture.Runner.RunAsync(new ListTrashQuery(), Token)).Projects.Select(project => project.Code));
         fixture.ActingAs(fixture.Project.Admin);

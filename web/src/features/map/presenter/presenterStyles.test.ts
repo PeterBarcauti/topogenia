@@ -49,3 +49,38 @@ describe('the bar and the pointer hidden at rest (relecture 6: R6-07)', () => {
       .toEqual(['pointer', 'pointer', 'pointer']);
   });
 });
+
+describe('the notice and the mark of the sentences not read (3.6, lot 13, task 13.29)', () => {
+  it('are styled by classes of the sheet, their colours from the tokens alone, never by a style written on the element', () => {
+    expect(valueOf('.presenter-alert--calm', 'border-left-color')).toBe('var(--presenter-glass-border)');
+    expect(['margin-top', 'padding', 'font-size', 'font-weight'].map((property) => valueOf('.presenter-line--unread', property))).toEqual(['6px', '4px 14px', '15px', '400']);
+    expect(presenter.filter((rule) => rule.selector === '.presenter-line--unread').map((rule) => rule.body).join(' ')).not.toMatch(/color|background|#|rgb/);
+    const source = (name: string): string => readFileSync(join(import.meta.dirname, name), 'utf8');
+    expect(source('PresenterUnread.tsx')).toMatch(/className="presenter-alert presenter-alert--calm"/);
+    expect([source('PresenterUnread.tsx'), source('PresenterCaption.tsx')].map((text) => /style=/.test(text))).toEqual([false, false]);
+  });
+});
+
+describe('the alert of the stage and the field of a comment (F-252, measure 0.15)', () => {
+  /** The rules placed by an anchor, read where the browser can do it, and the others. */
+  const css = sheet('presenter.css');
+  const anchored = /@supports\s*\(anchor-name:\s*--presenter-comment\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/.exec(css);
+  const declarations = (rules: { selector: string; body: string }[], selector: string): Record<string, string> =>
+    Object.fromEntries(rules.filter((rule) => rule.selector === selector).flatMap((rule) => [...rule.body.matchAll(/([\w-]+)\s*:\s*([^;]+)/g)].map((match) => [match[1] ?? '', (match[2] ?? '').trim()])));
+  const pixels = (value: string | undefined): number => Number(/^(\d+(?:\.\d+)?)px$/.exec(value ?? '')?.[1] ?? Number.NaN);
+
+  it('the alert of the stage never covers the field of a comment open: above its panel, or under it where the screen has no room above; under its foot where no anchor places it', () => {
+    const open = '.presenter-comment ~ .presenter-alert';
+    // The panel of a comment is the anchor of the alert; the rule comes after the one of a banner of before and after, and wins over it.
+    expect(declarations(presenter, '.presenter-comment')['anchor-name']).toBe('--presenter-comment');
+    expect(css.indexOf(`${open} {`)).toBeGreaterThan(css.indexOf('.presenter-ba ~ .presenter-alert {'));
+    // Where the browser places by anchors: its foot over the top of the panel, turned under the panel when it has no room above.
+    const placed = declarations(rulesOf(anchored?.[1] ?? ''), open);
+    expect([placed['position-anchor'], placed['position-try-fallbacks']]).toEqual(['--presenter-comment', 'flip-block']);
+    expect(placed.bottom).toMatch(/^calc\(anchor\(top\) \+ \d+px\)$/);
+    // Elsewhere: under the foot of the panel, centred on the stage, never pushed to its right by half of it.
+    const elsewhere = declarations(rulesOf(css.replace(anchored?.[0] ?? '', '')), open);
+    expect([elsewhere.top, elsewhere.translate, elsewhere['margin-inline']]).toEqual(['auto', 'none', 'auto']);
+    expect(pixels(elsewhere.bottom)).toBeLessThan(pixels(declarations(presenter, '.presenter-comment').bottom));
+  });
+});

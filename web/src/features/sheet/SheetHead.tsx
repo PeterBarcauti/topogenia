@@ -5,11 +5,14 @@ import { Check, CircleAlert, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import type { Schema } from '../../api/client.ts';
+import { taggedValue } from '../../shared/i18n/taggedValue.ts';
+import { Tagged, useTextLanguage } from '../../shared/i18n/textLanguage.ts';
 import { FoldButton } from '../../shared/ui/FoldButton.tsx';
 import { Icon } from '../../shared/ui/Icon.tsx';
 import type { SheetStep } from './SheetContext.tsx';
 import { ClarificationNote } from './ClarificationNote.tsx';
 import type { AutoSave } from './state/autoSave.ts';
+import { factSeparator } from '../../shared/i18n/assembly.ts';
 
 /** « Enregistré », « Modifications en attente… », « Enregistrement… », « Non enregistré » in red (B-4-42). */
 function SaveIndicator({ save }: { save: AutoSave }) {
@@ -41,17 +44,18 @@ function Completeness({ view }: { view: Schema<'SheetView'> }) {
 
 export function SheetHead({ step, view, save, onClose }: { step: SheetStep; view: Schema<'SheetView'> | null; save: AutoSave | null; onClose: () => void }) {
   const { t } = useTranslation();
+  const tag = useTextLanguage();
   return (
     <header className="side-panel-head sheet-head">
       <div className="sheet-title-row">
-        <h2 className="sheet-title" data-testid="sheet-title"><code>{step.code}</code> · {step.label}</h2>
+        <h2 className="sheet-title" data-testid="sheet-title"><code>{step.code}</code>{factSeparator(t)}<Tagged language={tag(step.labelLanguage)}>{step.label}</Tagged></h2>
         <FoldButton />
         <button type="button" className="icon-button" aria-label={t('sheet.close')} title={t('sheet.close')} data-testid="sheet-close" onClick={onClose}>
           <Icon icon={X} size={16} />
         </button>
       </div>
       <div className="sheet-meta" data-testid="sheet-meta">
-        {step.laneName !== '' && <span>{t('sheet.lane', { name: step.laneName })}</span>}
+        {step.laneName !== '' && <span>{taggedValue(t, 'sheet.lane', 'name', step.laneName, tag(step.laneLanguage))}</span>}
         {view !== null && (
           <>
             {step.laneName !== '' && <span aria-hidden="true">·</span>}

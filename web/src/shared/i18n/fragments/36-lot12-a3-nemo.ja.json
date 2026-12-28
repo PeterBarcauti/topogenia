@@ -1,0 +1,8 @@
+{
+  "nemo": {
+    "credits_made": "$t(app.name) で制作",
+    "credits_voice": "音声：VOICEVOX Nemo",
+    "reminder": "この音声を公開する動画で使うには「VOICEVOX Nemo」のクレジット表記が必要であり、$t(app.name) が動画の末尾に自動で挿入します。",
+    "terms": "利用規約（機械学習での利用禁止など）を守る必要があります。末尾のクレジットを切り取ったり音声のみを再利用したりする場合は、「VOICEVOX Nemo」の表記を残してください。利用規約の全文：https://voicevox.hiroshiba.jp/nemo/term/"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "export": {
+    "improvement_sheet": "Improvement summary…"
+  },
+  "improvement_sheet": {
+    "title": "Improvement summary sheet",
+    "help": "One page that sums up the improvement: current situation, countermeasures, effect, next steps.",
+    "before": "Before state",
+    "milestones": "Milestones",
+    "none_help": "Without a before state, the sheet stops at the countermeasures.",
+    "currency": "Currency",
+    "no_currency": "None",
+    "rate": "Hourly rate",
+    "rate_help": "Optional, kept in this browser only. Without a rate, the effect stays in hours.",
+    "rate_unused": "Rate not used: it must be greater than zero.",
+    "with_signoff": "With a sign-off block",
+    "effect_text": "Qualitative effect (optional)",
+    "reading": "Reading the states…",
+    "file": "improvement summary"
+  }
+}

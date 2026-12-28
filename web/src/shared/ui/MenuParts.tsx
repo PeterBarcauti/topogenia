@@ -1,5 +1,5 @@
 // MenuParts.tsx
-// The parts of a context menu as the validated mock-up draws them: an entry with its icon, its radio and its shortcut (or its name and its help on two lines), a named group of choices, a grid of swatches with its caption (spec 9.5, ARIA 1.2).
+// The parts of a context menu as the validated mock-up draws them: an entry with its icon, its radio and its shortcut (or its name and its help on two lines), the reason of a greyed entry read as its description,a named group of choices, a grid of swatches with its caption (spec 9.5, ARIA 1.2).
 
 import { useId, type CSSProperties } from 'react';
 import { Check } from 'lucide-react';
@@ -61,20 +61,28 @@ function Label({ item, shown }: { item: CommandItem; shown: string }) {
 
 export function MenuEntry({ item, testId, onChoose, look = 'plain', text }: EntryProps) {
   const { t } = useTranslation();
+  const reasonId = useId();
   const label = t(item.label, item.labelValues);
   const shown = text === undefined ? label : t(text);
+  const title = item.title === undefined ? undefined : t(item.title, item.labelValues);
+  // The reason of a greyed entry, its title, is also its description, read by every screen reader: a title alone is not read by all (audit of 10.7, MIN-3).
+  const reason = item.disabled && title !== undefined ? title : undefined;
   const className = ['menu-item', item.danger === true && 'menu-item--danger', item.separatorBefore === true && look === 'plain' && 'menu-item--group',
     item.lines !== undefined && 'menu-item--lines'].filter(Boolean).join(' ');
   return (
-    <button type="button" role={item.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.checked} className={className} tabIndex={-1}
-      aria-disabled={item.disabled} aria-keyshortcuts={keyShortcut(item.shortcut)} aria-label={shown === label && item.lines === undefined ? undefined : label}
-      data-testid={`${testId}-${item.id}`} title={item.title === undefined ? undefined : t(item.title, item.labelValues)} onClick={() => {
-        onChoose(item);
-      }}>
-      <Lead item={item} look={look} />
-      <Label item={item} shown={shown} />
-      <Trail item={item} look={look} />
-    </button>
+    <>
+      <button type="button" role={item.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.checked} className={className} tabIndex={-1}
+        aria-disabled={item.disabled} aria-keyshortcuts={keyShortcut(item.shortcut)} aria-label={shown === label && item.lines === undefined ? undefined : label}
+        aria-describedby={reason === undefined ? undefined : reasonId} data-testid={`${testId}-${item.id}`} title={title} onClick={() => {
+          onChoose(item);
+        }}>
+        <Lead item={item} look={look} />
+        <Label item={item} shown={shown} />
+        <Trail item={item} look={look} />
+      </button>
+      {/* Hidden: drawn nowhere, the menu keeps its look and its width; a description is read even from a hidden text. */}
+      {reason !== undefined && <span id={reasonId} hidden>{reason}</span>}
+    </>
   );
 }
 

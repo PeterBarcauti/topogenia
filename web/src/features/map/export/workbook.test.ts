@@ -171,3 +171,85 @@ describe('the workbook built (B-2.14-20, B-2.14-26, B-2.14-27, B-2.14-31, S-4.1-
     expect(reopened[0]?.rows[2]?.[2]).toBe('-2+3');
   });
 });
+
+/** The first bytes of a JPEG (FF D8 FF E0) and a pixel after them, as a data address: the picture the sheet « Carte » is given. */
+const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+
+const MAP_SHEET = { name: 'Carte', dataUrl: JPEG, width: 640, height: 320 };
+
+/** The workbook of the sample map and its sheet « Carte », opened again as Excel would. */
+async function withPicture(picture: typeof MAP_SHEET | null = MAP_SHEET) {
+  const blob = await buildMapWorkbook(workbookSheets(raciMap(), 'fr', t), { title: 'Visites', classification: 'Classification : Interne & sensible' }, LOOK, picture ?? undefined);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await blob.arrayBuffer());
+  return { book, blob };
+}
+
+describe('the sheet « Carte » of the workbook (B7)', () => {
+  it('the map sheet comes last and moves no sheet', { timeout: 15_000 }, async () => {
+    const { book } = await withPicture();
+    expect(book.worksheets.map((sheet) => sheet.name)).toEqual(['Étapes', 'Liens', 'Matrice RACI', 'Carte']);
+    const sheets = [...workbookSheets(raciMap(), 'fr', t), { name: 'Bilan', headers: ['A'], rows: [['x']], widths: [10] }];
+    const blob = await buildMapWorkbook(sheets, { title: 'Visites', classification: 'Interne' }, LOOK, MAP_SHEET);
+    const more = new ExcelJS.Workbook();
+    await more.xlsx.load(await blob.arrayBuffer());
+    expect(more.worksheets.map((sheet) => sheet.name)).toEqual(['Étapes', 'Liens', 'Matrice RACI', 'Bilan', 'Carte']);
+    // The data sheets are those of a workbook without the picture, cell for cell.
+    const plain = new ExcelJS.Workbook();
+    await plain.xlsx.load(await (await buildMapWorkbook(workbookSheets(raciMap(), 'fr', t), { title: 'Visites', classification: 'Classification : Interne & sensible' }, LOOK)).arrayBuffer());
+    for (const sheet of plain.worksheets) expect(book.getWorksheet(sheet.name)?.getRows(1, 6)?.map((row) => row.values)).toEqual(sheet.getRows(1, 6)?.map((row) => row.values));
+  });
+
+  it('it carries the classification in its print header and in its first cell, the picture under it', { timeout: 15_000 }, async () => {
+    const { book } = await withPicture();
+    const sheet = book.getWorksheet('Carte');
+    expect(sheet?.headerFooter.oddHeader).toBe('&RClassification : Interne && sensible');
+    expect(sheet?.getCell('A1').value).toBe('Classification : Interne & sensible');
+    const [image] = sheet?.getImages() ?? [];
+    expect(image?.range.tl).toMatchObject({ nativeCol: 0, nativeRow: 2 });
+    // exceljs reads the extent of a picture back although its type leaves it out.
+    const { ext } = (image?.range ?? {}) as { ext?: { width: number; height: number } };
+    expect([ext?.width, ext?.height]).toEqual([640, 320]);
+  });
+
+  it('the image is a JPEG declared as such: the medium of the workbook, its extension, its first bytes', { timeout: 15_000 }, async () => {
+    const { book } = await withPicture();
+    const { media } = book.model;
+    expect(media.map((medium) => [medium.type, medium.extension])).toEqual([['image', 'jpeg']]);
+    // The type of exceljs for a buffer is empty: it is read as the bytes it is.
+    const bytes = media[0]?.buffer as unknown as Uint8Array | undefined;
+    expect([...(bytes?.slice(0, 3) ?? [])]).toEqual([0xff, 0xd8, 0xff]);
+  });
+
+  it('the sheet prints on one landscape page, with no filter and no frozen row', { timeout: 15_000 }, async () => {
+    const sheet = (await withPicture()).book.getWorksheet('Carte');
+    expect(sheet?.pageSetup).toMatchObject({ orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 });
+    expect(sheet?.autoFilter).toBeFalsy();
+    expect(sheet?.views ?? []).not.toContainEqual(expect.objectContaining({ state: 'frozen' }));
+  });
+
+  it('without a picture the workbook is the one of the 3.5: no sheet, no medium', { timeout: 15_000 }, async () => {
+    const { book } = await withPicture(null);
+    expect(book.worksheets.map((sheet) => sheet.name)).toEqual(['Étapes', 'Liens', 'Matrice RACI']);
+    expect(book.model.media).toEqual([]);
+  });
+
+  it('a workbook with the image of the worst case measured stays under five megabytes', { timeout: 30_000 }, async () => {
+    // The worst case of the measure M11: a JPEG of 4.59 MiB (12 000 x 11 334 px). Bytes that do not compress, so that the file
+    // holds them as they are: the workbook adds a few kilobytes, not the base64 of the picture twice.
+    const size = Math.round(4.59 * 1024 * 1024);
+    const bytes = new Uint8Array(size);
+    let seed = 12345;
+    for (let index = 0; index < size; index += 1) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      bytes[index] = seed >>> 24;
+    }
+    bytes.set([0xff, 0xd8, 0xff, 0xe0]);
+    let binary = '';
+    for (let index = 0; index < size; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+    const { blob, book } = await withPicture({ ...MAP_SHEET, dataUrl: `data:image/jpeg;base64,${btoa(binary)}`, width: 12_000, height: 11_334 });
+    expect(blob.size).toBeLessThan(5 * 1024 * 1024);
+    expect(blob.size).toBeGreaterThan(size);
+    expect(book.model.media[0]?.buffer).toHaveLength(size);
+  });
+});

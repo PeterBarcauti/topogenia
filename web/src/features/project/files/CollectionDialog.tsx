@@ -3,11 +3,13 @@
 
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { aside, facts, labelled } from '../../../shared/i18n/assembly.ts';
 import { navigate, paths } from '../../../app/router.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { DUPLICATE_CODE, isReadable, mayCreate, readableRows, tickedRows, type CollectionRow, type LineRefusal, type Refusal } from './collection.ts';
 import { useCollectionForm, type Loading } from './collectionForm.ts';
+import { useCodeTyping } from './useCodeTyping.ts';
 
 /** The codes of the host for a code already taken, by a live project or by one in the trash. */
 const TAKEN_CODES = ['PROJET_CODE_EXISTANT', 'PROJET_CODE_CORBEILLE'];
@@ -29,11 +31,11 @@ const reasonOf = (refusal: LineRefusal, t: Text): string => {
 };
 
 /** What a line holds, on one line: its language, its counts, its points to check. */
-const summaryOf = (row: CollectionRow, t: Text): string => [
+const summaryOf = (row: CollectionRow, t: Text): string => facts([
   row.language,
   row.counts === null ? null : t('files.created_summary', { steps: row.counts.steps, lanes: row.counts.lanes, flows: row.counts.flows, maps: row.counts.maps }),
   row.uncertainties.length === 0 ? null : t('files.collection_points', { count: row.uncertainties.length }),
-].filter((part) => part !== null).join(' · ');
+].filter((part) => part !== null), t);
 
 function FaultList({ faults, summary }: { faults: readonly Fault[]; summary: string }) {
   return (
@@ -46,12 +48,15 @@ function FaultList({ faults, summary }: { faults: readonly Fault[]; summary: str
 
 function CodeField({ row, label, disabled, onType }: { row: CollectionRow; label: string; disabled: boolean; onType: (typed: string) => void }) {
   const { t } = useTranslation();
+  const typing = useCodeTyping(row.code, onType);
   const hint = `collection-code-${row.index}`;
+  const letters = `${hint}-letters`;
   return (
     <>
       <span id={hint} hidden>{t('project.code_help')}</span>
-      <input className="field-control" data-testid={`collection-code-input-${row.index}`} value={row.code} maxLength={6} disabled={disabled} aria-label={`${t('project.code')} (${label})`} aria-describedby={hint}
-        onChange={(event) => { onType(event.target.value); }} />
+      <input className="field-control" data-testid={`collection-code-input-${row.index}`} {...typing.input} disabled={disabled} aria-label={aside(t('project.code'), label, t)}
+        aria-describedby={typing.line === undefined ? hint : `${hint} ${letters}`} />
+      {typing.line !== undefined && <span id={letters} className="field-hint">{typing.line}</span>}
     </>
   );
 }
@@ -100,7 +105,7 @@ function DoneRow({ row, busy, onType, onRetry }: RowProps & { onRetry: () => voi
       {row.state === 'created' && opened !== null && (
         <>
           <p role="status">{t('files.collection_created', { code: opened.code })}</p>
-          <Button testId={`collection-open-${row.index}`} variant="secondary" aria-label={`${t('files.open_map')} : ${label}`} onClick={() => { navigate(paths.map(opened.root_map_id)); }}>
+          <Button testId={`collection-open-${row.index}`} variant="secondary" aria-label={labelled(t('files.open_map'), label, t)} onClick={() => { navigate(paths.map(opened.root_map_id)); }}>
             {t('files.open_map')}
           </Button>
         </>
@@ -110,7 +115,7 @@ function DoneRow({ row, busy, onType, onRetry }: RowProps & { onRetry: () => voi
           <p className="message-error" role="alert">{reasonOf(refusal, t)}</p>
           {refusal.faults.length > 0 && <FaultList faults={refusal.faults} summary={t('files.collection_invalid')} />}
           <CodeField row={row} label={label} disabled={busy} onType={onType} />
-          <Button testId={`collection-retry-${row.index}`} variant="secondary" disabled={busy || !mayCreate([row])} aria-label={`${t('files.collection_retry')} : ${label}`} onClick={onRetry}>
+          <Button testId={`collection-retry-${row.index}`} variant="secondary" disabled={busy || !mayCreate([row])} aria-label={labelled(t('files.collection_retry'), label, t)} onClick={onRetry}>
             {t('files.collection_retry')}
           </Button>
         </>

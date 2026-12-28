@@ -1,5 +1,5 @@
 // pageFlow.test.ts
-// The blocks of the sheets laid on pages of the size given: several short sheets to a page, a title never alone at the foot, a long sheet going on under its title continued, the cut of a line at a space or at a character (Chinese, Japanese), every page on its own size.
+// The blocks of the sheets laid on pages of the size given: several short sheets to a page, a title never alone at the foot, a long sheet going on under its title continued, the cut of a line at a space or at a character (Chinese, Japanese) by the one rule of the lines (decision 147), every page on its own size.
 
 import { PDF_MARGIN } from '../pdf.ts';
 import type { Block } from './sheetBlocks.ts';
@@ -41,6 +41,12 @@ describe('the cut of a text into lines', () => {
     expect(cut.join('')).toBe(edge);
     expect(cut.every((line) => !line.startsWith('。') && measure(line, 'regular', 10) <= 60)).toBe(true);
     expect(cut.length).toBeGreaterThan(1);
+  });
+
+  it('cuts Japanese and Chinese by the one rule of the lines: a small kana never starts a line, an opening bracket never ends one, a Latin code stays whole', () => {
+    expect(wrapText('あいうえおッかき', 20, measure, 'regular', 10)).toEqual(['あいうえ', 'おッかき']);
+    expect(wrapText('我们今天（开会议', 20, measure, 'regular', 10)).toEqual(['我们今天', '（开会议']);
+    expect(wrapText('我们今天开ABC-1234会议', 20, measure, 'regular', 10)).toEqual(['我们今天开', 'ABC-1234会', '议']);
   });
 
   it('keeps the lines of a text and the blank ones between its paragraphs', () => {
@@ -106,7 +112,7 @@ describe('the sheets on the pages', () => {
 
   it('a fact puts its name in bold on the left and its value, wrapped, in a column; an item hangs its number and its detail in grey', () => {
     const long = 'mot '.repeat(80).trim();
-    const blocks: Block[] = [{ kind: 'fact', label: 'Acteur', text: long }, { kind: 'item', number: '1.', text: long, detail: 'ERP · Extraire' }];
+    const blocks: Block[] = [{ kind: 'fact', label: 'Acteur', text: long }, { kind: 'item', number: '1.', text: long, detail: 'Calc · Extraire' }];
     const lines = flat(flowSheets([{ title: 'T', continued: 'T (suite)', blocks }], { page: A4, measure })).filter((line) => line.role === 'body');
     const label = lines.find((line) => line.text === 'Acteur');
     const number = lines.find((line) => line.text === '1.');
@@ -117,7 +123,41 @@ describe('the sheets on the pages', () => {
     expect(values[0]?.x).toBeGreaterThan(PDF_MARGIN);
     expect(values[0]?.y).toBe(label?.y);
     expect(number?.y).toBe(values.find((line) => line.y === number?.y)?.y);
-    expect(lines.find((line) => line.text === 'ERP · Extraire')).toMatchObject({ grey: true });
+    expect(lines.find((line) => line.text === 'Calc · Extraire')).toMatchObject({ grey: true });
     expect(lines.every((line) => right(line) <= A4.width - PDF_MARGIN + 1e-9)).toBe(true);
+  });
+});
+
+describe('the language of a block of a sheet (B8)', () => {
+  it('a heading, a text and a fact carry the language of their block, over that of the sheet, and are measured in it', () => {
+    const asked: string[] = [];
+    const spy: Measure = (text, face, size, language) => {
+      asked.push(`${text}|${language ?? 'none'}`);
+      return measure(text, face, size);
+    };
+    const blocks: Block[] = [
+      { kind: 'heading', text: 'PRET-001 貸出', language: 'ja' }, { kind: 'text', text: '記録する', language: 'ja' },
+      { kind: 'fact', label: 'Exemple', text: '例', language: 'zh' }, { kind: 'text', text: 'Libre' },
+    ];
+    const lines = flat(flowSheets([{ title: 'Annexe', continued: 'Annexe (suite)', blocks, language: 'fr' }], { page: A4, measure: spy }));
+    const by = (text: string) => lines.find((line) => line.text === text)?.language;
+    expect([by('PRET-001 貸出'), by('記録する'), by('例'), by('Libre'), by('Annexe')]).toEqual(['ja', 'ja', 'zh', 'fr', undefined]);
+    expect(asked).toEqual(expect.arrayContaining(['PRET-001 貸出|ja', '記録する|ja', '例|zh', 'Libre|fr']));
+    expect(asked).not.toContain('PRET-001 貸出|fr');
+  });
+
+  it('the value of a fact cut into several lines passes its language to every line and to the measure', () => {
+    const asked = new Set<string>();
+    const spy: Measure = (text, face, size, language) => {
+      if (text !== '' && text.includes('例')) asked.add(language ?? 'none');
+      return measure(text, face, size);
+    };
+    const example = '例の文章がとても長いので何行にも分かれる。'.repeat(12);
+    const sheet: FlowSheet = { title: 'Annexe', continued: 'Annexe (suite)', blocks: [{ kind: 'fact', label: 'Exemple', text: example, language: 'ja' }] };
+    const values = flat(flowSheets([sheet], { page: A4, measure: spy })).filter((line) => line.role === 'body' && line.text !== 'Exemple');
+    expect(values.length).toBeGreaterThan(2);
+    expect(values.map((line) => line.language)).toEqual(values.map(() => 'ja'));
+    expect(values.map((line) => line.text).join('')).toBe(example);
+    expect([...asked]).toEqual(['ja']);
   });
 });

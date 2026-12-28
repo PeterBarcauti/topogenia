@@ -50,3 +50,10 @@ non plus au modèle les langues du projet.
 - Tests : domaine (`ProposalTranslationTests`), hôte sur les deux bases (`AssistantProposalTests`, langues du message
   dans `AssistantPanelTests` et `AssistantExchangeConnectorTests`), interface (`ProposalPreview.test.tsx`), parcours
   « traduire, basculer en EN, Ctrl+Z » sur le faux connecteur (`assistant-panel.spec.ts`).
+
+## Révision (3.6, lot 13, ADR 163)
+
+- **Point 1.** Une proposition porte aussi les traductions que la 3.6 ajoute : fiche, déroulé, documents, irritants,
+  notes, noms d'outils, description du projet.
+- **Point 4.** Une traduction qu'une personne a confirmée reste. Celle que son original a laissée « à revoir » en
+  changeant est remplacée, comme une traduction automatique. La règle est la même pour l'aperçu et l'application.

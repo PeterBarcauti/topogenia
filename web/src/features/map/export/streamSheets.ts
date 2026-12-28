@@ -9,6 +9,7 @@ import { laneRanks, readingOrder } from '../model/readingOrder.ts';
 import { hasContent } from '../model/stepFacts.ts';
 import { checkLinesOf } from '../model/streamPanel.ts';
 import type { Sheet } from './workbook.ts';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 type MapView = Schema<'MapView'>;
 
@@ -55,15 +56,15 @@ function summarySheet(map: MapView, language: string, t: Translate): Sheet {
   const complete = (done: boolean) => t(done ? 'export.stream.complete' : 'export.stream.minimum');
   const rows: (number | string)[][] = [
     line('entry', totals.entry_volume, t('export.stream.units.per_month')),
-    line('path_lead', path?.lead_hours, `${t('export.stream.units.working_hours')} · ${path === null ? '' : complete(path.lead_complete)}`),
-    line('path_work', path?.work_minutes, `${t('export.stream.units.minutes')} · ${path === null ? '' : complete(path.work_complete)}`),
+    line('path_lead', path?.lead_hours, facts([t('export.stream.units.working_hours'), path === null ? '' : complete(path.lead_complete)], t)),
+    line('path_work', path?.work_minutes, facts([t('export.stream.units.minutes'), path === null ? '' : complete(path.work_complete)], t)),
     line('ratio', path?.work_ratio, t('export.stream.units.share')),
     line('expected_lead', totals.expected_lead_hours, t('export.stream.units.working_hours')),
     line('lead_work', lead === null ? null : lead.work_hours + lead.waste_work_hours, hours),
     line('lead_handoff_wait', lead?.handoff_wait_hours, hours),
     line('lead_other_wait', lead?.other_wait_hours, hours),
     line('work_per_case', totals.work_per_case_minutes, t('export.stream.units.minutes')),
-    line('charge', totals.charge_hours, `${t('export.stream.units.hours_per_month')} · ${complete(totals.charge_complete)}`),
+    line('charge', totals.charge_hours, facts([t('export.stream.units.hours_per_month'), complete(totals.charge_complete)], t)),
     line('fte', totals.fte, t('export.stream.units.fte')),
     line('rolled', totals.rolled_complete_accurate, t('export.stream.units.rated', { rated: totals.rated_receptions, receptions: totals.receptions })),
     line('lost', totals.lost_hours_per_month, t('export.stream.units.lost', { count: totals.open_pain_points })),
@@ -76,7 +77,7 @@ function summarySheet(map: MapView, language: string, t: Translate): Sheet {
     line('leads_entered', analysis.leads_entered, t('export.stream.units.quantified', { count: totals.steps_with_content })),
     line('workday', work.workday_hours, t('export.stream.units.hours')),
     line('fte_hours', work.fte_hours_per_month, t('export.stream.units.hours')),
-    ...checkLinesOf(map, { language, workdayHours: work.workday_hours, t })
+    ...checkLinesOf(map, language, { language, workdayHours: work.workday_hours, t })
       .map((check) => [t('export.stream.check', { severity: t(`stream.check.${check.severity}`) }), check.code, check.text]),
   ];
   return { name: t('export.sheet_summary'), headers: [t('export.stream.item'), t('export.stream.value'), t('export.stream.unit')], rows, widths: [36, 26, 70] };
@@ -91,7 +92,7 @@ function placesSheet(map: MapView, language: string, t: Translate): Sheet {
     headers: (['code', 'step', 'lost', 'visits', 'lost_per_case', 'causes'] as const).map((key) => t(`export.places.${key}`)),
     rows: rows.map((row) => {
       const place = places.get(row.stepId);
-      return [row.code, row.name, place?.lost_hours ?? '', place?.visits ?? '', place?.lost_per_case ?? '', row.causes.map((cause) => cause.text).join(' · ')];
+      return [row.code, row.name, place?.lost_hours ?? '', place?.visits ?? '', place?.lost_per_case ?? '', facts(row.causes.map((cause) => cause.text), t)];
     }),
     widths: [12, 36, 18, 14, 18, 70],
   };

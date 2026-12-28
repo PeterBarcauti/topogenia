@@ -2,16 +2,20 @@
 // Pure deterministic timeline of a presentation video (ADR 097, ADR 131, S-4.1-08, lot 13): bounded pain point texts, duration estimator, each sentence held at least the time the voice says it plus a pause when the video speaks, camera travels, counters, spotlight, passage flights, frame-deduplication keys and WebVTT companion file with escaped `<` and `&`.
 
 import type { Schema } from '../../../api/client.ts';
+import { takesHyphen } from '../../../shared/text/lineBreak.ts';
 import type { FlowEdge } from '../canvas/flowElements.ts';
+import { withNotes } from '../export/svgNotes.ts';
 import { LANE_HEADER_WIDTH } from '../model/geometry/constants.ts';
 import type { Point, Rect } from '../model/geometry/grid.ts';
 import type { Extent, View } from '../model/geometry/viewport.ts';
 import type { MapLayout } from '../model/mapLayout.ts';
 import { leadQuantity, workQuantity } from '../model/valueStream.ts';
+import type { NotesLayout } from '../model/noteLayout.ts';
 import { frameOf, insideMap, keptOrFramed, travelMs, type Insets, type ZoomBounds } from '../presenter/model/camera.ts';
 import { countersAt, leadInUnit, saidNumber, workInUnit } from '../presenter/model/counters.ts';
 import { pointOn, traceOf, type Trace } from '../presenter/model/route.ts';
-import { exitsOf, scenesOf, scriptOf, type CommentLine, type Names, type Scene } from '../presenter/model/script.ts';
+import { exitsOf, NO_SCRIPT, scenesOf, scriptOf, type CommentLine, type Names, type Scene, type ScriptContext, type ScriptSegment } from '../presenter/model/script.ts';
+import type { OtherTexts } from '../presenter/otherTexts.ts';
 import { spotOf, type Spot } from '../presenter/model/spotlight.ts';
 import { flightMs, lineAt, lineMs, sceneMs } from '../presenter/model/timing.ts';
 import { tourOf, type Tour } from '../presenter/model/tour.ts';
@@ -25,6 +29,8 @@ import {
   VIDEO_VOICE_PAUSE_MS,
   type VideoExportSettings,
 } from './videoTypes.ts';
+import { facts } from '../../../shared/i18n/assembly.ts';
+import { soundKeyOf } from './videoSpeech.ts';
 
 type MapView = Schema<'MapView'>;
 type TextFn = Awaited<ReturnType<typeof shownTexts>>;
@@ -63,6 +69,8 @@ export interface VideoScenePlan {
   readonly index: number;
   readonly scene: Scene;
   readonly lines: readonly string[];
+  /** The same sentences, one a line, each with the language it is really written in (3.6, lot 13, task 13.29): what chooses its voice. */
+  readonly segments: readonly ScriptSegment[];
   readonly storyDurationMs: number;
   readonly realDurationMs: number;
   readonly startMs: number;
@@ -77,8 +85,9 @@ export interface VideoScenePlan {
   readonly activeLaneId: string | null;
   /**
    * With the voice (lot 13): where each sentence ends, in real milliseconds from the start of the scene, each one shown
-   * at least the time to read it and the time it is said plus a short pause. Absent in a silent video, whose sentences
-   * follow their reading time alone.
+   * at least the time to read it and the time it is said plus a short pause; a sentence no voice says (left in a
+   * language without a voice, or of no single language) is shown the time to read it, in silence. Absent in a silent
+   * video, whose sentences follow their reading time alone.
    */
   readonly lineEndsMs?: readonly number[];
 }
@@ -86,10 +95,16 @@ export interface VideoScenePlan {
 export interface VideoTimeline {
   readonly map: MapView;
   readonly layout: MapLayout;
+  /** The workshop notes drawn in the scenes, never said nor written in the subtitles (3.6, lot 13); absent when the map has none or the video hides them. */
+  readonly notes?: NotesLayout;
   readonly tour: Tour;
   readonly traces: ReadonlyMap<string, Trace>;
   readonly language: string;
   readonly t: TextFn;
+  /** The texts of the other languages the map is written in (task 13.29), for the voice alone: what the video and the slides made from this timeline write never depends on them. */
+  readonly texts?: OtherTexts;
+  /** False when `t` does not hold the texts of the language shown (it has none of its own): no voice of that language says them (task 13.29). */
+  readonly shownTexts?: boolean;
   readonly speed: number;
   readonly screen: Extent;
   readonly scenes: readonly VideoScenePlan[];
@@ -110,14 +125,50 @@ export interface VideoFrameState {
   readonly redrawKey: string;
 }
 
+const SENTENCE_END = /\p{Sentence_Terminal}/gu;
+
+/** True for a sign of the class of the points (`.`, `．`, `﹒`, `․`): its compatibility form is the full stop. */
+const isPoint = (sign: string): boolean => sign.normalize('NFKC') === '.';
+
+/** What a list number may follow: the start of the text, a space, the end of another sentence, an opening or separating sign. */
+const BEFORE_LIST_NUMBER = /(^|[\s：:、\p{Ps}\p{Sentence_Terminal}])$/u;
+
+/**
+ * True when a point written with no space after it does not end a sentence (rule SB6 of the boundaries of the sentences
+ * of Unicode, and the use of administrative texts): the point before a digit (« 3.5 », « 3．5 », « 令和５．９．25 », « Ver.1.0 »),
+ * or the point after the number that heads a list item (« １．手順 », « 手順。２．確認 »). A sign that is not a point
+ * (« 。 », « ！ », « ？ ») always ends a sentence, between two digits too.
+ */
+function pointInNumber(text: string, at: number, after: number): boolean {
+  if (/^\p{Nd}/u.test(text.slice(after))) return true;
+  const run = /\p{Nd}+$/u.exec(text.slice(0, at));
+  return run !== null && BEFORE_LIST_NUMBER.test(text.slice(0, run.index));
+}
+
+/**
+ * Where the last sentence of a text ends, as the index after its sign; 0 without one. A sign of the sentence-final class
+ * ends a sentence before a space, as ever (« fin. Suite »; a point inside « 3.5 » does not), and by itself when it is a
+ * sign of a writing without spaces (the full stop of the ideographic and the full-width forms), which no space follows,
+ * unless it is a point that belongs to a number.
+ */
+function lastSentenceEnd(text: string): number {
+  let end = 0;
+  for (const sign of text.matchAll(SENTENCE_END)) {
+    const after = sign.index + sign[0].length;
+    const alone = !takesHyphen(sign[0]) && !(isPoint(sign[0]) && pointInNumber(text, sign.index, after));
+    if (text[after] === ' ' || alone) end = after;
+  }
+  return end;
+}
+
 /** Bounds a pain point description for video subtitles so a 2,000-character note cannot push a step over several minutes. */
 export function truncatePainText(text: string, limit = VIDEO_PAIN_CHAR_LIMIT): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   const chars = Array.from(clean);
   if (chars.length <= limit) return clean;
   const slice = chars.slice(0, Math.max(1, limit - 1)).join('');
-  const sentenceBreak = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
-  if (sentenceBreak >= Math.floor(limit * 0.45)) return `${slice.slice(0, sentenceBreak + 1).trimEnd()}…`;
+  const sentenceEnd = lastSentenceEnd(slice);
+  if (sentenceEnd > 0 && sentenceEnd - 1 >= Math.floor(limit * 0.45)) return `${slice.slice(0, sentenceEnd).trimEnd()}…`;
   const wordBreak = slice.lastIndexOf(' ');
   const cut = wordBreak >= Math.floor(limit * 0.5) ? slice.slice(0, wordBreak) : slice;
   return `${cut.trimEnd()}…`;
@@ -146,6 +197,22 @@ function namesOfLayout(layout: MapLayout): Names {
   return { step: (id) => steps.get(id) ?? null, lane: (id) => lanes.get(id) ?? null, flow: (id) => flows.get(id) ?? null };
 }
 
+/**
+ * The context the story of a timeline is said in (lot 10): its bounded map, its tour, the names of its layout, its texts
+ * and its language, with the comments of presentation read; the one the video says its scenes in and the slides write
+ * theirs in, so that both say one text.
+ */
+export function scriptContextOf(
+  timeline: Pick<VideoTimeline, 'map' | 'layout' | 'tour' | 't' | 'language' | 'texts' | 'shownTexts'>,
+  comments?: Readonly<Record<string, readonly CommentLine[]>>,
+): ScriptContext {
+  return {
+    map: timeline.map, tour: timeline.tour, names: namesOfLayout(timeline.layout), t: timeline.t, language: timeline.language,
+    ...(timeline.texts === undefined ? {} : { texts: timeline.texts }), ...(timeline.shownTexts === undefined ? {} : { shownTexts: timeline.shownTexts }),
+    ...(comments === undefined ? {} : { comments }),
+  };
+}
+
 function forksForScene(map: MapView, tour: Tour, traces: ReadonlyMap<string, Trace>, scene: Scene): VideoForkBadge[] {
   if (scene.kind !== 'step') return [];
   const stop = tour.stops[scene.stop];
@@ -162,22 +229,25 @@ function forksForScene(map: MapView, tour: Tour, traces: ReadonlyMap<string, Tra
   });
 }
 
+/** The views of the scenes and the travels between them; the views of the whole map hold its notes too, and no view goes past them. */
 function computeCameraSchedule(
   scenes: readonly Scene[],
   layout: MapLayout,
+  notes: NotesLayout | null,
   tour: Tour,
   map: MapView,
   traces: ReadonlyMap<string, Trace>,
   screen: Extent,
   speed: number,
 ): { fromView: View; toView: View; travelDurationMs: number }[] {
-  const room: Rect = { x: -LANE_HEADER_WIDTH, y: 0, width: layout.width + LANE_HEADER_WIDTH, height: layout.height };
+  const room: Rect = withNotes({ x: -LANE_HEADER_WIDTH, y: 0, width: layout.width + LANE_HEADER_WIDTH, height: layout.height }, notes);
   const framed = { scenes, layout, tour, map, traces };
   const fallback: View = { x: PRESENTER_INSETS.left, y: PRESENTER_INSETS.top, zoom: 1 };
   let current: View | null = null;
   return scenes.map((scene, index) => {
-    const bounds = scene.kind === 'opening' || scene.kind === 'closing' ? WIDE_ZOOM : CLOSE_ZOOM;
-    const boxes = boxesOf(framed, index);
+    const wide = scene.kind === 'opening' || scene.kind === 'closing';
+    const bounds = wide ? WIDE_ZOOM : CLOSE_ZOOM;
+    const boxes = wide && notes !== null ? [...boxesOf(framed, index), notes.bounds] : boxesOf(framed, index);
     if (current === null) {
       const initial = frameOf(boxes, screen, PRESENTER_INSETS, bounds) ?? fallback;
       const settled = insideMap(initial, room, boxes, screen, PRESENTER_INSETS);
@@ -200,20 +270,29 @@ function computeCameraSchedule(
 export interface TimelineBuildInput {
   readonly map: MapView;
   readonly layout: MapLayout;
+  /** The workshop notes laid out over the map; null or absent, none is drawn. */
+  readonly notes?: NotesLayout | null;
   readonly language: string;
   readonly t: TextFn;
   readonly settings: VideoExportSettings;
   readonly comments?: Readonly<Record<string, readonly CommentLine[]>>;
-  /** With the voice (lot 13): the time each sentence takes said, in real milliseconds, by the sentence as shown; absent for a silent video. */
+  /**
+   * With the voice (lot 13): the time each sentence takes said, in real milliseconds, by the key of its sound
+   * (`soundKeyOf`: the sentence as shown, when it is written in the language shown); absent for a silent video.
+   */
   readonly voiceMs?: ReadonlyMap<string, number>;
+  /** The texts of the other languages the map is written in, read before (task 13.29); absent, a sentence left in one of them is not said. What is written is the same with or without them. */
+  readonly texts?: OtherTexts;
+  /** False when `t` does not hold the texts of the language shown: see `ScriptContext.shownTexts`. */
+  readonly shownTexts?: boolean;
 }
 
 /** Where each sentence of a scene ends with the voice: its reading time, or the time it is said plus the pause when that is longer. */
-function voicedLineEnds(lines: readonly string[], voiceMs: ReadonlyMap<string, number>, speed: number): number[] {
+function voicedLineEnds(segments: readonly ScriptSegment[], shown: string, voiceMs: ReadonlyMap<string, number>, speed: number): number[] {
   let end = 0;
-  return lines.map((line) => {
-    const read = Math.round(lineMs(line) / speed);
-    const said = voiceMs.get(line);
+  return segments.map((segment) => {
+    const read = Math.round(lineMs(segment.text) / speed);
+    const said = voiceMs.get(soundKeyOf(segment.text, segment.actualLanguage, shown));
     end += said === undefined ? read : Math.max(read, Math.ceil(said + VIDEO_VOICE_PAUSE_MS));
     return end;
   });
@@ -234,27 +313,25 @@ export function buildVideoTimeline(input: TimelineBuildInput): VideoTimeline {
   const rawScenes = scenesOf(tour);
   const traces = new Map(input.layout.flows.map((flow) => [flow.route.id, traceOf(flow.route)]));
   const edges: FlowEdge[] = boundedMap.flows.map((flow) => ({ id: flow.id, source: flow.source_step_id, target: flow.target_step_id, type: 'flow' }));
-  const context = {
-    map: boundedMap, tour, names: namesOfLayout(input.layout), t: input.t, language: input.language,
-    ...(input.comments === undefined ? {} : { comments: input.comments }),
-  };
-  const cameras = computeCameraSchedule(rawScenes, input.layout, tour, boundedMap, traces, screen, speed);
+  const spoken = { ...(input.texts === undefined ? {} : { texts: input.texts }), ...(input.shownTexts === undefined ? {} : { shownTexts: input.shownTexts }) };
+  const context = scriptContextOf({ map: boundedMap, layout: input.layout, tour, t: input.t, language: input.language, ...spoken }, input.comments);
+  const cameras = computeCameraSchedule(rawScenes, input.layout, input.notes ?? null, tour, boundedMap, traces, screen, speed);
   const stepLane = new Map(boundedMap.steps.map((step) => [step.id, step.lane_id]));
   let cursorMs = 0;
   const scenes = rawScenes.map((scene, index): VideoScenePlan => {
     const muted = (scene.kind === 'step' && !input.settings.stepMessages) || (scene.kind === 'passage' && !input.settings.flowMessages);
-    const lines = muted ? [] : scriptOf(scene, context).lines;
+    const { lines, segments } = muted ? NO_SCRIPT : scriptOf(scene, context);
     const litFlows = scene.kind === 'passage' ? tour.stops[scene.stop]?.next?.flows ?? [] : [];
     const maxLength = Math.max(0, ...litFlows.map((flowId) => traces.get(flowId)?.total ?? 0));
     const storyDurationMs = sceneMs(scene, lines, maxLength);
-    const lineEndsMs = input.voiceMs === undefined ? undefined : voicedLineEnds(lines, input.voiceMs, speed);
+    const lineEndsMs = input.voiceMs === undefined ? undefined : voicedLineEnds(segments, input.language, input.voiceMs, speed);
     const realDurationMs = Math.max(1, Math.round(storyDurationMs / speed), lineEndsMs?.at(-1) ?? 0);
     const startMs = cursorMs;
     cursorMs += realDurationMs;
     const spot = spotOf(scene, tour, edges);
     const cam = cameras[index] ?? { fromView: { x: 0, y: 0, zoom: 1 }, toView: { x: 0, y: 0, zoom: 1 }, travelDurationMs: 0 };
     return {
-      index, scene, lines, storyDurationMs, realDurationMs, startMs, endMs: cursorMs, spot,
+      index, scene, lines, segments, storyDurationMs, realDurationMs, startMs, endMs: cursorMs, spot,
       fromView: cam.fromView, toView: cam.toView, travelDurationMs: Math.min(realDurationMs, cam.travelDurationMs),
       maxZoom: Math.max(cam.fromView.zoom, cam.toView.zoom),
       flightDurationMs: scene.kind === 'passage' ? flightMs(maxLength) : 0,
@@ -266,7 +343,7 @@ export function buildVideoTimeline(input: TimelineBuildInput): VideoTimeline {
   const totalDurationMs = cursorMs;
   const totalFrames = totalDurationMs === 0 ? 0 : Math.max(1, Math.ceil((totalDurationMs / 1000) * VIDEO_FPS));
   return {
-    map: boundedMap, layout: input.layout, tour, traces, language: input.language, t: input.t,
+    map: boundedMap, layout: input.layout, ...(input.notes == null ? {} : { notes: input.notes }), tour, traces, language: input.language, t: input.t, ...spoken,
     speed, screen, scenes, totalDurationMs, totalFrames, withinLimit: totalDurationMs <= VIDEO_MAX_DURATION_MS,
   };
 }
@@ -316,7 +393,8 @@ function flightsForFrame(timeline: VideoTimeline, plan: VideoScenePlan, storyEla
     const figure = timeline.layout.flows.find((candidate) => candidate.route.id === flowId);
     if (trace === undefined || figure === undefined) return [];
     const spark = at < 1 ? pointOn(trace, at) : null;
-    const cargoText = at < 1 && figure.documents.length > 0 ? figure.documents.join(' · ') : null;
+    const named = figure.documents.filter((document) => document.trim() !== '');
+    const cargoText = at < 1 && named.length > 0 ? facts(named, timeline.t) : null;
     return [{ flowId, trace, at, spark, cargoText }];
   });
 }

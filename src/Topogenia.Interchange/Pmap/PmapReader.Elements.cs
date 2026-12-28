@@ -179,14 +179,17 @@ internal sealed partial class PmapReading
     /// The texts of an object in the other configured languages, `{language: text}`, each under the rules of every
     /// entered text and the length of the original; an empty text is left out.
     /// </summary>
-    private Dictionary<string, string> Translations(JsonElement parent, string path, int max)
+    private Dictionary<string, string> Translations(JsonElement parent, string path, int max) => Translations(parent, "translations", path, max);
+
+    /// <summary>The translations of a text under the property <paramref name="name"/>, read as those of every text.</summary>
+    private Dictionary<string, string> Translations(JsonElement parent, string name, string path, int max)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (Object(parent, "translations", path, required: false) is not { } translations)
+        if (Object(parent, name, path, required: false) is not { } translations)
             return result;
         foreach (var property in translations.EnumerateObject())
         {
-            var place = $"{Join(path, "translations")}.{property.Name}";
+            var place = $"{Join(path, name)}.{property.Name}";
             if (!Configured(property.Name, place))
                 continue;
             if (property.Value.ValueKind != JsonValueKind.String)
@@ -194,7 +197,7 @@ internal sealed partial class PmapReading
                 Fault(place, FileErrorCodes.TranslationNotText);
                 continue;
             }
-            if (Checked(property.Value.GetString(), place, "translations", max) is { } text)
+            if (Checked(property.Value.GetString(), place, name, max) is { } text)
                 result[property.Name] = text;
         }
         return result;

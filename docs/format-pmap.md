@@ -1,7 +1,7 @@
 <!-- format-pmap.md -->
-<!-- Le format .pmap 1.6 : structure, règles de cohérence, fiches d'étape, flux de valeur, placement, commentaires de présentation, référentiel de règles et numéros cités, caractères refusés, ouverture, copie, duplication (ADR 054, ADR 085, ADR 105, ADR 118, ADR 122, ADR 128) -->
+<!-- Le format .pmap 1.7 : structure, règles de cohérence, fiches d'étape, flux de valeur, placement, commentaires de présentation, référentiel de règles et numéros cités, caractères refusés, notes, marques et traductions de la 3.6, ouverture, copie, duplication (ADR 054, ADR 085, ADR 105, ADR 118, ADR 122, ADR 128) -->
 
-# Format de fichier `.pmap`, version 1.6
+# Format de fichier `.pmap`, version 1.7
 
 Un fichier `.pmap` décrit une carte de processus en couloirs : les acteurs (couloirs), les étapes, les flèches qui les
 relient, les rôles RACI, le détail des étapes (sous-cartes), en version 1.1 les traductions des étapes et des flèches et
@@ -11,24 +11,26 @@ le tracé choisi d'une flèche (ADR 091) ; en version 1.4 le résumé d'une cart
 (ADR 095) ; en version 1.5 ce que porte une copie entière (ADR 105) : les commentaires de présentation des étapes et des
 flèches, le glossaire du projet, le code et l'état d'un irritant ; en version 1.6 (Topogenia 3.5, ADR 118 et 128) le
 référentiel de règles du projet et les numéros des règles que cite une fiche (section 12). La 1.6 refuse aussi quelques
-caractères invisibles qui font afficher autre chose que ce qui est écrit (section 13). La version courante est la 1.6 ;
-les versions 1.1 à 1.6 sont lues. C'est le format léger de l'application, lisible et écrivable par une personne ou une
+caractères invisibles qui font afficher autre chose que ce qui est écrit (section 13) ; en version 1.7 (Topogenia 3.6) les
+notes d'une carte, d'une étape et d'une flèche, la marque « à vérifier », les traductions des textes que la 3.6 traduit et
+les noms d'outils traduits (section 14). La version courante est la 1.7 ; les versions 1.1 à 1.7 sont lues. C'est le format léger de l'application, lisible et écrivable par une personne ou une
 IA (D11) ; le paquet `.topogenia` (`docs/format-topogenia.md`) porte, lui, tout le projet. Ce qui change avec la 3.5,
 pour qui produit ou lit ces fichiers, est résumé dans `docs/nouveautes-3.5-formats.md`.
 
 - **Fichier > Télécharger une copie** produit le `.pmap` d'un projet (tout membre) ;
 - **Fichier > Ouvrir un fichier .pmap** crée un projet à partir d'un fichier (administrateur) ;
-- **Dupliquer le projet** passe par le même modèle, en mémoire, sans les fiches, avec les commentaires de présentation,
-  le glossaire et le référentiel de règles (administrateur).
+- **Dupliquer le projet** passe par le même modèle, en mémoire, sans les fiches ni les pièces jointes, avec les
+  commentaires de présentation, le glossaire, le référentiel de règles, les notes et les marques « à vérifier »
+  (administrateur).
 
 | Élément | Valeur |
 |---|---|
 | Extension | `.pmap` |
 | Contenu | JSON (RFC 8259), UTF-8 |
-| Schéma | `schemas/pmap-1.6.schema.json` (sous-ensemble de JSON Schema 2020-12, ADR 051) ; `schemas/pmap-1.5.schema.json`, `schemas/pmap-1.4.schema.json`, `schemas/pmap-1.3.schema.json`, `schemas/pmap-1.2.schema.json` et `schemas/pmap-1.1.schema.json` restent publiés |
+| Schéma | `schemas/pmap-1.7.schema.json` (sous-ensemble de JSON Schema 2020-12, ADR 051) ; `schemas/pmap-1.6.schema.json`, `schemas/pmap-1.5.schema.json`, `schemas/pmap-1.4.schema.json`, `schemas/pmap-1.3.schema.json`, `schemas/pmap-1.2.schema.json` et `schemas/pmap-1.1.schema.json` restent publiés |
 | Marqueur | `"format": "topogenia"` |
 | Plusieurs processus | La collection de modèles `.pmaps` (`docs/format-collection.md`, ADR 114) : une enveloppe dont chaque élément est un `.pmap` complet, tel quel ; 3.4 et suivantes |
-| Version | `"version": "1.6"`, écrite quand le fichier porte un référentiel de règles ou qu'une fiche cite un numéro de règle (section 12), `"1.5"` quand il porte un commentaire de présentation, un glossaire, le code ou l'état d'un irritant (section 11), `"1.4"` quand une carte porte un résumé ou qu'un élément porte une propriété du Makigami (classe de valeur, support, bornes de la durée, plan d'actions), `"1.3"` quand une flèche porte un tracé choisi, `"1.2"` sinon ; `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"` et `"1.1"` toujours lues, sans les propriétés des versions suivantes (AR-93 : aucun fichier 1.0 n'a été publié). L'application écrit ainsi la plus ancienne version qui porte le contenu : un projet sans règle part en 1.5 ou avant, qu'une version 3.4 ouvre encore |
+| Version | `"version": "1.7"`, écrite quand le fichier porte une note, une marque « à vérifier », une traduction d'un texte que la 3.6 traduit ou un nom d'outil traduit (section 14), `"1.6"` quand il porte un référentiel de règles ou qu'une fiche cite un numéro de règle (section 12), `"1.5"` quand il porte un commentaire de présentation, un glossaire, le code ou l'état d'un irritant (section 11), `"1.4"` quand une carte porte un résumé ou qu'un élément porte une propriété du Makigami (classe de valeur, support, bornes de la durée, plan d'actions), `"1.3"` quand une flèche porte un tracé choisi, `"1.2"` sinon ; `"1.6"`, `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"` et `"1.1"` toujours lues, sans les propriétés des versions suivantes (AR-93 : aucun fichier 1.0 n'a été publié). L'application écrit ainsi la plus ancienne version qui porte le contenu : un projet sans règle part en 1.5 ou avant, qu'une version 3.4 ouvre encore ; un projet sans note, sans marque et sans traduction de la 3.6 part en 1.6 ou avant, qu'une version 3.5 ouvre encore |
 
 Le schéma décrit la forme ; ce document ajoute les règles qu'un schéma ne sait pas dire (section 4, section 12.2). Un
 exemple minimal et un exemple complet sont dans `samples/minimal.pmap` et `samples/cloture-mensuelle.pmap`, un exemple
@@ -66,7 +68,7 @@ refusée avec la liste des propriétés possibles : une faute de frappe (`lable`
 | Propriété | Obligatoire | Règle |
 |---|---|---|
 | `format` | oui | `"topogenia"` |
-| `version` | oui | `"1.6"`, `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"` ou `"1.1"` : une propriété d'une version plus récente que celle du fichier y est inconnue (en 1.1, la fréquence `per_case` est refusée ; en 1.5, `rules` est refusé) |
+| `version` | oui | `"1.7"`, `"1.6"`, `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"` ou `"1.1"` : une propriété d'une version plus récente que celle du fichier y est inconnue (en 1.1, la fréquence `per_case` est refusée ; en 1.5, `rules` est refusé ; en 1.6, `notes` est refusé). La version est contrôlée avant toute autre propriété : un fichier d'une version que l'application ne lit pas est refusé pour sa version seule (`PMAP_VERSION`) |
 | `generated_by`, `generated_at` | non | Informatifs ; la copie écrit le nom du produit et la date UTC |
 | `project` | oui | Section 2.2 |
 | `map` | oui | Carte racine, section 2.3 |
@@ -86,15 +88,19 @@ refusée avec la liste des propriétés possibles : une faute de frappe (`lable`
 | `workday_hours` | non (1.2) | Journée de travail, de 1 à 24 heures ; 7 sans valeur |
 | `fte_hours_per_month` | non (1.2) | Heures d'un équivalent temps plein par mois, de 1 à 744 ; 151,67 sans valeur |
 | `glossary` | non (1.5) | Glossaire du projet, un terme par ligne, 4 000 caractères (section 11) |
+| `description_translations` | non (1.7) | La description dans les autres langues configurées (section 14) |
+| `tool_translations` | non (1.7) | Les noms d'outils du projet qui ont une traduction : `[{ "name", "translations" }]` (section 14) |
 
 ### 2.3 Carte, couloir, étape, flèche
 
 | Objet | Propriétés |
 |---|---|
-| Carte | `lanes` (1 à 200, de haut en bas, obligatoire), `steps`, `flows`, `summary` (1.4 : `{ "text", "translations" }`, une phrase de 200 caractères au plus sur une ligne, qui dit ce que montre la carte ; écrit seulement quand il la décrit telle qu'elle est, ADR 094) |
-| Couloir | `id`, `name` (150), `type` (`person` par défaut, `department`, `system`), `color` (`#RRGGBB`, minuscules acceptées et mises en majuscules ; absente : teinte du rang), `translations`, `headcount` (1.2 : effectif, entier de 0 à 100 000, jamais sur `system`) |
+| Carte | `lanes` (1 à 200, de haut en bas, obligatoire), `steps`, `flows`, `summary` (1.4 : `{ "text", "translations" }`, une phrase de 200 caractères au plus sur une ligne, qui dit ce que montre la carte ; écrit seulement quand il la décrit telle qu'elle est, ADR 094), `notes` (1.7 : les notes d'en-tête de la carte, section 14) |
+| Couloir | `id`, `name` (150), `type` (`person` par défaut, `department`, `system`), `color` (`#RRGGBB`, minuscules acceptées et mises en majuscules ; absente : teinte du rang), `translations`, `headcount` (1.2 : effectif, entier de 0 à 100 000, jamais sur `system`), `needs_review` (1.7 : la marque « à vérifier », section 14) |
 | Étape | `id`, `lane` (un couloir de sa carte), `label` (150), `type` (`task` par défaut, `decision`, `parallel`, `inclusive`, `wait`, `start`, `end`), `column` (0 à 10 000), `row` (0 à 50), `automation` (`manual` par défaut, `in_progress`, `automated`), `raci`, `sub_map`, `translations` (1.1), `sheet` (1.1), `volume` (1.2 : `{ "quantity", "period" }`, quantité de 0 à 1 000 000 par `day`, `week`, `month` ou `year`, seulement sur `start`), `value_class` (1.4, Makigami : `value_added`, `necessary`, `waste`, seulement sur une étape avec contenu : `task`, `decision`, `wait`), `comment` (1.5 : commentaire de présentation, section 11) |
-| Flèche | `source`, `target` (deux étapes de la même carte), `label` (60), `translations` (1.1), `share` (1.2 : part des dossiers en %, de 0 à 100, seulement sur une sortie de `decision` ou `inclusive`), `route` (1.3 : tracé choisi dans l'application, section 4, règle 9), `comment` (1.5 : commentaire de présentation, section 11) |
+| Flèche | `source`, `target` (deux étapes de la même carte), `label` (60), `translations` (1.1), `share` (1.2 : part des dossiers en %, de 0 à 100, seulement sur une sortie de `decision` ou `inclusive`), `route` (1.3 : tracé choisi dans l'application, section 4, règle 9), `comment` (1.5 : commentaire de présentation, section 11), `needs_review` et `notes` (1.7, section 14) |
+
+Une étape porte aussi, en 1.7, `needs_review` et `notes` (section 14).
 
 ## 3. Identifiants
 
@@ -140,7 +146,8 @@ tenue ; rien n'est créé tant que le fichier n'est pas entièrement correct.
    qu'elle garde.
 
 Ne bloquent pas : une étape sans flèche, une flèche qui entre dans un début ou sort d'une fin, plusieurs débuts ou fins.
-Un code de projet mal formé est ignoré (l'ouverture le demande) ; une sous-carte sans étape est ignorée.
+Un code de projet mal formé est ignoré (l'ouverture le demande) ; une sous-carte sans étape est ignorée, sauf si elle
+porte des notes d'en-tête (1.7, section 14.4).
 
 Chaque problème est rendu par son chemin (`map.steps[3].lane`), son code (`PMAP_COULOIR_INCONNU`, ou le code de la règle
 de saisie : `TEXTE_TROP_LONG`, `VALEUR_INVALIDE`...) et son message dans la langue de l'utilisateur, tiré des fichiers de
@@ -169,7 +176,7 @@ messages de l'application (A-3-72) ; la réponse `FICHIER_INVALIDE` porte `count
 
 Une étape détaillée porte sa carte dans `sub_map`, avec ses propres couloirs, étapes et flèches ; la sous-carte prend le
 libellé de l'étape pour nom. Pas de flèche entre une carte et sa sous-carte : l'étape détaillée fait le lien. Une copie
-omet les sous-cartes vides et ne va pas au-delà de 12 niveaux ; elle le signale alors (en-tête `X-Pmap-Warning:
+omet les sous-cartes vides (sans étape ni note) et ne va pas au-delà de 12 niveaux ; elle le signale alors (en-tête `X-Pmap-Warning:
 PMAP_PROFONDEUR_COUPEE`), sans troncature silencieuse.
 
 ## 8. Fiche d'une étape (`sheet`, 1.1)
@@ -204,12 +211,12 @@ vue, jamais ceux d'une autre version. La duplication ne copie jamais les fiches 
 |---|---|---|
 | `GET /api/projects/{id}/pmap?with_sheets=` | Lecteur | La copie en texte, nommée `CODE_Nom-court_aaaa-mm-jj.pmap` (A-1.2-16) ; en 1.6, le référentiel de règles entier et, avec les fiches, les numéros qu'elles citent (section 12) ; événement d'audit `project.exported` |
 | `GET /api/maps/{id}/pmap?purpose=` | Lecteur | La copie d'une carte et de ses cartes détaillées, avec les tracés et les fiches telles que l'utilisateur les voit : celle qu'une image SVG porte sur option (3.1, ADR 092) ; événement `project.exported` avec la portée `map`. `purpose` (ADR 106) : `copy` (par défaut) ou `bpmn`, la même copie, un fichier à garder, son événement disant son format ; `view`, ce que lit la vue BPMN 2.0, sans événement : la carte seule, sans ses niveaux, sans l'emplacement des documents ni ce qu'ajoute une copie entière, et sans nom de fichier (audit de la copie 64) ; `pdf`, ce que lit « Exporter le projet en PDF… » (ADR 113) : la carte et ses niveaux jusqu'à 12, les fiches telles que l'utilisateur les voit, le code et l'état de chaque irritant, sans l'emplacement des documents, ni commentaire, ni glossaire, sans nom de fichier, son événement disant le format `pdf`. En 1.6 (section 12) : les numéros des fiches écrites ; `copy`, `bpmn` et `pdf` portent les règles qu'elles citent, et pas de champ `rules` quand elles n'en citent aucune ; `view` ne porte jamais le référentiel |
-| `POST /api/maps/{id}/insert-pmap/preview` | Animateur | Corps `{ "content" }`, lu après le droit : ce que le fichier tient, ses niveaux et la place que la carte laisse, le libellé proposé, les langues écartées ; rien d'écrit (ADR 108) |
+| `POST /api/maps/{id}/insert-pmap/preview` | Animateur | Corps `{ "content" }`, lu après le droit : ce que le fichier tient, ses niveaux et la place que la carte laisse, le libellé proposé, les langues écartées, les outils qui porteraient le même nom (`shared_tools`, section 14.6) ; rien d'écrit (ADR 108) |
 | `POST /api/maps/{id}/insert-pmap` | Animateur, If-Match | Corps `{ "content", "label", "lane_id", "column", "row", "anchor_step_id", "position", "flow_id", "with_sheets" }`, lu après le droit : le fichier copié sous une nouvelle étape détaillée, tout ou rien, un Ctrl+Z ; les numéros que citent ses fiches sont gardés, son référentiel de règles n'est pas repris (1.6, section 12) ; événement `map.file_inserted` (ADR 108) |
 | `POST /api/steps/{id}/replace-pmap` | Animateur, If-Match | Corps `{ "content", "with_sheets" }`, lu après le droit : le détail de l'étape remplacé par le fichier, l'ancien à la corbeille ; comme l'insertion, les numéros des fiches gardés, le référentiel du fichier non repris ; événement `map.file_inserted` (ADR 108) |
 | `POST /api/projects/import-collection/preview` | Administrateur | Corps `{ "content" }`, une collection `.pmaps`, lu après le droit : par processus, son nom, sa langue, le code proposé libre, ses nombres, ses points à vérifier, ses fautes et son texte, que l'interface envoie ensuite à `import-pmap` une fois par processus coché ; rien d'écrit (ADR 114, `format-collection.md`) |
 | `POST /api/projects/import-pmap` | Administrateur | Corps `{ "content", "code", "name" }` : le code et le nom saisis l'emportent sur ceux du fichier, un nom changé perd les traductions du nom ; l'ouvreur est le seul animateur ; le référentiel de règles du fichier devient celui du projet créé (1.6, section 12) ; réponse 201 avec les nombres de cartes, couloirs, étapes, flèches et fiches et les incertitudes ; événement `project.imported` |
-| `POST /api/projects/{id}/duplicate` | Administrateur (la source lue) | Corps `{ "code", "name" }` : le modèle `.pmap` de la source, sans les fiches, ouvert comme un fichier ; traductions des étapes et des flèches, commentaires de présentation et glossaire gardés (1.5), référentiel de règles copié avec sa date de chargement (1.6) ; événement `project.duplicated` |
+| `POST /api/projects/{id}/duplicate` | Administrateur (la source lue) | Corps `{ "code", "name" }` : le modèle `.pmap` de la source, sans les fiches, ouvert comme un fichier ; traductions des étapes et des flèches, commentaires de présentation et glossaire gardés (1.5), référentiel de règles copié avec sa date de chargement (1.6), notes avec leurs traductions, marques « à vérifier » et traductions de la description gardées (1.7), aucune fiche ni aucune pièce jointe ; événement `project.duplicated` |
 
 Pour faciliter le copier-coller depuis une conversation avec une IA, l'ouverture accepte aussi un contenu entouré d'un
 bloc de code Markdown, la marque d'ordre des octets, les virgules en fin de liste et les commentaires `//`.
@@ -243,8 +250,15 @@ SVG inséré dans la page. Le texte obtenu suit la même route d'ouverture.
   seulement quand le fichier porte un référentiel ou qu'une fiche cite un numéro, la 1.5 ou avant sinon, pour qu'une
   version 3.4 ouvre encore les autres. Rien d'autre ne change : un fichier 1.5 est lu tel quel, nettoyé des caractères
   refusés.
+- `1.7` (Topogenia 3.6) : les notes d'une carte, d'une étape et d'une flèche (`notes`), la marque « à vérifier »
+  (`needs_review`), les traductions des textes que la 3.6 traduit, les noms d'outils traduits (`tool_translations`) et
+  l'identifiant facultatif d'une ligne du mode opératoire (`procedure[].id`), section 14. La copie écrit la 1.7 seulement
+  quand le fichier porte une note, une marque ou l'une de ces traductions, la 1.6 ou avant sinon, pour qu'une version 3.5
+  ouvre encore les autres. Rien d'autre ne change : un fichier 1.6 est lu tel quel.
 - Une version plus récente que celles-ci est refusée (`PMAP_VERSION`, avec les versions lues) : l'application doit être
-  mise à jour pour l'ouvrir. Une version 3.4 refuse ainsi un fichier 1.6 en entier, jamais lu à moitié.
+  mise à jour pour l'ouvrir. Une version 3.5 refuse ainsi un fichier 1.7 en entier, jamais lu à moitié. Depuis la 3.6, la
+  version est contrôlée avant toute autre propriété : un fichier d'une version future rend ce seul défaut, jamais celui
+  d'une propriété que l'application ne connaît pas encore.
 
 ## 11. Ce que porte une copie entière (1.5)
 
@@ -449,3 +463,176 @@ est refusé.
 (`docs/format-topogenia.md`, section 7) : `U+00A0` s'écrit `\u00A0`, un caractère hors du plan de base par ses deux
 substituts, et ses octets ne dépendent pas du moteur qui l'écrit (ADR 124 et 128). Un lecteur n'en exige rien : un `.pmap`
 n'est pas soumis à l'écriture canonique, tout JSON valide qui suit ces règles est lu.
+
+## 14. Notes, marques et traductions de la 3.6 (1.7)
+
+**Ce que c'est.** Une **note** est un texte libre accroché à une carte (son en-tête), à une étape ou à une flèche : une
+légende, une remarque relevée sur un tableau, un mot illisible à faire relire. La **marque « à vérifier »** dit qu'une
+personne doit relire un couloir, une étape, une flèche ou une note : une capture de tableau ou une proposition de l'IA la
+pose sur ce dont elle n'est pas sûre, et une personne la retire. La 3.6 traduit aussi des textes que les versions
+d'avant ne traduisaient pas : la description du projet, les textes d'une fiche, les lignes de son mode opératoire, les
+noms de ses documents, ses irritants, et les noms d'outils du projet. Un `.pmap` 1.7 porte tout cela.
+
+```json
+{
+  "format": "topogenia",
+  "version": "1.7",
+  "project": { "name": "Clôture", "description": "La clôture du mois.", "description_translations": { "en": "The month end." },
+    "tool_translations": [ { "name": "Tableur", "translations": { "en": "Spreadsheet" } } ] },
+  "map": {
+    "notes": [ { "text": "Légende : rouge = urgent", "ink_color": "red" } ],
+    "lanes": [ { "id": "c1", "name": "Comptable", "needs_review": true } ],
+    "steps": [
+      { "id": "e1", "lane": "c1", "label": "Extraire",
+        "notes": [ { "text": "Mot illisible", "needs_review": true, "offset": { "x": -30, "y": 45 }, "translations": { "en": "Unreadable word" } } ],
+        "sheet": { "purpose": "Sortir les chiffres.", "purpose_translations": { "en": "Get the figures." }, "tools": "Tableur",
+          "procedure": [ { "id": "op-1", "text": "Contrôler", "tool": "Tableur", "translations": { "en": "Check" } } ] } },
+      { "id": "e2", "lane": "c1", "label": "Valider" }
+    ],
+    "flows": [ { "source": "e1", "target": "e2", "needs_review": true, "notes": [ { "text": "Par courriel" } ] } ]
+  }
+}
+```
+
+### 14.1 Les propriétés
+
+| Propriété | Règle |
+|---|---|
+| `map.notes`, `step.notes`, `flow.notes` | Les notes de l'en-tête d'une carte, d'une étape, d'une flèche, dans leur ordre, qui est leur rang. Deux notes au même texte restent deux notes |
+| `note.text` | Obligatoire, un texte saisi de 2 000 caractères au plus |
+| `note.ink_color` | Facultatif, la couleur du feutre : `black`, `blue`, `red`, `green`, `orange`, `purple`, `yellow`, `pink` ou `other`, sans tenir compte de la casse. Un autre code n'est jamais refusé, quelle que soit sa longueur : il est lu comme `other` (le paquet `.topogenia`, lui, borne ce code à 60 caractères) ; un code vide, comme aucune couleur ; seuls les caractères refusés de la section 13 le font refuser, comme dans tout texte du fichier |
+| `note.needs_review` | Facultatif, la marque « à vérifier » de la note |
+| `note.offset` | Facultatif, `{ "x", "y" }` : le décalage de la note par rapport au centre de son étape ou au milieu de sa flèche, deux entiers de -600 à 600, les deux axes ensemble. **Interdit sur une note d'en-tête** (`map.notes`) |
+| `note.translations` | Facultatif, le texte de la note dans les autres langues configurées |
+| `lane.needs_review`, `step.needs_review`, `flow.needs_review` | Facultatif, la marque « à vérifier ». La copie ne l'écrit que posée, jamais `false` |
+| `project.description_translations` | La description du projet par langue ; sans description, elles ne sont pas gardées |
+| `project.tool_translations` | `[{ "name", "translations" }]` : un nom d'outil du projet (200 caractères) et ses traductions ; un nom une seule fois, sans tenir compte de la casse ; aucun séparateur d'outils, ni dans le nom ni dans ses traductions |
+| `sheet.actor_translations`, `sheet.purpose_translations`, `sheet.free_text_translations` | L'acteur, le but et le texte libre de la fiche par langue ; sans le texte d'origine, elles ne sont pas gardées |
+| `procedure[].id` | Facultatif, l'identifiant de la ligne, unique dans tout le fichier comme tout identifiant (section 3). Il sert à désigner une ligne quand deux lignes portent le même texte |
+| `procedure[].translations` | Le texte de la ligne par langue |
+| `outputs[].translations`, `inputs[].translations` | Le nom du document par langue |
+| `uses[].pain_point_translations`, `uses[].action_translations` | L'irritant et son action par langue |
+
+**Aucun séparateur dans un nom d'outil.** Un nom d'outil de `project.tool_translations`, ou sa traduction, ne contient
+aucun séparateur d'outils : la liste des outils d'une fiche, relue, le couperait en deux. Les séparateurs sont la
+virgule `,`, le point-virgule `;`, le retour à la ligne (U+000A, U+000D), `、` (U+3001), `，` (U+FF0C), `；` (U+FF1B)
+et `､` (U+FF64). Le point médian (U+30FB, U+FF65) et la barre oblique n'en sont pas : ils tiennent les parties d'un
+même nom. Le schéma et le lecteur refusent les mêmes ; un retour à la ligne au début ou à la fin d'un nom est retiré
+avant ce contrôle, comme tout blanc.
+
+**La longueur d'une traduction** suit son texte d'origine : la même borne pour les textes que la 3.5 traduisait, une fois
+et demie cette borne pour ceux que la 3.6 ajoute. Elle suit les règles de toute traduction d'un fichier : une langue
+configurée, jamais la langue d'origine.
+
+| Texte traduit | Longueur de la traduction, en caractères |
+|---|---|
+| Nom du projet, nom et résumé d'une carte | 200 |
+| Nom d'un couloir, libellé d'une étape | 150 |
+| Libellé d'une flèche | 60 |
+| Description du projet, acteur et but d'une fiche | 6 000 |
+| Texte libre d'une fiche | 30 000 |
+| Ligne du déroulé | 1 500 |
+| Nom d'un document, nom d'un outil | 300 |
+| Irritant, note | 3 000 |
+| Action d'un irritant | 750 |
+
+### 14.2 Ce que le fichier ne porte pas
+
+- **Aucune image, aucune pièce jointe.** Les images jointes à une carte restent dans le projet ; la copie compte celles
+  qu'elle laisse, pour que la personne le sache. Le paquet `.topogenia` (`docs/format-topogenia.md`) les emporte.
+- **D'une traduction, le texte seul** : ni sa provenance (saisie ou automatique) ni son témoin « à revoir ». Toute
+  traduction lue dans un fichier entre comme saisie par la personne qui l'ouvre.
+- **D'un acteur qui porte le nom du couloir de son étape, une traduction à lui.** La copie écrit la sienne, qui est celle
+  du couloir : qui lit le fichier sans l'application la trouve ainsi sur la fiche. À l'ouverture, `actor_translations` est
+  ignoré pour cet acteur : il prend les traductions que le fichier donne au couloir.
+- **Aucun identifiant du projet.** L'identifiant d'une ligne (`procedure[].id`) vaut dans le fichier seulement : à
+  l'ouverture, chaque note, chaque ligne et chaque nom d'outil reçoit un identifiant neuf.
+
+Le fichier porte le texte d'une traduction, pas son témoin « à revoir » : à l'ouverture, chaque traduction est
+tenue pour confirmée, sauf celles d'une flèche sans libellé, que l'application garde « à revoir » pour le libellé que la
+flèche prendra peut-être. La copie compte les traductions qu'elle écrit et qui portaient ce témoin, pour que l'écran
+le dise ; une copie « compatible 3.5 » ne compte que celles qu'elle garde.
+
+### 14.3 Ce que le lecteur vérifie
+
+Le schéma `schemas/pmap-1.7.schema.json` accepte, et le lecteur refuse :
+
+- plus de 2 000 notes dans le fichier, toutes cartes confondues (`NOTES_PROJET_LIMITE`, à `map`). C'est la seule borne
+  contrôlée : une carte peut en porter plus de 500, la borne qu'une personne rencontre en ajoutant une note à la main.
+  Dissoudre un détail peut amener une carte au-delà : la copie qu'on en fait doit se rouvrir ;
+- un décalage sur une note d'en-tête (vide ou sur un seul axe, le schéma le refuse déjà) ;
+- un nom d'outil écrit deux fois, sans tenir compte de la casse ;
+- une propriété de la 1.7 dans un fichier qui déclare une version plus ancienne : elle y est inconnue.
+
+Dans une **proposition** de l'assistant ou d'une capture de tableau, un texte de note de plus de 2 000 caractères n'est
+ni refusé ni tronqué : il est découpé en notes qui se suivent, ses traductions restant sur la première.
+
+### 14.4 Ce que chaque copie porte
+
+| Copie | Notes, marques, traductions de la 3.6 |
+|---|---|
+| **Télécharger une copie** (le projet), la copie d'une carte | Tout : notes de chaque carte, marques, traductions ; avec les fiches, leurs traductions et les noms d'outils qu'elles citent |
+| **Dupliquer le projet** | Les notes avec leurs traductions, les marques, les traductions de la description ; sans les fiches, donc sans leurs traductions ni les noms d'outils ; sans pièce jointe |
+| Une proposition appliquée à la carte ouverte | Ses notes s'ajoutent après celles de la carte, sans en retirer ni en réunir aucune, et ses marques se posent ; au-delà de 500 notes sur une carte ou de 2 000 dans le projet, elle est refusée entière, dès son aperçu. Les traductions s'écrivent sur les textes qu'elle n'a pas changés, jamais sur une traduction confirmée par une personne. Coller une copie entière comme proposition ajoute donc ses notes une seconde fois ; l'aperçu les liste |
+| Une proposition ouverte en nouveau projet | Les notes de la carte d'origine suivent : celles d'une étape ou d'une flèche gardée restent sur elle, avant celles de la proposition ; celles dont l'étape, la flèche ou la carte n'est pas reprise vont à l'en-tête, marquées « à vérifier », sans décalage. Aucune note n'est perdue. Les traductions de l'origine suivent aussi, pour chaque texte que la proposition n'a pas réécrit, et ce texte est dans la langue du nouveau projet (14.7). Une étape gardée garde aussi ce que la proposition omet de sa fiche, et son détail si la proposition ne change pas les niveaux |
+| La vue BPMN (la carte seule), le PDF de projet (la carte et ses détails) | Les notes, les marques et les traductions de ce que la copie montre, pour que la sortie les dessine et montre les fiches traduites |
+| Ce que lit l'assistant | Rien de tout cela ; ses textes sont dans la langue du fichier (14.7), sans traduction à côté |
+
+Les notes à la corbeille ne sont jamais copiées.
+
+Un détail sans étape qui porte des notes d'en-tête est écrit et relu avec ses notes ; sans note, il n'est pas écrit.
+Une copie « compatible 3.5 » ne l'écrit pas : ses notes sont comptées dans ce qu'elle laisse.
+
+### 14.5 Compatible 3.5
+
+Une version 3.5 de l'application refuse un fichier 1.7 en entier. Pour lui remettre un fichier, la copie peut être faite
+**« Compatible 3.5 »** : les notes, les marques et les traductions de la 3.6 sont laissées de côté, le fichier part en
+1.6 ou avant, et la copie rend le compte exact de ce qu'elle a laissé (notes, marques, traductions). Rien n'est retiré du
+projet. Un projet qui ne porte aucune de ces nouveautés part de lui-même en 1.6 ou avant, sans rien perdre.
+
+### 14.6 À l'ouverture et à l'insertion
+
+À l'ouverture, les notes sont créées dans la langue du fichier, dans l'ordre du fichier, avec leur couleur, leur marque
+et leur décalage ; les marques des couloirs, des étapes et des flèches sont posées. À l'insertion d'un fichier sous une
+étape, les notes prennent la langue du fichier (celle de la carte de l'étape quand le fichier n'en déclare pas), et une
+traduction vers une langue que l'application n'a pas est écartée, comme pour les autres textes ; à l'ouverture, elle
+est un défaut du fichier, rendu à sa place.
+
+Un nom d'outil appartient au projet et n'a que sa langue. À l'insertion d'un fichier d'une autre langue, un outil que le
+fichier traduit dans la langue du projet y prend ce nom, dans la fiche comme sur la ligne, et son nom d'origine devient
+sa traduction : aucun des deux n'est perdu. Un outil que le projet a déjà sous ce nom est repris, avec la traduction
+qu'il a, et la fiche le cite comme le projet l'écrit. Un outil que le fichier ne traduit pas dans cette langue garde
+son nom. Un outil qu'aucune fiche du fichier ne cite n'est pas repris et ne gêne aucun autre.
+
+**Deux outils ne deviennent jamais un seul.** Quand plusieurs outils cités par les fiches porteraient le même nom dans la
+langue du projet (`Scale` et `Weighbridge` traduits tous deux par « Balance », ou un outil traduit par le nom d'un autre),
+chacun garde son nom d'origine. L'insertion n'est pas refusée : l'aperçu nomme ces outils et le nom qu'ils auraient eu
+(`shared_tools` : `[{ "name", "tools" }]`), l'insertion et le remplacement aussi quand les fiches sont reprises. La
+personne les renomme ensuite dans leurs fiches si elle le souhaite.
+
+### 14.7 Une seule langue par fichier
+
+Un fichier a une langue, celle de son projet (`project.language`), et une ouverture lit tous ses textes dans cette
+langue. Un projet peut pourtant tenir des textes d'une autre langue : un couloir, une étape, une flèche, un résumé, un
+commentaire de présentation, une note, un document ou un point de douleur d'un détail inséré depuis un fichier d'une
+autre langue, ou la version validée d'une fiche écrite avant un changement de la langue d'origine. Pour un tel texte,
+quand sa traduction vers la langue du fichier existe, le fichier porte cette traduction comme texte, et le texte
+d'origine comme traduction dans sa propre langue : aucun des deux n'est perdu, chacun garde sa langue. Sans traduction
+vers la langue du fichier, le texte reste tel quel. Un fichier ne porte jamais de traduction vers sa propre langue ; un
+lecteur qui en reçoit une l'ignore, y compris pour un nom d'outil.
+
+- **Les outils d'une fiche** (`tools` et `tool`) suivent la même règle. Leurs noms dans l'autre langue sont dans
+  `tool_translations`, une fois pour tout le projet.
+- **Une traduction plus longue que la borne d'un texte** (une traduction peut la dépasser de moitié) n'en prend pas la
+  place : l'ouverture refuserait le fichier. Le texte reste dans sa langue, et cette traduction n'est pas écrite. La
+  copie et la duplication le comptent parmi les traductions non reprises. Le PDF, le `.bpmn` et la vue BPMN, que rien ne
+  rouvre, n'ont pas cette borne : chaque texte y est dans la langue du fichier.
+- **Ce que lit l'assistant** suit la même règle, sans traduction à côté du texte. La fiche dont il range les notes garde
+  les mots dans lesquels elles ont été saisies ; les noms et les libellés de la carte gardent aussi les leurs, avec leurs
+  traductions, une proposition se comparant à la carte dans ces mots.
+- **Une proposition ouverte en nouveau projet** suit la même règle, vers la langue qu'elle déclare. Un couloir, une étape,
+  une flèche, un résumé ou la description que la proposition n'a pas réécrits prennent leur texte dans cette langue, et
+  leurs mots d'origine restent comme traduction : l'étape « Set the block » d'un détail anglais s'appelle « Poser la
+  cale » dans le nouveau projet français, « Set the block » restant sa traduction anglaise. Une traduction que donne la
+  proposition l'emporte. Sans traduction vers cette langue, le texte reste tel quel ; un texte réécrit ne reprend aucune
+  traduction. Un couloir dont l'identifiant a changé se retrouve par son nom.

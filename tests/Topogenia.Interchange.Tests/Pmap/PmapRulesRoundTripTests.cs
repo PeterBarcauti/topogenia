@@ -148,7 +148,7 @@ public sealed class PmapRulesRoundTripTests
                 "flows": [] } }
             """, Languages, "ACI");
 
-        var opened = Opened(Format.Build(Context(), Format.Carry(proposal, origin, origin.RootMap.Id, _ => Facilitator), "PRO", "Proposition", Inputs()));
+        var opened = Opened(Format.Build(Context(), Format.Carry(proposal, origin, origin.RootMap.Id, _ => Facilitator, new PmapExtras([], [])), "PRO", "Proposition", Inputs()));
 
         Assert.Equal(Rules(origin), Rules(opened));
         Assert.Equal(Header(origin), Header(opened));

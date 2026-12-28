@@ -12,7 +12,7 @@ import { Button } from '../shared/ui/Button.tsx';
 import { Icon } from '../shared/ui/Icon.tsx';
 import { Menu } from '../shared/ui/Menu.tsx';
 import { MENU_WIDTH } from '../shared/ui/menuPlacement.ts';
-import { openHelp } from './help.ts';
+import { holdHelp, openHelp } from './help.ts';
 import { useProfile } from './profile/ProfileProvider.tsx';
 import { readSheet, ShortcutsSheet } from './ShortcutsOnDemand.tsx';
 import { UPDATE_COMMAND, openUpdate, updateItem } from './siteLinks.ts';
@@ -28,9 +28,10 @@ export function HelpMenu() {
   const shown = useStore(shortcutsPanel, (state) => state.open);
   const profile = useProfile((state) => state.profile);
   const update = updateItem(profile, i18n.language);
-  // Not in the full screen of a presentation: the new tab would take the browser out of it and end the presentation (audit I-13).
+  // Not in the full screen of a presentation: the new tab would take the browser out of it and end the presentation (audit I-13); the stage says so (F-290).
   useGlobalShortcut('F1', () => {
     if (document.fullscreenElement == null) openHelp(i18n.language);
+    else holdHelp();
   });
   const close = () => { shortcutsPanel.getState().setOpen(false); };
   // The sheet is read once the page is shown, out of its first file: asked for, by ? or this menu, it opens at once.

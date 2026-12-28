@@ -4,6 +4,7 @@
 import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { sentences } from '../../../shared/i18n/assembly.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import type { StreamWriting } from '../../map/model/valueStream.ts';
 import type { StateComparisonView } from '../api/milestonesApi.ts';
@@ -30,7 +31,7 @@ function Notes({ view }: { view: StateComparisonView }) {
       )}
       {view.role === 'contributor' && <p className="comparison-note" data-testid="comparison-contributor">{t('comparison.contributor')}</p>}
       {difference.truncated && (
-        <p className="comparison-note" data-testid="comparison-truncated">{`${t('comparison.truncated')} ${t('comparison.marks_partial')}`}</p>
+        <p className="comparison-note" data-testid="comparison-truncated">{sentences([t('comparison.truncated'), t('comparison.marks_partial')], t)}</p>
       )}
     </>
   );
@@ -56,7 +57,7 @@ function Content({ view, writing, onShow }: { view: StateComparisonView; writing
       {/* The contract marks is_empty optional (a computed member of the core): no count at all says it as well. */}
       {(view.difference.is_empty ?? view.difference.counts.length === 0) ? <p className="comparison-none" data-testid="comparison-none">{t('comparison.none')}</p> : (
         <>
-          <ChangeList groups={groups} onShow={onShow} />
+          <ChangeList groups={groups} languages={{ before: view.difference.before_language, after: view.difference.after_language }} onShow={onShow} />
           <Legend />
         </>
       )}

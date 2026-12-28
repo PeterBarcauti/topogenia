@@ -96,16 +96,21 @@ public static class CommentWorkbook
     /// with the errors of all by line, under the key of the core (<see cref="TranslationImport.ErrorsDetail"/>); the
     /// outcome counts, as the core does, the translations retained of all that change something (Written) and those
     /// that change nothing (Unchanged, <see cref="CommentRows.ChangesNothing"/>), and lists the rows ignored of all, by line.
+    /// A translation typed by hand that the workbook brings back as it is stays typed by hand, where the core writes every
+    /// cell it retains as automatic: one "to review" is confirmed, and counts as written; one that was not is as it was,
+    /// and counts as unchanged (<see cref="HandTypedTranslations"/>).
     /// </summary>
     public static TranslationImportResult Import(ProjectWorkspace workspace, OperationContext context, TranslationScope scope,
         IReadOnlyList<TranslationRow> rows, LanguageSettings languages, CommentImportPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
         EnsureBound(rows);
+        var texts = WithLiveLineEnds(workspace, [.. rows.Where(row => !IsComment(row) && !FlowCommentWorkbook.IsComment(row))]);
+        var typed = HandTypedTranslations.Read(workspace, texts);
         TranslationImportResult core;
         try
         {
-            core = TranslationImport.Import(workspace, context, scope, [.. rows.Where(row => !IsComment(row) && !FlowCommentWorkbook.IsComment(row))], languages);
+            core = TranslationImport.Import(workspace, context, scope, texts, languages);
         }
         catch (DomainException refusal) when (refusal.Code == ErrorCodes.InvalidTranslations && plan.Errors.Count > 0)
         {
@@ -114,12 +119,34 @@ public static class CommentWorkbook
         }
         if (plan.Errors.Count > 0)
             throw Invalid(plan.Errors);
+        var asTheyWere = typed.PutBack(context, languages);
         var changing = plan.Rows.Count(row => !CommentRows.ChangesNothing(row));
-        return new TranslationImportResult(core.Written + changing, [.. core.Ignored.Concat(plan.Ignored).OrderBy(entry => entry.Line)])
+        return new TranslationImportResult(core.Written - asTheyWere + changing, [.. core.Ignored.Concat(plan.Ignored).OrderBy(entry => entry.Line)])
         {
-            Unchanged = core.Unchanged + plan.Rows.Count - changing,
+            Unchanged = core.Unchanged + asTheyWere + plan.Rows.Count - changing,
         };
     }
+
+    /// <summary>
+    /// The rows of the closed core, each with the original of now when the one it brings is the same but for its ends of
+    /// line: a cell keeps one character for them, where a text may mix two, and the core compares the two texts as they
+    /// are (TEXTE_MODIFIE). A workbook without a text of several lines reads nothing more.
+    /// </summary>
+    private static IReadOnlyList<TranslationRow> WithLiveLineEnds(ProjectWorkspace workspace, IReadOnlyList<TranslationRow> rows)
+    {
+        if (!rows.Any(HasLines))
+            return rows;
+        var live = TranslationCatalog.List(workspace, TranslationScope.All, []).ToDictionary(text => (text.Type, text.Id, text.Field));
+        return [.. rows.Select(row => HasLines(row) && HandTypedTranslations.TextOf(row) is { } named && live.TryGetValue(named, out var text)
+            && PresentationCommentRules.SameText(OriginalOf(row, text.Language), text.Original) ? row with { Original = text.Original } : row)];
+    }
+
+    /// <summary>The original a row brings, read in the column of the language of origin when it has none, as the core reads it.</summary>
+    private static string? OriginalOf(TranslationRow row, string language) =>
+        string.IsNullOrWhiteSpace(row.Original) ? row.Translations?.GetValueOrDefault(language) : row.Original;
+
+    private static bool HasLines(TranslationRow row) =>
+        (string.IsNullOrWhiteSpace(row.Original) ? row.Translations?.Values ?? [] : [row.Original]).Any(text => text is not null && text.AsSpan().ContainsAny('\r', '\n'));
 
     private static DomainException Invalid(IReadOnlyList<TranslationRowError> errors) =>
         new(ErrorCodes.InvalidTranslations, RefusalKind.Invalid, new Dictionary<string, object?>

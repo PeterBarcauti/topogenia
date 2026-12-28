@@ -4,8 +4,8 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
-import { showEditor } from '../../../test/editor.tsx';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
+import { settleTexts, showEditor } from '../../../test/editor.tsx';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { laneOf, replyOf, sampleMap } from '../../../test/maps.ts';
 
@@ -118,5 +118,56 @@ describe('the Matrix button and the matrix (B-2.1-32, B-2.11-14, B-2.11-18, B-6-
       editor.floating.getState().open({ kind: 'matrix' });
     });
     expect([screen.getByText('Aucune étape à afficher.').tagName, screen.getByTestId('raci-matrix-copy')]).toEqual(['P', expect.objectContaining({ disabled: true })]);
+  });
+});
+
+describe('the head of the RACI panel and the legend of the matrix, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', async () => {
+    const { panel } = await openPanel('s3');
+    expect(panel.querySelector('.raci-panel-title')?.textContent).toBe('VIS-E003 · Conforme ?');
+  });
+
+  it('the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    const { panel, editor } = await openPanel('s3');
+    expect(panel.querySelector('.raci-panel-title')?.textContent).toBe('VIS-E003・Conforme ?');
+    act(() => {
+      editor.floating.getState().open({ kind: 'matrix' });
+    });
+    expect(screen.getByTestId('raci-matrix-legend').textContent).toBe('R：実行者・A：承認者・C：相談先・I：報告先');
+  });
+});
+
+describe('the head of the RACI panel keeps the language of the interface, whatever the language the map is shown in (task 2.22, reprise c r1 bis)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The head of the panel of s3, its label as given, the interface and the map shown in the languages given. */
+  async function headIn(screenLanguage: string, shown: string, label: { label: string; source_language: string }): Promise<string | undefined> {
+    await loadLanguage('ja');
+    await i18next.changeLanguage(screenLanguage);
+    const sample = map();
+    const { canvas, editor } = await showEditor({ ...sample, steps: sample.steps.map((step) => (step.id === 's3' ? { ...step, ...label, translations: {} } : step)) });
+    act(() => {
+      editor.store.getState().show({ language: shown, origin: label.source_language, locked: false });
+      editor.preferences.getState().set('showRaci', true);
+    });
+    fireEvent.click(canvas.querySelector('.react-flow__node[data-id="s3"]') as HTMLElement, { clientX: 200, clientY: 300 });
+    await settleTexts();
+    return screen.getByTestId('raci-panel').querySelector('.raci-panel-title')?.textContent;
+  }
+
+  it('the interface in French, a Japanese label, the map shown in Japanese: the middle dot between spaces', async () => {
+    expect(await headIn('fr', 'ja', { label: '適合', source_language: 'ja' })).toBe('VIS-E003 · 適合');
+  });
+
+  it('the interface in Japanese, a French label, the map shown in French: the Japanese middle dot', async () => {
+    expect(await headIn('ja', 'fr', { label: 'Conforme ?', source_language: 'fr' })).toBe('VIS-E003・Conforme ?');
   });
 });

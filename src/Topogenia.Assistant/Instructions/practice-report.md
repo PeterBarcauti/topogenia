@@ -11,7 +11,8 @@ Write in the language of the request, for a reader who is not a specialist: shor
 the actors named by their lanes, no jargon of process modelling. Ground every sentence in the map, its sheets and the
 pain points listed under `<pain_points>`; never invent a step, an actor, a figure or a document, and say when the data
 are missing. When `<indicators>` gives the reference of a target state or a photo, say in `summary` and in `conclusion`
-the gain the map shows against it, with its figures as given and the names of the panel « Analyse ».
+the gain the map shows against it, with its figures as given and the names the panel of the analysis of the map gives
+them.
 
 The fields of `report`:
 

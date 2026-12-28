@@ -6,7 +6,6 @@ using Topogenia.Application.Commands;
 using Topogenia.Application.Ports;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Model;
-using Topogenia.Domain.Structure;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 
@@ -17,8 +16,9 @@ public sealed record JournalResult(Guid OperationId, string Kind);
 
 /// <summary>
 /// What undo and redo share: the stack of the user on the map is read under the lock (<see cref="PrepareAsync"/>), the
-/// domain replays it (`UndoReplay`), and a refusal (OPERATION_DEPASSEE, CARTE_MODIFIEE) clears the stacks of the user on
-/// the map in a unit of its own (AR-05). An empty stack is INTROUVABLE: there is nothing to undo or to redo.
+/// domain replays it (`UndoReplay`, beside the translations written since: <see cref="ReplayedTranslations"/>), and a
+/// refusal (OPERATION_DEPASSEE, CARTE_MODIFIEE) clears the stacks of the user on the map in a unit of its own (AR-05). An
+/// empty stack is INTROUVABLE: there is nothing to undo or to redo.
 /// </summary>
 public abstract class JournalCommand : ProjectCommand<JournalResult>
 {
@@ -68,7 +68,7 @@ public sealed class UndoCommand(Guid mapId) : JournalCommand(mapId)
     public override JournalResult Execute(ProjectWorkspace workspace, OperationContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        UndoReplay.Undo(workspace, context.Replaying(Chain!.RootId), ChangeSetJson.Read(Latest.ForwardJson));
+        ReplayedTranslations.Undo(workspace, context.Replaying(Chain!.RootId), ChangeSetJson.Read(Latest.ForwardJson));
         return new JournalResult(Chain!.RootId, Latest.Kind);
     }
 
@@ -95,7 +95,7 @@ public sealed class RedoCommand(Guid mapId) : JournalCommand(mapId)
     public override JournalResult Execute(ProjectWorkspace workspace, OperationContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        UndoReplay.Redo(workspace, context.Replaying(Chain!.RootId), ChangeSetJson.Read(Latest.ForwardJson), ChangeSetJson.Read(Latest.InverseJson));
+        ReplayedTranslations.Redo(workspace, context.Replaying(Chain!.RootId), ChangeSetJson.Read(Latest.ForwardJson), ChangeSetJson.Read(Latest.InverseJson));
         return new JournalResult(Chain!.RootId, Latest.Kind);
     }
 

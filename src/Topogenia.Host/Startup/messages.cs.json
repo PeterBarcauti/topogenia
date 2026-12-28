@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "Cesta k datovému souboru není podporována ({place}): zvolte složku na disku počítače.",
   "FICHIER_LIENS_PHYSIQUES": "Datový soubor má více názvů (pevné odkazy): vytvořte jeho prostou kopii na disku počítače.",
   "MIGRATION_SANS_SAUVEGARDE": "Záloha před aktualizací selhala ({failure}): datový soubor nebyl aktualizován a aplikace se ukončuje. Zkontrolujte volné místo a oprávnění ke složce záloh.",
+  "MIGRATION_ECHOUEE": "Aktualizace datového souboru nebyla dokončena: nebyla uložena žádná změna a těsně předtím byla vytvořena záloha ve složce {folder}. Spusťte aplikaci znovu.",
+  "MIGRATION_EN_COURS": "Probíhá aktualizace datového souboru: nezavírejte aplikaci.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Tento datový soubor je ve složce, kterou mohou číst ostatní účty tohoto počítače ({folder}). Aktualizace nejprve vytvoří jeho zálohu a poté vymaže historii vrácení zpět (Ctrl+Z); starší verze aplikace pak už tento soubor nebude moci otevřít. Aktualizovat nyní?",
+  "MIGRATION_CONFIRMER": "Aktualizovat",
+  "MIGRATION_ANNULER": "Zrušit",
   "MODE_SERVEUR_SQLITE": "Serverový režim vyžaduje SQL Server: SQLite je povolen jen v desktopovém režimu.",
   "PARAMETRES_INVALIDES": "Soubor nastavení settings.json není platný ({property}): opravte ho nebo ho odstraňte.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "Zvolená záloha už neexistuje.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "Soubor {file} už existuje: zvolte jiný název, export nikdy nepřepisuje existující soubor.",
   "IMPORT_FICHIER_INTROUVABLE": "Soubor {file} nebyl nalezen.",
   "EXPORT_FAIT": "Projekt {code} byl exportován do {file}.",
-  "IMPORT_FAIT": "Balíček importován: projekt {code} byl vytvořen."
+  "IMPORT_FAIT": "Balíček importován: projekt {code} byl vytvořen.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Tato zkušební verze odmítá otevřít vaši běžnou složku s daty: spouštějte ji pouze přes zkušební spouštěč se samostatnou složkou. Nic nebylo otevřeno ani změněno."
 }

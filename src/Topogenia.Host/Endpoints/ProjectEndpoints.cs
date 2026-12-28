@@ -57,8 +57,14 @@ public static class ProjectEndpoints
             var package = await api.ExportAsync(id, body, token);
             if (package.ContentSha256 is { } hash)
                 response.Headers[ExchangeApi.ContentHashHeader] = hash;
+            if (package.FormatVersion is { } version)
+                response.Headers[ExchangeApi.FormatVersionHeader] = version;
+            response.Headers[ExchangeApi.LeftOutHeader] = ExchangeApi.LeftOutValue(package.LeftOut);
             return TypedResults.File(package.Content, ExchangeApi.ExportMediaType, package.FileName);
         }).Produces(StatusCodes.Status200OK, typeof(Stream), ExchangeApi.ExportMediaType);
+        // What the export of the same body would leave out, counted before the person confirms (3.6, lot 13, Q4).
+        projects.MapPost("/{id:guid}/export/left-out", async (Guid id, ExportPackageBody body, ExchangeApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.LeftOutAsync(id, body, token)));
         // The search of a word in the whole project (3.4, lot 2, ADR 110): the word in the body of a POST, never in the
         // address that the logs of IIS write; 4 KB at most, refused before it is read.
         projects.MapPost("/{id:guid}/search", async (Guid id, SearchBody body, ProjectApi api, CancellationToken token) =>
@@ -88,14 +94,19 @@ public static class ProjectEndpoints
     /// </summary>
     private static void MapPmapRoutes(RouteGroupBuilder projects)
     {
-        projects.MapGet("/{id:guid}/pmap", async (Guid id, [FromQuery(Name = "with_sheets")] string? withSheets, PmapApi api, HttpResponse response,
-            CancellationToken token) =>
+        projects.MapGet("/{id:guid}/pmap", async (Guid id, [FromQuery(Name = "with_sheets")] string? withSheets,
+            [FromQuery(Name = "compatible_35")] string? compatible35, PmapApi api, HttpResponse response, CancellationToken token) =>
         {
-            var copy = await api.CopyAsync(id, withSheets, token);
+            var copy = await api.CopyAsync(id, withSheets, compatible35, token);
             if (copy.DepthCut)
                 response.Headers[PmapApi.WarningHeader] = PmapApi.DepthTruncatedWarning;
+            response.Headers[PmapApi.LeftOutHeader] = PmapApi.LeftOutValue(PmapLeftOutView.Of(copy));
             return TypedResults.File(System.Text.Encoding.UTF8.GetBytes(copy.Content), "text/plain; charset=utf-8", copy.FileName);
         }).Produces(StatusCodes.Status200OK, typeof(Stream), "text/plain");
+        // What the copy of the same options would leave out, counted before the person confirms (3.6, lot 13, Q4).
+        projects.MapGet("/{id:guid}/pmap/left-out", async (Guid id, [FromQuery(Name = "with_sheets")] string? withSheets,
+            [FromQuery(Name = "compatible_35")] string? compatible35, PmapApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.LeftOutAsync(id, withSheets, compatible35, token)));
         projects.MapPost("/import-pmap", async (HttpRequest request, PmapApi api, CancellationToken token) =>
         {
             var opened = await api.OpenAsync(request, token);
@@ -110,6 +121,8 @@ public static class ProjectEndpoints
             var duplicated = await api.DuplicateAsync(id, body, token);
             if (duplicated.DepthCut)
                 response.Headers[PmapApi.WarningHeader] = PmapApi.DepthTruncatedWarning;
+            // The images of the source, which a duplication never takes (AR-10), are announced and never dropped silently.
+            response.Headers[PmapApi.LeftOutHeader] = PmapApi.LeftOutValue(PmapLeftOutView.Of(duplicated));
             return TypedResults.Created($"/api/projects/{duplicated.Id}", duplicated);
         });
         MapSnapshotRoutes(projects);
@@ -131,7 +144,7 @@ public static class ProjectEndpoints
     }
 
     /// <summary>
-    /// The import of a package (spec 7.3, ADR 052): its body is the package, 100 MB at most, refused before it is read, and
+    /// The import of a package (spec 7.3, ADR 052): its body is the package, 120 MB at most, refused before it is read, and
     /// read only once its options and its right are checked.
     /// </summary>
     private static void MapImportRoutes(RouteGroupBuilder projects)

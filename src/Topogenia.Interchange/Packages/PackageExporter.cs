@@ -35,6 +35,7 @@ public sealed class PackageExporter : IPackageExporter
         {
             BaselineProjectCode = request.BaselineProjectCode, Comments = request.Comments, FlowComments = request.FlowComments,
             Voices = request.Voices, MilestoneContents = request.MilestoneContents,
+            AttachmentContents = request.AttachmentContents, Compatible35 = request.Compatible35,
         };
     }
 
@@ -42,12 +43,13 @@ public sealed class PackageExporter : IPackageExporter
     /// The entries without the people, the translations, the photos nor the source of a target state (ADR 095, P3d),
     /// without what is kept beside the workspace, which the writer is not given here: the comments of presentation
     /// (ADR 099), the voices of the project (ADR 103) and the milestones (ADR 120); and without any number of a rule nor the
-    /// rule set (consigne 2.06): each frozen version is described without its numbers.
+    /// rule set (consigne 2.06): each frozen version is described without its numbers. The description keeps the shape of
+    /// the format 2.5: nothing the format 2.6 adds (notes, attachments, identifiers, marks) is described.
     /// </summary>
     public IReadOnlyList<PackageText> Describe(ProjectWorkspace workspace)
     {
         ArgumentNullException.ThrowIfNull(workspace);
-        return PackageWriter.Entries(workspace, new Dictionary<Guid, string>(), new PackageOptions(WithoutPeople: true) { WithoutRules = true })
+        return PackageWriter.Entries(workspace, new Dictionary<Guid, string>(), new PackageOptions(WithoutPeople: true) { WithoutRules = true, Compatible35 = true })
             .Where(entry => entry.Path != PackageFormat.Translations)
             .Select(entry => new PackageText(entry.Path,
                 Encoding.UTF8.GetString(entry.Path == PackageFormat.Project ? SnapshotEntries.Without(entry.Content) : entry.Content)))

@@ -5,11 +5,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../api/client.ts';
 import { App } from '../../app/App.tsx';
-import { i18next } from '../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../shared/i18n/i18n.ts';
 import { toasts } from '../../shared/ui/toasts.ts';
 import { callsTo, fakeApi, type FakeReply, type FakeRoutes } from '../../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../../test/profiles.ts';
 import type { ProjectItem } from './focus.ts';
+import { TrashSection } from './TrashSection.tsx';
 
 const VIS: ProjectItem = {
   id: 'p-vis', code: 'VIS', name: 'Visites', source_language: 'fr', name_translations: {}, description: null, classification: 'internal', root_map_id: 'm-vis', role: 'facilitator',
@@ -165,5 +166,38 @@ describe('the deletion of a project (B-1.3-21 to B-1.3-23)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mettre à la corbeille' }));
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Modifié par Léa Petit.');
     expect(screen.getByRole('button', { name: 'Mettre à la corbeille' })).toBeEnabled();
+  });
+});
+
+describe('the count of the trash, by the language of the screen (task 2.22, reprise b)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  /** The heading of the trash of two projects, in a language. */
+  async function headingIn(language: string): Promise<string | null> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    const { unmount } = render(<TrashSection trash={{ retention_days: 30, projects: [OLD, { ...OLD, id: 't-x', code: 'XYZA' }] }} isAdmin={false} onChange={() => undefined} />);
+    const heading = screen.getByRole('heading').textContent;
+    unmount();
+    return heading;
+  }
+
+  it('gives it between full-width parentheses without a space in Japanese, in the English form in Chinese', async () => {
+    expect([await headingIn('ja'), await headingIn('zh'), await headingIn('fr')]).toEqual(['ごみ箱（2）', '回收站 (2)', 'Corbeille (2)']);
+  });
+});
+
+describe('the facts of a line of the trash, by the language of the screen (task 2.22, reprise c)', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  it('joins the steps and the deletion by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    render(<TrashSection trash={{ retention_days: 30, projects: [OLD] }} isAdmin={false} onChange={() => undefined} />);
+    expect(screen.getByTestId('trash-OLDA')).toHaveTextContent('4 ステップ・2026/10/20 に Léa Petit が削除・2026/11/19 に完全に削除');
   });
 });

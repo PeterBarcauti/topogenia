@@ -1,8 +1,10 @@
 // ruleIds.ts
-// The numbers of the rules a sheet cites (contract A, section 5.1): one to 40 characters of a closed set, compared exactly, 50 at most, none twice; a fault names the number and its character and never takes it away, the sheet then saved with its valid numbers alone; what a typing ends, and the rules of the rule set proposed for what is typed.
+// The numbers of the rules a sheet cites (contract A, section 5.1): one to 40 characters of a closed set, compared exactly, 50 at most, none twice; a fault names the number and its character and never takes it away, the sheet then saved with its valid numbers alone; what a typing ends, at the separators an input method types too, a number typed in full width cited in ASCII (decision 152, amendment 1), and the rules of the rule set proposed for what is typed.
 
 import { isApiError } from '../../../api/errors.ts';
+import { foldFullWidth } from '../../../shared/text/fullWidth.ts';
 import type { RuleStatus } from '../../rules/model/rulesTypes.ts';
+import { SEPARATORS } from './draft.ts';
 
 /** The numbers a sheet cites at most, as the host keeps them. */
 export const RULES_MAX = 50;
@@ -82,22 +84,33 @@ export function unsavedRuleIds(ids: readonly string[]): string[] {
 /** Whether the host refused the sheet for its rules (VALEUR_INVALIDE on the field « rules »): said under the field. */
 export const isRulesRefusal = (failure: unknown): boolean => isApiError(failure, 'VALEUR_INVALIDE') && failure.details.field === 'rules';
 
-/** What a typing gives: the numbers it ends, before its last comma, semicolon or line break, and what is still being typed after it. */
+/**
+ * A number as the field cites it (decision 152, amendment 1): without the spaces around it, the full width form of each
+ * character of the set in ASCII, its case kept; any other character stays as typed, for its fault to name it. Folded
+ * when the number is cited, never while it is typed.
+ */
+export function citedRuleId(typed: string): string {
+  return foldFullWidth(typed.trim(), ALLOWED);
+}
+
+/** What a typing gives: the numbers it ends, before its last separator, as they are cited, and what is still being typed after it. */
 export function typedRuleIds(text: string): { readonly ended: readonly string[]; readonly typing: string } {
-  const parts = text.split(/[,;\n]/);
-  return { ended: parts.slice(0, -1).map((part) => part.trim()).filter((part) => part !== ''), typing: parts.at(-1) ?? '' };
+  const parts = text.split(SEPARATORS);
+  return { ended: parts.slice(0, -1).map(citedRuleId).filter((part) => part !== ''), typing: parts.at(-1) ?? '' };
 }
 
 /**
- * The rules proposed for what is typed: the numbers that start with it, then the titles that hold it, whatever the case;
- * those cited aside, the retired ones after all the others (cross review 2, R2-10).
+ * The rules proposed for what is typed: the numbers that start with it as it would be cited, then the titles that hold
+ * it as it is written, whatever the case; those cited aside, the retired ones after all the others (cross review 2,
+ * R2-10; decision 152, amendment 1).
  */
 export function proposedRules(rules: readonly KnownRule[], typing: string, cited: readonly string[]): KnownRule[] {
-  const text = typing.trim().toLocaleLowerCase();
+  const text = typing.trim().toLowerCase();
   if (text === '') return [];
+  const number = citedRuleId(typing).toLowerCase();
   const open = rules.filter((rule) => !cited.includes(rule.id));
-  const byNumber = open.filter((rule) => rule.id.toLocaleLowerCase().startsWith(text));
-  const byTitle = open.filter((rule) => !byNumber.includes(rule) && rule.title.toLocaleLowerCase().includes(text));
+  const byNumber = open.filter((rule) => rule.id.toLowerCase().startsWith(number));
+  const byTitle = open.filter((rule) => !byNumber.includes(rule) && rule.title.toLowerCase().includes(text));
   const found = [...byNumber, ...byTitle];
   return [...found.filter((rule) => rule.status !== 'retired'), ...found.filter((rule) => rule.status === 'retired')].slice(0, PROPOSALS_MAX);
 }

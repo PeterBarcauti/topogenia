@@ -6,7 +6,7 @@ using Topogenia.Domain.Values;
 namespace Topogenia.Application.Ports;
 
 /// <summary>The kind of object a request names in its route.</summary>
-public enum TargetKind { Project, Map, Lane, Step, Flow, Dissolution }
+public enum TargetKind { Project, Map, Lane, Step, Flow, Dissolution, Note, Attachment }
 
 /// <summary>The object named by a request (the `{id}` of its route).</summary>
 public readonly record struct AccessTarget(TargetKind Kind, Guid Id)
@@ -22,6 +22,12 @@ public readonly record struct AccessTarget(TargetKind Kind, Guid Id)
     public static AccessTarget Flow(Guid id) => new(TargetKind.Flow, id);
 
     public static AccessTarget Dissolution(Guid id) => new(TargetKind.Dissolution, id);
+
+    /// <summary>A note of a map (3.6, lot 13).</summary>
+    public static AccessTarget Note(Guid id) => new(TargetKind.Note, id);
+
+    /// <summary>An attachment of a map (3.6, lot 13).</summary>
+    public static AccessTarget Attachment(Guid id) => new(TargetKind.Attachment, id);
 }
 
 /// <summary>

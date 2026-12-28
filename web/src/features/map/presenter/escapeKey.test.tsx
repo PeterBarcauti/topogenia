@@ -1,5 +1,5 @@
 // escapeKey.test.tsx
-// The keyboard lock on Échap and the mark of an Échap that closed something in the stage of a presentation: asked only in full screen, given back once the key is up, and the full screen left on that key told apart.
+// The keyboard lock on Échap and the mark of an Échap that closed something in the stage of a presentation: asked only in full screen, given back once the key is up, the key followed by its physical code under an input method, and the full screen left on that key told apart.
 
 import { act, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,20 @@ afterEach(() => {
 const press = (type: 'keydown' | 'keyup', key = 'Escape') => {
   act(() => {
     fireEvent(window, new KeyboardEvent(type, { key }));
+  });
+};
+
+/** The legacy key code of an event, declared alone as keyboard.ts reads it (decision 152, point 2): the DOM types mark it deprecated. */
+interface LegacyKeyCode {
+  readonly keyCode: number;
+}
+
+const legacy = (keyCode: number): LegacyKeyCode => ({ keyCode });
+
+/** A key pressed or released as a browser gives it, its code and its legacy code included. */
+const typed = (type: 'keydown' | 'keyup', init: KeyboardEventInit) => {
+  act(() => {
+    fireEvent(window, new KeyboardEvent(type, init));
   });
 };
 
@@ -96,6 +110,32 @@ describe('the keyboard lock on Échap (essai J6 of 3.2)', () => {
       window.dispatchEvent(new Event('blur'));
     });
     expect(unlock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the keyboard lock on Échap under an input method (decision 152, point 4)', () => {
+  it('the Escape watcher follows the physical key under an input method, and the name of a key without code', () => {
+    renderHook(() => { useEscapeWatch(); }, { wrapper: KeyboardProvider });
+    // Under an input method, Échap goes down as « Process » with the code Escape, then comes up as « Process » and as
+    // « Escape » (report ime-reel, lines 58 and 126): the key is down until its first release.
+    const underMethod = renderHook(() => { useEscapeHeld(); });
+    typed('keydown', { key: 'Process', code: 'Escape', isComposing: true, ...legacy(229) });
+    underMethod.unmount();
+    expect(unlock).not.toHaveBeenCalled();
+    typed('keyup', { key: 'Process', code: 'KeyA', ...legacy(229) });
+    expect(unlock).not.toHaveBeenCalled();
+    typed('keyup', { key: 'Process', code: 'Escape', ...legacy(229) });
+    expect(unlock).toHaveBeenCalledTimes(1);
+    typed('keyup', { key: 'Escape', code: 'Escape', ...legacy(27) });
+    expect(unlock).toHaveBeenCalledTimes(1);
+    // An event without code is followed by its name, a key of another name never.
+    const byName = renderHook(() => { useEscapeHeld(); });
+    typed('keydown', { key: 'Escape' });
+    byName.unmount();
+    typed('keyup', { key: 'Process' });
+    expect(unlock).toHaveBeenCalledTimes(1);
+    typed('keyup', { key: 'Escape' });
+    expect(unlock).toHaveBeenCalledTimes(2);
   });
 });
 

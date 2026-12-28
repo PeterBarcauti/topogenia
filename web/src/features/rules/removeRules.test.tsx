@@ -40,7 +40,7 @@ describe('the removal of the rule set', () => {
   it('the removal says how many numbers will become rules to define', () => {
     const props = open();
     expect(screen.getByRole('dialog', { name: 'Retirer le référentiel ?' }))
-      .toHaveTextContent('Ses 12 règles disparaissent ; 4 numéros cités passeront à « Règle à définir ». Les fiches gardent leurs numéros.');
+      .toHaveTextContent('Toutes ses règles (12) disparaissent ; les numéros cités (4) passeront à « Règle à définir ». Les fiches gardent leurs numéros.');
     expect(props.remove).not.toHaveBeenCalled();
   });
 
@@ -57,14 +57,31 @@ describe('the removal of the rule set', () => {
     expect([vi.mocked(props.onClose).mock.calls.length, vi.mocked(props.remove).mock.calls.length]).toEqual([1, 0]);
   });
 
-  it('a conflict of version is said and the rules are read again', async () => {
+  it('a conflict on the removal says the project changed, never since a preview', async () => {
     const props = open({ remove: vi.fn(() => Promise.reject(new ApiError(409, 'CONFLIT_VERSION', 'Modifié par camille.'))) });
     await userEvent.click(screen.getByRole('button', { name: 'Retirer le référentiel' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Le projet a changé depuis l’aperçu.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le projet a changé entre-temps. Vérifiez les nombres, puis confirmez de nouveau.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('aperçu');
     await waitFor(() => { expect(props.reread).toHaveBeenCalledTimes(1); });
     expect(props.onRemoved).not.toHaveBeenCalled();
   });
 
+  it('one rule and one number cited: no count to agree', () => {
+    const one: RulesView = { ...VIEW, rule_set: { loaded_at: '2026-11-28T09:15:00Z', source_name: null, generated_at: null, default_language: 'fr', count: 1 }, rules: [ruleOf('R-0', 1)] };
+    open({ view: one });
+    expect(screen.getByRole('dialog', { name: 'Retirer le référentiel ?' }))
+      .toHaveTextContent('Toutes ses règles (1) disparaissent ; les numéros cités (1) passeront à « Règle à définir ». Les fiches gardent leurs numéros.');
+  });
+
+  it('a second confirmation after a conflict removes the rule set', async () => {
+    const remove = vi.fn().mockRejectedValueOnce(new ApiError(409, 'CONFLIT_VERSION', 'Modifié par camille.')).mockResolvedValueOnce(REPLY);
+    const props = open({ remove });
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer le référentiel' }));
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer le référentiel' }));
+    await waitFor(() => { expect(props.onRemoved).toHaveBeenCalledWith(REPLY); });
+    expect(remove).toHaveBeenCalledTimes(2);
+  });
   it('another refusal shows the message of the host', async () => {
     open({ remove: vi.fn(() => Promise.reject(new ApiError(403, 'ACCES_REFUSE', 'Réservé à l’animateur.'))) });
     await userEvent.click(screen.getByRole('button', { name: 'Retirer le référentiel' }));

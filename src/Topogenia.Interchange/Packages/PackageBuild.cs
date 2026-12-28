@@ -1,5 +1,5 @@
 // PackageBuild.cs
-// Rebuilds the records of a read package under new identifiers: project and its photos, members, maps, lanes, steps, flows, RACI, open frames.
+// Rebuilds the records of a read package under new identifiers: project and its photos, members, maps, lanes, steps, flows, RACI, open frames; what the format 2.6 adds is in PackageBuild.Reopening.cs.
 
 using System.Text.Json.Nodes;
 using Topogenia.Application.Presentation;
@@ -63,6 +63,8 @@ internal sealed partial class PackageBuild
         PainPoints();
         Sheets();
         Documents();
+        Notes();
+        Attachments();
         Translations();
         Rules();
         Milestones();
@@ -130,6 +132,7 @@ internal sealed partial class PackageBuild
             records.Add(new ProjectCounter(projectId, kind, counters[kind]));
         if (node[SnapshotEntries.Snapshots] is not null)
             records.AddRange(json.Items(node, SnapshotEntries.Snapshots).Select(snapshot => SnapshotOf(json, snapshot)));
+        Tools(json, node);
         if (node[StructureEntries.VoicesKey] is not null)
             voices.AddRange(json.Items(node, StructureEntries.VoicesKey).Select(voice => new PresentationVoice(projectId, json.Text(voice, "language"),
                 json.Text(voice, "name"), json.Boolean(voice, "local"), 1, context.Now, context.ActorId)));
@@ -235,6 +238,7 @@ internal sealed partial class PackageBuild
             CreatedBy = Author(node, "createdBy"),
             UpdatedAt = json.OptionalDate(node, "updatedAt"),
             UpdatedBy = Updater(node, "updatedBy"),
+            NeedsReview = NeedsReview(node),
         };
         lanes[code] = lane;
         return lane.MapId == mapId ? lane : throw json.Unresolved(code);
@@ -291,6 +295,7 @@ internal sealed partial class PackageBuild
             UpdatedBy = Updater(node, "updatedBy"),
             DeletedAt = deletedAt,
             DeletionBatchId = batch,
+            NeedsReview = NeedsReview(node),
         };
         steps[code] = step;
         return step;
@@ -312,6 +317,7 @@ internal sealed partial class PackageBuild
             ViaLaneId = via is not null && json.OptionalText(via, "lane") is { } lane ? LaneOf(json, lane).Id : null,
             ViaRow = via is null ? null : json.OptionalInteger(via, "row"),
             ViaEdge = via is null ? null : json.OptionalCode<FlowSide>(via, "edge"),
+            NeedsReview = NeedsReview(node),
         };
         if (!flows.TryAdd((source, target), flow.Id))
             throw json.Unresolved(json.Text(node, "source") + ">" + json.Text(node, "target"));

@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "Le chemin du fichier de données n'est pas pris en charge ({place}) : choisir un dossier du disque du poste.",
   "FICHIER_LIENS_PHYSIQUES": "Le fichier de données porte plusieurs noms (liens physiques) : en faire une copie simple sur le disque du poste.",
   "MIGRATION_SANS_SAUVEGARDE": "La sauvegarde d'avant mise à jour a échoué ({failure}) : le fichier de données n'a pas été mis à jour et l'application s'arrête. Vérifier la place libre et les droits du dossier des sauvegardes.",
+  "MIGRATION_ECHOUEE": "La mise à jour du fichier de données n'a pas abouti : aucune modification n'a été enregistrée, et une sauvegarde a été créée juste avant dans {folder}. Relancer l'application.",
+  "MIGRATION_EN_COURS": "Mise à jour du fichier de données en cours : ne pas fermer l'application.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Ce fichier de données se trouve dans un dossier lisible par les autres comptes de ce poste ({folder}). La mise à jour va d'abord en créer une sauvegarde, puis vider l'historique d'annulation (Ctrl+Z) ; ensuite, une version plus ancienne de l'application ne pourra plus ouvrir ce fichier. Mettre à jour maintenant ?",
+  "MIGRATION_CONFIRMER": "Mettre à jour",
+  "MIGRATION_ANNULER": "Annuler",
   "MODE_SERVEUR_SQLITE": "Le mode Serveur exige SQL Server : SQLite n'est permis qu'en mode Poste.",
   "PARAMETRES_INVALIDES": "Le fichier de réglages settings.json n'est pas valide ({property}) : le corriger ou le supprimer.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "La sauvegarde choisie n'existe plus.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "Le fichier {file} existe déjà : choisir un autre nom, l'export n'écrase jamais un fichier.",
   "IMPORT_FICHIER_INTROUVABLE": "Le fichier {file} est introuvable.",
   "EXPORT_FAIT": "Projet {code} exporté dans {file}.",
-  "IMPORT_FAIT": "Paquet importé : projet {code} créé."
+  "IMPORT_FAIT": "Paquet importé : projet {code} créé.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Cette version d'essai refuse d'ouvrir le dossier habituel de vos données : lancez-la uniquement par un lanceur d'essai, sur un dossier séparé. Rien n'a été ouvert ni modifié."
 }

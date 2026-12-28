@@ -16,7 +16,7 @@ namespace Topogenia.Interchange.Packages;
 /// remainder, spec 7.2). Left out: the trash (deleted maps, lanes, steps and flows, and whatever hangs on them),
 /// the closed frames, the deletion batches and the operation log (spec 7.2).
 /// </summary>
-internal sealed class ExportScope
+internal sealed partial class ExportScope
 {
     private readonly Dictionary<Guid, string> stepCodes = [];
     private readonly Dictionary<Guid, string> laneCodes = [];
@@ -24,8 +24,9 @@ internal sealed class ExportScope
     private readonly Dictionary<Guid, Flow> flows = [];
 
     public ExportScope(ProjectWorkspace workspace, IReadOnlyList<PresentationComment> comments, IReadOnlyList<FlowPresentationComment> flowComments,
-        IReadOnlyList<PresentationVoice> voices)
+        IReadOnlyList<PresentationVoice> voices, People? authors = null)
     {
+        this.authors = authors;
         ArgumentNullException.ThrowIfNull(comments);
         ArgumentNullException.ThrowIfNull(flowComments);
         ArgumentNullException.ThrowIfNull(voices);
@@ -56,6 +57,7 @@ internal sealed class ExportScope
             .ToLookup(comment => comment.StepId);
         FlowComments = flowComments.Where(comment => flows.ContainsKey(comment.FlowId)).ToLookup(comment => comment.FlowId);
         Voices = [.. voices.Where(voice => voice.ProjectId == workspace.ProjectId).OrderBy(voice => voice.Language, StringComparer.Ordinal)];
+        IndexReopening();
     }
 
     /// <summary>The voices the exported project keeps for its presentation (ADR 103), by language; those of another project are left out.</summary>

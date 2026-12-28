@@ -147,7 +147,7 @@ public sealed class PackageHostileTests
         // The reader refuses it before it opens anything: even bytes that are no archive are refused on their size.
         AssertInvalid(Refused(new byte[size], limits), "size", null);
         AssertInvalid(Refused(new byte[size - 1], limits), "archive", null);
-        Assert.Equal(100L * 1024 * 1024, PackageLimits.Default.Archive);
+        Assert.Equal(120L * 1024 * 1024, PackageLimits.Default.Archive);
     }
 
     [Fact]

@@ -10,10 +10,10 @@ export interface SentCall {
   readonly body: unknown;
 }
 
-/** A reply: a JSON body with its status, a text, bytes, a refusal of the API, none, or one the test gives later. */
+/** A reply: a JSON body with its status, a text, bytes, each with the headers of a file on demand, a refusal of the API, none, or one the test gives later. */
 export type FakeReply =
-  | { readonly json: unknown; readonly status?: number }
-  | { readonly text: string }
+  | { readonly json: unknown; readonly status?: number; readonly headers?: Readonly<Record<string, string>> }
+  | { readonly text: string; readonly headers?: Readonly<Record<string, string>> }
   | { readonly blob: Blob }
   | { readonly refused: number; readonly code: string; readonly message?: string; readonly details?: Record<string, unknown> }
   | { readonly pending: true }
@@ -28,9 +28,9 @@ function responseOf(reply: FakeReply): Promise<Response> {
   if ('json' in reply) {
     const status = reply.status ?? 200;
     // A 204 has no body: the browser refuses to build one with a body.
-    return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(reply.json), { status, headers: { 'Content-Type': 'application/json' } }));
+    return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(reply.json), { status, headers: { 'Content-Type': 'application/json', ...reply.headers } }));
   }
-  if ('text' in reply) return Promise.resolve(new Response(reply.text, { status: 200, headers: { 'Content-Type': 'text/plain' } }));
+  if ('text' in reply) return Promise.resolve(new Response(reply.text, { status: 200, headers: { 'Content-Type': 'text/plain', ...reply.headers } }));
   if ('blob' in reply) return Promise.resolve(new Response(reply.blob, { status: 200 }));
   const body = { code: reply.code, message: reply.message ?? '', details: reply.details ?? {} };
   return Promise.resolve(new Response(JSON.stringify(body), { status: reply.refused, headers: { 'Content-Type': 'application/json' } }));

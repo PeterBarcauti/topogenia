@@ -11,6 +11,12 @@ public sealed partial class ProjectGraph
     /// <summary>One sheet per step of the root map: the four statuses and the seven frequencies.</summary>
     public IReadOnlyList<StepSheet> Sheets { get; private set; } = [];
 
+    /// <summary>The procedure of the first sheet, one operation per nature, in the order of their positions.</summary>
+    public IReadOnlyList<SheetOperation> Operations { get; private set; } = [];
+
+    /// <summary>The two validated versions of the first sheet, in the order of their numbers.</summary>
+    public IReadOnlyList<StepSheetVersion> Versions { get; private set; } = [];
+
     public IReadOnlyList<Document> Documents { get; private set; } = [];
 
     public PainPoint PainPoint { get; private set; } = null!;
@@ -38,12 +44,17 @@ public sealed partial class ProjectGraph
             DurationMaxMinutes = valueStream && i == 1 ? 20.25m : null,
         })).ToList();
         var natures = Enum.GetValues<OperationNature>();
-        for (var position = 1; position <= natures.Length; position++)
-            Add(new SheetOperation(Sheets[0].Id, position, $"Operation {position}", position % 2 == 0 ? "Spreadsheet" : null, natures[position - 1]));
-        Add(new SheetOperation(Sheets[1].Id, 1, "Operation without nature", null, null));
-        Add(new StepSheetVersion(Guid.CreateVersion7(), Sheets[0].Id, 1, """{"actor":"Actor 0","frequency":"daily"}""",
-            Frequency.Daily, 12.5m, Owner.Id, At(9)) { LeadTime = valueStream ? 90m : null, LeadTimeUnit = valueStream ? LeadTimeUnit.Minute : null });
-        Add(new StepSheetVersion(Guid.CreateVersion7(), Sheets[0].Id, 2, """{"actor":"Actor 0"}""", null, null, Contributor.Id, At(10)));
+        // Each operation under its own identifier (lot 13, cadrage 2.2), its position the order of display.
+        Operations = [.. Enumerable.Range(1, natures.Length).Select(position => Add(new SheetOperation(Guid.CreateVersion7(), Sheets[0].Id, position,
+            $"Operation {position}", position % 2 == 0 ? "Spreadsheet" : null, natures[position - 1])))];
+        Add(new SheetOperation(Guid.CreateVersion7(), Sheets[1].Id, 1, "Operation without nature", null, null));
+        // The language of each version, the one of its sheet when it was validated (lot 13, cadrage 2.6).
+        Versions =
+        [
+            Add(new StepSheetVersion(Guid.CreateVersion7(), Sheets[0].Id, 1, """{"actor":"Actor 0","frequency":"daily"}""",
+                Frequency.Daily, 12.5m, Owner.Id, At(9)) { LeadTime = valueStream ? 90m : null, LeadTimeUnit = valueStream ? LeadTimeUnit.Minute : null, SourceLanguage = "fr" }),
+            Add(new StepSheetVersion(Guid.CreateVersion7(), Sheets[0].Id, 2, """{"actor":"Actor 0"}""", null, null, Contributor.Id, At(10)) { SourceLanguage = "fr" }),
+        ];
     }
 
     private void BuildDocuments()

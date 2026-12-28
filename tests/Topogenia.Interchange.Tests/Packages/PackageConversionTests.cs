@@ -28,8 +28,20 @@ public sealed class PackageConversionTests
     private static JsonObject Schema20() =>
         JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot.Path, "schemas", PackageFormat.SchemaFile)))!.AsObject();
 
-    private static JsonArray EntryNames(JsonObject schema) =>
-        schema["$defs"]!["manifest"]!["properties"]!["entries"]!["items"]!["properties"]!["path"]!["enum"]!.AsArray();
+    /// <summary>
+    /// The names a manifest may announce, as a closed list the made-up formats change. The schema 2.6 names them by a
+    /// pattern, for its binary entries: the made-up formats, which have none, get the list of the JSON entries instead.
+    /// </summary>
+    private static JsonArray EntryNames(JsonObject schema)
+    {
+        var path = schema["$defs"]!["manifest"]!["properties"]!["entries"]!["items"]!["properties"]!["path"]!.AsObject();
+        if (path["enum"] is null)
+        {
+            path.Clear();
+            path["enum"] = new JsonArray([.. PackageFormat.Entries.Select(name => (JsonNode)name)]);
+        }
+        return path["enum"]!.AsArray();
+    }
 
     private static SchemaValidator Validator(JsonObject schema) => new(JsonSerializer.SerializeToElement(schema));
 
@@ -237,7 +249,7 @@ public sealed class PackageConversionTests
         var chain = new PackageChain([new From19()]);
 
         AssertInvalid(Refused(Earlier19().Manifest(manifest => manifest["formatVersion"] = "1.8"), chain), "format", PackageFormat.Manifest);
-        Assert.Equal(ErrorCodes.PackageTooRecent, Refused(Current().Manifest(manifest => manifest["formatVersion"] = "2.6"), chain).Code);
+        Assert.Equal(ErrorCodes.PackageTooRecent, Refused(Current().Manifest(manifest => manifest["formatVersion"] = "2.7"), chain).Code);
     }
 
     [Fact]

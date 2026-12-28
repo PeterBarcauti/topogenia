@@ -44,15 +44,15 @@ describe('the workbook brought back and its report (B-5-20, B-5-22 to B-5-24)', 
   it('sent in one pass with its scope and its rows; « N traductions enregistrées », the rows aside by reason with their lines; the map read again', { timeout: 15_000 }, async () => {
     const book = await opened(await buildWorkbook(textsOf(['fr', 'en'], 'auto'), null, french));
     const sheet = book.getWorksheet('Traductions') as ExcelJS.Worksheet;
-    sheet.getRow(2).getCell(6).value = 'Visits';
-    sheet.getRow(3).getCell(6).value = 'Enter the order';
+    sheet.getRow(2).getCell(9).value = 'Visits';
+    sheet.getRow(3).getCell(9).value = 'Enter the order';
     sheet.getRow(4).getCell(1).value = 'flow:12';
     const { sent, onImported } = openDialog({ json: { written: 1, ignored: [{ line: 3, reason: 'TEXTE_MODIFIE' }] } });
     await bringBack(await bytesOf(book));
     expect(await screen.findByTestId('translations-report', undefined, SLOW)).toHaveTextContent('1 traduction enregistrée.');
     expect(callsTo(sent, 'PUT', LIST_PATH)[0]?.body).toEqual({ scope: 'auto', rows: [
-      { line: 2, type: 'project', id: PROJECT, original: null, translations: { fr: 'Visites', en: 'Visits' } },
-      { line: 3, type: 'step', id: STEP, original: null, translations: { fr: 'Saisir la commande', en: 'Enter the order' } },
+      { line: 2, type: 'project', id: PROJECT, field: 'name', original: null, translations: { fr: 'Visites', en: 'Visits' } },
+      { line: 3, type: 'step', id: STEP, field: 'label', original: null, translations: { fr: 'Saisir la commande', en: 'Enter the order' } },
     ] });
     expect(screen.getByTestId('translations-ignored-OBJET_INTROUVABLE')).toHaveTextContent('1 ligne ignorée, élément supprimé depuis ou clé modifiée : lignes 4');
     expect(screen.getByTestId('translations-ignored-TEXTE_MODIFIE')).toHaveTextContent('1 ligne ignorée, texte modifié depuis le téléchargement : lignes 3');

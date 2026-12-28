@@ -177,3 +177,9 @@ plus récente est refusé `PAQUET_TROP_RECENT` (400) avec sa version et celle qu
   remplacement, `If-Match`, verrou, audit).
 - API, sur les deux bases : `Exchange.ImportRoutesTests` (aller-retour par l'API, corbeille et restauration, nouveau
   projet, aperçu, paquet invalide, option exigée, 413 avant lecture) ; matrice des droits et liste des routes.
+
+## Révision (3.6, lot 13, ADR 162)
+
+- **Section 3, garde-fou 1.** Le corps reçu fait 120 Mio au plus, et non 100 Mo.
+- **Un paquet 2.6 porte aussi des images**, une entrée binaire par empreinte : 10 Mio chacune, 60 Mio ensemble. Avant
+  toute écriture, chacune est contrôlée par son empreinte, par l'en-tête qui la cite et par son propre en-tête d'image.

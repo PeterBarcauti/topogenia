@@ -51,6 +51,11 @@ public static class ChangeSetJson
         ["dissolution_step"] = typeof(DissolutionStep),
         ["dissolution_object"] = typeof(DissolutionObject),
         ["milestone"] = typeof(Milestone),
+        ["sheet_version_translation"] = typeof(StepSheetVersionTranslation),
+        ["tool"] = typeof(ProjectTool),
+        ["note"] = typeof(MapNote),
+        ["attachment"] = typeof(MapAttachment),
+        ["milestone_attachment"] = typeof(MilestoneAttachment),
     };
 
     private static readonly JsonSerializerOptions Options = new()

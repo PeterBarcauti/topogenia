@@ -1,5 +1,5 @@
 // client.test.ts
-// The client typed by the contract: routes by method, values, body, version required where If-Match is read, headers sent and read (D3), replies (D09, S-D09-02).
+// The client typed by the contract: routes by method, values, body, version required where If-Match is read, headers sent and read (D3), replies (D09, S-D09-02), the first-level codes of the errors (ADR 141).
 
 import { api, apiForFile, type CallOptions, type FileRouteOf, type HeaderPart, type Reply, type RouteOf, type Schema } from './client.ts';
 import type { ErrorCode, ServerErrorCode } from './errors.ts';
@@ -64,15 +64,22 @@ describe('the types of a call come from the contract', () => {
     expectTypeOf<'/api/projects/{id}/export'>().toExtend<FileRouteOf<'post'>>();
     expectTypeOf<'/api/projects/import'>().not.toExtend<FileRouteOf<'post'>>();
     expectTypeOf<'/api/projects/{id}/pmap'>().not.toExtend<FileRouteOf<'get'>>();
+    // What a copy leaves out is in the headers of these two (3.6, lot 13, task 13.26).
+    expectTypeOf<'/api/maps/{id}/pmap'>().toExtend<FileRouteOf<'get'>>();
+    expectTypeOf<'/api/projects/{id}/duplicate'>().toExtend<FileRouteOf<'post'>>();
     expectTypeOf<ReturnType<typeof apiForFile.post<'/api/projects/{id}/export'>>>()
       .toEqualTypeOf<Promise<FileReply<Blob>>>();
     expectTypeOf<FileReply<Blob>['headers']>().toEqualTypeOf<ReplyHeaders>();
-    expectTypeOf<ReplyHeaders>().toEqualTypeOf<{ readonly contentSha256?: string }>();
+    expectTypeOf<ReplyHeaders>().toEqualTypeOf<{
+      readonly contentSha256?: string; readonly formatVersion?: string;
+      readonly packageLeftOut?: Readonly<Record<string, number>>; readonly pmapLeftOut?: Readonly<Record<string, number>>;
+    }>();
   });
 
-  it('types the codes of the errors: those of the host, and the three of the client', () => {
+  it('types the codes of the errors: the first-level codes of the host, never a code of a detail nor a word of a message, and the three of the client (ADR 141)', () => {
     expectTypeOf<'CONFLIT_VERSION'>().toExtend<ServerErrorCode>();
-    expectTypeOf<'PMAP_JSON'>().toExtend<ServerErrorCode>();
+    expectTypeOf<'PMAP_JSON'>().not.toExtend<ServerErrorCode>();
+    expectTypeOf<'NOM_CHAMP_LABEL'>().not.toExtend<ServerErrorCode>();
     expectTypeOf<'RESEAU' | 'REPONSE_INVALIDE' | 'HTTP_502'>().toExtend<ErrorCode>();
     expectTypeOf<'RESEAU'>().not.toExtend<ServerErrorCode>();
     expectTypeOf<'NOT_A_CODE'>().not.toExtend<ErrorCode>();

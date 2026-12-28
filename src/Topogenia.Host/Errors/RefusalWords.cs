@@ -30,7 +30,7 @@ public static class RefusalWords
         // What a web address may not carry, after the sentence of a refused address (audit CYB-02, lot 14 K5), and of every
         // refusal that names documents: it names only those whose address is refused (`RefusedDocuments`, lot 14 K7).
         if (code == ErrorCodes.InvalidAddress || DocumentWords.Names(values))
-            told = $"{told} {messages.Format(AddressWords.Rule, language, values)}";
+            told = Sentences.Joined(language, told, messages.Format(AddressWords.Rule, language, values));
         return DocumentWords.Appended(messages, language, told, values);
     }
 
@@ -59,7 +59,7 @@ public static class RefusalWords
         values.TryAdd("max", PackageLimits.DefaultArchive / (1024 * 1024));
         var told = messages.Format(key, language, values);
         return values.GetValueOrDefault(PackageReasonWords.EntryKey) is string entry && entry.Length > 0
-            ? $"{told} {messages.Format(PackageReasonWords.EntryAtFault, language, values)}"
+            ? Sentences.Joined(language, told, messages.Format(PackageReasonWords.EntryAtFault, language, values))
             : told;
     }
 }
@@ -81,10 +81,11 @@ public static class PackageReasonWords
     /// <summary>
     /// The reasons the formats and the application give: the eight of the reader of a package (size, hash, archive,
     /// entries, path, json, schema, format), the reference to nothing, the frozen content that does not read or names an
-    /// account, the values and the structure that the core refuses.
+    /// account, the values and the structure that the core refuses, the content of an attachment that is not the image its
+    /// header says (format 2.6), and the image that carries more than its picture. The writer of a package gives the same ones for a content the store lost or damaged.
     /// </summary>
     public static readonly IReadOnlyList<string> Reasons =
-        ["size", "hash", "archive", "entries", "path", "json", "schema", "format", "reference", "content", "login", "values", "structure"];
+        ["size", "hash", "archive", "entries", "path", "json", "schema", "format", "reference", "content", "login", "values", "structure", "image", "metadata"];
 
     public static string KeyOf(string reason)
     {
@@ -146,7 +147,7 @@ public static class DocumentWords
         var sentences = documents.Take(Named).Select(document => messages.Format(DocumentAtFault, language, document)).ToList();
         if (documents.Count > Named)
             sentences.Add(messages.Format(OthersAtFault, language, new Dictionary<string, object?> { ["count"] = documents.Count - Named }));
-        return string.Join(' ', sentences.Prepend(told));
+        return Sentences.Joined(language, [told, .. sentences]);
     }
 
     /// <summary>The documents <paramref name="values"/> names under <see cref="RefusedDocuments.Key"/>, none when it names none.</summary>
@@ -194,4 +195,15 @@ public static class FieldWords
 
     /// <summary>Every key of the labels and of the bound of the rows, which each message file holds next to the codes.</summary>
     public static IEnumerable<string> Keys => Fields.Select(KeyOf).Append(TooManyRows);
+}
+
+/// <summary>
+/// Sentences put one after the other as the language writes them: a space between two sentences, none in Japanese,
+/// whose full stop already holds its own blank. The same rule as the interface (the key `assembly.sentences` of each
+/// language, which keeps the space in Chinese).
+/// </summary>
+internal static class Sentences
+{
+    public static string Joined(string language, params string[] sentences) =>
+        string.Join(language == "ja" ? "" : " ", sentences);
 }

@@ -1,7 +1,7 @@
 // MapScreen.tsx
 // The screen of a map: its reading and its failure, the project declared to the header, the language it is shown in and the lock of its version of origin, the ribbon, the banners of a reader, of a translation, of a deep map and of the link mode, the canvas with its side panel, one docked at a time, the floating element, the frame watched (annex B 2.1, 2.9, B 4, B-7-13, B-7-16, ADR 083).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Eye, Lock, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
@@ -16,10 +16,12 @@ import { Button } from '../../shared/ui/Button.tsx';
 import { Icon } from '../../shared/ui/Icon.tsx';
 import { bpmnView } from './bpmn/bpmnState.ts';
 import { ComparisonHost } from '../milestones/compare/ComparisonHost.tsx';
+import { followTranslationRun, leaveTranslationRuns, stopTranslationRun } from '../translations/translationRuns.ts';
 import { BpmnView } from './bpmn/view/BpmnView.tsx';
 import { Canvas } from './canvas/Canvas.tsx';
 import { Ribbon } from './chrome/Ribbon.tsx';
 import { untranslatedOn } from './model/mapLayout.ts';
+import { NoteStrip } from './notes/NoteStrip.tsx';
 import { MapFloating } from './panels/MapFloating.tsx';
 import { MapSidePanel } from './panels/MapSidePanel.tsx';
 import { showRules } from './panels/RulesDock.tsx';
@@ -184,6 +186,16 @@ export function MapScreen({ mapId, admin = false, languages = [], desktop = fals
       editor.assistant.getState().stop();
     };
   }, [editor, mapId]);
+  // The translation by batches of the project goes on from a map to another of it; it stops as the project is left.
+  const projectId = map?.project_id ?? null;
+  useEffect(() => (projectId === null ? undefined : followTranslationRun(projectId, editor)), [editor, projectId]);
+  // The facilitator alone follows it and stops it: the role lost, it stops in the drawing that takes its button away.
+  const facilitator = map?.rights.role === 'facilitator';
+  useLayoutEffect(() => { if (projectId !== null && !facilitator) stopTranslationRun(projectId); }, [projectId, facilitator]);
+  // No map shown and its reading failed: the project of a translation under way is left, whatever project this map was of.
+  // A map shown that fails to be read again stays shown, and its project with it.
+  const unread = map === null && error !== null;
+  useEffect(() => { if (unread) leaveTranslationRuns(); }, [unread]);
   useEffect(() => watchFrame(editor), [editor]);
   useEffect(() => watchSidePanel(editor), [editor]);
   useEffect(() => watchWorkTime(editor), [editor]);
@@ -195,6 +207,7 @@ export function MapScreen({ mapId, admin = false, languages = [], desktop = fals
       <div className="map-screen" data-testid="map-screen">
         <Ribbon />
         <MapBanners map={map} />
+        <NoteStrip map={map} />
         <div className="map-workspace">
           {bpmn ? <BpmnView map={map} /> : <Canvas map={map} showCodes={showCodes} alwaysShowPictos={alwaysShowPictos} />}
           <MapSidePanel />

@@ -15,6 +15,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Topogenia.Host/Topogenia.Host.csproj" />
+    <!-- The impersonation of a role of the base, which reaches a probe open to the persistence tests alone (ADR 037): under a
+         name of its own, as the files shared below are compiled here too -->
+    <ProjectReference Include="../Topogenia.Persistence.Tests/Topogenia.Persistence.Tests.csproj" Aliases="PersistenceTests" />
   </ItemGroup>
   <ItemGroup>
     <!-- The test bases of the persistence tests, shared as sources: same prefix, same bounded creation and cleaning -->
@@ -24,6 +27,10 @@
     <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/StaleDatabases.cs" Link="Infrastructure/Shared/StaleDatabases.cs" />
     <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/ModelLock.cs" Link="Infrastructure/Shared/ModelLock.cs" />
     <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/FixedClock.cs" Link="Infrastructure/Shared/FixedClock.cs" />
+    <!-- The failures of an engine played at its level, shared as a source too -->
+    <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/ScriptedFailures.cs" Link="Infrastructure/Shared/ScriptedFailures.cs" />
+    <!-- The real images of the tests of the package, shared as a source: written by code, no file of the disk -->
+    <Compile Include="../Topogenia.Interchange.Tests/Support/RealImages.cs" Link="Infrastructure/Shared/RealImages.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

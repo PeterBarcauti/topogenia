@@ -164,6 +164,16 @@ describe('a code is not said: an acronym stuck to a number by a dash, by an unde
   it('the marks of an email answered or forwarded are not said either', () => {
     expect(documentSaid({ name: 'RE: TR: Demande de congés.msg' }, t)).toBe('un courriel : Demande de congés');
   });
+
+  it('reads the marks of an answered or forwarded email with a full width colon too', () => {
+    const colon = String.fromCharCode(0xff1a);
+    expect(documentSaid({ name: `RE${colon}TR${colon} Demande de congés.msg` }, t)).toBe('un courriel : Demande de congés');
+    expect(documentSaid({ name: `Fwd ${colon} Re${colon}Demande de congés.msg` }, t)).toBe('un courriel : Demande de congés');
+    expect(documentSaid({ name: `RE${colon}休暇申請.msg` }, t)).toBe('un courriel : 休暇申請');
+    expect(documentSaid({ name: `RE${colon}休暇申請.msg` }, t)).toBe(documentSaid({ name: 'RE: 休暇申請.msg' }, t));
+    expect(documentSaid({ name: `RE${colon}请假申请.msg` }, t)).toBe('un courriel : 请假申请');
+    expect(documentSaid({ name: `RE${colon}请假申请.msg` }, t)).toBe(documentSaid({ name: 'RE: 请假申请.msg' }, t));
+  });
 });
 
 describe('an address or a path typed as a name: its last segment alone (R4-04)', () => {

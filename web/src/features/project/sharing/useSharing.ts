@@ -6,7 +6,8 @@ import { api } from '../../../api/client.ts';
 import { onWritten } from '../../../api/request.ts';
 import { navigate, paths } from '../../../app/router.ts';
 import { i18next } from '../../../shared/i18n/i18n.ts';
-import { openProject } from '../../../shared/state/openProject.ts';
+import { localizedName } from '../../../shared/i18n/localizedName.ts';
+import { languageShownOf, openProject } from '../../../shared/state/openProject.ts';
 import { formsUnsaved, sendPendingWrites, subscribeWrites, writesWaiting } from '../../../shared/state/pendingWrites.ts';
 import { notify } from '../../../shared/ui/toasts.ts';
 import { fileAccess } from './fileAccess.ts';
@@ -91,10 +92,14 @@ export function followPage(target: Sharing): () => void {
   };
 }
 
-/** The project of the screen, as the editor of its map declares it: its name is the one of its root map (the file suggested). */
+/** The project of the screen, as the editor of its map declares it: its name is the one of its root map in the language shown (the file suggested). */
 function shownProject(): SharedProject | null {
   const project = openProject.getState().project;
-  return project === null ? null : { id: project.id, code: project.code, name: project.breadcrumb[0]?.name ?? project.code };
+  if (project === null) return null;
+  const root = project.breadcrumb[0];
+  const name = root === undefined ? project.code
+    : localizedName({ name: root.name, source_language: root.sourceLanguage, name_translations: root.translations }, languageShownOf(project.id, i18next.language));
+  return { id: project.id, code: project.code, name };
 }
 
 /**

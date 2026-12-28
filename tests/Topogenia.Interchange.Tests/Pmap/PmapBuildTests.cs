@@ -90,7 +90,10 @@ public sealed class PmapBuildTests
 
         Assert.Equal(("ACH", "Achats"), (built.Project.Code, built.Project.Name));
         Assert.Equal([(Creator, MemberRole.Facilitator)], workspace.All<ProjectMember>().Select(member => (member.UserId, member.Role)));
-        Assert.DoesNotContain(workspace.All<Translation>(), translation => translation.ObjectType is TranslationObject.Project or TranslationObject.Map);
+        Assert.DoesNotContain(workspace.All<Translation>(), translation => translation.ObjectType == TranslationObject.Project || translation.ObjectId == workspace.RootMap.Id);
+        // Only the translations of the name given up go: the sub-map keeps the ones of the step it details.
+        var kept = Assert.Single(workspace.All<Translation>(), translation => translation.ObjectType == TranslationObject.Map);
+        Assert.Equal(("Construire le tableau croisé", "Build the pivot table"), (workspace.LiveMap(kept.ObjectId).Name, kept.Text));
         Assert.All(workspace.All<Lane>(), lane => Assert.StartsWith("ACH-C", lane.Code, StringComparison.Ordinal));
         Assert.Equal("Achats", workspace.RootMap.Name);
     }

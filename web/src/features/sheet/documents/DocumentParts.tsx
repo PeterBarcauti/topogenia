@@ -1,14 +1,21 @@
 // DocumentParts.tsx
-// The parts of a document line: the icon of its medium (F-104), its name (a link that opens a new tab and names its host on hover, or its path on hover), the link to an address a project writes (a document, a rule), what is said under it (its medium first, Makigami M3, then its path or the host of its link, audit CYB-02), a pain point with its code, its status and its time lost, its action plan under it (annex B 4, plan 3.1).
+// The parts of a document line: the icon of its medium (F-104), its name (a link that opens a new tab and names its host on hover, or its path on hover), the link to an address a project writes (a document, a rule), what is said under it (its medium first, Makigami M3, then its path or the host of its link, audit CYB-02), a pain point with its code, its status and its time lost, its action plan under it (annex B 4, plan 3.1); the name of a document, the description and the action of a pain point in the language the maps are shown in (3.6, lot 13).
 
 import { AppWindow, File, FileSpreadsheet, FileText, Flame, Mail, Pencil, ScrollText, Shapes, X, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Schema } from '../../../api/client.ts';
+import { facts, factSeparator, labelled } from '../../../shared/i18n/assembly.ts';
 import { formatDay } from '../../../shared/i18n/formatDate.ts';
+import type { ShownText } from '../../../shared/i18n/shownText.ts';
+import { sentenceAround } from '../../../shared/i18n/taggedValue.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
+import { TextShown } from '../../../shared/ui/TextShown.tsx';
 import { webAddressOf, type Medium } from '../model/documents.ts';
+import type { SheetText } from '../model/translated.ts';
 import { useSheet } from '../SheetContext.tsx';
+import { TextMarks } from '../translation/TextMarks.tsx';
+import { useSheetTexts } from '../translation/useSheetTexts.ts';
 
 type Document = Schema<'Document'>;
 
@@ -43,13 +50,17 @@ function hostOf(address: string): string {
   }
 }
 
-/** The name of a document; its identifier when a command beside it is named after the document too. A link names on hover the host it opens. */
-export function DocumentName({ document, id }: { document: Document; id?: string }) {
+/**
+ * The name of a document in the language shown, its marks left to the line that shows it (they hold buttons, which no label
+ * may); its identifier when a command beside it is named after the document too. A link names on hover the host it opens.
+ */
+export function DocumentName({ document, id, shown }: { document: Document; id?: string; shown: ShownText }) {
   const { t } = useTranslation();
   const address = webAddressOf(document);
+  const name = <TextShown shown={shown} />;
   return address === null
-    ? <span id={id} className="document-name" title={document.location ?? undefined}>{document.name}</span>
-    : <AddressLink address={address} id={id} className="document-name" title={t('sheet.document.open_on', { host: hostOf(address) })} testId={`document-link-${document.id}`}>{document.name}</AddressLink>;
+    ? <span id={id} className="document-name" title={document.location ?? undefined}>{name}</span>
+    : <AddressLink address={address} id={id} className="document-name" title={t('sheet.document.open_on', { host: hostOf(address) })} testId={`document-link-${document.id}`}>{name}</AddressLink>;
 }
 
 interface AddressLinkProps {
@@ -77,44 +88,54 @@ function placeOf(document: Document): string | null {
 export function useDocumentDetails(): (document: Document, ...before: (string | null)[]) => string {
   const { t } = useTranslation();
   const { nameOf } = useSheet();
-  return (document, ...before) => [
+  return (document, ...before) => facts([
     ...before,
     document.medium == null ? null : t(`sheet.document.media.${document.medium}`),
     placeOf(document),
     document.share_confirmed ? t('sheet.document.shared_short') : null,
     t('sheet.document.declared_by', { name: nameOf(document.created_by) }),
-  ].filter((part) => part !== null && part !== '').join(' · ');
+  ].filter((part): part is string => part !== null && part !== ''), t);
 }
 
 const given = (text: string | null | undefined): text is string => text != null && text !== '';
 
 /**
  * The action plan of a pain point, on a line under it when one of its parts is given (Makigami M7; audit 3.1 V3, U3):
- * the action, who carries it, the day it is due as the language of the interface writes it.
+ * the action in the language shown, who carries it, the day it is due as the language of the interface writes it.
  */
-function ActionPlanLine({ painPoint }: { painPoint: Schema<'PainPoint'> }) {
+function ActionPlanLine({ painPoint, text }: { painPoint: Schema<'PainPoint'>; text: SheetText }) {
   const { t, i18n } = useTranslation();
   const { action, owner, due_date: due } = painPoint;
-  const parts = [
-    given(action) ? t('sheet.pain_point.plan_action', { action }) : null,
-    given(owner) ? t('sheet.pain_point.plan_owner', { owner }) : null,
-    given(due) ? t('sheet.pain_point.plan_due', { date: formatDay(due, i18n.language) }) : null,
-  ].filter((part) => part !== null);
+  const parts: readonly (readonly [string, ReactNode])[] = [
+    ...(given(action) ? [['action', <>
+      {sentenceAround((value) => t('sheet.pain_point.plan_action', { action: value }), <TextShown shown={text.shown} />)}
+      <TextMarks text={text} label={facts([painPoint.code, t('sheet.pain_point.action')], t)} />
+    </>] as const] : []),
+    ...(given(owner) ? [['owner', t('sheet.pain_point.plan_owner', { owner })] as const] : []),
+    ...(given(due) ? [['due', t('sheet.pain_point.plan_due', { date: formatDay(due, i18n.language) })] as const] : []),
+  ];
   if (parts.length === 0) return null;
-  return <p className="document-pain-plan" data-testid={`pain-point-plan-${painPoint.id}`}>{parts.join(' · ')}</p>;
+  return (
+    <p className="document-pain-plan" data-testid={`pain-point-plan-${painPoint.id}`}>
+      {parts.map(([name, part], index) => <Fragment key={name}>{index > 0 && factSeparator(t)}{part}</Fragment>)}
+    </p>
+  );
 }
 
 /** A pain point: its code, its status among the seven, its description and the time it costs (B-4-77, B-4-80, B-4-81), its action plan under it. */
 export function PainPointLine({ painPoint }: { painPoint: Schema<'PainPoint'> }) {
   const { t } = useTranslation();
+  const { description, action } = useSheetTexts().painPoint(painPoint);
   return (
     <>
       <p className="document-pain" data-testid={`pain-point-${painPoint.id}`}>
         <Icon icon={Flame} size={12} />
-        <strong>{painPoint.code}</strong> · {t(`sheet.pain_point.statuses.${painPoint.status}`)} : {painPoint.description}
-        {painPoint.lost_hours_per_month !== null && <> · {t('sheet.pain_point.lost_short', { hours: painPoint.lost_hours_per_month })}</>}
+        <strong>{painPoint.code}</strong>{factSeparator(t)}
+        {sentenceAround((value) => labelled(t(`sheet.pain_point.statuses.${painPoint.status}`), value, t), <TextShown shown={description.shown} />)}
+        <TextMarks text={description} label={painPoint.code} />
+        {painPoint.lost_hours_per_month !== null && <>{factSeparator(t)}{t('sheet.pain_point.lost_short', { hours: painPoint.lost_hours_per_month })}</>}
       </p>
-      <ActionPlanLine painPoint={painPoint} />
+      <ActionPlanLine painPoint={painPoint} text={action} />
     </>
   );
 }

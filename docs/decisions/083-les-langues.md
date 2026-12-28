@@ -85,3 +85,23 @@ l'interface, réglage de la personne, et la langue du contenu, choisie à la lec
 - Une langue ajoutée plus tard avec des pluriels particuliers demande sa règle dans `RelativeTime.PluralForm`.
 - Changer la langue d'origine d'un projet existant n'est pas offert (F-60).
 - Les seize interfaces nouvelles sont à relire par des locuteurs natifs (F-59).
+
+## Révision (3.6, lot 13, ADR 163)
+
+- **Une proposition de traduction** traduit aussi les fiches, les documents, les irritants, les notes, les noms d'outils
+  et la description du projet. Une traduction saisie que son original a laissée « à revoir » est remplacée ; celle qu'une
+  personne a confirmée reste.
+- **Points 5, 6 et 12.** « Traduire », dans le dialogue « Traductions », lance désormais une traduction par lots de tout
+  le projet, fiches comprises, suivie dans le volet de l'assistant. Chaque lot est écrit dès qu'il est lu : il n'y a plus
+  ni aperçu ni « Appliquer », et Ctrl+Z ne défait pas une traduction. Un compte rendu dit ce qui est écrit, gardé et en
+  échec ; la carte ne change de langue que lorsque la personne le demande. Sans modèle, chaque lot se copie dans une
+  autre IA et sa réponse se colle. L'échange unique que décrivent ces points reste dans l'hôte ; plus aucun bouton ne
+  l'appelle.
+- **Une traduction ne fait plus refuser une annulation** (`ReplayedTranslations.cs`, 25/12/2026). Une traduction n'entre
+  pas au journal des opérations. Quand Ctrl+Z ou Ctrl+Y ramène un texte, ses traductions suivent la règle d'un texte
+  retapé : une traduction automatique tombe, une traduction saisie reste « à revoir ». Restent contrôlées comme avant
+  les traductions d'une flèche que l'opération a changée d'étape de départ.
+- **Un lot, ou un classeur, qui redit une traduction saisie la confirme** (`HandTypedTranslations.cs`, 25/12/2026) :
+  elle reste saisie à la main et perd sa marque « à revoir ».
+- **Une étape copiée dans son projet garde la langue et les traductions de son libellé** (`PastedTexts.cs`, 25/12/2026),
+  et une flèche copiée avec ses deux étapes garde les siennes.

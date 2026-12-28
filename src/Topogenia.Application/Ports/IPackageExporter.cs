@@ -1,6 +1,7 @@
 // IPackageExporter.cs
 // Port of the writing of the exchange package of a project (spec 7.2): who it names, its bytes, the name of its file.
 
+using System.Collections.ObjectModel;
 using Topogenia.Application.Presentation;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Workspace;
@@ -35,6 +36,24 @@ public sealed record PackageRequest(
     /// milestone (an export without them, a target state).
     /// </summary>
     public IReadOnlyDictionary<Guid, FrozenContent>? MilestoneContents { get; init; }
+
+    /// <summary>
+    /// The bytes of the contents of attachments of the project (format 2.6, lot 13), by their mark, kept beside the core
+    /// and read by the application: the writer takes those the package cites (the live headers of its maps, the contents
+    /// of the milestones it carries) and ignores the others; a cited content that is not given is refused, PAQUET_INVALIDE
+    /// with the reason <c>entries</c>, as the reader refuses a package without it. None by default.
+    /// </summary>
+    public IReadOnlyDictionary<string, byte[]> AttachmentContents { get; init; } = NoContents;
+
+    /// <summary>No content of attachment: what a project without attachment, and an export the version 3.5 reads, give.</summary>
+    public static IReadOnlyDictionary<string, byte[]> NoContents { get; } = ReadOnlyDictionary<string, byte[]>.Empty;
+
+    /// <summary>
+    /// « Compatible 3.5 »: the package is written in the format 2.5 at most, which the version 3.5 reads; what only the
+    /// format 2.6 carries is left out and counted (<see cref="WrittenPackage.LeftOut"/>). False by default: the format
+    /// is the oldest that holds the whole content.
+    /// </summary>
+    public bool Compatible35 { get; init; }
 }
 
 /// <summary>An entry of a package as a text: its path in the archive and its JSON.</summary>
@@ -45,7 +64,39 @@ public sealed record PackageText(string Path, string Content);
 /// <see cref="IReadPackage.ContentSha256"/> gives when the same bytes are read, computed once from the manifest the writer
 /// made; null when the writer does not compute it (an implementation written before the 3.5).
 /// </summary>
-public sealed record WrittenPackage(byte[] Content, string? ContentSha256);
+public sealed record WrittenPackage(byte[] Content, string? ContentSha256)
+{
+    /// <summary>
+    /// The translations of live objects that the format written does not carry (a field other than the one by default of
+    /// its type, or a type the format does not name yet, lot 13), left out and counted so that the caller can say it
+    /// (« n translations not exported in this format »): none by default.
+    /// </summary>
+    public int LeftOutTranslations { get; init; }
+
+    /// <summary>The version of the format the package was written in (`2.1` to `2.6`); null when the writer does not say it.</summary>
+    public string? FormatVersion { get; init; }
+
+    /// <summary>
+    /// What the package leaves out because its format does not carry it, by kind (lot 13): nothing for a package of the
+    /// format 2.6 or of a project without anything the 3.6 adds; the exact count for « Compatible 3.5 ».
+    /// </summary>
+    public PackageLeftOut LeftOut { get; init; } = PackageLeftOut.None;
+}
+
+/// <summary>
+/// What an export the version 3.5 reads leaves out (lot 13, cadrage 5.2), counted so that it is said and never dropped
+/// silently: the translations of a field or of a type the format 2.5 does not name, those deposited for a validated
+/// version included; the witnesses « to review » of the translations it does carry; the notes; the attachments; the
+/// marks « to check » of the lanes, steps and flows; the names of tools; the milestones whose frozen content follows
+/// the format 2.6.
+/// </summary>
+public sealed record PackageLeftOut(int Translations, int StaleMarks, int Notes, int Attachments, int ReviewMarks, int Tools, int Milestones)
+{
+    public static PackageLeftOut None { get; } = new(0, 0, 0, 0, 0, 0, 0);
+
+    /// <summary>Everything left out, whatever its kind.</summary>
+    public int Total => Translations + StaleMarks + Notes + Attachments + ReviewMarks + Tools + Milestones;
+}
 
 /// <summary>
 /// Writes the package of a project (spec 7.2). The interchange implements it (ADR 051): the application never sees the

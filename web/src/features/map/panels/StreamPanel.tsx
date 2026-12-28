@@ -10,6 +10,7 @@ import { Icon } from '../../../shared/ui/Icon.tsx';
 import { streamPanelOf, type CheckGroup, type PathFigure, type StreamTile } from '../model/streamPanel.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
 import { useLeadTo } from './useLeadTo.ts';
+import { facts } from '../../../shared/i18n/assembly.ts';
 
 type MapView = Schema<'MapView'>;
 
@@ -79,7 +80,7 @@ function Checks({ groups, leadTo }: { groups: readonly CheckGroup[]; leadTo: Ret
     <ul className="stream-checks" data-testid="stream-checks">
       {groups.map((group) => (
         <li key={group.code} className={`stream-group is-${group.severity}`} data-testid={`stream-check-${group.code}`}>
-          <div className="stream-group-head" title={`${t(`stream.check.${group.severity}`)} · ${group.code}`}>
+          <div className="stream-group-head" title={facts([t(`stream.check.${group.severity}`), group.code], t)}>
             <Icon icon={group.severity === 'warning' ? CircleAlert : Info} size={14} />
             <span>{group.label}</span>
             <span className="stream-group-count">{group.subjects.length}</span>

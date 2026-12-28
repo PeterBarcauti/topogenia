@@ -15,20 +15,26 @@ using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Assistant;
 
-/// <summary>A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed.</summary>
+/// <summary>
+/// A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed; for an object
+/// removed, what goes with it (`raci`, `sheet`, `note`, `presentation_comment`, `flow_presentation_comment`); `kept` with the
+/// field `sheet` for a step that keeps its sheet in the place of the one proposed (<see cref="ProposalTrial"/>).
+/// </summary>
 public sealed record ProposalChangeView(string Kind, string? Code, Guid? Id, string Text, string Action, IReadOnlyList<string> Fields);
 
 /// <summary>A step of the scope that a new project would not carry: its code, label, whether it is detailed and has a sheet.</summary>
 public sealed record ProposalLossView(string Code, string Label, bool Detailed, bool HasSheet);
 
 /// <summary>
-/// A text a translation by the assistant writes (ADR 083): its kind (`project`, `lane`, `step`, `flow`, and
+/// A text a translation by the assistant writes (ADR 083): its kind (`project`, `lane`, `step`, `flow`, since the 3.6 the
+/// contents too, `sheet`, `operation`, `document`, `pain_point`, `note`, `tool`, and
 /// `presentation_comment` for the comment of presentation of a step, whose identifier is the step, ADR 099 revised, or
 /// `flow_presentation_comment` for the one of a flow, whose identifier is the flow and whose code is the one of the
-/// label of a flow, `A &gt; B`, lot J10), identifier, code, text of origin and translation; `kept` for a translation
-/// typed by hand that stays, its own text given.
+/// label of a flow, `A &gt; B`, lot J10), its field (an object of the 3.6 has several: the actor and the purpose of a
+/// sheet), identifier, code, text of origin and translation; `kept` for a translation confirmed by a person that stays,
+/// its own text given.
 /// </summary>
-public sealed record ProposalTranslatedView(string Kind, Guid Id, string Code, string Original, string Text, bool Kept);
+public sealed record ProposalTranslatedView(string Kind, string Field, Guid Id, string Code, string Original, string Text, bool Kept);
 
 /// <summary>
 /// The preview of a proposal on the map open: its changes, their counts by kind and action, its warnings, and the structure
@@ -47,22 +53,26 @@ public sealed record ProposalPreviewView(IReadOnlyList<ProposalChangeView> Chang
     {
         ArgumentNullException.ThrowIfNull(plan);
         return new ProposalPreviewView(
-            [.. plan.Changes.Where(change => change.Action != PlanAction.Kept)
+            [.. plan.Changes.Where(change => change.Action != PlanAction.Kept || change.Fields.Count > 0)
                 .Select(change => new ProposalChangeView(change.Kind, change.Code, change.Id, change.Text, Codes.Of(change.Action), change.Fields))],
             plan.Warnings, plan.StructureVersion, plan.IsEmpty, Codes.Of(plan.Mode), plan.Reasons,
             [.. plan.Missing.Select(loss => new ProposalLossView(loss.Code, loss.Label, loss.Detailed, loss.HasSheet))]);
     }
 }
 
-/// <summary>Reads the `.pmap` of a proposal into the state wanted of the map (its root map and its sub-maps), FICHIER_INVALIDE with its faults otherwise.</summary>
+/// <summary>
+/// Reads the `.pmap` of a proposal into the state wanted of the map (its root map and its sub-maps) and the roles of its
+/// steps, FICHIER_INVALIDE with its faults otherwise.
+/// </summary>
 public static class DesiredMaps
 {
-    public static DesiredMap Read(IPmapFormat format, string? pmap, LanguageSettings languages, string raciLetters)
+    public static ProposedMap Read(IPmapFormat format, string? pmap, LanguageSettings languages, string raciLetters)
     {
         var text = pmap ?? string.Empty;
         if (text.Length > OpenPmapCommand.ContentMax)
             throw new DomainException(ErrorCodes.FileTooLarge, RefusalKind.Invalid, new Dictionary<string, object?> { ["max"] = OpenPmapCommand.ContentMax / (1024 * 1024) });
-        return format.Desired(format.ReadProposal(text, languages, raciLetters));
+        var document = format.ReadProposal(text, languages, raciLetters);
+        return new ProposedMap(format.Desired(document), new ProposedRoles(format.Roles(document)));
     }
 
     /// <summary>
@@ -79,7 +89,9 @@ public static class DesiredMaps
 /// <summary>
 /// `POST /api/maps/{id}/assistant/preview` (facilitator): the changes the proposal makes to the map and the maps below it,
 /// nothing written; its translations checked against the languages configured (ADR 081), its mode and what a new project
-/// would leave out (ADR 082). A translation (`language`, ADR 083) takes only the translations into that language.
+/// would leave out (ADR 082). Its application is played on the workspace read, which is dropped (<see cref="ProposalTrial"/>):
+/// what it would refuse is refused here, with the same code. A translation (`language`, ADR 083) takes only the translations
+/// into that language.
 /// </summary>
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class PreviewProposalQuery(Guid mapId, DesiredMap desired, LanguageSettings languages) : ProjectQuery<ProposalPreviewView>(AccessTarget.Map(mapId))
@@ -93,10 +105,23 @@ public sealed class PreviewProposalQuery(Guid mapId, DesiredMap desired, Languag
     /// <summary>The translations of the comments of presentation of flows the reply brought with them (ADR 099, lot J10); none for any other proposal.</summary>
     public IReadOnlyList<FlowCommentTranslation>? FlowComments { get; init; }
 
+    /// <summary>The roles of the steps of the proposal; a translation takes none.</summary>
+    public ProposedRoles Roles { get; init; } = ProposedRoles.None;
+
+    /// <summary>The only field of a comment of presentation, named as the one of an operation or a note.</summary>
+    private static readonly string CommentField = Codes.Of(TranslationField.Text);
+
     private ProposedCommentLines kept = ProposedCommentLines.None;
 
-    public override async Task ReadBesideAsync(ProjectWorkspace workspace, BesidePorts beside, CancellationToken cancellationToken) =>
+    /// <summary>The comments a translation names; those of the project for any other proposal, which may remove their step or their flow.</summary>
+    public override async Task ReadBesideAsync(ProjectWorkspace workspace, BesidePorts beside, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(beside);
         kept = await ProposedCommentLines.ReadAsync(beside, Comments, FlowComments, Language, cancellationToken);
+        if (Language is null)
+            kept = new ProposedCommentLines(await PresentationCommentRules.OfLiveStepsAsync(beside.Comments, workspace, cancellationToken),
+                await FlowPresentationCommentRules.OfLiveFlowsAsync(beside.FlowComments, workspace, cancellationToken));
+    }
 
     /// <summary>
     /// The translations, the sheets and the documents, which the preview compares with those of the proposal: a step with
@@ -106,10 +131,11 @@ public sealed class PreviewProposalQuery(Guid mapId, DesiredMap desired, Languag
 
     public override ProposalPreviewView Read(ProjectWorkspace workspace, QueryContext context)
     {
+        ArgumentNullException.ThrowIfNull(context);
         var taken = DesiredMaps.Taken(workspace, mapId, desired, Language, languages);
-        var preview = ProposalPreviewView.Of(ProposalPlan.Of(workspace, mapId, taken, languages));
         if (Language is not { } language)
-            return preview;
+            return ProposalPreviewView.Of(ProposalTrial.Plan(workspace, mapId, taken, Roles, kept, languages, context.UserId));
+        var preview = ProposalPreviewView.Of(ProposalPlan.Of(workspace, mapId, taken, languages));
         var comments = PresentationCommentRules.Planned(workspace, mapId, kept.Steps, PresentationCommentRules.Proposed(Comments, language), language);
         var onFlows = FlowPresentationCommentRules.Planned(workspace, mapId, kept.Flows, FlowPresentationCommentRules.Proposed(FlowComments, language), language);
         return preview with
@@ -117,11 +143,11 @@ public sealed class PreviewProposalQuery(Guid mapId, DesiredMap desired, Languag
             // A translation that only brings comments is not empty: « Appliquer » has something to write.
             Empty = preview.Empty && comments.All(comment => comment.Kept) && onFlows.All(comment => comment.Kept),
             Translations = [.. ProposalPlan.TranslationTexts(workspace, mapId, taken, language)
-                .Select(text => new ProposalTranslatedView(Codes.Of(text.Type), text.Id, text.Code, text.Original, text.Text, text.Kept)),
-                .. comments.Select(comment => new ProposalTranslatedView(PresentationCommentRules.ObjectType, comment.Step.Id, comment.Step.Code, comment.Original,
-                    comment.Text, comment.Kept)),
-                .. onFlows.Select(comment => new ProposalTranslatedView(FlowPresentationCommentRules.ObjectType, comment.Flow.Id, comment.Flow.Code, comment.Original,
-                    comment.Text, comment.Kept))],
+                .Select(text => new ProposalTranslatedView(Codes.Of(text.Type), Codes.Of(text.Field), text.Id, text.Code, text.Original, text.Text, text.Kept)),
+                .. comments.Select(comment => new ProposalTranslatedView(PresentationCommentRules.ObjectType, CommentField, comment.Step.Id, comment.Step.Code,
+                    comment.Original, comment.Text, comment.Kept)),
+                .. onFlows.Select(comment => new ProposalTranslatedView(FlowPresentationCommentRules.ObjectType, CommentField, comment.Flow.Id, comment.Flow.Code,
+                    comment.Original, comment.Text, comment.Kept))],
         };
     }
 }
@@ -130,8 +156,9 @@ public sealed class PreviewProposalQuery(Guid mapId, DesiredMap desired, Languag
 /// `POST /api/maps/{id}/assistant/apply` with If-Match (facilitator, spec 3.0 section 3.1-6, 7): the proposal applied to the
 /// map by the rules of the domain, one operation of the log, undone by one Ctrl+Z; the structure version of the project
 /// read with the preview checked first: a map changed since refuses the stale preview (CONFLIT_VERSION). Its translations
-/// are written as automatic ones, never over a manual one (ADR 081); the command declares the translations of the project
-/// it reads (<see cref="Content"/>), whatever the view of the map loads. The translations of comments of presentation
+/// are written as automatic ones, never over one a person confirmed (ADR 081); the command declares the translations of the project
+/// it reads (<see cref="Content"/>), whatever the view of the map loads. The roles of its steps (<see cref="Roles"/>) are
+/// set after the rest, in the same operation, so that the same Ctrl+Z takes them back. The translations of comments of presentation
 /// a translation brings (ADR 099 revised), those of the steps and those of the flows (lot J10), are written beside the
 /// core in the same unit of work, never over one typed by hand; they are outside the operation log, as the comment
 /// itself: Ctrl+Z undoes the translations of the map, not theirs.
@@ -149,12 +176,20 @@ public sealed class ApplyProposalCommand(Guid mapId, DesiredMap desired, int? st
     /// <summary>The translations of the comments of presentation of flows the reply brought with them (ADR 099, lot J10); none for any other proposal.</summary>
     public IReadOnlyList<FlowCommentTranslation>? FlowComments { get; init; }
 
+    /// <summary>The roles of the steps of the proposal; a translation sets none.</summary>
+    public ProposedRoles Roles { get; init; } = ProposedRoles.None;
+
     private ProposedCommentLines kept = ProposedCommentLines.None;
     private IReadOnlyList<CommentWrite> writes = [];
     private IReadOnlyList<FlowCommentWrite> flowWrites = [];
 
-    /// <summary>The label carried follows the language of its source, ADR 119.</summary>
-    public override WorkspaceContent Content => WorkspaceContent.Translations;
+    /// <summary>
+    /// The label carried follows the language of its source, ADR 119; a proposal renames lanes and moves steps, and the
+    /// actor of a sheet that is the name of its lane follows the translations of that lane (lot 13, cadrage 2.5). The
+    /// documents, as its preview: a step with documents and no sheet saved has a sheet, which the proposal leaves
+    /// (audit 3.1 V3 C1), and the names of its documents, its pain points and their actions take their translations.
+    /// </summary>
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Translations | WorkspaceContent.Documents;
 
     public override string? LogKind => OperationKinds.Proposal;
 
@@ -192,7 +227,10 @@ public sealed class ApplyProposalCommand(Guid mapId, DesiredMap desired, int? st
             flowWrites = FlowPresentationCommentRules.Translated(
                 FlowPresentationCommentRules.Planned(workspace, mapId, kept.Flows, FlowPresentationCommentRules.Proposed(FlowComments, language), language), language, context);
         }
-        return ProposalPlan.Apply(workspace, context, mapId, taken, languages);
+        var plan = ProposalPlan.Apply(workspace, context, mapId, taken, languages);
+        if (Language is null)
+            Roles.Set(workspace, context, mapId, taken);
+        return plan;
     }
 }
 

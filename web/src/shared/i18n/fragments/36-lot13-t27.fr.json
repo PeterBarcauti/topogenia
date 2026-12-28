@@ -1,0 +1,10 @@
+{
+  "note_export": {
+    "hide": "Masquer les notes",
+    "copy_keeps": "La copie modifiable garde les notes.",
+    "to_review_one": "{{count}} élément reste à vérifier.",
+    "to_review_other": "{{count}} éléments restent à vérifier.",
+    "to_review_shown_one": "Sur la carte affichée, {{count}} élément reste à vérifier.",
+    "to_review_shown_other": "Sur la carte affichée, {{count}} éléments restent à vérifier."
+  }
+}

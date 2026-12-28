@@ -38,6 +38,21 @@
 .assistant-destination.is-refused { color: var(--danger); }
 .assistant-destination.is-refused svg { color: var(--danger); }
 
+/* the translation of the whole project by batches (lot 13): above the thread, its progress, its account, the batch copied and pasted */
+.translation-run { flex: none; display: flex; flex-direction: column; gap: 8px; margin: 0 16px; padding: 12px 14px; border: 1px solid var(--ai-border);
+  border-radius: var(--radius-ui); background: var(--surface); font-size: var(--font-size-small); }
+.translation-run-head { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ai-ink); }
+.translation-run-head .icon-button { margin-left: auto; }
+.translation-run p { margin: 0; }
+.translation-run-progress, .translation-run-summary, .translation-run-paste { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.translation-run-progress progress { align-self: stretch; height: 6px; accent-color: var(--accent); }
+.translation-run-counts { margin: 0; padding-left: 18px; }
+.translation-run-faults { align-self: stretch; }
+.translation-run-faults ul { margin: 4px 0 0; padding-left: 18px; max-height: 160px; overflow-y: auto; }
+.translation-run-faults li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.translation-run-paste textarea { align-self: stretch; min-height: 88px; font-family: var(--font-mono); font-size: 12px; resize: vertical; }
+.translation-run-paste .field { align-self: stretch; }
+
 .assistant-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 20px; background: var(--bg-app); }
 
 /* the empty panel: a greeting and the four tiles, one per practice */
@@ -230,6 +245,7 @@
 .change.is-added .change-action { color: var(--success-text); }
 .change.is-changed .change-action { color: var(--warning-text); }
 .change.is-removed .change-action { color: var(--danger); }
+.change.is-kept .change-action { color: var(--text-muted); }
 .change.is-warning { background: var(--warning-soft); color: var(--warning-text); }
 .change-kind, .change-fields { color: var(--text-muted); font-size: var(--font-size-small); }
 .change-text { flex: 1; min-width: 0; }
@@ -263,6 +279,24 @@
 .translation-kind { margin-left: 6px; font-size: var(--font-size-micro); color: var(--text-muted); }
 .step.is-ai-changed { box-shadow: 0 0 0 3px var(--warning-graphic); }
 .step.is-ai-removed { box-shadow: 0 0 0 3px var(--danger); opacity: .55; }
+
+/* the sheet of a step proposed from its notes (3.6, lot 6 bis): the step aimed, one line per section with its box, its value and the current one below,
+   the duration and its two bounds side by side, the procedure as a block, the lists noted, the lines and sections left out */
+.notes-review { display: flex; flex-direction: column; gap: 10px; }
+.notes-step { margin: 0; font-weight: 600; color: var(--text); }
+.notes-sections { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notes-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-ui);
+  background: var(--surface); }
+.notes-section .field-hint { overflow-wrap: anywhere; white-space: pre-wrap; }
+.notes-triplet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.notes-triplet .field-control, .notes-section > .field-control { min-width: 0; width: 100%; }
+.notes-procedure { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.notes-procedure li { display: grid; gap: 2px; }
+.notes-noted { display: flex; flex-direction: column; gap: 4px; }
+.notes-noted .field-hint { margin: 0; }
+.notes-list, .notes-dropped { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.notes-dropped { color: var(--text-muted); }
+.notes-dropped li { cursor: help; }
 
 /* the connectors of the settings by family (ADR 098): the name of the family and where its data go, then its connectors */
 .connector-families { display: flex; flex-direction: column; gap: 10px; }

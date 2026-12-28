@@ -4,6 +4,7 @@
 import { PanelTopClose, PanelTopOpen, Presentation, Sparkles } from 'lucide-react';
 import { useStore } from 'zustand';
 import { useTranslation } from 'react-i18next';
+import { aside } from '../../../shared/i18n/assembly.ts';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { Toolbar } from '../../../shared/ui/Toolbar.tsx';
 import { useShortcutLabel } from '../../../shared/ui/useShortcutLabel.ts';
@@ -18,7 +19,7 @@ function FoldButton({ folded }: { folded: boolean }) {
   const editor = useEditor();
   const name = t(folded ? 'ribbon.unfold' : 'ribbon.fold');
   return (
-    <button type="button" className="ribbon-fold" aria-label={name} title={`${name} (${shortcut('Ctrl+F1')})`} aria-expanded={!folded} data-testid="ribbon-fold"
+    <button type="button" className="ribbon-fold" aria-label={name} title={aside(name, shortcut('Ctrl+F1'), t)} aria-expanded={!folded} data-testid="ribbon-fold"
       onClick={() => {
         runMapCommand(editor, 'ribbon');
       }}>
@@ -39,7 +40,7 @@ function AssistantButton() {
   const name = t('assistant.panel.name');
   return (
     <button type="button" className={`ribbon-assistant${open ? ' is-open' : ''}`} aria-pressed={open} data-testid="ribbon-assistant"
-      title={`${name} (${shortcut('Ctrl+I')})`} aria-label={name}
+      title={aside(name, shortcut('Ctrl+I'), t)} aria-label={name}
       onClick={() => {
         runMapCommand(editor, 'assistant');
       }}>

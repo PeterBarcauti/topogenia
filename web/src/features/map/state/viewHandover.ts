@@ -8,11 +8,15 @@ import type { Extent, View } from '../model/geometry/viewport.ts';
 /** The two views of a map: its canvas, and its diagram in BPMN 2.0. */
 export type ViewKind = 'map' | 'bpmn';
 
-/** Where a step stands on the screen: its code, the point of the page where its centre is, the zoom. */
+/**
+ * Where a step stands on the screen: its code, the point of the page where its centre is, the zoom, and, only when the top
+ * of the drawing was on that screen, its distance from the top of the screen (F-298).
+ */
 export interface ViewAnchor {
   readonly code: string;
   readonly page: Point;
   readonly zoom: number;
+  readonly top?: number;
 }
 
 /** A step as a view draws it: its code and its box, in the units of its drawing. */
@@ -56,7 +60,10 @@ export function anchorOf(steps: readonly PlacedStep[], view: View, screen: Exten
   }
   if (nearest === null) return null;
   const centre = centreOf(nearest.step.box);
-  return { code: nearest.step.code, page: { x: origin.x + view.x + centre.x * view.zoom, y: origin.y + view.y + centre.y * view.zoom }, zoom: view.zoom };
+  const page = { x: origin.x + view.x + centre.x * view.zoom, y: origin.y + view.y + centre.y * view.zoom };
+  const anchor = { code: nearest.step.code, page, zoom: view.zoom };
+  // The top of the drawing is the ordinate 0 of both views; told only when it is on the screen (a top flush with the screen is not).
+  return view.y > 0 && view.y <= screen.height ? { ...anchor, top: view.y } : anchor;
 }
 
 /** The view that puts a step where an anchor stood on the page, at its zoom, the top left of the screen at `origin`. */
@@ -65,13 +72,18 @@ export function viewAt(anchor: ViewAnchor, box: Rect, origin: Point): View {
   return { x: anchor.page.x - origin.x - centre.x * anchor.zoom, y: anchor.page.y - origin.y - centre.y * anchor.zoom, zoom: anchor.zoom };
 }
 
-/** The view of a step handed by the other view of the map, placed on the screen of `root`; null without one. */
+/**
+ * The view of a step handed by the other view of the map, placed on the screen of `root`; null without one. When the view
+ * left showed the top of its drawing, the top never goes higher on this screen (F-298): a root lower than the other one, by
+ * its bar, would hide the top of the drawing under it.
+ */
 export function handedPlace(mapId: string, into: ViewKind, steps: readonly PlacedStep[], root: HTMLElement | null): View | null {
   const anchor = handedView(mapId, into);
   const step = anchor === null ? undefined : steps.find((candidate) => candidate.code === anchor.code);
   if (anchor === null || step === undefined || root === null) return null;
   const { left, top } = root.getBoundingClientRect();
-  return viewAt(anchor, step.box, { x: left, y: top });
+  const view = viewAt(anchor, step.box, { x: left, y: top });
+  return anchor.top === undefined ? view : { ...view, y: Math.max(view.y, anchor.top) };
 }
 
 /** Tells where the view shown is at each move, its screen at `root` on the page. */

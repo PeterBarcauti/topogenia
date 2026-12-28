@@ -10,12 +10,12 @@ import type { MenuSubmenu } from '../../../../shared/ui/menuBlocks.ts';
  */
 export const FILE_SUBMENUS: readonly MenuSubmenu[] = [
   {
-    id: 'export', name: 'menu.file_cascade.export', ids: ['file.pdf', 'file.png', 'file.svg', 'file.xlsx', 'file.md', 'file.bpmn', 'file.video', 'file.wall'],
+    id: 'export', name: 'menu.file_cascade.export', ids: ['file.pdf', 'file.png', 'file.svg', 'file.xlsx', 'file.md', 'file.bpmn', 'file.video', 'file.pptx', 'file.wall'],
     texts: { 'file.pdf': 'menu.file_short.pdf', 'file.png': 'menu.file_short.png', 'file.svg': 'menu.file_short.svg', 'file.xlsx': 'menu.file_short.xlsx', 'file.md': 'menu.file_short.md', 'file.bpmn': 'menu.file_short.bpmn' },
   },
   {
-    id: 'project', name: 'menu.file_cascade.project', ids: ['file.project-pdf', 'file.download', 'file.insert', 'file.duplicate', 'file.target', 'file.milestones', 'file.rules'],
-    texts: { 'file.project-pdf': 'menu.file_short.project_pdf', 'file.download': 'menu.file_short.download', 'file.insert': 'menu.file_short.insert', 'file.rules': 'menu.file_short.rules' },
+    id: 'project', name: 'menu.file_cascade.project', ids: ['file.project-pdf', 'file.improvement-sheet', 'file.download', 'file.insert', 'file.images', 'file.duplicate', 'file.target', 'file.milestones', 'file.rules'],
+    texts: { 'file.project-pdf': 'menu.file_short.project_pdf', 'file.download': 'pmap_copy.short_project', 'file.insert': 'menu.file_short.insert', 'file.rules': 'menu.file_short.rules' },
   },
   {
     id: 'package', name: 'menu.file_cascade.package', ids: ['file.export', 'file.import', 'file.replace'],
@@ -33,8 +33,8 @@ export const FILE_SUBMENUS: readonly MenuSubmenu[] = [
   },
 ];
 
-/** The short labels of the entries at a click, as those of the groups (F-30): « Enregistrer en .pmap » for « Enregistrer la carte ouverte (.pmap) ». */
-export const FILE_TEXTS: Readonly<Record<string, string>> = { 'file.map_pmap': 'menu.file_short.map_pmap' };
+/** The short labels of the entries at a click, as those of the groups (F-30): « Enregistrer en .pmap… » for « Enregistrer la carte ouverte (.pmap)… ». */
+export const FILE_TEXTS: Readonly<Record<string, string>> = { 'file.map_pmap': 'pmap_copy.short_map' };
 
 /** The group of the File menu that holds a command; none for the commands at a click and the properties. */
 export const fileGroupOf = (commandId: string): string | undefined => FILE_SUBMENUS.find((submenu) => submenu.ids.includes(commandId))?.id;

@@ -14,6 +14,9 @@ public static class StartupCodes
     /// <summary>The backup before a migration failed: the database was not migrated (AR-14); `failure` gives the code of the backup.</summary>
     public const string MigrationWithoutBackup = "MIGRATION_SANS_SAUVEGARDE";
 
+    /// <summary>The migration failed after its backup: nothing of it was kept, the backup stands (`folder`: where it is); starting again runs it again.</summary>
+    public const string MigrationFailed = "MIGRATION_ECHOUEE";
+
     /// <summary>The server mode needs the explicit list of the names of the server, without `*` (A-4-19).</summary>
     public const string InvalidAllowedHosts = "HOTES_AUTORISES_INVALIDES";
 
@@ -25,6 +28,13 @@ public static class StartupCodes
 
     /// <summary>Another process of the application already runs on the data file of the desktop mode (ADR 029, <see cref="Desktop.DesktopInstance"/>).</summary>
     public const string AlreadyRunning = "INSTANCE_DEJA_LANCEE";
+
+    /// <summary>
+    /// A trial build refuses the folder where the person keeps the data of the published version, by default or named by
+    /// the settings (<see cref="Desktop.DesktopTrialGuard"/>): nothing was opened; the exit code is its own
+    /// (<see cref="HostCommands.TrialRefused"/>).
+    /// </summary>
+    public const string TrialDefaultFolderRefused = "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE";
 }
 
 /// <summary>
@@ -71,6 +81,28 @@ public sealed class StartupRefusedException : Exception
             ? ""
             : " (" + string.Join(", ", details.Where(pair => pair.Key != "place" && pair.Key != "folder")
                 .Select(pair => string.Create(CultureInfo.InvariantCulture, $"{pair.Key}={pair.Value}"))) + ")";
+}
+
+/// <summary>
+/// The person asked before the data file is migrated said no: the file is as it was, nothing is to be told; the process
+/// ends with the code of a problem, since the application did not start.
+/// </summary>
+public sealed class StartupDeclinedException : Exception
+{
+    public StartupDeclinedException()
+        : base("The update of the data file was declined.")
+    {
+    }
+
+    public StartupDeclinedException(string message)
+        : base(message)
+    {
+    }
+
+    public StartupDeclinedException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }
 
 /// <summary>

@@ -251,7 +251,7 @@ public sealed class MilestoneContractTests
         fixture.Database.Add(header);
         var exporter = new HeaderReadingExporter();
         var export = new PackageExport(fixture.Queries, exporter, fixture.Users, fixture.Projects, new InMemoryAuditStore(fixture.Database),
-            fixture.Project.Clock, fixture.Project.CurrentUser, fixture.Comments, fixture.FlowComments, fixture.Voices, fixture.Milestones, new FrozenContentsDouble());
+            fixture.Project.Clock, fixture.Project.CurrentUser, fixture.Comments, fixture.FlowComments, fixture.Voices, fixture.Milestones, new FrozenContentsDouble(), new InMemoryReadSnapshot());
         fixture.ActingAs(fixture.Project.Facilitator);
 
         await export.RunAsync(fixture.Project.ProjectId, true, Token);

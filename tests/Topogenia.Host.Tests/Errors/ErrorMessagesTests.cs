@@ -43,7 +43,7 @@ public sealed class ErrorMessagesTests
     /// (<see cref="Application.Assistant.AssistantErrors"/>, 3.0) and those of the folder of a document
     /// (<see cref="DocumentFolderErrors"/>, ADR 104) and the fault of a template collection that a `.pmap` does not have
     /// (<see cref="CollectionErrors"/>, ADR 114), the unreadable content of a milestone (<see cref="MilestoneErrors"/>,
-    /// ADR 127), the faults of the file of a document of rules (<see cref="RuleFileErrors"/>) and the reasons of the faults
+    /// ADR 127), the unreadable image of an attachment and the one that carries more than its picture (<see cref="AttachmentErrors"/>, ADR 162), the faults of the file of a document of rules (<see cref="RuleFileErrors"/>) and the reasons of the faults
     /// of its content (<see cref="RuleFaultReasons"/>, by <see cref="RuleFaultMessages.KeyOf"/>, ADR 125): each has its
     /// message (A-3-72), and the insertion of a file of a stricter project (<see cref="PmapInsertionErrors"/>, lot 14 K7). Beside
     /// them, the words of a refusal (ERGO-04): the codes of the trash used up
@@ -57,10 +57,14 @@ public sealed class ErrorMessagesTests
             .Concat(Constants(typeof(ProjectCodeErrors))).Concat(PackageReasonWords.Keys).Concat(FieldWords.Keys)
             // The sentences that name the documents of a refusal and say what a web address may not carry (audit CYB-02, lot 14 K5).
             .Concat(DocumentWords.Keys).Concat(AddressWords.Keys)
+            // The number of a line before the message of that line, written by each language (« L3 : », « L3: », « 3 行目： »).
+            .Append(ErrorResponses.LinePrefix)
             // The refusals of the voice of a sentence of the presentation (3.5, lot 13).
             .Concat(Constants(typeof(Host.Api.Presentation.SpeechErrors)))
             // The insertion of a file that names a project stricter than the project open (lot 14 K7, CONF-01).
-            .Concat(Constants(typeof(PmapInsertionErrors)));
+            .Concat(Constants(typeof(PmapInsertionErrors)))
+            // The image of a live attachment that the base no longer reads, the image to join that carries more than its picture (3.6, lot 13, ADR 162).
+            .Concat(Constants(typeof(AttachmentErrors)));
 
     private static IEnumerable<string> Constants(Type codes) => codes.GetFields()
         .Where(field => field.IsLiteral && field.FieldType == typeof(string))
@@ -123,10 +127,10 @@ public sealed class ErrorMessagesTests
 
     /// <summary>
     /// The reasons of PAQUET_INVALIDE: the eight of the reader of a package (ERGO-04), and those of a reference, of a frozen
-    /// content, of the values and of the structure.
+    /// content, of the values, of the structure and of an image (format 2.6), unreadable or carrying more than its picture.
     /// </summary>
     private static readonly string[] PackageReasons =
-        ["size", "hash", "archive", "entries", "path", "json", "schema", "format", "reference", "content", "login", "values", "structure"];
+        ["size", "hash", "archive", "entries", "path", "json", "schema", "format", "reference", "content", "login", "values", "structure", "image", "metadata"];
 
     public static TheoryData<string, string> ReasonsInFrenchAndEnglish()
     {
@@ -156,8 +160,8 @@ public sealed class ErrorMessagesTests
         Assert.Equal(PackageReasons.Length, PackageReasons.Select(reason => Package(language, reason).Message).Distinct(StringComparer.Ordinal).Count());
 
     [Theory]
-    [InlineData("fr", "Le paquet est trop gros (100 Mo au plus pour le fichier reçu), ou un de ses fichiers n'a pas la taille annoncée : rien n'a été importé.")]
-    [InlineData("en", "The package is too large (100 MB at most for the file received), or one of its files does not have the size it announces: nothing was imported.")]
+    [InlineData("fr", "Le paquet est trop gros (120 Mo au plus pour le fichier reçu), ou un de ses fichiers n'a pas la taille annoncée : rien n'a été importé.")]
+    [InlineData("en", "The package is too large (120 MB at most for the file received), or one of its files does not have the size it announces: nothing was imported.")]
     public void A_package_too_large_is_told_with_the_limit_of_the_file_received(string language, string expected) =>
         Assert.Equal(expected, Package(language, "size").Message);
 
@@ -173,8 +177,8 @@ public sealed class ErrorMessagesTests
     }
 
     [Theory]
-    [InlineData("fr", "Le paquet est invalide ou abîmé : rien n'a été importé.")]
-    [InlineData("en", "The package is invalid or damaged: nothing was imported.")]
+    [InlineData("fr", "Le paquet est invalide, incomplet ou abîmé : l'opération a été annulée.")]
+    [InlineData("en", "The package is invalid, incomplete or damaged: the operation was cancelled.")]
     public void A_reason_without_a_sentence_is_told_by_the_sentence_of_the_code_alone(string language, string expected)
     {
         Assert.Equal(expected, Package(language, "other").Message);
@@ -193,8 +197,8 @@ public sealed class ErrorMessagesTests
     }
 
     [Theory]
-    [InlineData("fr", "Le classeur compte plus de 20000 lignes : le découper en plusieurs classeurs, à importer l'un après l'autre.")]
-    [InlineData("en", "The workbook has more than 20000 rows: split it into several workbooks, to import one after the other.")]
+    [InlineData("fr", "Le classeur compte plus de 100000 lignes : le découper en plusieurs classeurs, à importer l'un après l'autre.")]
+    [InlineData("en", "The workbook has more than 100000 rows: split it into several workbooks, to import one after the other.")]
     public void A_workbook_beyond_its_rows_is_told_with_its_limit(string language, string expected)
     {
         var body = Body(DomainException.InvalidValue("rows"), language);
@@ -317,6 +321,20 @@ public sealed class ErrorMessagesTests
         Assert.EndsWith("Document en cause : « A », étape CONGES-E001. Document en cause : « B », étape CONGES-E002. Document en cause : « C », étape CONGES-E003. "
             + "Autres documents en cause : 2.", told, StringComparison.Ordinal);
         Assert.DoesNotContain("« D »", told, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The sentences of a refusal follow one another as the language writes them: no space after the Japanese full stop,
+    /// a space in every other language (the rule of the interface, key `assembly.sentences`).
+    /// </summary>
+    [Fact]
+    public void The_sentences_of_a_refusal_are_joined_as_the_language_writes_them()
+    {
+        var japanese = Named("ja", ("A", "KYUKA-E001"), ("B", "KYUKA-E002")).Message;
+
+        Assert.DoesNotContain("。 ", japanese, StringComparison.Ordinal);
+        Assert.EndsWith("。該当文書：「A」（ステップ KYUKA-E001）。該当文書：「B」（ステップ KYUKA-E002）。", japanese, StringComparison.Ordinal);
+        Assert.Contains(". Document en cause", Named("fr", ("A", "CONGES-E001")).Message, StringComparison.Ordinal);
     }
 
     [Fact]

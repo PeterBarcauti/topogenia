@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "Datafilens sökväg stöds inte ({place}): välj en mapp på datorns disk.",
   "FICHIER_LIENS_PHYSIQUES": "Datafilen har flera namn (hårda länkar): gör en vanlig kopia av den på datorns disk.",
   "MIGRATION_SANS_SAUVEGARDE": "Säkerhetskopieringen före uppdateringen misslyckades ({failure}): datafilen har inte uppdaterats och programmet avslutas. Kontrollera ledigt utrymme och behörigheterna för mappen med säkerhetskopior.",
+  "MIGRATION_ECHOUEE": "Uppdateringen av datafilen slutfördes inte: inga ändringar sparades och en säkerhetskopia skapades strax innan i {folder}. Starta programmet igen.",
+  "MIGRATION_EN_COURS": "Datafilen uppdateras: stäng inte programmet.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Den här datafilen ligger i en mapp som kan läsas av andra konton på den här datorn ({folder}). Uppdateringen skapar först en säkerhetskopia och rensar sedan ångrahistoriken (Ctrl+Z); därefter kommer en äldre version av programmet inte längre att kunna öppna den här filen. Uppdatera nu?",
+  "MIGRATION_CONFIRMER": "Uppdatera",
+  "MIGRATION_ANNULER": "Avbryt",
   "MODE_SERVEUR_SQLITE": "Serverläget kräver SQL Server: SQLite tillåts bara i lokalt läge.",
   "PARAMETRES_INVALIDES": "Inställningsfilen settings.json är ogiltig ({property}): rätta den eller ta bort den.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "Den valda säkerhetskopian finns inte längre.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "Filen {file} finns redan: välj ett annat namn, exporten skriver aldrig över en fil.",
   "IMPORT_FICHIER_INTROUVABLE": "Filen {file} hittades inte.",
   "EXPORT_FAIT": "Projektet {code} har exporterats till {file}.",
-  "IMPORT_FAIT": "Paketet har importerats: projektet {code} har skapats."
+  "IMPORT_FAIT": "Paketet har importerats: projektet {code} har skapats.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Den här testversionen vägrar öppna din vanliga datamapp: starta den bara via en teststartare med en separat mapp. Ingenting har öppnats eller ändrats."
 }

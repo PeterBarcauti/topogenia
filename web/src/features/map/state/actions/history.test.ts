@@ -4,6 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { i18next } from '../../../../shared/i18n/i18n.ts';
+import enNotes from '../../../../shared/i18n/fragments/36-lot13-t22.en.json';
+import frNotes from '../../../../shared/i18n/fragments/36-lot13-t22.fr.json';
 import en from '../../../../shared/i18n/locales/en.json';
 import fr from '../../../../shared/i18n/locales/fr.json';
 import { callsTo, fakeApi } from '../../../../test/fakeApi.ts';
@@ -164,9 +166,10 @@ describe('the names of the operations (B-2.6-15)', () => {
     // The 21 kinds of the 1.x, the reversal of a flow, new in 2.0 (AR-155), the proposal of the assistant, new in 3.0 (ADR 079),
     // the route chosen for a flow, new in 3.1 (ADR 091), the drawing given back to several flows at once (plan 3.1, L2 C), rows
     // inserted into a lane and an empty row taken out (3.1, ADR 096), a file inserted as a detailed step (3.3, ADR 108), an end
-    // of a flow moved to another step (3.5, ADR 119).
-    expect(kinds).toHaveLength(29);
-    expect(Object.keys(fr.history.actions).sort()).toEqual([...kinds].sort());
-    expect(Object.keys(en.history.actions).sort()).toEqual([...kinds].sort());
+    // of a flow moved to another step (3.5, ADR 119); the notes, the images and the marks « to check », new in 3.6 (lot 13), whose
+    // names the language files will carry once the fragment of the task is merged.
+    expect(kinds).toHaveLength(39);
+    expect(Object.keys({ ...fr.history.actions, ...frNotes.history.actions }).sort()).toEqual([...kinds].sort());
+    expect(Object.keys({ ...en.history.actions, ...enNotes.history.actions }).sort()).toEqual([...kinds].sort());
   });
 });

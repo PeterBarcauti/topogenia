@@ -177,7 +177,52 @@ public sealed record AssistantPrompt(
     /// analyse (a question, an analysis, the report, a free request); null for the others.
     /// </summary>
     public AssistantIndicators? Indicators { get; init; }
+
+    /// <summary>The step whose notes the practice `notes` sorts, and the language of its sheet (ADR 143, point 6); null for the other practices.</summary>
+    public AssistantNotesOfStep? NotesOfStep { get; init; }
+
+    /// <summary>
+    /// The instructions of an exchange that is none of the panel (the capture of a whiteboard, 3.6): given, they are the
+    /// whole system of the call, alone, and the reply is the text of the model as it writes it, without the schema of the
+    /// reply; the message is then the request and its files, nothing else. Null for every exchange of the panel.
+    /// </summary>
+    public string? RawSystem { get; init; }
+
+    /// <summary>
+    /// The batch of texts of a translation by batches (3.6, lot 13, cadrage 6.1): sent alone, without the map nor the
+    /// schema of the project, whose texts it holds; null for any other exchange.
+    /// </summary>
+    public AssistantTranslationBatch? TranslationBatch { get; init; }
 }
+
+/// <summary>
+/// A batch of texts to translate (3.6, lot 13, cadrage 6.1): its number among the batches of the translation, the
+/// language asked, the glossary of the project, the terms already fixed (the frame of the project in that language), and
+/// its entries. Data given to the model, never an image nor a file.
+/// </summary>
+public sealed record AssistantTranslationBatch(int Number, int Count, string Target, string? Glossary, IReadOnlyList<AssistantTerm> Terms,
+    IReadOnlyList<AssistantBatchEntry> Entries);
+
+/// <summary>A term the translations of a batch keep: its kind, its original and its translation already written.</summary>
+public sealed record AssistantTerm(string Kind, string Source, string Target);
+
+/// <summary>
+/// An entry of a batch: the opaque key the reply gives back, the kind of the text, the words that place it, its language,
+/// the longest translation it takes, its text; and why it is asked again when an earlier reply gave it wrong (null the
+/// first time). A part of a long text says which part it is.
+/// </summary>
+public sealed record AssistantBatchEntry(string Key, string Kind, string Context, string Language, int Max, string Text, string? Retry)
+{
+    /// <summary>The part of a long text cut by paragraphs, as `2/3`; null for a whole text.</summary>
+    public string? Part { get; init; }
+}
+
+/// <summary>
+/// The step aimed at by the practice `notes` (ADR 143, point 6): its code, and the language of its sheet, in which the
+/// sections are written when the notes do not tell their language. A data given to the model, never a branch of the code.
+/// The notes themselves go with the map, in the free text of the sheet.
+/// </summary>
+public sealed record AssistantNotesOfStep(string Step, string SheetLanguage);
 
 /// <summary>
 /// The languages of an exchange (ADR 081): the language of origin of the project, in which its texts are written (null
@@ -240,6 +285,15 @@ public interface IAssistantConnector
 public interface IAssistantInstructions
 {
     string Render(AssistantPrompt prompt);
+}
+
+/// <summary>
+/// The prompt of the capture of a whiteboard (3.6), a text of the product kept with the connectors: the host sends its own
+/// copy, never a prompt given by the page.
+/// </summary>
+public interface ICaptureInstructions
+{
+    string Prompt { get; }
 }
 
 /// <summary>

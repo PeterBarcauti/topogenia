@@ -18,20 +18,22 @@ export function citedRuleCount(rules: readonly Rule[]): number {
 
 /** A note said under the counts of a preview. */
 export type PreviewNote =
+  | { readonly kind: 'nothing' }
   | { readonly kind: 'unchanged' }
   | { readonly kind: 'removes_all' }
   | { readonly kind: 'language'; readonly before: string | null; readonly after: string | null };
 
 /**
- * The notes of a preview (lot 1, 4.05 and 4.06): a file without a rule takes every rule away; five empty lists change
- * nothing but the date of the load; two default languages that differ make the rules written without a language look
- * modified. No rule before (the first load) or none after (every rule taken away): no rule can look modified, the
- * language is not said.
+ * The notes of a preview (lot 1, 4.05 and 4.06): a file without a rule takes every rule away when a rule set is in
+ * place, and changes nothing at all when none is (the load writes neither a rule set nor a date); a file with rules
+ * whose five lists are empty changes nothing but the date of the load; two default languages that differ make the
+ * rules written without a language look modified. No rule before (the first load) or none after (every rule taken
+ * away): no rule can look modified, the language is not said.
  */
 export function previewNotes(preview: RulesPreview): readonly PreviewNote[] {
   const notes: PreviewNote[] = [];
   const lists = [preview.added, preview.modified, preview.removed, preview.removed_still_cited, preview.retired_still_cited];
-  if (preview.count === 0) notes.push({ kind: 'removes_all' });
+  if (preview.count === 0) notes.push({ kind: preview.current_count > 0 ? 'removes_all' : 'nothing' });
   else if (lists.every((list) => list.length === 0)) notes.push({ kind: 'unchanged' });
   const before = preview.default_language_before;
   const after = preview.default_language_after;

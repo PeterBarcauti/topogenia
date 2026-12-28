@@ -1,0 +1,70 @@
+{
+  "translations": {
+    "assistant_help": "The assistant translates the whole project into the language chosen: detailed maps, name of the project, sheets, pain points, notes and presentation comments included. The original version ({{origin}}) does not change, a translation typed by hand is kept, and each batch translated is saved at once: the translation can stop and resume. Tool names remain to be translated by hand.",
+    "run": {
+      "title": "Translation into {{language}}",
+      "scope_auto": "Also redo the automatic translations and those marked to review",
+      "scope_auto_hint": "Translates the whole project again, except translations typed by hand that are not marked to review. A stopped translation continues with “Resume” while the tab stays open.",
+      "preparing": "Preparing the batches…",
+      "phase_sending": "Batch {{batch}} of {{batches}}: sending…",
+      "phase_thinking": "Batch {{batch}} of {{batches}}: the AI translates…",
+      "phase_writing": "Batch {{batch}} of {{batches}}: the AI writes its reply…",
+      "phase_correcting": "Batch {{batch}} of {{batches}}: unreadable reply, batch asked again…",
+      "phase_saving": "Batch {{batch}} of {{batches}}: saving…",
+      "texts": "{{done}} of {{texts}} texts",
+      "stop": "Stop",
+      "close_hint": "Closing the panel or leaving the project stops the translation after the batch under way.",
+      "stopped": "Translation stopped. The batches already translated are saved; the batch under way is saved as it finishes.",
+      "closed": "Translation stopped as the panel closed. The batches already translated are saved; the batch under way is saved as it finishes.",
+      "interrupted": "Translation interrupted. {{reason}} The batches already translated are kept.",
+      "done": "Translation complete.",
+      "nothing": "Nothing to translate: the whole project is already translated into this language.",
+      "resume": "Resume",
+      "finishing": "The last batch is still being saved, or another translation of the project is under way. “Resume” will be possible once it finishes.",
+      "written_one": "{{count}} text translated",
+      "written_other": "{{count}} texts translated",
+      "kept_one": "{{count}} translation typed by hand kept",
+      "kept_other": "{{count}} translations typed by hand kept",
+      "changed_one": "{{count}} text changed during the translation",
+      "changed_other": "{{count}} texts changed during the translation",
+      "failed_one": "{{count}} text failed",
+      "failed_other": "{{count}} texts failed",
+      "failed_title_one": "Failed text",
+      "failed_title_other": "Failed texts ({{count}})",
+      "open": "Open",
+      "reason_missing": "missing from the reply",
+      "reason_twice": "translated twice",
+      "reason_empty": "empty translation",
+      "reason_too_long": "translation too long",
+      "reason_markup": "HTML tag in the translation",
+      "reason_invalid": "character refused",
+      "reason_truncated": "reply cut off",
+      "tools_by_hand": "Tool names remain to be translated by hand.",
+      "show": "Show in {{language}}",
+      "paste_batch": "Batch {{number}} of {{count}}",
+      "paste_again_one": "{{count}} text to copy again",
+      "paste_again_other": "{{count}} texts to copy again",
+      "copy": "Copy the prompt",
+      "copied": "Prompt copied: paste it into your AI, then its reply here.",
+      "reply": "Reply of the AI",
+      "read": "Read the reply",
+      "outcome": "Written: {{written}}. Failed: {{faults}}.",
+      "unrecognized_one": "{{count}} translation outside this batch left aside.",
+      "unrecognized_other": "{{count}} translations outside this batch left aside.",
+      "again": "Copy the failed texts again",
+      "next": "Next batch",
+      "finish": "Finish",
+      "batch_gone": "Nothing left to translate in this batch.",
+      "invalid_reply": "Unreadable reply: paste the whole reply of the AI.",
+      "form_refused": "This reply is not a list of translations: copy the prompt again.",
+      "other_batch": "Reply of another batch: nothing is written. Paste the reply of this batch."
+    }
+  },
+  "assistant": {
+    "panel": {
+      "forms": {
+        "translations": "Translations"
+      }
+    }
+  }
+}

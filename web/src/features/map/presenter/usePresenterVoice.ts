@@ -1,21 +1,14 @@
 // usePresenterVoice.ts
-// The voice of a presentation (ADR 097, F-119, IV.J): the sentence shown read aloud by a voice of the browser for the language shown, the clock held until it is said; the voices of the computer by default, the online ones only when the classification of the project lets its texts leave the computer (F-137) and the person allows them; the voice that reads is the one picked in its settings during the session, else the one the project keeps for the language shown (using `rootProjectId` on both « Before » and « After » so an ephemeral milestone UUID is never sent to `/api/projects/{id}/presentation-voices`, contrat-api-D.md section 4.9), else the one the browser kept (UX-MOY-01, lot J10).
+// The voice of a presentation (ADR 097, F-119, IV.J): the sentence shown read aloud by a voice of the browser for the language shown, the clock held until it is said; the voices of the computer by default, the online ones only when the classification of the project lets its texts leave the computer (F-137) and the person allows them; a voice that says nothing is put aside for the session and replaced by a voice of the computer only, never by an online one on its own (3.6, lot 12); the voice that reads is the one picked in its settings during the session, else the one the project keeps for the language shown (using `rootProjectId` on both « Before » and « After » so an ephemeral milestone UUID is never sent to `/api/projects/{id}/presentation-voices`, contrat-api-D.md section 4.9), else the one the browser kept (UX-MOY-01, lot J10).
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import type { MapEditor } from '../state/editor.ts';
-import { SPEEDS } from './model/player.ts';
-import { lineAt } from './model/timing.ts';
-import { readerOf, spokenOf, voicesFor, type VoiceMark } from './model/voice.ts';
+import { useLocalVoicesKnown } from './localVoices.ts';
+import { readerAmong, readersBy, readersOf, voicesFor, type ReaderVoice, type ReadersByLanguage, type ReadersKnown, type VoiceMark } from './model/voice.ts';
 import { chooseVoice, forgetVoice, useProjectVoices } from './projectVoices.ts';
 import type { Presentation } from './usePresentation.ts';
-
-/** The speech of the browser, null where it has none (a test, an old browser). */
-const speech = (): SpeechSynthesis | null => ('speechSynthesis' in window ? window.speechSynthesis : null);
-
-/** A sentence that never says it ended (a voice that hangs) frees the clock after this long, or more for a long one. */
-const LONGEST_SILENCE_MS = 8000;
-const MS_A_CHARACTER = 200;
+import { speech, useSentenceAloud } from './useSentenceAloud.ts';
 
 /** A browser that has told no voice after this long has none: its voices come late in Chromium, a moment after they are first asked. */
 const VOICES_LATE_MS = 1000;
@@ -48,15 +41,15 @@ function useVoices(): { readonly voices: readonly SpeechSynthesisVoice[]; readon
 
 export interface PresenterVoice {
   /** The voices offered for the language shown, those of the computer first. */
-  readonly voices: readonly SpeechSynthesisVoice[];
+  readonly voices: readonly ReaderVoice[];
   /** The voice that reads, null when none is offered. */
-  readonly voice: SpeechSynthesisVoice | null;
+  readonly voice: ReaderVoice | null;
   /**
    * The voices of the computer for the language shown, and the online ones the browser has, allowed by the person or not:
    * what the question offers. None online for a project whose classification keeps its texts on the computer (F-137).
    */
-  readonly local: readonly SpeechSynthesisVoice[];
-  readonly natural: readonly SpeechSynthesisVoice[];
+  readonly local: readonly ReaderVoice[];
+  readonly natural: readonly ReaderVoice[];
   /** The classification of the project lets the online voices be offered, as the host said when the presentation started (F-137). */
   readonly allowed: boolean;
   /** No voice can say the language shown, the voices of the browser known: the voice on, its sentences are then read on the screen (R6-04). */
@@ -69,6 +62,23 @@ export interface PresenterVoice {
   readonly keeps: boolean;
   /** Removes the voice the project keeps for the language shown; the voice that reads goes on for the session. */
   readonly forget: () => void;
+  /**
+   * The voice that reads each language a sentence of the presentation is really written in (3.6, lot 13, task 13.29): a
+   * voice of that language, never the one of the language shown for a text left in another one; null for a language no
+   * voice offered speaks. A sentence without a voice, or of no single language, is not said: its subtitle is then shown,
+   * whatever the subtitles kept (`PresenterCaption`).
+   */
+  readonly readers: ReadersByLanguage<ReaderVoice>;
+  /** The voices are known: what `readers` tells of a sentence without a voice holds. Until then nothing is told unsaid, hidden subtitles do not flash. */
+  readonly settled: boolean;
+}
+
+const NO_READERS: ReadersByLanguage<ReaderVoice> = {};
+
+/** The languages the sentences of a presentation are really written in, the language shown first, each once. */
+function languagesOf(presentation: Presentation): string[] {
+  const written = presentation.scripts.flatMap((script) => script.segments.flatMap((segment) => (segment.actualLanguage === null ? [] : [segment.actualLanguage.toLowerCase()])));
+  return [...new Set([presentation.language.toLowerCase(), ...written])];
 }
 
 /**
@@ -85,61 +95,35 @@ export function usePresenterVoice(
   const on = useStore(editor.preferences, (state) => state.presenterVoice);
   const online = useStore(editor.preferences, (state) => state.presenterOnlineVoices);
   const chosen = useStore(editor.preferences, (state) => state.presenterVoiceName);
-  const playing = useStore(editor.presenter, (state) => state.player.playing && state.screen === 'map');
-  const speed = useStore(editor.presenter, (state) => state.player.speed);
-  const moment = useStore(editor.presenter, (state) => {
-    const lines = presentation.scripts[state.player.scene]?.lines ?? [];
-    return `${String(state.player.scene)} ${String(lineAt(lines, state.player.elapsed))}`;
-  });
-  const { voices: all, known } = useVoices();
+  const { voices: ofBrowser, known: browserKnown } = useVoices();
+  // The local voices of the product first: the one of a language is its voice by default (3.6, lot 12).
+  const { voices: ofProduct, known: productKnown } = useLocalVoicesKnown(editor);
+  const [broken, setBroken] = useState<readonly string[]>([]);
+  // A voice that said nothing is put aside for the session, of the product or of the browser (an online voice out of reach).
+  const whole = useMemo(() => readersOf(ofProduct, ofBrowser), [ofProduct, ofBrowser]);
+  const all = whole.filter((one) => !broken.includes(one.name));
   const voices = voicesFor(all, presentation.language, online && allowed);
   const reachable = voicesFor(all, presentation.language, allowed);
-  const picked = useStore(editor.presenter, (state) => state.picked[presentation.language] ?? null);
-  const kept = useStore(editor.presenter, (state) => state.projectVoices.find((one) => one.language === presentation.language) ?? null);
+  const pickedAll = useStore(editor.presenter, (state) => state.picked);
+  const keptAll = useStore(editor.presenter, (state) => state.projectVoices);
+  const kept = keptAll.find((one) => one.language === presentation.language) ?? null;
   const projectId = rootProjectId ?? presentation.map.project_id;
   const role = rootRole ?? presentation.map.rights.role;
   useProjectVoices(editor, projectId);
-  const voice = readerOf(voices, picked, kept, chosen);
-  // The effect hangs on what is said and by whom, never on the objects of a render: the stage drawn again (a move of the mouse, the voices
-  // told again by the browser, as new objects in Chromium) cut the sentence and said it again from its start (essai J2).
-  const [scene, line] = moment.split(' ').map(Number) as [number, number];
-  const shown = presentation.scripts[scene]?.lines[line];
-  const said = shown === undefined ? undefined : spokenOf(shown, presentation.t);
+  // No voice reads until the local voices of the product are known: a moment, in desktop mode only.
+  // Once a voice of the language shown was put aside, no online voice takes its place on its own: the text would leave the computer
+  // without a gesture of the person. A voice of the computer reads, else none; an online one only when picked during the session.
+  // The same rules for every language a sentence is really written in (task 13.29): the voice of that language reads it, or none.
+  const readers = useMemo((): ReadersByLanguage<ReaderVoice> => {
+    const known: ReadersKnown<ReaderVoice> = { whole, aside: broken, online: online && allowed, picked: pickedAll, project: keptAll, kept: chosen };
+    return productKnown ? readersBy(known, languagesOf(presentation)) : NO_READERS;
+  }, [whole, broken, online, allowed, pickedAll, keptAll, chosen, productKnown, presentation]);
+  const voice = readerAmong(readers, presentation.language);
+  // The texts of the sentences awaited hold the voice as the voices not known do: the first sentence is said whole, by the voice of its language (task 13.29).
+  useSentenceAloud(editor, presentation, readers, on, setBroken, !productKnown || presentation.textsAwaited);
   const name = voice?.name ?? null;
   // Found again by its name and where it speaks: an online voice that would bear the name of one of the computer is never taken for it.
   const local = voice?.localService ?? true;
-  useEffect(() => {
-    const synth = speech();
-    const presenter = editor.presenter.getState();
-    const by = synth?.getVoices().find((candidate) => candidate.name === name && candidate.localService === local) ?? null;
-    // Only what is being said is cut: nothing is cut before a sentence that follows the end of the last one.
-    if (synth !== null && (synth.speaking || synth.pending)) synth.cancel();
-    if (synth === null || !on || !playing || by === null || said === undefined) {
-      presenter.speak(false);
-      return undefined;
-    }
-    let live = true;
-    const done = () => {
-      if (live) editor.presenter.getState().speak(false);
-    };
-    const utterance = new SpeechSynthesisUtterance(said);
-    utterance.voice = by;
-    utterance.lang = by.lang;
-    utterance.rate = Math.min(SPEEDS[SPEEDS.length - 1] ?? 1, Math.max(SPEEDS[0] ?? 1, speed));
-    utterance.onend = done;
-    utterance.onerror = done;
-    const guard = setTimeout(done, Math.max(LONGEST_SILENCE_MS, said.length * MS_A_CHARACTER));
-    presenter.speak(true);
-    synth.speak(utterance);
-    return () => {
-      live = false;
-      clearTimeout(guard);
-    };
-  }, [editor, moment, said, on, playing, name, local, speed]);
-  useEffect(() => () => {
-    speech()?.cancel();
-    editor.presenter.getState().speak(false);
-  }, [editor]);
   const keeps = role === 'facilitator';
   const { language } = presentation;
   const choose = useCallback((mark: VoiceMark) => {
@@ -150,6 +134,7 @@ export function usePresenterVoice(
   }, [editor, projectId, keeps, language, name, local]);
   return {
     voices, voice, local: reachable.filter((candidate) => candidate.localService), natural: reachable.filter((candidate) => !candidate.localService), allowed,
-    silent: known && voice === null, choose, projectVoice: kept === null ? null : { name: kept.name, local: kept.local }, keeps, forget,
+    silent: browserKnown && productKnown && voice === null, choose, projectVoice: kept === null ? null : { name: kept.name, local: kept.local }, keeps, forget, readers,
+    settled: browserKnown && productKnown && !presentation.textsAwaited,
   };
 }

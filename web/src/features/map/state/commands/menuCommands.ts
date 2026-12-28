@@ -16,14 +16,14 @@ import { isEmpty, ROUTE_CHOICES, withSide } from '../../model/flowRoutes.ts';
 import { reconnectChoices, type FlowEnd } from '../../model/reconnectTargets.ts';
 import { allowedSides } from '../../model/routeGestures.ts';
 import { roomOf, shrinking, type LaneEnd } from '../../model/laneRows.ts';
-import { hasContent, isMacro } from '../../model/stepFacts.ts';
+import { hasContent, isMacro, opensDetail } from '../../model/stepFacts.ts';
 import { deleteLane, growLane, shrinkLane, updateLane } from '../actions/lanes.ts';
 import { copyMapImage } from '../actions/copyImage.ts';
 import { autoRoutes, reverseFlow, routeShown, setFlowRoute } from '../actions/flows.ts';
 import { paste } from '../actions/paste.ts';
-import { deleteChosen, deleteSelection } from '../actions/selection.ts';
+import { deleteChosen } from '../actions/selection.ts';
 import { raciPanelPoint } from '../actions/stepActivation.ts';
-import { deleteDetail, detailStep, insertStep, updateStep, type InsertPosition } from '../actions/steps.ts';
+import { askDetailDeletion, detailStep, insertStep, updateStep, type InsertPosition } from '../actions/steps.ts';
 import { cellAimed, flowsOf, isCut, stepOf, stepsOf, type MapContext } from './context.ts';
 import { groupable, groupChosen, ungroupable, ungroupChosen } from './editCommands.ts';
 import { mapShown } from './fileCommands.ts';
@@ -121,7 +121,11 @@ const withSheet = (context: MapContext) => {
 };
 
 const STEP_COMMANDS: readonly Command<MapContext>[] = [
-  { id: 'step.open', label: 'menu.open_detail', icon: ExternalLink, enabled: () => true, visible: (context) => targetStep(context) !== undefined && isMacro(targetStep(context) as Schema<'StepView'>),
+  { id: 'step.open', label: 'menu.open_detail', icon: ExternalLink, enabled: () => true,
+    visible: (context) => {
+      const step = targetStep(context);
+      return step !== undefined && opensDetail(step, context.canEdit);
+    },
     run: (context) => {
       const subMap = targetStep(context)?.sub_map_id;
       if (subMap != null) context.editor.navigate(paths.map(subMap));
@@ -152,9 +156,7 @@ const STEP_COMMANDS: readonly Command<MapContext>[] = [
   { id: 'step.delete-detail', label: 'menu.delete_detail', icon: SquareX, danger: true, enabled: editing, visible: (context) => targetStep(context)?.sub_map_id != null,
     run: (context) => {
       const step = targetStep(context);
-      if (step === undefined) return;
-      if (isMacro(step)) context.editor.floating.getState().open({ kind: 'detail-delete', stepId: step.id });
-      else void deleteDetail(context.editor, step.id);
+      if (step !== undefined) void askDetailDeletion(context.editor, step);
     } },
   // The detail replaced by a .pmap file, the newer version of the process it was copied from (F-208): a step that has a detail.
   { id: 'step.replace-detail', label: 'menu.replace_detail', icon: FileInput, enabled: editing, visible: (context) => withSheet(context) && targetStep(context)?.sub_map_id != null,
@@ -220,7 +222,7 @@ const SELECTION_COMMANDS: readonly Command<MapContext>[] = [
   reconnect('source'), reconnect('target'),
   { id: 'flow.delete', label: 'menu.delete_flow', icon: Trash2, danger: true, enabled: editing,
     run: (context) => {
-      if (context.target?.kind === 'flow') void deleteSelection(context.editor, [], [context.target.flowId]);
+      if (context.target?.kind === 'flow') deleteChosen(context.editor, [], [context.target.flowId]);
     } },
 ];
 

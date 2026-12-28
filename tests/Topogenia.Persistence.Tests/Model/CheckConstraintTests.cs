@@ -108,7 +108,7 @@ public sealed partial class CheckConstraintTests(MigratedDatabases databases) : 
 
     private static StepRaci OtherRaci(ProjectGraph graph) => new(graph.Steps[3].Id, graph.Lanes[1].Id, RaciRole.C, graph.At(20), graph.Owner.Id);
 
-    private static SheetOperation OtherOperation(ProjectGraph graph, int position) => new(graph.Sheets[1].Id, position, "Row", null, null);
+    private static SheetOperation OtherOperation(ProjectGraph graph, int position) => new(Guid.CreateVersion7(), graph.Sheets[1].Id, position, "Row", null, null);
 
     private static OperationLogEntry OtherEntry(ProjectGraph graph) => graph.LogEntry with { Id = Guid.CreateVersion7(), Sequence = 30 };
 

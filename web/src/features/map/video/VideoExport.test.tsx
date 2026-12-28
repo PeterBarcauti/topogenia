@@ -13,6 +13,16 @@ import * as exporterMod from './videoExporter.ts';
 import { defaultEncodeCanvasFrame, exportPresentationVideo, type VideoEncoderLike, type VideoRuntimeDeps } from './videoExporter.ts';
 import type { RasterizedScene } from './videoStageCanvas.ts';
 import { VIDEO_KEYFRAME_INTERVAL, VIDEO_MAX_DURATION_MS, VIDEO_QUEUE_LIMIT, VideoDurationExceededError, VideoEncodingError } from './videoTypes.ts';
+import { refusalOf } from '../../../api/errors.ts';
+import { fontFaces } from '../export/capture.ts';
+import { svgIcons } from '../export/svgIcons.ts';
+import type { CommentSource } from '../presenter/comments.ts';
+import { buildSceneBitmap, readVideoPalette } from './videoStageCanvas.ts';
+import { frameStateAt } from './videoTimeline.ts';
+import { analysisMarksOf } from '../model/analysis.ts';
+import { analysisLook, setupOf } from '../state/actions/exports.ts';
+import type { MapEditor } from '../state/editor.ts';
+import type { VideoMuxer } from './videoTypes.ts';
 
 const VIDEO_FR_FALLBACK = {
   video: {
@@ -333,5 +343,156 @@ describe('VideoExportDialog estimator stability (B1), >30 min guard, a11y, foote
     expect(screen.getByRole('status')).toHaveTextContent('Génération en cours');
     fireEvent.click(screen.getByTestId('export-video-cancel'));
     await waitFor(() => { expect(closed).toBe(1); });
+  });
+});
+
+describe('the comments of presentation read for an export (lot 10)', () => {
+  const { loadMapComments } = exporterMod;
+  const readable: CommentSource = {
+    read: () => Promise.resolve([{ step_id: 's2', text: 'Le conseiller vérifie la demande.', language: 'fr', source: 'manual', version: 1 }]),
+    write: () => Promise.resolve([]),
+    readFlows: () => Promise.resolve([{ flow_id: 'f1', text: 'Le dossier passe au contrôle.', language: 'fr', source: 'manual', version: 2 }]),
+    writeFlow: () => Promise.resolve([]),
+  };
+  /** The source of the comments, its readings of the steps, of the flows or of both refused by the host. */
+  const refusing = (sides: readonly ('read' | 'readFlows')[], error = refusalOf(503, '')): CommentSource => ({
+    ...readable, ...Object.fromEntries(sides.map((side) => [side, () => Promise.reject(error)])),
+  });
+
+  it('the video still exports when the comments cannot be read', async () => {
+    const editor = createMapEditor({ comments: refusing(['read', 'readFlows']) });
+    const runtime = createFakeRuntime({ codec: 'mp4', classification: 'confidential' });
+    const files = await exportPresentationVideo({
+      editor, map: sampleMap(), settings: { resolution: '720p', speed: 2, stepMessages: true, flowMessages: true }, signal: new AbortController().signal, deps: runtime.deps,
+    });
+    expect(files.frameCount).toBeGreaterThan(0);
+    expect(canvasLog.frameTexts.every((texts) => texts.includes('Classification : Confidentiel'))).toBe(true);
+    expect(canvasLog.frameTexts.some((texts) => texts.includes('Le parcours compte 4 étapes.'))).toBe(true);
+    // Read as the video reads them: the comments that cannot be read are none, the others kept.
+    const signal = new AbortController().signal;
+    await expect(loadMapComments(refusing(['read', 'readFlows']), 'm1', signal)).resolves.toEqual({});
+    await expect(loadMapComments(refusing(['read']), 'm1', signal, false)).resolves.toEqual({ f1: [{ text: 'Le dossier passe au contrôle.', language: 'fr', source: 'manual', version: 2 }] });
+  });
+
+  it('the strict reading of the comments stops with the error of the host', async () => {
+    const signal = new AbortController().signal;
+    for (const sides of [['read'], ['readFlows'], ['read', 'readFlows']] as const) {
+      const error = refusalOf(500, '');
+      await expect(loadMapComments(refusing(sides, error), 'm1', signal, true)).rejects.toBe(error);
+    }
+    // Read, the strict reading gives what the reading of the video gives.
+    const both = {
+      s2: [{ text: 'Le conseiller vérifie la demande.', language: 'fr', source: 'manual', version: 1 }],
+      f1: [{ text: 'Le dossier passe au contrôle.', language: 'fr', source: 'manual', version: 2 }],
+    };
+    expect([await loadMapComments(readable, 'm1', signal, true), await loadMapComments(readable, 'm1', signal)]).toEqual([both, both]);
+  });
+});
+
+const NO_COMMENTS: CommentSource = { read: () => Promise.resolve([]), write: () => Promise.resolve([]), readFlows: () => Promise.resolve([]), writeFlow: () => Promise.resolve([]) };
+const SETTINGS = { resolution: '720p', speed: 2, stepMessages: true, flowMessages: true } as const;
+
+/** An editor whose map shows the codes and the analysis, as the export finds it. */
+function showingEditor(): MapEditor {
+  const editor = createMapEditor({ comments: NO_COMMENTS });
+  editor.preferences.getState().set('showCodes', true);
+  editor.preferences.getState().set('showAnalysis', true);
+  return editor;
+}
+
+/** The fake runtime of the image, whose rasterizer keeps the SVG of each image of the stage, with the pass it is drawn in. */
+function drawingRuntime(drawn: { pass: number; svg: string }[], pass: () => number = () => 1): VideoRuntimeDeps {
+  const runtime = createFakeRuntime({ codec: 'mp4' });
+  const rasterize = runtime.deps.rasterize;
+  if (rasterize === undefined) throw new Error('Missing rasterizer');
+  return { ...runtime.deps, rasterize: (svg, frame, scale) => { drawn.push({ pass: pass(), svg }); return rasterize(svg, frame, scale); } };
+}
+
+describe('the stage of a stop drawn with the inputs of the video (lot 10)', () => {
+  const { prepareVideoTimeline, stageInputsOf } = exporterMod;
+  afterEach(() => { showingEditor().preferences.getState().set('showAnalysis', false); });
+
+  it('the inputs of the stage are those the video draws with', async () => {
+    const editor = showingEditor();
+    const map = sampleMap();
+    const video: { pass: number; svg: string }[] = [];
+    await exportPresentationVideo({ editor, map, settings: SETTINGS, signal: new AbortController().signal, deps: drawingRuntime(video) });
+    const timeline = await prepareVideoTimeline(editor, map, SETTINGS, {});
+    const setup = setupOf(editor);
+    const analysis = { marks: analysisMarksOf(map.value_stream, map.steps), look: analysisLook() };
+    const icons = await svgIcons();
+    const palette = readVideoPalette();
+    const inputs = stageInputsOf(map, timeline, { icons, fonts: await fontFaces().catch(() => ''), palette, setup, analysis });
+    // Each field the video drew its stage with before the lot, and its value.
+    expect(Object.keys(inputs).sort()).toEqual(['analysis', 'codes', 'fonts', 'icons', 'layout', 'measure', 'palette', 'pictos', 'raci', 't', 'title']);
+    expect({ ...inputs, measure: typeof inputs.measure }).toEqual({
+      layout: timeline.layout, palette, t: timeline.t, measure: 'function', icons, codes: true, pictos: setup.preferences.alwaysShowPictos,
+      raci: setup.preferences.showRaci, analysis, fonts: null, title: `${map.project_code} - ${map.name}`,
+    });
+    expect(stageInputsOf(map, timeline, { icons, fonts: '@font-face {}', palette, setup, analysis: null })).toMatchObject({ fonts: '@font-face {}', analysis: null });
+    // The scenes the video shows, in their order: one image of the stage each, the same as drawn from these inputs.
+    const shown = [...new Set(Array.from({ length: timeline.totalFrames }, (_, frame) => frameStateAt(timeline, frame).sceneIndex))];
+    const drawn: string[] = [];
+    for (const index of shown) {
+      const plan = timeline.scenes[index];
+      if (plan !== undefined) await buildSceneBitmap(inputs, plan, (svgText, frame) => { drawn.push(svgText); return Promise.resolve({ source: document.createElement('canvas'), frame, close: () => undefined }); });
+    }
+    expect(drawn).toEqual(video.map((item) => item.svg));
+  });
+});
+
+describe('the preferences of a video made again silent (lot 10, r1)', () => {
+  afterEach(() => { showingEditor().preferences.getState().set('showAnalysis', false); });
+
+  /** The sound made by fakes: each sentence said in a buffer as long as its sound, encoded in packets of 1 024 samples. */
+  const sound: VideoRuntimeDeps = {
+    speech: (_mapId, request) => Promise.resolve(new ArrayBuffer(Math.round(((1200 + 50 * request.text.length) * 48) / request.rate))),
+    decodeSound: (wav) => Promise.resolve(new Float32Array(wav.byteLength).fill(0.5)),
+    audioProbe: { available: true, isConfigSupported: (config) => Promise.resolve(config.codec === 'mp4a.40.2') },
+    createAudioEncoder: (callbacks) => {
+      let state: CodecState = 'unconfigured';
+      return {
+        get state() { return state; },
+        encodeQueueSize: 0,
+        configure: () => { state = 'configured'; },
+        encode: (data: AudioData) => { for (let at = 0; at < data.numberOfFrames; at += 1024) callbacks.output({ data: new Uint8Array([1]), timestampUs: 0, durationUs: null }); },
+        flush: () => Promise.resolve(),
+        close: () => { state = 'closed'; },
+      };
+    },
+    encodeSoundBlock: (encoder, samples) => { encoder.encode({ numberOfFrames: samples.length } as AudioData); },
+  };
+
+  it('the second pass draws with the preferences, the palette and the analysis read at the start of the export', async () => {
+    const before: { pass: number; svg: string }[] = [];
+    await exportPresentationVideo({ editor: showingEditor(), map: sampleMap(), settings: SETTINGS, signal: new AbortController().signal, deps: drawingRuntime(before) });
+    const editor = showingEditor();
+    let opened = 0;
+    const drawn: { pass: number; svg: string }[] = [];
+    // The first assembler refuses a packet of sound; at that moment the person hides the codes and the analysis, and the palette changes.
+    const createMuxer = (): VideoMuxer => {
+      opened += 1;
+      const refusing = opened === 1;
+      let given = 0;
+      return {
+        open: () => undefined, addSample: () => undefined, finalize: () => [new Uint8Array([opened])],
+        addAudioChunk: () => {
+          if (refusing && given === 3) {
+            editor.preferences.getState().set('showCodes', false);
+            editor.preferences.getState().set('showAnalysis', false);
+            document.documentElement.style.setProperty('--accent', '#1D1D1F');
+            throw new Error('The assembler takes no more sound.');
+          }
+          given += 1;
+        },
+      };
+    };
+    const files = await exportPresentationVideo({
+      editor, map: sampleMap(), settings: SETTINGS, signal: new AbortController().signal, voice: { name: 'test-voice' },
+      deps: { ...drawingRuntime(drawn, () => opened), ...sound, createMuxer },
+    });
+    expect([opened, files.voiceNotice, drawn.some((item) => item.pass === 1)]).toEqual([2, 'failed', true]);
+    // The video made again silent: the images of the silent video made with the preferences of the start.
+    expect(drawn.filter((item) => item.pass === 2).map((item) => item.svg)).toEqual(before.map((item) => item.svg));
   });
 });

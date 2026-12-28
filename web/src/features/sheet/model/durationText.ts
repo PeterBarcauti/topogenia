@@ -3,6 +3,7 @@
 
 import type { TFunction } from 'i18next';
 import type { Schema } from '../../../api/client.ts';
+import { aside, facts } from '../../../shared/i18n/assembly.ts';
 
 type SheetContent = Schema<'SheetContent'>;
 
@@ -23,7 +24,7 @@ export function durationText(content: SheetContent, t: TFunction, language: stri
   if (content.duration_minutes === null) return bounds;
   // The count chooses the plural form, the text written in the language takes its place in the sentence.
   const duration = t('sheet.duration_value', { count: content.duration_minutes, replace: { count: numberText(content.duration_minutes, language) } });
-  return bounds === null ? duration : `${duration} (${bounds})`;
+  return bounds === null ? duration : aside(duration, bounds, t);
 }
 
 /**
@@ -38,7 +39,7 @@ export function factsText(content: Pick<SheetContent, 'frequency' | 'duration_mi
     content.duration_minutes === null ? null : t('sheet.duration_value', { count: content.duration_minutes, replace: { count: numberText(content.duration_minutes, language) } }),
     lead === null ? null : `${t('sheet.lead_time')} ${leadText(lead, t, language)}`,
   ].filter((part): part is string => part !== null);
-  return parts.length === 0 ? null : parts.join(' · ');
+  return parts.length === 0 ? null : facts(parts, t);
 }
 
 /** A lead time with its unit agreed with its number, « 1 jour ouvré », « 2 jours ouvrés » (audit 3.2): the count chooses the plural form, as for the duration. */

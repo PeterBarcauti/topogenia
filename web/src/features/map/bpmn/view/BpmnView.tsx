@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import type { Schema } from '../../../../api/client.ts';
 import { paths } from '../../../../app/router.ts';
+import type { Translate } from '../../../../shared/i18n/i18n.ts';
 import { useShownTexts } from '../../state/shownTexts.ts';
 import { useKeyLayer } from '../../../../shared/keyboard/KeyboardContext.tsx';
 import type { PmapDocument } from '../../../../shared/pmap.ts';
@@ -17,17 +18,17 @@ import { bpmnKeyHandler } from '../../state/commands/mapCommands.ts';
 import { useEditor, useMapLanguage } from '../../state/EditorContext.tsx';
 import type { MapEditor } from '../../state/editor.ts';
 import { handedPlace, useTellView, type PlacedStep } from '../../state/viewHandover.ts';
-import { diagramOfMap, readCopy, withDetailsOfMap } from '../bpmnSource.ts';
+import { diagramOfMap, languagesOf, readCopy, withDetailsOfMap, type BpmnLanguages } from '../bpmnSource.ts';
 import { bpmnView } from '../bpmnState.ts';
 import type { BpmnDefinitions, BpmnDiagram } from '../model/bpmnModel.ts';
 import { BpmnDrawing, extentOf, type BpmnActions } from './BpmnDrawing.tsx';
 import { BpmnToolbar } from './BpmnToolbar.tsx';
 
-type DiagramNode = Node<{ definitions: BpmnDefinitions; diagram: BpmnDiagram; actions: BpmnActions }, 'diagram'>;
+type DiagramNode = Node<{ definitions: BpmnDefinitions; diagram: BpmnDiagram; actions: BpmnActions; languages: BpmnLanguages; texts: Translate }, 'diagram'>;
 
 /** The whole drawing, one node of the canvas: the canvas frames it, moves it and zooms it. */
 function DiagramNodeView({ data }: NodeProps<DiagramNode>) {
-  return <BpmnDrawing definitions={data.definitions} diagram={data.diagram} actions={data.actions} />;
+  return <BpmnDrawing definitions={data.definitions} diagram={data.diagram} actions={data.actions} languages={data.languages} texts={data.texts} />;
 }
 
 const NODE_TYPES = { diagram: DiagramNodeView };
@@ -127,10 +128,11 @@ function BpmnCanvas({ mapId, nodes, steps }: { mapId: string; nodes: DiagramNode
 }
 
 function BpmnScreen({ map }: { map: Schema<'MapView'> }) {
-  const { t: translate } = useTranslation();
+  const { t: translate, i18n } = useTranslation();
   const editor = useEditor();
   const language = useMapLanguage();
   const details = useStore(editor.preferences, (state) => state.showBpmnDetails);
+  const hideNotes = useStore(editor.preferences, (state) => state.hideNotes);
   const copy = useCopy(map);
   // The words of the drawing are of the language the map is shown in, as its names (ADR 106; audit of the copy 64, P2-02).
   const texts = useShownTexts(language);
@@ -145,17 +147,17 @@ function BpmnScreen({ map }: { map: Schema<'MapView'> }) {
     if (event.type === 'keydown') close();
     return true;
   });
-  const definitions = useMemo(() => (copy === null || copy === 'failed' ? null : diagramOfMap(map, withDetailsOfMap(copy, map), { language, withDetails: details, withSubProcesses: false, classification: null, t: texts })), [map, copy, language, details, texts]);
+  const definitions = useMemo(() => (copy === null || copy === 'failed' ? null : diagramOfMap(map, withDetailsOfMap(copy, map), { language, withDetails: details, withSubProcesses: false, hideNotes, classification: null, t: texts })), [map, copy, language, details, hideNotes, texts]);
   const { nodes, steps } = useMemo((): { nodes: DiagramNode[]; steps: PlacedStep[] } => {
     const diagram = definitions?.diagrams[0];
     if (definitions === null || diagram === undefined) return { nodes: [], steps: [] };
     const extent = extentOf(diagram);
     return {
       nodes: [{ id: 'diagram', type: 'diagram', position: { x: 0, y: 0 }, width: extent.width, height: extent.height, draggable: false, selectable: false, focusable: false,
-        data: { definitions, diagram, actions: actionsOf(editor, map) } }],
+        data: { definitions, diagram, actions: actionsOf(editor, map), languages: languagesOf(map, language, i18n.language), texts } }],
       steps: placedSteps(definitions, diagram),
     };
-  }, [definitions, editor, map]);
+  }, [definitions, editor, map, language, i18n.language, texts]);
   const hasDrawing = nodes.length > 0;
   return (
     <div className="bpmn-view" data-testid="bpmn-view">

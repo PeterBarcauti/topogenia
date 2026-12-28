@@ -1,13 +1,16 @@
 // assistant-panel.spec.ts
-// Journeys of the panel of the assistant (spec 3.0 sections 3.2, 3.4, 8), on the fake connector of the starter of the host, which plays its replies from the request: a question answered and its step shown, an analysis and its objects, a slow reply told and stopped, a process described from the home page whose proposal is corrected once and becomes a project, the copy and paste, the files joined to a request.
+// Journeys of the panel of the assistant (spec 3.0 sections 3.2, 3.4, 8), on the fake connector of the starter of the host, which plays its replies from the request: a question answered and its step shown, an analysis and its objects, a slow reply told and stopped, a process described from the home page whose proposal is corrected once and becomes a project, the copy and paste, a translation of the project by batches with a model and without one, the files joined to a request.
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { chooseProcessLanguage, expect, openMap, stepOf, test } from './support/journey.ts';
 import type { Api } from './support/api.ts';
+import type { components } from '../src/api/generated/schema.ts';
 import { docx } from './support/office.ts';
 
 /** A fictitious key: the connectors of the starter answer without calling anyone. */
 const KEY = 'sk-ant-fictive-panel-0000';
+
+type Schemas = components['schemas'];
 
 async function useConnector(api: Api, connector: 'anthropic' | 'copy_paste'): Promise<void> {
   const settings = await api.get<{ version: number }>('/api/admin/assistant');
@@ -124,39 +127,83 @@ test('a proposal on a map with content is previewed, applied in one operation, a
   await expect(stepOf(page, 'ACH-E003')).toHaveCount(0);
 });
 
-test('a translation by the assistant into Portuguese: asked from Traductions, previewed in place, applied beside the French texts, the map shown locked in Portuguese, undone by one Ctrl+Z (ADR 083)', async ({ page, api }) => {
-  await useConnector(api, 'anthropic');
-  const { mapId } = await openPanel(page, api);
-  const lane = (await api.map(mapId)).lanes[0];
+/** What the host reads of a map: its undo stack with it, which a translation by batches never enters. */
+const readOf = (api: Api, mapId: string) => api.get<Schemas['MapReply']>(`/api/maps/${mapId}`);
+
+/** « Traductions » in the header, Portuguese chosen, « Traduire »: the panel opens on the translation, which it follows. */
+async function translateIntoPortuguese(page: Page): Promise<Locator> {
+  // The panel is closed first: the translation opens it.
+  await page.getByTestId('assistant-close').click();
+  await expect(page.getByTestId('assistant-panel')).toHaveCount(0);
   await page.getByTestId('header-translations').click();
   await page.getByTestId('translations-assistant-pt').click();
   await page.getByRole('button', { name: 'Traduire en Português' }).click();
-  await page.getByTestId('assistant-preview').click();
-  // The preview shows the texts on the map in Portuguese, nothing written, no step framed; the card sums them up.
-  await expect(page.getByTestId('map-translation-preview')).toContainText('Aperçu de la traduction en Português : rien n’est encore écrit.');
-  await expect(stepOf(page, 'ACH-E001')).toContainText('PT Saisir la demande');
-  await expect(page.locator('.is-ai-changed')).toHaveCount(0);
-  await expect(page.getByTestId('assistant-translation')).toContainText('textes traduits en Português, affichés sur la carte.');
-  await expect(page.getByTestId('assistant-refine')).toHaveCount(0);
-  await page.getByTestId('assistant-translation-review').click();
-  await expect(page.getByTestId('assistant-translation').getByRole('row').filter({ hasText: 'ACH-E001' })).toContainText('PT Saisir la demande');
-  expect((await api.map(mapId)).steps.every((step) => step.translations.pt === undefined)).toBe(true);
-  await page.getByTestId('assistant-apply').click();
-  await expect(page.getByTestId('assistant-applied')).toBeVisible();
-  // The process shows in Portuguese at once, its version of origin locked; the French texts stay as they were.
+  await expect(page.getByTestId('translations')).toHaveCount(0);
+  const run = page.getByTestId('assistant-panel').getByTestId('translation-run');
+  await expect(run.getByRole('heading')).toHaveText('Traduction en Português');
+  return run;
+}
+
+/** The four texts of the project (its name, its lane, its two steps) translated: the account says so, the map still shown in French, then in Portuguese at « Voir », the French texts as they were and nothing to undo. */
+async function expectShownInPortuguese(page: Page, api: Api, run: Locator, before: Schemas['MapReply']): Promise<void> {
+  const mapId = before.map.id;
+  const lane = before.map.lanes[0];
+  await expect(run.getByTestId('translation-run-summary')).toContainText('Traduction terminée.');
+  await expect(run.getByTestId('translation-run-written')).toHaveText('4 textes traduits');
+  await expect(run.getByTestId('translation-run-failed')).toHaveCount(0);
+  await expect(run.getByTestId('translation-run-tools')).toHaveText('Les noms d’outils restent à traduire à la main.');
+  // Written, and the language shown not changed behind the person.
+  await expect(page.getByTestId('map-translation')).toHaveCount(0);
+  await expect(stepOf(page, 'ACH-E001')).not.toContainText('PT Saisir');
+  await run.getByTestId('translation-run-show').click();
+  // The process shows in Portuguese, its version of origin locked; the French texts stay as they were.
   await expect(page.getByTestId('process-language')).toContainText('Português');
   await expect(page.getByTestId('map-translation')).toContainText('Affiché en Português');
   await expect(stepOf(page, 'ACH-E001')).toContainText('PT Saisir la demande');
   await expect(stepOf(page, 'ACH-E002')).toContainText('PT Valider la demande');
   await expect(page.getByTestId(`lane-head-${lane?.code ?? ''}`)).toContainText(`PT ${lane?.name ?? ''}`);
-  expect((await api.map(mapId)).steps.map((step) => step.label).sort()).toEqual(['Saisir la demande', 'Valider la demande']);
-  // One operation: one Ctrl+Z takes the translations back; the texts not translated show their original, to translate.
-  await page.locator('.react-flow__pane').click();
-  await page.keyboard.press('Control+z');
-  await expect(stepOf(page, 'ACH-E001')).not.toContainText('PT Saisir');
+  const after = await readOf(api, mapId);
+  expect(after.map.steps.map((step) => step.label).sort()).toEqual(['Saisir la demande', 'Valider la demande']);
+  expect(after.map.steps.map((step) => step.translations.pt).sort()).toEqual(['PT Saisir la demande', 'PT Valider la demande']);
+  // A translation is no operation of the map: the undo stack is the one of before.
+  expect(after.history).toEqual(before.history);
+  // In a language not written yet, the texts show their original, to translate; then the way back to the French.
+  await chooseProcessLanguage(page, 'de');
+  await expect(stepOf(page, 'ACH-E001')).toContainText('Saisir la demande');
   await expect(stepOf(page, 'ACH-E001').getByTestId('step-label')).toHaveClass(/untranslated/);
   await page.getByTestId('map-translation-origin').click();
   await expect(page.getByTestId('map-translation')).toHaveCount(0);
+}
+
+test('a translation of the project by the assistant into Portuguese: asked from Traductions, followed in the panel it opens, written by batches beside the French texts, the map shown locked in Portuguese when asked, nothing to undo (ADR 083; lot 13)', async ({ page, api }) => {
+  await useConnector(api, 'anthropic');
+  const { mapId } = await openPanel(page, api);
+  const before = await readOf(api, mapId);
+  const run = await translateIntoPortuguese(page);
+  await expectShownInPortuguese(page, api, run, before);
+});
+
+test('without a model, the translation is copied batch by batch into another AI and its reply pasted: nothing written before it is read (ADR 083; lot 13)', async ({ page, api }) => {
+  await useConnector(api, 'copy_paste');
+  const { mapId } = await openPanel(page, api);
+  const before = await readOf(api, mapId);
+  const run = await translateIntoPortuguese(page);
+  await expect(run.getByTestId('translation-run-paste')).toContainText('Lot 1 sur 1');
+  const answered = page.waitForResponse((response) => response.url().endsWith('/assistant/translations/prompt'));
+  await run.getByTestId('translation-run-copy').click();
+  const copied = await (await answered).json() as Schemas['TranslationCopiedView'];
+  for (const { key, original } of copied.items) {
+    expect(copied.prompt).toContain(key);
+    expect(copied.prompt).toContain(original);
+  }
+  expect((await api.map(mapId)).steps.every((step) => step.translations.pt === undefined)).toBe(true);
+  // The reply of the other AI: each text under its key, « PT » before it.
+  const translations = copied.items.map(({ key, original }) => ({ key, text: `PT ${original}` }));
+  await run.getByTestId('translation-run-reply').fill(JSON.stringify({ form: 'translations', message: '', cited: [], translations }));
+  await run.getByTestId('translation-run-read').click();
+  await expect(run.getByTestId('translation-run-outcome')).toHaveText('Écrits : 4. En échec : 0.');
+  await run.getByTestId('translation-run-next').click();
+  await expectShownInPortuguese(page, api, run, before);
 });
 
 test('in another language than its own, the map is locked: a name typed is its translation, the label of origin unchanged (ADR 083)', async ({ page, api }) => {

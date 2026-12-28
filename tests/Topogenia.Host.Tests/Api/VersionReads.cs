@@ -1,5 +1,5 @@
 // VersionReads.cs
-// The version a client reads before a change that sends If-Match: of the project, a lane, a flow, a document, a use (spec 5.3, ADR 045).
+// The version a client reads before a change that sends If-Match: of the project, its voice of a language, a lane, a flow, a document, a use (spec 5.3, ADR 045).
 
 using System.Text.Json;
 using Topogenia.Host.Tests.Infrastructure;
@@ -18,6 +18,15 @@ public static class VersionReads
         ArgumentNullException.ThrowIfNull(project);
         using var facilitator = project.Facilitator;
         return (await facilitator.GetAsync($"/api/projects/{project.Id}")).Ok().GetProperty("version").GetInt32();
+    }
+
+    /// <summary>The version of the voice the project keeps for a language, or 0 when it keeps none (no voice read, ADR 045).</summary>
+    public static async Task<int> VoiceVersionAsync(this ApiProject project, string language)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        using var facilitator = project.Facilitator;
+        return (await facilitator.GetAsync($"/api/projects/{project.Id}/presentation-voices")).Ok().EnumerateArray()
+            .Where(voice => voice.GetProperty("language").GetString() == language).Select(voice => voice.GetProperty("version").GetInt32()).SingleOrDefault();
     }
 
     public static async Task<int> LaneVersionAsync(this ApiProject project, Guid laneId, Guid? mapId = null)

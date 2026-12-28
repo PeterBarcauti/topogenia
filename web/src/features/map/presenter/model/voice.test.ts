@@ -5,7 +5,7 @@ import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { advance } from './player.ts';
 import { lineEndAt } from './timing.ts';
-import { readerOf, spokenOf, voicesFor } from './voice.ts';
+import { readerOf, readerOnceAside, spokenOf, voicesFor } from './voice.ts';
 
 const voice = (name: string, lang: string, localService: boolean) => ({ name, lang, localService, voiceURI: name, default: false });
 const VOICES = [voice('Denise Online', 'fr-FR', false), voice('Hortense', 'fr-FR', true), voice('Zira', 'en-US', true), voice('Julie', 'fr-CA', true), voice('Paul', 'FR_fr', true)];
@@ -34,11 +34,45 @@ describe('the voice that reads (lot J10)', () => {
     expect(readerOf([], mark('Paul'), mark('Julie'), 'Hortense')).toBeNull();
   });
 
+  it('is the local voice of the product before a name the browser kept from an older session, never before a voice picked or kept by the project (3.6, lot 12)', () => {
+    const product = { name: 'Local voice of the product (fr)', lang: 'fr-FR', localService: true, host: true };
+    const withProduct = [...offered, product];
+    expect(readerOf(withProduct, null, null, 'Paul')?.name).toBe(product.name);
+    expect(readerOf(withProduct, null, null, null)?.name).toBe(product.name);
+    expect(readerOf(withProduct, mark('Paul'), null, null)?.name).toBe('Paul');
+    expect(readerOf(withProduct, null, mark('Julie'), null)?.name).toBe('Julie');
+  });
+
   it('is never a voice that is not offered: an online one the person or the project does not allow, one this computer has not, one of the same name that speaks elsewhere', () => {
     expect(readerOf(voicesFor(VOICES, 'fr', false), null, mark('Denise Online', false), 'Julie')?.name).toBe('Julie');
     expect(readerOf(offered, null, mark('Absente'), null)?.name).toBe('Hortense');
     expect(readerOf(offered, null, mark('Denise Online', true), null)?.name).toBe('Hortense');
     expect(readerOf(offered, mark('Hortense', false), mark('Paul'), null)?.name).toBe('Paul');
+  });
+});
+
+describe('the voice that reads once a voice was put aside because it said nothing (3.6, lot 12)', () => {
+  const online = [voice('Denise Online', 'fr-FR', false), voice('Eloise Online', 'fr-FR', false)];
+  const mark = (name: string, local = true) => ({ name, local });
+
+  it('is a voice of the computer found by the same rules, never an online one the project or the browser kept', () => {
+    const offered = voicesFor(VOICES, 'fr', true);
+    expect(readerOnceAside(offered, null, null, null)?.name).toBe('Hortense');
+    expect(readerOnceAside(offered, null, mark('Denise Online', false), 'Denise Online')?.name).toBe('Hortense');
+    expect(readerOnceAside(offered, null, mark('Julie'), 'Denise Online')?.name).toBe('Julie');
+    expect(readerOnceAside(offered, null, null, 'Paul')?.name).toBe('Paul');
+  });
+
+  it('is none when only online voices are left: the text never leaves the computer on its own', () => {
+    expect(readerOnceAside(online, null, null, null)).toBeNull();
+    expect(readerOnceAside(online, null, mark('Denise Online', false), 'Eloise Online')).toBeNull();
+    expect(readerOnceAside([], null, null, null)).toBeNull();
+  });
+
+  it('is the online voice the person picked during the session, found by its name and where it speaks', () => {
+    expect(readerOnceAside(online, mark('Eloise Online', false), null, null)?.name).toBe('Eloise Online');
+    expect(readerOnceAside(online, mark('Eloise Online', true), null, null)).toBeNull();
+    expect(readerOnceAside(voicesFor(VOICES, 'fr', true), mark('Denise Online', false), null, null)?.name).toBe('Denise Online');
   });
 });
 

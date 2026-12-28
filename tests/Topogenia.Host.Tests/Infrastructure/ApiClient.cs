@@ -106,6 +106,45 @@ public sealed class ApiClient(HttpClient client) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Posts a body and gives the request up once <paramref name="until"/> is done, after the first line of its reply, as the
+    /// button that stops a translation by batches does while the provider holds a batch (3.6, lot 13, review L): true when it
+    /// was given up before its end.
+    /// </summary>
+    public async Task<bool> AbandonAsync(string url, object body, Task until)
+    {
+        ArgumentNullException.ThrowIfNull(until);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(body, Written), Encoding.UTF8, new MediaTypeHeaderValue("application/json")),
+        };
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        using var giveUp = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        try
+        {
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, giveUp.Token);
+            await using var stream = await response.Content.ReadAsStreamAsync(giveUp.Token);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            if (await reader.ReadLineAsync(giveUp.Token) is null)
+                return false;
+            await until.WaitAsync(giveUp.Token);
+            await giveUp.CancelAsync();
+            while (await reader.ReadLineAsync(giveUp.Token) is not null)
+            {
+                // The reply is read to the give-up.
+            }
+            return false;
+        }
+        catch (OperationCanceledException) when (GivenUp(giveUp))
+        {
+            return true;
+        }
+        catch (IOException) when (GivenUp(giveUp))
+        {
+            return true;
+        }
+    }
+
     /// <summary>Whether the request ended because this client gave it up, not because the test itself was stopped.</summary>
     private static bool GivenUp(CancellationTokenSource giveUp) =>
         giveUp.IsCancellationRequested && !TestContext.Current.CancellationToken.IsCancellationRequested;

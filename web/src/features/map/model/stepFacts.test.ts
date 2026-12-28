@@ -1,12 +1,40 @@
 // stepFacts.test.ts
 // What a step shows besides its label: readable duration, sheet gauge, tint of its lane, detailed step, warnings (annex B 2.10, spec 9.4).
 
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { LANE_TINTS } from '../../../shared/theme/laneTints.ts';
 import { gaugeOf, isMacro, readableDuration, tintNumber, warningsByStep } from './stepFacts.ts';
 
 describe('the readable duration (B-2.10-10)', () => {
   it('writes « 45 min », « 2 h », « 1 h 30 »', () => {
-    expect([readableDuration(45), readableDuration(120), readableDuration(90), readableDuration(65), readableDuration(59.6)]).toEqual(['45 min', '2 h', '1 h 30', '1 h 05', '1 h']);
+    const t = i18next.getFixedT('fr');
+    expect([45, 120, 90, 65, 59.6].map((minutes) => readableDuration(minutes, t))).toEqual(['45 min', '2 h', '1 h 30', '1 h 05', '1 h']);
+  });
+
+  it('writes the units of the language: minutes and hours in Japanese, never « min » nor « h »', async () => {
+    await loadLanguage('ja');
+    const t = i18next.getFixedT('ja');
+    expect([45, 120, 90, 65].map((minutes) => readableDuration(minutes, t))).toEqual(['45 分', '2 時間', '1 時間 30 分', '1 時間 5 分']);
+  });
+
+  it('holds in every language of the interface: its forms filled, the minutes after the hours on the digits the language says', async () => {
+    const codes = readdirSync(join(import.meta.dirname, '..', '..', '..', 'shared', 'i18n', 'locales')).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length));
+    expect(codes.length).toBeGreaterThanOrEqual(18);
+    for (const code of codes) {
+      await loadLanguage(code);
+      const t = i18next.getFixedT(code);
+      const digits = t('stream.units.minutes_digits');
+      expect([code, digits]).toEqual([code, expect.stringMatching(/^[12]$/)]);
+      const written = [45, 120, 90, 65].map((minutes) => readableDuration(minutes, t));
+      // No variable left unfilled, no number that is not one, no key shown for want of its text.
+      expect([code, written.filter((text) => /[{}]|NaN|stream\.units/.test(text))]).toEqual([code, []]);
+      // 65 minutes are one hour and five minutes: « 05 » on two digits, a « 5 » that stands alone on one.
+      const mixed = written[3] ?? '';
+      expect([code, mixed, digits === '2' ? mixed.includes('05') : /(^|[^0-9])5([^0-9]|$)/.test(mixed)]).toEqual([code, mixed, true]);
+      expect([code, mixed.startsWith('1')]).toEqual([code, true]);
+    }
   });
 });
 

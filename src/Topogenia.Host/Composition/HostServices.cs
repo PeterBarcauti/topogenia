@@ -78,8 +78,12 @@ public static class HostServices
         services.AddSingleton<ErrorResponses>();
         services.ConfigureHttpJsonOptions(json => ApiJson.Configure(json.SerializerOptions));
         services.Configure<RouteHandlerOptions>(routes => routes.ThrowOnBadRequest = true);
-        services.AddOpenApi(openApi => openApi.AddSchemaTransformer<OptionalSchemaTransformer>().AddSchemaTransformer<CodeEnumSchemaTransformer>()
-            .AddSchemaTransformer<NonNullItemsSchemaTransformer>().AddDocumentTransformer<ErrorSchemaTransformer>());
+        services.AddOpenApi(openApi =>
+        {
+            openApi.CreateSchemaReferenceId = SchemaNames.Of;
+            openApi.AddSchemaTransformer<OptionalSchemaTransformer>().AddSchemaTransformer<CodeEnumSchemaTransformer>()
+                .AddSchemaTransformer<NonNullItemsSchemaTransformer>().AddDocumentTransformer<ErrorSchemaTransformer>();
+        });
         return builder;
     }
 
@@ -153,12 +157,20 @@ public static class HostServices
         services.AddSingleton<IAssistantInstructions, AssistantInstructions>();
         services.AddSingleton<IDocumentTextReader>(_ => new Interchange.Documents.DocumentTextReader());
         services.AddScoped<Application.Assistant.AssistantExchanges>();
+        services.AddSingleton<ICaptureInstructions, CaptureInstructions>();
+        services.TryAddSingleton(Application.Assistant.AssistantCaptureLimits.Default);
+        services.AddScoped<Application.Assistant.AssistantCapture>();
+        services.AddScoped<Application.Assistant.AssistantTranslations>();
+        // One run by a model of a project at a time, for the life of the host, within its budget (lot 13, review L, M-DD-3).
+        services.AddSingleton<Application.Assistant.AssistantTranslationRuns>();
+        services.AddSingleton(Application.Assistant.TranslationRunBudget.Default);
     }
 
     private static void AddPersistence(IServiceCollection services)
     {
         services.AddScoped(provider => new StoreSession(provider.GetRequiredService<DatabaseEngine>(), provider.GetRequiredService<EngineDialect>()));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IReadSnapshot, ReadSnapshot>();
         services.AddScoped<IAccessReader, AccessReader>();
         services.AddScoped<IWorkspaceStore, WorkspaceStore>();
         services.AddScoped<IOperationLog, OperationLogStore>();

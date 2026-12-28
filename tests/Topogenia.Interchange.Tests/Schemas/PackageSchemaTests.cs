@@ -1,6 +1,6 @@
 // PackageSchemaTests.cs
 // The published schema of the package (spec 7.2): the written entries follow it, it is the embedded one, it holds the limits
-// of the domain and refuses the hostile texts.
+// of the domain and refuses the hostile texts, in the colour of a note too (lot 13); no string is open to any character but two.
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -60,7 +60,7 @@ public sealed class PackageSchemaTests
     {
         using var schema = JsonDocument.Parse(File.ReadAllBytes(SchemaPath));
         var definitions = schema.RootElement.GetProperty("$defs");
-        string[] named = ["manifest", "project", "members", "maps", "sheets", "documents", "painpoints", "translations", "rules", "milestones"];
+        string[] named = ["manifest", "project", "members", "maps", "sheets", "documents", "painpoints", "translations", "rules", "milestones", "notes", "attachments"];
 
         Assert.Equal(named.Select(name => Required(definitions.GetProperty(name))),
             PackageFormat.Entries.Prepend(PackageFormat.Manifest).Select(MissingFromAnEmptyObject));
@@ -135,6 +135,70 @@ public sealed class PackageSchemaTests
     public void A_text_on_several_lines_or_with_a_lone_angle_bracket_follows_the_schema(string text)
     {
         Assert.Empty(ProjectWith("description", text));
+    }
+
+    /// <summary>
+    /// The colour of a felt pen of a note is an open code, which the reader takes as `other` when it does not know it, and
+    /// a text of 60 characters as every live text of the package: no control of direction, no non-character, no tag, no
+    /// control character, no outer blank.
+    /// </summary>
+    [Theory]
+    [InlineData("red", null)]
+    [InlineData("Turquoise du feutre", null)]
+    [InlineData("red\u202E", "not")]
+    [InlineData("\u2066red", "not")]
+    [InlineData("red\uFFFE", "not")]
+    [InlineData("\uFFFF", "not")]
+    [InlineData("<b>red</b>", "not")]
+    [InlineData("red\u0007", "not")]
+    [InlineData("   ", "pattern")]
+    [InlineData("", "pattern")]
+    public void The_ink_colour_of_a_note_takes_any_code_that_is_a_text(string ink, string? keyword)
+    {
+        Assert.Equal(keyword is null ? [] : ["/notes/0/inkColor:" + keyword], NotesWithInk(ink));
+    }
+
+    [Fact]
+    public void The_ink_colour_of_a_note_holds_60_characters()
+    {
+        Assert.Empty(NotesWithInk(new string('x', 60)));
+        Assert.Equal(["/notes/0/inkColor:maxLength"], NotesWithInk(new string('x', 61)));
+    }
+
+    /// <summary>
+    /// A string without a closed list, a constant nor a pattern takes any character: the version of the application that
+    /// wrote the manifest, and the frozen form of a validated version, kept as it is. Every other one is a text or a code.
+    /// </summary>
+    [Fact]
+    public void Only_the_version_of_the_writer_and_a_frozen_version_of_a_sheet_are_strings_open_to_any_character()
+    {
+        using var schema = JsonDocument.Parse(File.ReadAllBytes(SchemaPath));
+
+        Assert.Equal(["#/$defs/manifest/properties/appVersion", "#/$defs/sheets/properties/sheets/items/properties/versions/items/properties/content"],
+            OpenStrings(schema.RootElement, "#").Order(StringComparer.Ordinal));
+    }
+
+    private static IEnumerable<string> OpenStrings(JsonElement node, string place)
+    {
+        if (node.ValueKind == JsonValueKind.Array)
+            return node.EnumerateArray().SelectMany((item, index) => OpenStrings(item, $"{place}/{index}"));
+        if (node.ValueKind != JsonValueKind.Object)
+            return [];
+        var open = node.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "string"
+            && !new[] { "enum", "const", "pattern" }.Any(keyword => node.TryGetProperty(keyword, out _));
+        return node.EnumerateObject().SelectMany(property => OpenStrings(property.Value, $"{place}/{property.Name}")).Concat(open ? [place] : []);
+    }
+
+    /// <summary>The errors of an entry notes.json whose only note has the ink given.</summary>
+    private static IEnumerable<string> NotesWithInk(string ink)
+    {
+        var note = new JsonObject
+        {
+            ["id"] = "6f1c2a34-90de-4b7a-8c55-1d2e3f405162", ["map"] = new JsonObject(), ["text"] = "Relevé", ["sourceLanguage"] = "fr", ["sortOrder"] = 0,
+            ["inkColor"] = ink, ["createdAt"] = "2027-01-11T09:00:00.0000000Z",
+        };
+        return PackageDefinition.Current.Validate(PackageFormat.Notes, JsonSerializer.SerializeToElement(new JsonObject { ["notes"] = new JsonArray(note) }))
+            .Select(error => error.Path + ":" + error.Keyword);
     }
 
     private static JsonObject Manifest()

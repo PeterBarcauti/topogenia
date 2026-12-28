@@ -8,6 +8,7 @@ import { MapScreen, type MapScreenProps } from '../features/map/MapScreen.tsx';
 import { createMapEditor } from '../features/map/state/editor.ts';
 import type { CommentSource, FlowComment } from '../features/map/presenter/comments.ts';
 import type { OnlineVoiceSource } from '../features/map/presenter/onlineVoices.ts';
+import type { LocalVoiceSource, SentenceSource, SoundPlayer } from '../features/map/presenter/localVoices.ts';
 import type { ProjectVoice, VoiceSource } from '../features/map/presenter/projectVoices.ts';
 import type { MapSource } from '../features/map/state/mapStore.ts';
 import type { PreferenceStorage } from '../features/map/state/preferences.ts';
@@ -163,6 +164,13 @@ export interface EditorFakes {
   readonly voices?: VoiceSource;
   readonly storage?: PreferenceStorage;
   readonly onlineVoices?: OnlineVoiceSource;
+  /** The desktop mode, and the local voices of the product with their sentences and their player (3.6, lot 12): the server mode and none by default. */
+  readonly desktop?: boolean;
+  readonly localVoices?: LocalVoiceSource;
+  readonly sentence?: SentenceSource;
+  readonly player?: SoundPlayer;
+  /** The languages of the configuration, for the translations typed by hand; none by default. */
+  readonly languages?: readonly string[];
 }
 
 /** The same, with the fakes given. */
@@ -171,7 +179,9 @@ export async function showEditorWith(options: EditorFakes, map: Schema<'MapView'
   const opened: string[] = [];
   const editor = createMapEditor({ source: sourceOf(map, ...next), storage: options.storage ?? memoryStorage(), notify: (text, kind, _action, key) => notes.push(key === undefined ? [text, kind] : [text, kind, key]),
     navigate: (path) => opened.push(path), comments: options.comments ?? memoryComments().source, onlineVoices: options.onlineVoices ?? (() => Promise.resolve(true)),
-    voices: options.voices ?? memoryVoices().source });
+    voices: options.voices ?? memoryVoices().source, desktop: options.desktop ?? false, localVoices: options.localVoices ?? (() => Promise.resolve([])),
+    sentence: options.sentence ?? (() => Promise.reject(new Error('no sentence in this test'))), player: options.player ?? (() => ({ stop: () => undefined })),
+    languages: options.languages ?? [] });
   const { container } = renderMapScreen({ mapId: MAP_ID, editor });
   const canvas = await within(container).findByTestId('map-canvas');
   return { editor, canvas, notes, opened };
@@ -186,4 +196,16 @@ export function openSheetOf(canvas: HTMLElement, stepId: string): void {
     step.focus();
   });
   fireEvent.keyDown(step, { key: 'Enter' });
+}
+
+/**
+ * Lets the texts of a language a component asks for (`useShownTexts`) settle: their loading answered, the component drawn
+ * again. An essay that checks a text stays in the language of the interface reads it after this, not before the answer.
+ */
+export async function settleTexts(): Promise<void> {
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
 }

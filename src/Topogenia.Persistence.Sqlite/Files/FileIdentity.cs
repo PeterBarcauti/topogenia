@@ -21,15 +21,22 @@ internal readonly record struct FileIdentity(uint Volume, ulong Index, uint Link
             if (!File.Exists(path))
                 return null;
             using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return NativeMethods.GetFileInformationByHandle(handle, out var information)
-                ? new FileIdentity(information.VolumeSerialNumber, ((ulong)information.FileIndexHigh << 32) | information.FileIndexLow, information.NumberOfLinks)
-                : null;
+            return Of(handle);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return null;
         }
     }
+
+    /// <summary>
+    /// The identity read on a handle already open, of a file or of a folder (<see cref="PlaceIdentity"/>); null when
+    /// Windows gives none.
+    /// </summary>
+    public static FileIdentity? Of(SafeFileHandle handle) =>
+        NativeMethods.GetFileInformationByHandle(handle, out var information)
+            ? new FileIdentity(information.VolumeSerialNumber, ((ulong)information.FileIndexHigh << 32) | information.FileIndexLow, information.NumberOfLinks)
+            : null;
 
     /// <summary>The identity of the file without its count of names: the same file under two paths.</summary>
     public bool IsSameFileAs(FileIdentity other) => Volume == other.Volume && Index == other.Index;

@@ -5,8 +5,8 @@ import { api } from '../../api/client.ts';
 import type { RulesPreview, RulesReply, RulesView } from './model/rulesTypes.ts';
 
 /**
- * The rule set of a project as the person may see it, its texts chosen by the host for the language given: the language
- * of the interface, of the presentation or of the PDF, never the language shown of the process.
+ * The rule set of a project as the person may see it, its texts chosen by the host for the language given: the language the
+ * maps are shown in (3.6, lot 13), of the presentation or of the PDF.
  */
 export function readRules(projectId: string, language: string, signal?: AbortSignal): Promise<RulesView> {
   return api.get('/api/projects/{id}/rules', { path: { id: projectId }, query: { language }, ...(signal === undefined ? {} : { signal }) });

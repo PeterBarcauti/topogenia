@@ -1,5 +1,5 @@
 // release-diff.mjs
-// Compares a package as audited with the same package rebuilt on the day of its publication (pre-audit 68, P2-02; audit 3.4, P2-01): once the day of the release and the names of the files renamed by their content are put back, every file must be the same, byte for byte; the files rebuilt at each build (SBOM, endpoints, block map) are checked against the package they describe.
+// Compares a package as audited with the same package rebuilt on the day of its publication (pre-audit 68, P2-02; audit 3.4, P2-01): once the day of the release (its month in the help pages) and the names of the files renamed by their content are put back, every file must be the same, byte for byte; the files rebuilt at each build (SBOM, endpoints, block map) are checked against the package they describe.
 // node build/release-diff.mjs <folder of the package audited> <folder of the package published> <day audited> <day published>   (each the ZIP or the MSIX unpacked; days written yyyy-mm-dd)
 
 import { createHash } from 'node:crypto';
@@ -31,6 +31,9 @@ const FINGERPRINT = /^(wwwroot\/assets\/.+)-[A-Za-z0-9_-]{8}(\.[a-z0-9]+(?:\.br|
 const keyOf = (path) => path.replace(FINGERPRINT, '$1$2');
 /** The bundle of the interface, the one file that carries the day of the release. */
 const BUNDLE = 'wwwroot/assets/index.js';
+/** The help pages: the foot of each names the month of the release in its language (ADR 159). */
+const HELP_PAGE = /^wwwroot\/aide\/(?:[^/]+\/)?index\.html$/;
+const HELP_FOOT = /(<footer class="foot"><span>[^<]* \u00B7 )([^<\u00B7]+)(<\/span>)/;
 const SBOM = 'sbom.cdx.json';
 const ENDPOINTS = 'Topogenia.staticwebassets.endpoints.json';
 const BLOCK_MAP = 'AppxBlockMap.xml';
@@ -67,6 +70,19 @@ const putBack = (bytes, withDay) => {
   if (withDay) text = text.replaceAll(dayAudited, dayPublished);
   return Buffer.from(text, 'latin1');
 };
+const monthOf = (day, language) => new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+/** A help page audited with the month of the publication in its foot, when it names there the month of the day audited; the page as it is otherwise. */
+const putBackMonth = (bytes) => {
+  const text = bytes.toString('utf8');
+  const language = /<html lang="([^"]+)"/.exec(text)?.[1];
+  if (language === undefined) return bytes;
+  return Buffer.from(text.replace(HELP_FOOT, (foot, before, month, end) => {
+    if (month.toLocaleLowerCase(language) !== monthOf(dayAudited, language).toLocaleLowerCase(language)) return foot;
+    const next = monthOf(dayPublished, language);
+    // The manual starts the month with a capital where the language writes it without one.
+    return before + (month[0] === monthOf(dayAudited, language)[0] ? next : next[0].toLocaleUpperCase(language) + next.slice(1)) + end;
+  }), 'utf8');
+};
 
 // 3. Every file the same, byte for byte, once put back; a compressed copy checked by what it decompresses to.
 const inflate = (path, bytes) => (path.endsWith('.br') ? brotliDecompressSync(bytes) : gunzipSync(bytes));
@@ -82,8 +98,10 @@ for (const [before, after] of pairs) {
     continue;
   }
   if (COMPRESSED.test(before)) continue; // checked below, against the file it is a copy of
-  if (putBack(a, key === BUNDLE).equals(b)) changed.push(`${before} -> ${after}`);
-  else problems.push(`${before}: differs by more than ${key === BUNDLE ? 'the day of the release and ' : ''}the names of the files renamed`);
+  const help = HELP_PAGE.test(before);
+  const named = putBack(a, key === BUNDLE);
+  if ((help ? putBackMonth(named) : named).equals(b)) changed.push(`${before} -> ${after}`);
+  else problems.push(`${before}: differs by more than ${key === BUNDLE ? 'the day of the release and ' : help ? 'the month of the release and ' : ''}the names of the files renamed`);
 }
 for (const [folder, paths] of [[audited, pathsBefore], [published, pathsAfter]]) {
   for (const path of paths.filter((name) => COMPRESSED.test(name))) {

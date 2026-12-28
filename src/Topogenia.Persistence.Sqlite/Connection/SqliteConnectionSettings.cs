@@ -28,8 +28,8 @@ public enum SqliteSynchronous
 /// cut loses at most the last commits, never the file). Foreign keys, busy timeout and synchronous belong to the
 /// connection and are lost when it closes; the journal mode is written in the file. They are applied at every opening by
 /// <see cref="SqliteSettingsInterceptor"/>, a connection given back by the pool included. Two settings of the provider
-/// itself, not of SQLite, go with them: the command timeout (<see cref="CommandTimeoutSeconds"/>) and the decimal
-/// collation (<see cref="SqliteDecimalCollation"/>).
+/// itself, not of SQLite, go with them: the command timeout (<see cref="CommandTimeoutSeconds"/>) and the collations, the
+/// decimal one (<see cref="SqliteDecimalCollation"/>) and the one of the names of tools (<see cref="SqliteToolNameCollation"/>).
 /// </summary>
 public sealed record SqliteConnectionSettings(bool ForeignKeys, SqliteJournalMode JournalMode, int BusyTimeoutMilliseconds, SqliteSynchronous Synchronous)
 {
@@ -95,7 +95,7 @@ public sealed record SqliteConnectionSettings(bool ForeignKeys, SqliteJournalMod
 
     /// <summary>
     /// The settings of the provider, before any statement: the command timeout of the commands created from now on, those
-    /// of the pragmas and of `BEGIN` included, and the invariant decimal collation in place of the one of EF Core.
+    /// of the pragmas and of `BEGIN` included, the invariant decimal collation in place of the one of EF Core, and the one of the names of tools.
     /// </summary>
     private static void Prepare(DbConnection connection)
     {
@@ -104,5 +104,6 @@ public sealed record SqliteConnectionSettings(bool ForeignKeys, SqliteJournalMod
             return;
         sqlite.DefaultTimeout = CommandTimeoutSeconds;
         SqliteDecimalCollation.Register(sqlite);
+        SqliteToolNameCollation.Register(sqlite);
     }
 }

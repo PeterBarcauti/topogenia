@@ -315,6 +315,25 @@ public sealed class ActionPlanQueryTests
         Assert.All(after.Values, line => Assert.Equal(points[line.Code].Version, line.Version));
     }
 
+    /// <summary>The description and the action of a line in every language they are translated in, beside the texts entered (3.6, lot 13); null without any.</summary>
+    [Fact]
+    public async Task A_line_carries_the_translations_of_its_description_and_of_its_action()
+    {
+        var project = new TestProject();
+        var (producer, receiver) = (project.Step(0), project.Step(1));
+        var (point, _) = Raise(project, producer, receiver, "PRJ-I001");
+        Raise(project, producer, receiver, "PRJ-I002");
+        project.Database.Add(project.Database.Get<PainPoint>(PainPoint.KeyOf(point)) with { Action = "Relancer" });
+        foreach (var (field, text) in new[] { (TranslationField.Description, "Unreadable"), (TranslationField.Action, "Chase") })
+            project.Database.Add(new Translation(TranslationObject.PainPoint, point, field, "en", text, TranslationSource.Auto, TestProject.Now, project.Facilitator.Id));
+
+        var plan = ByCode(await PlanAsync(project.ActingAs(project.Reader)));
+
+        var translations = plan["PRJ-I001"].Translations!;
+        Assert.Equal(("Unreadable", true, "Chase"), (translations.Description["en"].Text, translations.Description["en"].Automatic, translations.Action["en"].Text));
+        Assert.Null(plan["PRJ-I002"].Translations);
+    }
+
     /// <summary>ADR 116: a status chosen in the application closes or opens the line as the map says it, and the total follows exactly.</summary>
     [Fact]
     public async Task A_line_dealt_with_in_the_application_is_no_longer_open_and_leaves_the_total()

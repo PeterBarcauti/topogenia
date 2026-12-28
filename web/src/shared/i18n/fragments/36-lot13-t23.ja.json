@@ -1,0 +1,63 @@
+{
+  "translations": {
+    "assistant_help": "アシスタントが、詳細マップ、プロジェクト名、シート、問題点、メモ、発表用コメントを含むプロジェクト全体を、選択した言語に翻訳します。元の版（{{origin}}）は変更されず、手動で入力した翻訳はそのまま残ります。翻訳はバッチごとにすぐ保存されるため、停止しても続きから再開できます。ツール名は手動で翻訳してください。",
+    "run": {
+      "title": "{{language}} への翻訳",
+      "scope_auto": "自動の翻訳と「要見直し」の翻訳もやり直す",
+      "scope_auto_hint": "手動で入力した翻訳のうち「要見直し」でないものを除き、プロジェクト全体を翻訳し直します。停止した翻訳は、タブを開いている間は「再開」で続けられます。",
+      "preparing": "バッチを準備しています…",
+      "phase_sending": "バッチ {{batch}}／{{batches}}：送信しています…",
+      "phase_thinking": "バッチ {{batch}}／{{batches}}：AI が翻訳しています…",
+      "phase_writing": "バッチ {{batch}}／{{batches}}：AI が回答を書いています…",
+      "phase_correcting": "バッチ {{batch}}／{{batches}}：回答を読み込めないため、再依頼しています…",
+      "phase_saving": "バッチ {{batch}}／{{batches}}：保存しています…",
+      "texts": "テキスト {{done}}／{{texts}} 件",
+      "stop": "停止",
+      "close_hint": "パネルを閉じるかプロジェクトを離れると、処理中のバッチの後で翻訳を停止します。",
+      "stopped": "翻訳を停止しました。翻訳済みのバッチは保存されており、処理中のバッチも完了しだい保存されます。",
+      "closed": "パネルを閉じたため翻訳を停止しました。翻訳済みのバッチは保存されており、処理中のバッチも完了しだい保存されます。",
+      "interrupted": "翻訳が中断されました。{{reason}} 翻訳済みのバッチは保存されています。",
+      "done": "翻訳が完了しました。",
+      "nothing": "翻訳するものはありません。プロジェクト全体がすでにこの言語に翻訳されています。",
+      "resume": "再開",
+      "finishing": "最後のバッチを保存しているか、このプロジェクトで別の翻訳が進行中です。完了後に「再開」できます。",
+      "written_other": "翻訳したテキスト：{{count}} 件",
+      "kept_other": "残した手動の翻訳：{{count}} 件",
+      "changed_other": "翻訳中に変更されたテキスト：{{count}} 件",
+      "failed_other": "翻訳できなかったテキスト：{{count}} 件",
+      "failed_title_other": "翻訳できなかったテキスト（{{count}} 件）",
+      "open": "開く",
+      "reason_missing": "回答にありません",
+      "reason_twice": "2 回翻訳されています",
+      "reason_empty": "翻訳が空です",
+      "reason_too_long": "翻訳が長すぎます",
+      "reason_markup": "翻訳に HTML タグがあります",
+      "reason_invalid": "使えない文字があります",
+      "reason_truncated": "回答が途中で切れています",
+      "tools_by_hand": "ツール名は手動で翻訳してください。",
+      "show": "{{language}} で表示",
+      "paste_batch": "バッチ {{number}}／{{count}}",
+      "paste_again_other": "コピーし直すテキスト：{{count}} 件",
+      "copy": "プロンプトをコピー",
+      "copied": "プロンプトをコピーしました。ご自身の AI に貼り付け、その回答をここに貼り付けてください。",
+      "reply": "AI の回答",
+      "read": "回答を読み込む",
+      "outcome": "保存：{{written}} 件。翻訳できなかったもの：{{faults}} 件。",
+      "unrecognized_other": "このバッチ以外の翻訳 {{count}} 件を除外しました。",
+      "again": "翻訳できなかったテキストをコピーし直す",
+      "next": "次のバッチ",
+      "finish": "完了",
+      "batch_gone": "このバッチに翻訳するものは残っていません。",
+      "invalid_reply": "回答を読み込めません。AI の回答全体を貼り付けてください。",
+      "form_refused": "この回答は翻訳の一覧ではありません。プロンプトをコピーし直してください。",
+      "other_batch": "別のバッチの回答です。何も保存していません。このバッチの回答を貼り付けてください。"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "forms": {
+        "translations": "翻訳"
+      }
+    }
+  }
+}

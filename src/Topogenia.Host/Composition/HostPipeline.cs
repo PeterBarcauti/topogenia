@@ -49,6 +49,7 @@ public static class HostPipeline
         application.UseAuthentication();
         application.UseMiddleware<SignInMiddleware>();
         application.UseAuthorization();
+        application.UseInterfaceCaching();
         application.UseStaticFiles(InterfaceCaching.Options());
         application.MapApi();
         return application;

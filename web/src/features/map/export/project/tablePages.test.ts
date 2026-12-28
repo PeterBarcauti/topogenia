@@ -1,13 +1,18 @@
 // tablePages.test.ts
-// The tables of the PDF of the project laid on pages: the RACI matrix of a map and the action plan, their header on every page, a long cell wrapped, a row never cut between two pages.
+// The tables of the PDF of the project laid on pages: the RACI matrix of a map and the action plan, their header on every page, a long cell wrapped, a row never cut between two pages, a cell cut short by graphemes (decision 147), a centred cell of two runs placed by its whole width (ADR 154, point 5).
 
+import { jsPDF } from 'jspdf';
+import fontCoverage from 'virtual:font-coverage';
+import pdfFontFaces from 'virtual:pdf-fonts';
 import type { Schema } from '../../../../api/client.ts';
 import { i18next } from '../../../../shared/i18n/i18n.ts';
 import { laneOf, mapOf, stepOf } from '../../../../test/maps.ts';
+import { fontSource } from '../../../../test/pdf.ts';
 import { french as t } from '../../../../test/translations.ts';
 import { planEntries } from '../../plan/actionPlan.ts';
-import { PDF_MARGIN } from '../pdf.ts';
+import { fontTables, interOf, PDF_FACES, PDF_MARGIN, registerFonts, registerReducedFaces, writingOf } from '../pdf.ts';
 import type { Measure } from './pageFlow.ts';
+import { planInLanguage } from '../translatedTexts.ts';
 import { planTable, raciTable, tablePages, type TableData, type TablePage } from './tablePages.ts';
 
 beforeEach(async () => {
@@ -93,11 +98,55 @@ describe('the action plan as a table', () => {
     expect(pages[0]?.cells.some((cell) => cell.text === '6')).toBe(true);
   });
 
+  it('says the language each text of a line is written in: a translation in the language shown, the owner and an untranslated text in the one of the pain point (13.28)', () => {
+    const told = (text: string) => ({ text, automatic: false, stale: false });
+    const lines = [line('A', { language: 'fr', translations: { description: { ja: told('二重入力') }, action: {} } }), line('B', { language: 'fr' })];
+    const data = planTable(planEntries(planInLanguage({ lines, open_lost_hours_per_month: 0 }, 'ja'), 'ja', t), headers, 'ja');
+    expect(data.rows.map((row) => row.slice(5, 8))).toEqual([['二重入力', 'Lire l’extraction', 'Service paie'], ['Saisie en double', 'Lire l’extraction', 'Service paie']]);
+    expect(data.rowLanguages?.map((row) => row.slice(5, 8))).toEqual([['ja', 'fr', 'fr'], ['fr', 'fr', 'fr']]);
+  });
+
   it('a cell longer than a page is cut with an ellipsis so that its row is not lost', () => {
     const data = tableOf([line('X', { action: 'mot '.repeat(6000) }), line('Y')]);
     const pages = tablePages(data, { page: A3, measure, language: 'fr', top: 30 });
     expect(pages.flatMap((page) => page.cells).some((cell) => cell.text === 'Y')).toBe(true);
     expect(pages.flatMap((page) => page.cells).some((cell) => cell.text.endsWith('…'))).toBe(true);
     expect(pages.flatMap((page) => page.cells).every((cell) => cell.y <= A3.height - PDF_MARGIN)).toBe(true);
+  });
+
+  it('a cell cut short counts graphemes: a kana keeps its mark and an ideograph its variation, in Japanese and in Chinese (decision 147)', () => {
+    // A line of the column holds 37 code points: the first letter and 18 letters of two code points, then the ellipsis must take one off.
+    for (const [first, letter] of [['あ', 'か\u{3099}'], ['我', '葛\u{E0100}']] as const) {
+      const unit = `${first}${letter.repeat(18)}`;
+      const pages = tablePages(tableOf([line('X', { action: unit.repeat(60) })]), { page: A3, measure, language: 'fr', top: 30 });
+      const cells = pages.flatMap((page) => page.cells).map((cell) => cell.text).filter((text) => text.startsWith(first));
+      expect([first, cells.length, cells.slice(0, -1).every((text) => text === unit), cells.at(-1)]).toEqual([first, 50, true, `${first}${letter.repeat(17)}…`]);
+    }
+  });
+});
+
+describe('a cell of two runs (ADR 154, point 5)', () => {
+  it('a centred cell of two runs is placed by its whole width, measured run by run', async () => {
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
+    const source = fontSource();
+    registerFonts(doc, source);
+    const letter = 'C 相談';
+    const registered = await registerReducedFaces(doc, source, [{ text: letter, face: 'regular', language: 'ja' }], fontCoverage);
+    const writing = writingOf(doc, interOf(await fontTables()), undefined, undefined, registered);
+    // As the pen of the project measures: a cell without a language is a text of the interface, here Japanese.
+    const measured: Measure = (text, face, size, language) => writing.measure(text, face, size, language ?? 'ja');
+    const data: TableData = { headers: ['Code', 'Étape', 'Accueil'], rows: [['VIS-E001', 'Accueillir', letter]], weights: [1.4, 4, 1.2], align: ['left', 'left', 'center'] };
+    const cell = tablePages(data, { page: A3, measure: measured, language: 'ja' })[0]?.cells.find((candidate) => candidate.text === letter);
+    // The width of each run in its own face, as jsPDF reads it: the letter in Inter, the rest in the reduced font.
+    const reduced = Object.values(pdfFontFaces).find((faces) => faces !== undefined)?.regular.name ?? '';
+    const widthIn = (name: string, text: string): number => {
+      doc.setFont(name, 'normal');
+      doc.setFontSize(9);
+      return doc.getTextWidth(text);
+    };
+    const [first, rest] = [widthIn(PDF_FACES.regular, 'C'), widthIn(reduced, ' 相談')];
+    const [room, before] = [((A3.width - 2 * PDF_MARGIN) * 1.2) / 6.6, ((A3.width - 2 * PDF_MARGIN) * 5.4) / 6.6];
+    expect(rest).toBeGreaterThan(first);
+    expect(cell?.x).toBeCloseTo(PDF_MARGIN + before + room / 2 - (first + rest) / 2, 6);
   });
 });

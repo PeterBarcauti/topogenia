@@ -50,14 +50,14 @@ public sealed class SheetRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         var saved = (await facilitator.PutAsync(Url(step), new
         {
             fields = new { purpose = new { value = "Passer la commande" }, frequency = new { value = "weekly" }, duration_minutes = new { number = 30 } },
-            procedure = new[] { new { text = "Saisir le bon", tool = "ERP", nature = "re_enter" } },
+            procedure = new[] { new { text = "Saisir le bon", tool = "Calc", nature = "re_enter" } },
             free_text = "Voir le classeur",
         }, await StepSheets.ReadVersionAsync(facilitator, step))).Ok();
         var content = saved.GetProperty("content");
         Assert.Equal(("draft", true), (saved.GetProperty("status").GetString(), saved.GetProperty("is_draft").GetBoolean()));
         Assert.Equal(("Passer la commande", "weekly", 30m, "Voir le classeur"), (content.GetProperty("purpose").GetString(),
             content.GetProperty("frequency").GetString(), content.GetProperty("duration_minutes").GetDecimal(), content.GetProperty("free_text").GetString()));
-        Assert.Equal(("Saisir le bon", "ERP", "re_enter"), (content.GetProperty("procedure")[0].GetProperty("text").GetString(),
+        Assert.Equal(("Saisir le bon", "Calc", "re_enter"), (content.GetProperty("procedure")[0].GetProperty("text").GetString(),
             content.GetProperty("procedure")[0].GetProperty("tool").GetString(), content.GetProperty("procedure")[0].GetProperty("nature").GetString()));
         var hidden = (await reader.GetAsync(Url(step))).Ok();
         Assert.Equal(("empty", (string?)null, JsonValueKind.Null), (hidden.GetProperty("status").GetString(), StepSheets.PurposeOf(hidden), hidden.GetProperty("version").ValueKind));
@@ -79,10 +79,10 @@ public sealed class SheetRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         using var facilitator = project.Facilitator;
         var first = (await facilitator.PutAsync(Url(step), new
         {
-            fields = new { purpose = new { value = "Passer la commande" }, tools = new { value = "ERP" } },
-            procedure = new[] { new { text = "Saisir le bon", tool = "ERP", nature = "re_enter" } },
+            fields = new { purpose = new { value = "Passer la commande" }, tools = new { value = "Calc" } },
+            procedure = new[] { new { text = "Saisir le bon", tool = "Calc", nature = "re_enter" } },
         }, await StepSheets.ReadVersionAsync(facilitator, step))).Ok();
-        Assert.Equal(("ERP", 1), (first.GetProperty("content").GetProperty("tools").GetString(), first.GetProperty("content").GetProperty("procedure").GetArrayLength()));
+        Assert.Equal(("Calc", 1), (first.GetProperty("content").GetProperty("tools").GetString(), first.GetProperty("content").GetProperty("procedure").GetArrayLength()));
 
         // The content sent is complete: the tools and the procedure left out are erased, not kept from the previous draft.
         (await facilitator.PutAsync(Url(step), StepSheets.Purpose("Commander"), StepSheets.VersionOf(first))).Ok();
@@ -225,6 +225,73 @@ public sealed class SheetRoutesTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         (await facilitator.DeleteAsync($"/api/lanes/{lane}?steps=delete", await project.LaneVersionAsync(lane))).Ok();
         (await facilitator.GetAsync(Url(step))).Refused(404, "INTROUVABLE");
         (await facilitator.PutAsync(Url(step), StepSheets.Purpose("Commander"), StepSheets.VersionOf(saved))).Refused(404, "INTROUVABLE");
+    }
+
+    /// <summary>The project wholly translated into English, then made its language of origin: its steps go to English, and its sheets with them since the lot 13 (task 13.14).</summary>
+    private static async Task InEnglishAsync(ApiProject project)
+    {
+        using var facilitator = project.Facilitator;
+        await ProjectTranslations.TranslateAllAsync(facilitator, project.Id, "en");
+        (await facilitator.PutAsync($"/api/projects/{project.Id}/origin-language", new { language = "en" }, await project.ProjectVersionAsync())).Ok();
+    }
+
+    /// <summary>The language of the sheet of a step as the facilitator, the contributor and the reader read it, in this order.</summary>
+    private static async Task<string?[]> LanguagesAsync(ApiProject project, Guid step)
+    {
+        using var facilitator = project.Facilitator;
+        using var contributor = project.Contributor;
+        using var reader = project.Reader;
+        var languages = new List<string?>();
+        foreach (var client in new[] { facilitator, contributor, reader })
+            languages.Add((await client.GetAsync(Url(step))).Ok().GetProperty("language").GetString());
+        return [.. languages];
+    }
+
+    /// <summary>
+    /// The proof of PR-09 (ADR 148): the step is English and its draft French, so that the language each role receives says
+    /// which of the two it was given.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_reader_receives_the_language_of_the_sheet_read_never_that_of_the_draft(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        var (map, step, lane) = await FrenchDrafts.InsertAsync(project);
+        using var facilitator = project.Facilitator;
+
+        // The facilitator reads the draft; the contributor, who does not hold the lane, and the reader see an empty sheet:
+        // they get the language of the step, never the one of a draft they may not read.
+        Assert.Equal(["fr", "en", "en"], await LanguagesAsync(project, step));
+        await StepSheets.MakeContributorActorAsync(project, lane, map);
+        Assert.Equal(["fr", "fr", "en"], await LanguagesAsync(project, step));
+        (await facilitator.PostAsync(Url(step, "/validate"), null, await StepSheets.ReadVersionAsync(facilitator, step))).Ok();
+        // Validated, the sheet is read by everyone, in its own language.
+        Assert.Equal(["fr", "fr", "fr"], await LanguagesAsync(project, step));
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_draft_wholly_translated_goes_to_the_new_language_of_origin_with_its_step(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        var step = await StepSheets.StepAsync(project, 0, "Mesurer");
+        using var facilitator = project.Facilitator;
+        (await facilitator.PutAsync(Url(step), StepSheets.Purpose("Relever les mesures"), await StepSheets.ReadVersionAsync(facilitator, step))).Ok();
+        await InEnglishAsync(project);
+        // The purpose is exchanged with its translation (task 13.14).
+        Assert.Equal(ProjectTranslations.Of("en", "Relever les mesures"), StepSheets.PurposeOf((await facilitator.GetAsync(Url(step))).Ok()));
+        Assert.Equal(["en", "en", "en"], await LanguagesAsync(project, step));
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_step_without_a_sheet_gives_its_own_language(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        var step = await StepSheets.StepAsync(project, 0);
+        Assert.Equal(["fr", "fr", "fr"], await LanguagesAsync(project, step));
+        await InEnglishAsync(project);
+        Assert.Equal(["en", "en", "en"], await LanguagesAsync(project, step));
     }
 
     [Theory]

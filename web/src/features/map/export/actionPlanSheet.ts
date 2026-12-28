@@ -4,6 +4,7 @@
 import type { Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
 import { planEntries } from '../plan/actionPlan.ts';
+import { planInLanguage } from './translatedTexts.ts';
 import type { Sheet } from './workbook.ts';
 
 type ActionPlanView = Schema<'ActionPlanView'>;
@@ -12,7 +13,8 @@ type ActionPlanView = Schema<'ActionPlanView'>;
  * The action plan as a sheet, in the order of the host (the map, then the levels below it, the reading order, the codes):
  * map, step code and label, lane, pain point code and description, action, owner, due date (`yyyy-mm-dd`, which Excel
  * sorts), status, hours lost per month; null when the plan holds no pain point, so that the workbook has no empty sheet.
- * The rows are the cells of the entries the panel shows (ADR 112): no value is made here. No late column: a file is read
+ * The rows are the cells of the entries the panel shows (ADR 112), the description and the action in the language shown
+ * when they are translated (lot 13): no value is made here. No late column: a file is read
  * again weeks later.
  */
 export function actionPlanSheet(plan: ActionPlanView, language: string, t: Translate): Sheet | null {
@@ -21,7 +23,7 @@ export function actionPlanSheet(plan: ActionPlanView, language: string, t: Trans
     name: t('export.sheet_action_plan'),
     headers: [t('export.plan.map'), t('raci.column_code'), t('raci.column_step'), t('export.stream.lane'), t('export.plan.pain_point'),
       t('export.plan.description'), t('export.plan.action'), t('export.plan.owner'), t('export.plan.due'), t('export.plan.status'), t('export.plan.lost')],
-    rows: planEntries(plan, language, t).map((entry) => entry.cells),
+    rows: planEntries(planInLanguage(plan, language), language, t).map((entry) => entry.cells),
     widths: [28, 12, 36, 22, 12, 40, 40, 22, 12, 14, 12],
   };
 }

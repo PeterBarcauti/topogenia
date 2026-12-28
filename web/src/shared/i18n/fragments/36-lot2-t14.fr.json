@@ -1,0 +1,19 @@
+{
+  "files": {
+    "table": {
+      "header_unit": "Colonne « {{header}} » : nombres sans unité lus en {{unit}}.",
+      "wait_column": "Colonne « {{header}} » non lue : l’attente entre dans le délai.",
+      "lane_missing": "Étapes sans couloir (première : ligne {{row}}), placées dans « {{lane}} ».",
+      "label_parts": "Ligne {{row}} : étiquettes et étapes suivantes en nombre différent ; vérifiez les étiquettes.",
+      "no_links_sheet": "Aucune feuille des liens : les colonnes {{words}} sont cherchées sur sa première ligne.",
+      "links_sheet_unused": "Feuille « {{sheet}} » non lue : aucune ligne ne relie deux étapes du tableau."
+    }
+  },
+  "locale": {
+    "units": {
+      "minute": "none",
+      "hour": "none",
+      "day": "none"
+    }
+  }
+}

@@ -95,8 +95,14 @@ export const api = {
   delete: call('delete'),
 };
 
-/** The routes of the contract that answer a method with a file. */
-export type FileRouteOf<M extends Method> = { [R in RouteOf<M>]: [Reply<R, M>] extends [Blob] ? R : never }[RouteOf<M>];
+/** Two routes whose reply is no file but says in its headers what the copy leaves out (3.6, lot 13): the .pmap copy of a map, the duplication of a project. */
+interface CountedRoutes {
+  readonly get: '/api/maps/{id}/pmap';
+  readonly post: '/api/projects/{id}/duplicate';
+}
+
+/** The routes of the contract that answer a method with a file, and those whose headers are read as a file's. */
+export type FileRouteOf<M extends Method> = { [R in RouteOf<M>]: [Reply<R, M>] extends [Blob] ? R : R extends CountedRoutes[keyof CountedRoutes & M] ? R : never }[RouteOf<M>];
 
 function callForFile<M extends Method>(method: M) {
   return <R extends FileRouteOf<M>>(route: R, ...[options]: Arguments<R, M>): Promise<FileReply<Reply<R, M>>> =>

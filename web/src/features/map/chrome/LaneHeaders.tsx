@@ -9,9 +9,11 @@ import type { View } from '../model/geometry/viewport.ts';
 import type { LaneBand } from '../model/mapLayout.ts';
 import { LabelInput } from '../nodes/LabelInput.tsx';
 import { ownName } from '../../../shared/i18n/languageNames.ts';
+import { nameLanguage, useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
+import { ReviewBadge } from '../notes/ReviewBadge.tsx';
 import { LANE_NAME_MAX, orderLanes } from '../state/actions/lanes.ts';
 import { laneTyped, renameLane } from '../state/actions/rename.ts';
-import { useEditor, useMapState } from '../state/EditorContext.tsx';
+import { useEditor, useMapLanguage, useMapState } from '../state/EditorContext.tsx';
 import { moveInList, useLaneDrag } from './laneDrag.ts';
 import { useLaneBorder } from './laneBorder.ts';
 import { LaneStream } from './LaneStream.tsx';
@@ -35,6 +37,7 @@ function LaneHead({ band, style, className, showCodes, canEdit, drag, rank }: He
   // A facilitator in another language than the one of origin types the translation of the name (ADR 083).
   const translating = useMapState((state) => state.translating);
   const shown = useMapState((state) => state.shown?.language ?? null);
+  const language = useTextLanguage()(nameLanguage(useMapLanguage(), band.lane.source_language, band.lane.translations));
   const type = t(`map.lane_types.${band.lane.type}`);
   const openMenu = (event: MouseEvent, at: { x: number; y: number }) => {
     event.preventDefault();
@@ -67,10 +70,11 @@ function LaneHead({ band, style, className, showCodes, canEdit, drag, rank }: He
         <div className="lane-head-name">
           <Icon icon={LANE_ICONS[band.lane.type]} />
           {band.untranslated && shown !== null
-            ? <span className="untranslated" title={t('process_language.untranslated', { language: ownName(shown) })}>{band.name}</span>
-            : <span>{band.name}</span>}
+            ? <span className="untranslated" lang={language} title={t('process_language.untranslated', { language: ownName(shown) })}>{band.name}</span>
+            : <span lang={language}>{band.name}</span>}
         </div>
       )}
+      {band.lane.needs_review && !editing && <ReviewBadge testId={`review-${band.lane.id}`} />}
       {showCodes && !editing && <code className="lane-head-code" data-testid="lane-head-code">{band.lane.code}</code>}
       {band.stream !== null && !editing && <LaneStream stream={band.stream} code={band.lane.code} />}
       {canEdit && !editing && (

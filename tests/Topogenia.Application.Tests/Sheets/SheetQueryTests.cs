@@ -41,7 +41,8 @@ public sealed class SheetQueryTests
         Assert.Equal(new SheetPermissions(false, false, false, false), sheet.Permissions);
         Assert.Equal(["access", "load"], project.Database.Calls.Skip(calls));
         Assert.Equal(commits, project.Database.Commits);
-        Assert.Equal(WorkspaceContent.Sheets | WorkspaceContent.Documents, project.Database.LoadedContents[^1]);
+        // The translations since 3.6 (lot 13, 13.22): the sheet, its tools, documents and pain points come with theirs.
+        Assert.Equal(WorkspaceContent.Sheets | WorkspaceContent.Documents | WorkspaceContent.Translations, project.Database.LoadedContents[^1]);
         Assert.False(new GetSheetQuery(step).ReadsMapView);
     }
 

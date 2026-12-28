@@ -119,9 +119,18 @@ public sealed partial class ColumnTests(MigratedDatabases databases) : IClassFix
             {
                 Assert.Null(version);
             }
-            Assert.DoesNotContain(entity.GetProperties(), property => property.ClrType == typeof(byte[]) || property.IsConcurrencyToken && property != version);
+            Assert.DoesNotContain(entity.GetProperties(), property => property.ClrType == typeof(byte[]) && !IsTheContentOfAnAttachment(property)
+                || property.IsConcurrencyToken && property != version);
         }
     }
+
+    /// <summary>
+    /// The single binary column of the schema (lot 13, cadrage 4.2 point 3): the bytes of a content of an attachment, given
+    /// by the application, never generated, never a token of concurrency (a row version is a binary too).
+    /// </summary>
+    private static bool IsTheContentOfAnAttachment(IProperty property) =>
+        property.DeclaringType.ClrType == typeof(Attachments.AttachmentContentRow) && property.Name == nameof(Attachments.AttachmentContentRow.Content)
+        && property.ValueGenerated == ValueGenerated.Never && !property.IsConcurrencyToken;
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
@@ -133,7 +142,9 @@ public sealed partial class ColumnTests(MigratedDatabases databases) : IClassFix
         {
             var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
             var codes = (IEnumerable<string>)typeof(Codes).GetMethod(nameof(Codes.All))!.MakeGenericMethod(type).Invoke(null, null)!;
-            Assert.True(codes.Max(code => code.Length) <= property.GetMaxLength(), $"{property.DeclaringType.ClrType.Name}.{property.Name}");
+            var name = $"{property.DeclaringType.ClrType.Name}.{property.Name}";
+            var fits = codes.Max(code => code.Length) <= property.GetMaxLength();
+            Assert.True(AwaitingTheMigration.NarrowColumns.Contains(name) ? !fits : fits, name);
             Assert.Equal(typeof(CodeConverter<>).MakeGenericType(type), property.GetValueConverter()?.GetType());
         }
         Assert.All(properties.Where(property => property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?)),

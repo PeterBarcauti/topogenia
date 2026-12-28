@@ -109,7 +109,7 @@ public sealed class MilestoneExchangeTests
             Importer = new MilestoneImporter(Format);
             Import = new PackageImport(Users.Runner, Importer, Format);
             Export = new PackageExport(Users.Queries, Exporter, Users.Users, Users.Projects, new InMemoryAuditStore(Users.Database), Users.Project.Clock,
-                Users.Project.CurrentUser, Users.Comments, Users.FlowComments, Users.Voices, Contents, Format);
+                Users.Project.CurrentUser, Users.Comments, Users.FlowComments, Users.Voices, Contents, Format, new InMemoryReadSnapshot());
         }
 
         public UsersFixture Users { get; } = new();

@@ -1,9 +1,11 @@
 // SnapshotCommandsTests.cs
-// The photos of the indicators through the runners of the application (Makigami M8): taken by a facilitator, read with the indicators of now, deleted.
+// The photos of the indicators through the runners of the application (Makigami M8): taken by a facilitator, read with the indicators of now, deleted; read by the role alone too (3.6, ADR 155).
 
+using Topogenia.Application.Sheets;
 using Topogenia.Application.Snapshots;
 using Topogenia.Application.Tests.Support;
 using Topogenia.Domain.Model;
+using Topogenia.Domain.Sheets;
 using Topogenia.Domain.Values;
 
 namespace Topogenia.Application.Tests.Snapshots;
@@ -47,5 +49,41 @@ public sealed class SnapshotCommandsTests
 
         var opened = Assert.Single(view.Photos).Changes.Single(change => change.Indicator == "open_pain_points");
         Assert.Equal((0d, 1d, 1d, (bool?)false), (opened.Before, opened.After, opened.Gain, opened.Better));
+    }
+
+    private static SheetInput Sheet(string purpose, decimal minutes) => new(new Dictionary<string, SheetFieldValue?>
+    {
+        [SheetContentReader.PurposeKey] = new(purpose, null),
+        [SheetContentReader.DurationKey] = new(null, minutes),
+    }, null, null);
+
+    /// <summary>
+    /// ADR 155, point 7: a facilitator, who reads the drafts as a person and as a role, and a reader, who reads the validated
+    /// versions both ways, read by the role alone the same indicators as by the person, now and in the comparison of each
+    /// photo; the draft keeps them apart from each other, so the readings by role are no constant.
+    /// </summary>
+    [Fact]
+    public async Task A_facilitator_and_a_reader_read_the_same_indicators_by_role_as_by_person()
+    {
+        var project = new TestProject();
+        var step = project.Step(0);
+        var token = TestContext.Current.CancellationToken;
+        await project.Runner.RunAsync(new SaveSheetCommand(step, Sheet("Payer", 10)), token);
+        await project.Runner.RunAsync(new ValidateSheetCommand(step), token);
+        await project.Runner.RunAsync(new TakeSnapshotCommand(project.ProjectId, "Avant"), token);
+        await project.Runner.RunAsync(new SaveSheetCommand(step, Sheet("Payer en ligne", 30)), token);
+
+        var facilitator = await project.ActingAs(project.Facilitator).Queries.RunAsync(new SnapshotsQuery(project.ProjectId), token);
+        var reader = await project.ActingAs(project.Reader).Queries.RunAsync(new SnapshotsQuery(project.ProjectId), token);
+
+        foreach (var view in new[] { facilitator, reader })
+        {
+            Assert.Equal(view.Current, view.CurrentByRole);
+            var photo = Assert.Single(view.Photos);
+            Assert.Equal(12, photo.ChangesByRole.Count);
+            Assert.Equal(photo.Changes, photo.ChangesByRole);
+        }
+        Assert.NotEqual(facilitator.CurrentByRole, reader.CurrentByRole);
+        Assert.NotEqual(Assert.Single(facilitator.Photos).ChangesByRole, Assert.Single(reader.Photos).ChangesByRole);
     }
 }

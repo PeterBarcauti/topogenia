@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "Het pad van het gegevensbestand wordt niet ondersteund ({place}): kies een map op de schijf van deze computer.",
   "FICHIER_LIENS_PHYSIQUES": "Het gegevensbestand heeft meerdere namen (hardlinks): maak er een gewone kopie van op de schijf van deze computer.",
   "MIGRATION_SANS_SAUVEGARDE": "De back-up vóór de update is mislukt ({failure}): het gegevensbestand is niet bijgewerkt en de applicatie stopt. Controleer de vrije ruimte en de rechten van de back-upmap.",
+  "MIGRATION_ECHOUEE": "Het bijwerken van het gegevensbestand is niet voltooid: er is geen enkele wijziging opgeslagen en vlak daarvoor is een back-up gemaakt in {folder}. Start de applicatie opnieuw.",
+  "MIGRATION_EN_COURS": "Het gegevensbestand wordt bijgewerkt: sluit de applicatie niet.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Dit gegevensbestand staat in een map die leesbaar is voor de andere accounts van deze computer ({folder}). De update maakt eerst een back-up en wist daarna de geschiedenis voor ongedaan maken (Ctrl+Z); vervolgens kan een oudere versie van de applicatie dit bestand niet meer openen. Nu bijwerken?",
+  "MIGRATION_CONFIRMER": "Bijwerken",
+  "MIGRATION_ANNULER": "Annuleren",
   "MODE_SERVEUR_SQLITE": "De servermodus vereist SQL Server: SQLite is alleen toegestaan in de werkstationmodus.",
   "PARAMETRES_INVALIDES": "Het instellingenbestand settings.json is ongeldig ({property}): corrigeer of verwijder het.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "De gekozen back-up bestaat niet meer.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "Het bestand {file} bestaat al: kies een andere naam, de export overschrijft nooit een bestand.",
   "IMPORT_FICHIER_INTROUVABLE": "Het bestand {file} is niet gevonden.",
   "EXPORT_FAIT": "Project {code} geëxporteerd naar {file}.",
-  "IMPORT_FAIT": "Pakket geïmporteerd: project {code} gemaakt."
+  "IMPORT_FAIT": "Pakket geïmporteerd: project {code} gemaakt.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Deze proefversie weigert uw gebruikelijke gegevensmap te openen: start deze uitsluitend via een proefstarter, met een afzonderlijke map. Er is niets geopend of gewijzigd."
 }

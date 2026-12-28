@@ -1,7 +1,7 @@
 <!-- securite.md -->
-<!-- The security of the product: the requirements of section 5 checked with their proofs, the review of OWASP ASVS 4.0 level 2 and of the information security of a company, the assistant, the online voices of a presentation, the folder of a document shown in desktop mode, what the 3.3 and the 3.4 add, what remains -->
+<!-- The security of the product: the requirements of section 5 checked with their proofs, the review of OWASP ASVS 4.0 level 2 and of the information security of a company, the assistant, the online voices of a presentation, the folder of a document shown in desktop mode, what the versions 3.3 to 3.6 add, what remains -->
 
-# Sécurité de Topogenia 3.4
+# Sécurité de Topogenia 3.6
 
 État au 29/10/2026 (phase 7 de la 2.0), complété pour la 3.0 le 01/11/2026 (l'assistant IA, section 4, et les
 corrections de l'ADR 089) et pour la 3.2 le 12/11/2026 (les fournisseurs de l'ADR 098, les commentaires de
@@ -9,9 +9,10 @@ présentation de l'ADR 099, les voix en ligne de la présentation, section 4), p
 (les voix en ligne réglées par la classification, la stratégie d'Edge, le dossier des clés du mode Serveur), et
 complété le 14/11/2026 (« Ouvrir le dossier » d'un document en mode Poste, ADR 104, section 4 bis), puis pour
 la 3.3 le 19/11/2026 (la copie entière, le BPMN 2.0, l'IA qui écrit les commentaires, l'insertion d'un fichier,
-section 4 ter), enfin pour la 3.4 le 23/11/2026 (les liens vers le site, la recherche, l'état d'un irritant, le
-projet en PDF, la collection de modèles, les fichiers reçus, les paquets, section 4 quater). Ce document répond à la
-section 5 de la
+section 4 ter), pour la 3.4 le 23/11/2026 (les liens vers le site, la recherche, l'état d'un irritant, le
+projet en PDF, la collection de modèles, les fichiers reçus, les paquets, section 4 quater), enfin pour la 3.5 (le
+projet en fichier partagé, section 4 quinquies) et pour la 3.6 (les photos d'un tableau, les images jointes, le droit
+avant la version, la traduction par lots, section 4 sexies). Ce document répond à la section 5 de la
 spécification : chaque exigence, cochée avec ses preuves (tests nommés, ADR), puis la revue des deux référentiels de
 la section 5.1 et ce qui reste à faire ou à vérifier à l'installation. La liste est écrite par
 `node build/security-list.mjs` (non publié) depuis les lignes `S-5.x` de `docs/couverture.md` (non publié) : elle dit ce que dit la couverture
@@ -50,7 +51,7 @@ case vide dit son état (écart décidé, renvoi à la recette, reste).
 
 ### 5.3 Mode Serveur (3 sur 4)
 
-- [ ] **S-5.3-01** Hébergement IIS + module ASP.NET Core, pool dédié sous un compte de service sans droits d'administration : *renvoi (recette)*. Preuves : configuration d’IIS et du pool dans `docs/exploitation-serveur.md` (P7-T04) ; `web.config` du dépôt (`Topogenia.Architecture.Tests.PublicationRulesTests.The_web_config_of_iis_takes_a_package_of_100_mib_and_names_no_server`) ; IIS non installable sur le poste de construction : contrôle à la recette d’installation (ADR 072).
+- [ ] **S-5.3-01** Hébergement IIS + module ASP.NET Core, pool dédié sous un compte de service sans droits d'administration : *renvoi (recette)*. Preuves : configuration d’IIS et du pool dans `docs/exploitation-serveur.md` (P7-T04) ; `web.config` du dépôt (`Topogenia.Architecture.Tests.PublicationRulesTests.The_web_config_of_iis_takes_a_package_of_120_mib_and_names_no_server`) ; IIS non installable sur le poste de construction : contrôle à la recette d’installation (ADR 072).
 - [x] **S-5.3-02** Liste `Topogenia:Administrators` lue au démarrage et relue à chaque changement du fichier de configuration : *couvert*. Preuves : `Topogenia.Host.Tests.Server.ServerRunTests.The_administrators_follow_each_change_of_the_configuration_file_and_the_quit_command_does_not_exist` (API : mode Serveur réel ; le fichier de configuration réécrit fait de l'utilisateur un administrateur puis le lui retire, sans redémarrage) ; `Topogenia.Application.Tests.Users.UserRunnerTests.A_change_of_the_administrators_is_seen_at_the_next_sign_in_even_while_the_user_is_kept` ; `Topogenia.Application.Tests.Users.UserRunnerTests.The_administrator_flag_follows_the_configuration_both_ways_at_each_sign_in` (application : la connexion suit la liste du port `IAdministrators` dans les deux sens).
 - [x] **S-5.3-03** La liste des administrateurs n'est pas relue à chaque requête : *couvert*. Preuves : `Topogenia.Host.Tests.Server.ServerRunTests.The_list_of_the_administrators_is_read_again_only_when_the_file_changes` ; `Topogenia.Host.Tests.Server.ServerRunTests.The_administrators_follow_each_change_of_the_configuration_file_and_the_quit_command_does_not_exist` (API : la liste suit chaque changement du fichier).
 - [x] **S-5.3-04** Les migrations utilisent un compte distinct du compte de l'application : *couvert (revue)*. Preuves : `Topogenia.Persistence.Tests.Bi.RoleTests.The_application_role_reads_the_histories_of_the_migrations_and_cannot_write_them` (le compte de l’application ne peut pas migrer) ; procédure : `--migrate` sous un compte membre de `db_owner`, application arrêtée, le compte du pool membre du seul rôle `topogenia_app` (`docs/exploitation-serveur.md`, ADR 031, 032, 037).
@@ -61,7 +62,7 @@ case vide dit son état (écart décidé, renvoi à la recette, reste).
 - [x] **S-5.4-02** En-tête `Permissions-Policy` restrictif : *couvert*. Preuves : `Topogenia.Host.Tests.Api.CommonHeadersTests.The_permissions_policy_closes_each_powerful_feature` ; `Topogenia.Host.Tests.Api.CommonHeadersTests.Every_reply_carries_the_security_headers_success_refusal_error_and_anonymous_alike` (sécurité : `Permissions-Policy` présent sur toute réponse, sur les deux bases).
 - [x] **S-5.4-03** En-tête `Cross-Origin-Opener-Policy: same-origin` : *couvert*. Preuves : `Topogenia.Host.Tests.Api.CommonHeadersTests.Every_reply_carries_the_security_headers_success_refusal_error_and_anonymous_alike` (sécurité : `Cross-Origin-Opener-Policy: same-origin` en littéral sur toute réponse, succès, refus, erreur, anonyme, sur les deux bases).
 - [x] **S-5.4-04** Les exports PDF, PNG et Excel fonctionnent sous cette politique (test e2e) : *couvert*. Preuves : `web/src/features/map/export/capture.test.ts > the fonts of the image, read without a base address (S-5.4-04) > each face of font with its files as data addresses, resolved against its sheet, each file read once; other rules and sheets of another origin left out` ; `web/src/features/map/export/capture.test.ts > the fonts of the image, read without a base address (S-5.4-04) > a face whose file cannot be read is left out, the others kept; no face gives an empty text` ; `web/src/features/map/state/actions/exports.test.tsx > the PDF (B-2.14-13 to B-2.14-18, S-4.1-08) > the fonts of the page go with the image, read from its style sheets` (polices lues par l’application sans adresse de base ; PNG, PDF et classeur sans aucune violation de la politique, sonde finale refusant `eval` (script de travail, non publié) ; le test de bout en bout va à P6-T10) ; bout en bout (P6-T10) : `web/e2e/exports.spec.ts > PNG of the whole map, off-screen steps included, in high resolution, under the policy of the host (B-8.3-11)` ; `web/e2e/exports.spec.ts > PDF A3 landscape with the title of the map in Inter, whatever its language, under the policy of the host (B-8.3-12, AR-52)` ; `web/e2e/exports.spec.ts > workbook of three sheets: steps with their lane and RACI, links, matrix, under the policy of the host (B-8.3-13)` ; `web/e2e/exports.spec.ts > the PNG on the white of the page, the margin of the lanes drawn, neither the frame nor the gauge (B-2.14-04, B-2.12-25, B-2.9-20, B-2.10-26)`.
-- [x] **S-5.4-05** Import `.topogenia` limité à 100 Mo, refusé avant la lecture du corps : *couvert*. Preuves : `Topogenia.Host.Tests.Exchange.ImportRoutesTests.A_package_longer_than_100_megabytes_is_refused_413_before_it_is_read_and_a_longer_one_than_1_megabyte_is_read` (deux bases) ; `Topogenia.Host.Tests.Exchange.ImportRoutesTests.A_user_without_the_right_is_refused_before_a_byte_of_the_package_or_of_the_file_is_read` (deux bases ; le droit avant le corps, audit 3.2, SEC-MAJ-03).
+- [x] **S-5.4-05** Import `.topogenia` limité à 120 Mio (100 Mo avant le format 2.6), refusé avant la lecture du corps : *couvert*. Preuves : `Topogenia.Host.Tests.Exchange.ImportRoutesTests.A_package_longer_than_120_megabytes_is_refused_413_before_it_is_read_and_a_longer_one_than_1_megabyte_is_read` (deux bases) ; `Topogenia.Host.Tests.Exchange.ImportRoutesTests.A_user_without_the_right_is_refused_before_a_byte_of_the_package_or_of_the_file_is_read` (deux bases ; le droit avant le corps, audit 3.2, SEC-MAJ-03).
 - [x] **S-5.4-06** Paquet importé : taille décompressée totale de 500 Mo au plus : *couvert*. Preuves : `Topogenia.Interchange.Tests.Packages.PackageReaderTests.A_package_beyond_the_total_uncompressed_limit_is_refused` (500 Mo par défaut, limite atteinte par `PackageLimits`, ADR 052).
 - [x] **S-5.4-07** Paquet importé : taille décompressée contrôlée pour chaque entrée : *couvert*. Preuves : `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_entry_beyond_the_limit_of_one_entry_is_refused_whatever_the_manifest_announces` ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_entry_longer_than_the_manifest_announces_is_refused_at_the_first_byte_beyond` ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_entry_longer_than_the_manifest_announces_is_not_read_beyond_the_announced_size` (données abîmées au-delà des 10 octets annoncés : refus `size`, une lecture jusqu'au bout donnerait `archive`) ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_entry_shorter_than_the_manifest_announces_is_refused` ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.A_manifest_beyond_its_limit_is_refused`.
 - [x] **S-5.4-08** Paquet importé : nombre d'entrées contrôlé : *couvert*. Preuves : `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_archive_of_more_entries_than_the_limit_is_refused_before_any_is_read` ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_entry_of_an_unknown_name_is_refused` ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.A_package_without_manifest_is_refused` ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_entry_announced_by_the_manifest_but_absent_from_the_archive_is_refused` ; `Topogenia.Interchange.Tests.Packages.PackageReaderTests.An_entry_of_the_archive_that_the_manifest_does_not_announce_is_refused`.
@@ -114,7 +115,7 @@ exigence sans objet dit pourquoi.
 | V9 Communications | Mode Serveur : HTTPS seul, HSTS, redirection HTTP vers HTTPS, refus d'une requête en clair non redirigeable (S-5.3) ; mode Poste : écoute sur la seule boucle locale, contrôle de `Host` contre le rebinding DNS (S-5.2). |
 | V10 Code malveillant | Dépendances figées et inventoriées, audits bloquants écrits dans l'intégration continue (S-5.4-16, S-5.4-17, non joués : section 5) ; aucun script à l'exécution (S-5.4-21) ; aucune adresse externe dans le code livré hors de la table des fournisseurs de l'assistant, seule exception de la règle (`Shipped_code_calls_no_external_address`, section 4). |
 | V11 Logique métier | Règles du métier dans le domaine, couvertes par l'annexe A (2 000 lignes de couverture) ; concurrence par versions (`If-Match`, `OPERATION_DEPASSEE`, spec 4.6) ; limites des imports (taille, nombre d'entrées, profondeur). |
-| V12 Fichiers et ressources | Limites de taille appliquées avant la lecture du corps (1 Mo, 10 Mo, 100 Mo, S-5.4) ; le droit et les options d'un import de paquet ou de `.pmap` sont contrôlés avant la lecture de son corps (audit 3.2.0) : un utilisateur refusé ne fait recevoir aucun octet au serveur ; paquets : taille décompressée, nombre d'entrées, chemins (`..`, absolus), empreintes, schéma, avant toute écriture (S-5.4, S-7) ; fichier de données refusé sur un partage ou un dossier synchronisé (S-5.2) ; l'emplacement saisi d'un document n'est jamais ouvert (S-5.4-13) ; seule exception, en mode Poste et sur un clic, le dossier qui le contient est montré par Windows, le document jamais ouvert (ADR 104, section 4 bis). |
+| V12 Fichiers et ressources | Limites de taille appliquées avant la lecture du corps (1 Mio par défaut ; 4 Kio pour une recherche, 4 Mio pour lancer ou reprendre une traduction par lots, 6 Mio pour un référentiel de règles, 10 Mio pour un `.pmap`, 11 Mio pour une image jointe à une carte, 16 Mio pour un lot de traduction collé et pour une proposition de l'assistant, 20 Mio pour une réponse collée dans son volet, 32 Mio pour le classeur des traductions et pour les photos d'un tableau, 40 Mio pour un échange avec l'assistant, 120 Mio pour un paquet ; S-5.4) ; le droit et les options d'un import de paquet ou de `.pmap` sont contrôlés avant la lecture de son corps (audit 3.2.0), et le droit avant celle du corps du classeur des traductions et de chaque route de l'assistant (3.6, `GrantedBody` ; essais `AssistantPanelBodyRoutesTests`, `BatchTranslationGuardRoutesTests`, `TranslationWorkbookBodyRoutesTests`) : l'application ne lit ni ne garde aucun octet du corps d'un utilisateur refusé, et demande la fermeture de sa connexion (`Connection: close` ; le serveur web, ou un proxy placé devant lui, peut en recevoir une partie et la jeter ; essai `BodySizeLimitTests`) ; paquets : taille décompressée, nombre d'entrées, chemins (`..`, absolus), empreintes, schéma, avant toute écriture (S-5.4, S-7) ; fichier de données refusé sur un partage ou un dossier synchronisé (S-5.2) ; l'emplacement saisi d'un document n'est jamais ouvert (S-5.4-13) ; seule exception, en mode Poste et sur un clic, le dossier qui le contient est montré par Windows, le document jamais ouvert (ADR 104, section 4 bis). |
 | V13 API et services web | API JSON seule, contrat OpenAPI figé et comparé (ADR 056) ; méthodes et routes fermées (`RouteTableTests`) ; en-tête anti-CSRF sur les écritures ; types de contenu contrôlés ; erreurs typées. |
 | V14 Configuration | En-têtes de sécurité sur toute réponse (CSP stricte sans `unsafe-inline` ni `eval` pour les scripts, `nosniff`, `no-referrer`, `Permissions-Policy`, isolation de la fenêtre, pas de cadre, S-5.4) ; exports sous la CSP vérifiés de bout en bout ; aucun secret dans le code ni la configuration publiée (S-5.1, détecteurs d'Architecture) ; réglage absent : valeur la plus sûre (S-5.1) ; `web.config` sans en-tête qui nomme le serveur (ADR 072) ; composants à jour et inventoriés (SBOM). |
 
@@ -125,7 +126,7 @@ l'entreprise ; Topogenia ne doit pas la mettre en défaut (spec 5.1).
 
 | Domaine | Ce que fait Topogenia |
 |---|---|
-| Protection de l'information | Classification de chaque projet (Interne, Confidentiel, Strictement confidentiel), choisie à la création, changée par l'animateur seul, tracée, imprimée sur les exports PDF, PNG et Excel (AR-127, AR-133) ; données sur le poste de l'utilisateur ou sur le serveur de l'entreprise ; elles n'en sortent que par deux fonctions éteintes par défaut, chacune ouverte par le choix d'une personne et pour un projet dont la classification l'autorise : l'assistant IA et les voix en ligne de la présentation (section 4) ; paquet exportable sans les personnes. |
+| Protection de l'information | Classification de chaque projet (Interne, Confidentiel, Strictement confidentiel), choisie à la création, changée par l'animateur seul, tracée, imprimée sur les exports PDF, PNG, Excel, vidéo et PowerPoint (AR-127, AR-133) ; données sur le poste de l'utilisateur ou sur le serveur de l'entreprise ; elles n'en sortent que par deux fonctions éteintes par défaut, chacune ouverte par le choix d'une personne et pour un projet dont la classification l'autorise : l'assistant IA et les voix en ligne de la présentation (section 4) ; paquet exportable sans les personnes. |
 | Gestion des accès | Comptes Windows de l'entreprise ; rôles par projet (animateur, contributeur, lecteur) ; administrateurs nommés dans la configuration ; le compte de l'application membre du seul rôle `topogenia_app` (aucun droit sur le schéma), les rapports sous `topogenia_bi` en lecture des vues (S-5.3). |
 | Journalisation | Journal d'audit des événements de sécurité (spec 5.5, et le changement de classification, AR-133), conservation paramétrable, lecture par l'administrateur ; journaux techniques quotidiens sans contenu métier. |
 | Fournisseurs de logiciel | Composants tiers figés, licences permissives vérifiées par test, SBOM CycloneDX par version, empreintes SHA-256 des livrables (ADR 073) ; cœur fermé sous licence propriétaire (ADR 048). |
@@ -342,7 +343,7 @@ document (S-5.4-13).
   que si la personne l'accepte. L'envoi au modèle suit les règles de l'assistant (section 4) : la classification
   borne ce qui part vers un fournisseur en ligne.
 - **Insérer un fichier comme étape détaillée** (ADR 108) : trois routes, à l'animateur, comme l'ouverture d'un
-  fichier ; le corps est borné à 10 Mo par l'hôte (le navigateur refuse avant l'envoi un fichier plus gros et un
+  fichier ; le corps est borné à 10 Mio par l'hôte (le navigateur refuse avant l'envoi un fichier plus gros et un
   paquet d'échange). Le fichier est construit par les règles du domaine, tout ou rien (`FICHIER_INVALIDE` refuse
   l'étape comprise), dans les 12 niveaux d'un `.pmap` (`PMAP_PROFONDEUR`), sur la version de structure lue par
   l'aperçu (`CONFLIT_VERSION`) ; ses fiches arrivent en brouillon, jamais validées. L'emplacement d'un document du
@@ -377,14 +378,14 @@ jamais, et `connect-src 'self'` ne change pas (`CommonHeadersTests.The_page_reac
 - **Le réglage d'exploitation `SiteLinks`** (vrai par défaut ; `settings.json` du Poste, réglages du Serveur) : faux, le
   profil ne donne aucun lien, et l'interface ne montre ni « Rechercher une mise à jour », ni le rappel, ni la galerie.
 - **La proposition du code d'un projet** (`POST /api/projects/code-proposal`, administrateur seul) : une lecture, le nom
-  dans le corps (4 Ko au plus), jamais dans l'adresse ni dans le journal.
+  dans le corps (4 Kio au plus), jamais dans l'adresse ni dans le journal.
 
 ### Les nouvelles routes
 
 Chacune a sa ligne dans la matrice des droits (`RightsMatrixTests`) et passe la garde commune contre la falsification
 des requêtes (en-tête de l'application, `Origin`, `Sec-Fetch-Site`). Aucune migration : la persistance ne change pas.
 
-- **La recherche dans le projet** (ADR 110, `POST /api/projects/{id}/search`, lecteur) : le mot est dans le corps (4 Ko
+- **La recherche dans le projet** (ADR 110, `POST /api/projects/{id}/search`, lecteur) : le mot est dans le corps (4 Kio
   au plus, 100 caractères), contrôlé avec la langue avant toute lecture ; il n'entre ni dans l'adresse, ni dans
   l'historique, ni dans le stockage du navigateur, ni dans le journal des requêtes (méthode, route, statut, durée et
   utilisateur seulement). La réponse ne montre que ce que les droits de lecture laissent voir : les fiches par la seule
@@ -396,7 +397,7 @@ des requêtes (en-tête de l'application, `Origin`, `Sec-Fetch-Site`). Aucune mi
   La règle du cœur est étroite (un irritant porté par l'étape qui le reçoit) et toutes ses vérifications précèdent
   l'écriture ; l'historique de l'irritant est la trace.
 - **L'aperçu d'une collection de modèles** (ADR 114, `POST /api/projects/import-collection/preview`, administrateur) :
-  le droit est vérifié avant la lecture du corps (10 Mo) ; une lecture seule, sans écriture, ni journal des opérations,
+  le droit est vérifié avant la lecture du corps (10 Mio) ; une lecture seule, sans écriture, ni journal des opérations,
   ni audit. Bornes : 8 millions de caractères, 256 niveaux, 50 processus ; l'enveloppe fautive refuse le fichier
   entier, puis chaque processus est lu seul par le lecteur du `.pmap` ; aucun HTML dans les textes. Chaque projet créé
   ensuite passe par l'ouverture d'un fichier, à son droit et à son audit.
@@ -466,6 +467,45 @@ le shell (section 4 bis). La 3.5 n'en ajoute aucun : le projet en fichier partag
 - **Ce qui reste ouvert** (aussi dans `docs/a-peaufiner.md` (non publié)) : aucun signalement « ouvert par » (un fichier de verrou
   porterait un nom de personne) ; deux postes qui écrivent dans la même seconde, à la même taille, ne se voient pas
   (le tampon ne lit pas les octets) ; un fichier temporaire du navigateur peut paraître un instant dans le dossier.
+
+## 4 sexies. La 3.6 : les photos d'un tableau, les images jointes, le droit avant la version et la traduction par lots
+
+Deux envois de plus au fournisseur d'IA configuré, jamais à un autre. Sans fournisseur, rien ne part de l'hôte. Et deux
+règles de l'hôte, qui valent avec ou sans fournisseur.
+
+- **Les photos d'un tableau** (`POST /api/assistant/capture`, administrateur seul, le projet n'existant pas encore). La
+  classification « Interne » doit être autorisée, et le modèle doit lire les images. De une à quatre photos JPEG, PNG ou
+  WebP, dans un corps de 32 Mio au plus. Une photo porte souvent plus que l'image : le lieu, la date, l'appareil. L'hôte
+  refuse donc toute photo qui porte autre chose que ce qu'il faut pour la dessiner (`IA_PHOTO_METADONNEES`), sans la
+  retoucher ; seul un profil de couleurs est admis. Le nom du fichier est remplacé par un nom neutre avant l'envoi. Rien
+  n'est créé ni gardé ; l'audit note l'envoi, sans texte ni image.
+- **Les images jointes à une carte** (ADR 162, seconde révision). **Aucune image stockée ni servie ne porte autre chose que
+  l'image** : ni lieu, ni date de prise de vue, ni appareil, ni commentaire, ni bloc inconnu, ni octets après sa fin ; seul
+  un profil de couleurs est admis. La même règle que pour les photos (`CapturePhotoRules.EnsurePictureAlone`) lit l'image
+  d'un bout à l'autre, sans la décoder, aux trois portes par lesquelles une image entre :
+  - l'ajout (`POST /api/maps/{id}/attachments`) et le remplacement (`PUT /api/attachments/{id}/content`) : refus
+    `PIECE_METADONNEES`, ou `IA_FICHIER_ILLISIBLE` pour une image coupée avant sa fin ;
+  - un paquet `.topogenia`, à l'aperçu comme à l'import et au remplacement d'un projet, images des jalons comprises : le
+    paquet entier est refusé (`PAQUET_INVALIDE`, raison `metadata` ou `image`, avec l'entrée en cause), avant toute écriture.
+    Sans ce contrôle, un paquet fabriqué hors de l'application aurait pu faire garder, puis servir, un lieu ou des octets
+    cachés derrière une petite image.
+
+  L'hôte refuse et ne nettoie jamais : il n'embarque aucun décodeur d'image, et l'empreinte d'une image est citée par le
+  manifeste et par des jalons figés. C'est à la page de redessiner l'image avant de l'envoyer (`prepareImage`). Un fichier
+  `.pmap` ne porte aucune image. Essais : `AttachmentMetadataRoutesTests`, `ReopeningRoundTripTests` (paquets forgés).
+- **Le droit sur l'objet avant sa version.** Un conflit de version (`CONFLIT_VERSION`) dit la version, l'auteur et la date
+  du dernier changement. Le gabarit des commandes demande donc d'abord le droit sur l'objet nommé
+  (`ProjectCommand.EnsureAccess`), puis seulement contrôle `If-Match` : qui n'a pas le droit reçoit la même réponse quelle
+  que soit la version envoyée, et n'apprend rien d'un brouillon privé, pas même qu'il existe. Cela vaut pour une note, pour
+  la traduction d'un texte, et pour un document ou un irritant nommé sous une étape qui n'est pas la sienne. Essais :
+  `ObjectRightBeforeVersionTests` (l'hôte avec la version exigée), `ObjectRightOrderTests` (toute commande ouverte sous
+  l'animateur qui contrôle une version).
+- **La traduction par lots** (`POST /api/maps/{id}/assistant/translations`, animateur). Les textes du projet partent par
+  lots, sous la même règle des classifications qu'un échange. Chaque réponse est contrôlée texte par texte avant d'être
+  écrite ; l'audit compte les appels et les textes, jamais leur contenu. Une seule exécution à la fois par projet, quelle
+  que soit la langue ; 24 appels au plus par lot, 500 appels et deux heures au plus par exécution : ni un modèle qui
+  répond mal, ni une page laissée ouverte ne dépensent sans fin chez le fournisseur (essais `TranslationRunBudgetTests`,
+  `BatchTranslationLimitsRoutesTests`).
 
 ## 5. Ce qui reste
 

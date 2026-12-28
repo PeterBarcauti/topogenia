@@ -13,9 +13,11 @@ import { Field } from '../../shared/ui/Field.tsx';
 import type { Classification } from './classification.ts';
 import { ClassificationField } from './ClassificationField.tsx';
 import { PROJECT_CODE } from './files/pmapText.ts';
+import { useCodeTyping } from './files/useCodeTyping.ts';
 import { bodyOf, projectNames, type MemberLine } from './members.ts';
 import { MembersEditor } from './MembersEditor.tsx';
 import { useCodeProposal } from './useCodeProposal.ts';
+import { facts } from '../../shared/i18n/assembly.ts';
 
 interface NameFieldsProps {
   readonly languages: readonly string[];
@@ -45,7 +47,7 @@ function NameOptions({ languages, language, names, added, fresh, onLanguage, onN
   const { t, i18n } = useTranslation();
   const others = added.filter((other) => other !== language);
   const addable = languages.filter((code) => code !== language && !others.includes(code));
-  const label = (code: string) => `${ownName(code)} · ${nameIn(code, i18n.language)}`;
+  const label = (code: string) => facts([ownName(code), nameIn(code, i18n.language)], t);
   return (
     <>
         <Field label={t('project.language')} testId="new-project-language" hint={t('project.language_help')}>
@@ -97,6 +99,7 @@ export function NewProjectScreen() {
 
   const proposal = useCodeProposal(names[language] ?? '');
   const code = proposal.code;
+  const typing = useCodeTyping(code, proposal.type);
 
   if (profile?.is_admin !== true) return <div className="page-form"><p className="message-error" role="alert" data-testid="new-project-refused">{t('errors.ACCES_REFUSE')}</p></div>;
 
@@ -124,8 +127,8 @@ export function NewProjectScreen() {
       <h1>{t('project.create_title')}</h1>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <PrimaryName language={language} names={names} onName={setName} />
-        <Field label={t('project.code')} testId="new-project-code" hint={proposal.proposed ? t('project.code_proposed') : t('project.code_help')}>
-          {(control) => <input {...control} value={code} maxLength={6} required onChange={(event) => { proposal.type(event.target.value); }} />}
+        <Field label={t('project.code')} testId="new-project-code" hint={typing.line ?? (proposal.proposed ? t('project.code_proposed') : t('project.code_help'))}>
+          {(control) => <input {...control} {...typing.input} required />}
         </Field>
         <details className="project-options" data-testid="new-project-options">
           <summary>{t('project.more_options')}</summary>

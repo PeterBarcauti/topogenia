@@ -50,11 +50,11 @@ describe('the rubrics (B-4-21 to B-4-23)', () => {
 
 describe('the tools (B-4-24, B-4-25)', () => {
   it('a field of 4000 characters; a pill « + outil » for each tool cited on the map and not here, which adds it after the others', async () => {
-    await renderSheet(sheetViewOf({ content: contentOf({ tools: 'erp' }), suggestions: { frequency: null, tools: ['ERP', 'Tableur', 'Portail'] } }));
+    await renderSheet(sheetViewOf({ content: contentOf({ tools: 'calc' }), suggestions: { frequency: null, tools: ['Calc', 'Tableur', 'Portail'] } }));
     const tools = screen.getByRole('textbox', { name: 'Outils' });
     expect(tools.getAttribute('maxlength')).toBe('4000');
     const held = () => [...screen.getByTestId('sheet-tools-field').querySelectorAll('.tool-pill')].map((pill) => pill.textContent);
-    expect(held()).toEqual(['erp']);
+    expect(held()).toEqual(['calc']);
     // The other tools of the map are folded under the field, their number in their head (essai J10).
     const offers = screen.getByTestId('sheet-tool-offers');
     expect([offers.getAttribute('aria-expanded'), offers.textContent, screen.queryByTestId('sheet-tool-suggestions')]).toEqual(['false', 'Autres outils de la carte2', null]);
@@ -64,42 +64,42 @@ describe('the tools (B-4-24, B-4-25)', () => {
     // A stable identifier, by the tool, for the journeys (S-3.5-04).
     expect(pills.map((pill) => pill.getAttribute('data-testid'))).toEqual(['sheet-tool-suggestion-Tableur', 'sheet-tool-suggestion-Portail']);
     fireEvent.click(pills[0] as HTMLElement);
-    expect(held()).toEqual(['erp', 'Tableur']);
+    expect(held()).toEqual(['calc', 'Tableur']);
     expect(within(screen.getByTestId('sheet-tool-suggestions')).getAllByRole('button').map((pill) => pill.textContent)).toEqual(['Portail']);
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter Portail' }));
     expect([screen.queryByTestId('sheet-tool-offers'), screen.queryByTestId('sheet-tool-suggestions')]).toEqual([null, null]);
   });
 
   it('are pills, each in its tint with its cross; a tool is typed then ended by Enter, a comma or leaving the field, never kept twice; Backspace removes the last one (essai J10)', async () => {
-    await renderSheet(sheetViewOf({ content: contentOf({ tools: 'Excel; ERP' }) }));
+    await renderSheet(sheetViewOf({ content: contentOf({ tools: 'Excel; Calc' }) }));
     const field = screen.getByTestId('sheet-tools-field');
     const held = () => [...field.querySelectorAll('.tool-pill')].map((pill) => [pill.textContent, pill.className.replace('tool-pill ', '')]);
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Outils' });
-    expect(held()).toEqual([['Excel', 'is-tint-4'], ['ERP', expect.stringMatching(/^is-tint-[1-8]$/)]]);
+    expect(held()).toEqual([['Excel', 'is-tint-4'], ['Calc', expect.stringMatching(/^is-tint-[1-8]$/)]]);
     // The head of the section shows the same pills, folded or not.
-    expect([...screen.getByTestId('sheet-summary-tools').querySelectorAll('.tool-pill')].map((pill) => pill.textContent)).toEqual(['Excel', 'ERP']);
+    expect([...screen.getByTestId('sheet-summary-tools').querySelectorAll('.tool-pill')].map((pill) => pill.textContent)).toEqual(['Excel', 'Calc']);
     // What is typed is no pill yet; Enter ends it.
     fireEvent.change(input, { target: { value: 'Outlook' } });
     expect([held().length, input.value]).toEqual([2, 'Outlook']);
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect([held().map(([name]) => name), input.value]).toEqual([['Excel', 'ERP', 'Outlook'], '']);
+    expect([held().map(([name]) => name), input.value]).toEqual([['Excel', 'Calc', 'Outlook'], '']);
     // A comma ends a tool, what follows it is still typed; a tool already held is not kept twice, whatever its case.
     fireEvent.change(input, { target: { value: 'excel, Tea' } });
-    expect([held().map(([name]) => name), input.value]).toEqual([['Excel', 'ERP', 'Outlook'], ' Tea']);
+    expect([held().map(([name]) => name), input.value]).toEqual([['Excel', 'Calc', 'Outlook'], ' Tea']);
     fireEvent.change(input, { target: { value: ' Teams' } });
     fireEvent.blur(input);
-    expect([held().map(([name]) => name), input.value]).toEqual([['Excel', 'ERP', 'Outlook', 'Teams'], '']);
+    expect([held().map(([name]) => name), input.value]).toEqual([['Excel', 'Calc', 'Outlook', 'Teams'], '']);
     // The cross removes its tool, Backspace in the empty field the last one.
-    fireEvent.click(screen.getByRole('button', { name: 'Retirer ERP' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Calc' }));
     fireEvent.keyDown(input, { key: 'Backspace' });
     expect(held().map(([name]) => name)).toEqual(['Excel', 'Outlook']);
   });
 
   it('the tools of the map are offered to the tool of each operation', async () => {
-    await renderSheet(sheetViewOf({ suggestions: { frequency: null, tools: ['ERP', 'Tableur'] } }));
+    await renderSheet(sheetViewOf({ suggestions: { frequency: null, tools: ['Calc', 'Tableur'] } }));
     const tool = screen.getByLabelText('Outil de l’opération 1');
     const list = document.getElementById(tool.getAttribute('list') ?? '');
-    expect([...(list?.querySelectorAll('option') ?? [])].map((option) => option.getAttribute('value'))).toEqual(['ERP', 'Tableur']);
+    expect([...(list?.querySelectorAll('option') ?? [])].map((option) => option.getAttribute('value'))).toEqual(['Calc', 'Tableur']);
   });
 });
 

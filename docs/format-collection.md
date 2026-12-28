@@ -15,7 +15,7 @@ coché. Elle se lit au Bloc-notes comme un `.pmap` : du texte JSON, ni archive n
 | Contenu | JSON (RFC 8259), UTF-8 |
 | Schéma | `schemas/topogenia-collection-1.0.schema.json` (l'enveloppe seule ; chaque élément suit `schemas/pmap-<version>.schema.json`) |
 | Marqueur | `"format": "topogenia-collection"` |
-| Version | `"version": "1.0"`, indépendante de la version de chaque `.pmap` (1.1 et suivantes, donc aussi la 1.6 de la 3.5) |
+| Version | `"version": "1.0"`, indépendante de la version de chaque `.pmap` (1.1 et suivantes, donc aussi la 1.6 de la 3.5 et la 1.7 de la 3.6) |
 | Application | 3.4 et suivantes pour la collection ; un élément copié seul s'ouvre dans toute version qui lit sa version de `.pmap` (`format-pmap.md` § 10) |
 
 Un exemple est dans `samples/exemple.pmaps` : les deux `.pmap` d'exemple, `samples/minimal.pmap` et
@@ -93,7 +93,7 @@ virgules en fin de liste et commentaires `//` admis). Une faute de l'enveloppe r
 (langues configurées, lettres du RACI) : toutes les règles de `format-pmap.md` s'appliquent, aucune n'est réécrite. Une
 faute d'un élément ne refuse **que lui** : il reste dans la liste, décoché, avec ses fautes (chemin dans l'élément, code,
 message), et les autres s'ouvrent. Un élément d'une langue que l'installation ne configure pas est refusé ainsi
-(`PMAP_LANGUE`) ; la galerie offre alors la collection de l'autre langue.
+(`PMAP_LANGUE`) ; la galerie offre alors la même collection dans une langue configurée, quand le domaine l'a.
 
 Une collection n'est pas un `.pmap` : la 3.3 et les versions d'avant la refusent (`PMAP_FORMAT`,
 `PMAP_PROPRIETE_INCONNUE`) ; il faut la 3.4 pour l'ouvrir. Un élément en `.pmap` 1.6 (avec son référentiel de règles,

@@ -1,5 +1,5 @@
 // PmapWriter.cs
-// Writing of a .pmap document in the oldest version that holds it (1.2 to 1.6): readable JSON in the order of the format, the optional properties only when they say something, every live text through the rule of removal, the strings by the table of the format.
+// Writing of a .pmap document in the oldest version that holds it (1.2 to 1.7): readable JSON in the order of the format, the optional properties only when they say something, every live text through the rule of removal, the strings by the table of the format.
 
 using System.Globalization;
 using System.Text;
@@ -34,6 +34,9 @@ public static partial class PmapWriter
     {
         ArgumentNullException.ThrowIfNull(document);
         document = Live(document);
+        // The identifier of an operation is written in a 1.7 only: alone it never raises the version (lot 13 cadrage 5.2).
+        if (!PmapAdditions.In(document))
+            document = PmapAdditions.Without(document);
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, Options))
         {
@@ -71,6 +74,8 @@ public static partial class PmapWriter
         Optional(writer, "fte_hours_per_month", project.FteHoursPerMonth);
         Optional(writer, "glossary", project.Glossary);
         Translations(writer, project.Translations);
+        Translations(writer, "description_translations", project.DescriptionTranslations);
+        ToolTranslations(writer, project.ToolTranslations);
         writer.WriteEndObject();
     }
 
@@ -99,6 +104,7 @@ public static partial class PmapWriter
             if (lane.Headcount is { } headcount)
                 writer.WriteNumber("headcount", headcount);
             Translations(writer, lane.Translations);
+            Mark(writer, lane.NeedsReview);
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
@@ -117,6 +123,8 @@ public static partial class PmapWriter
             Route(writer, flow.Route);
             Translations(writer, flow.Translations);
             Comment(writer, flow.Comment);
+            Mark(writer, flow.NeedsReview);
+            Notes(writer, flow.Notes);
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
@@ -127,6 +135,7 @@ public static partial class PmapWriter
             Translations(writer, summary.Translations);
             writer.WriteEndObject();
         }
+        Notes(writer, map.Notes);
         writer.WriteEndObject();
     }
 
@@ -167,6 +176,8 @@ public static partial class PmapWriter
         Comment(writer, step.Comment);
         if (step.Sheet is not null)
             Sheet(writer, step.Sheet);
+        Mark(writer, step.NeedsReview);
+        Notes(writer, step.Notes);
         writer.WriteEndObject();
     }
 
@@ -193,9 +204,11 @@ public static partial class PmapWriter
             foreach (var task in sheet.Procedure)
             {
                 writer.WriteStartObject();
+                Optional(writer, "id", task.Id);
                 Text(writer, "text", task.Text);
                 Optional(writer, "tool", task.Tool);
                 Optional(writer, "nature", task.Nature);
+                Translations(writer, task.Translations);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
@@ -220,11 +233,16 @@ public static partial class PmapWriter
                 Optional(writer, "action", use.Action);
                 Optional(writer, "owner", use.Owner);
                 Optional(writer, "due_date", use.DueDate?.ToString("yyyy'-'MM'-'dd", CultureInfo.InvariantCulture));
+                Translations(writer, "pain_point_translations", use.PainPointTranslations);
+                Translations(writer, "action_translations", use.ActionTranslations);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
         }
         SheetRules(writer, sheet);
+        Translations(writer, "actor_translations", sheet.ActorTranslations);
+        Translations(writer, "purpose_translations", sheet.PurposeTranslations);
+        Translations(writer, "free_text_translations", sheet.FreeTextTranslations);
         writer.WriteEndObject();
     }
 
@@ -243,16 +261,21 @@ public static partial class PmapWriter
                 writer.WriteBoolean("share_confirmed", true);
             Optional(writer, "wait_hours", document.WaitHours);
             Optional(writer, "medium", document.Medium);
+            Translations(writer, document.Translations);
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
     }
 
-    private static void Translations(Utf8JsonWriter writer, IReadOnlyDictionary<string, string> translations)
+    private static void Translations(Utf8JsonWriter writer, IReadOnlyDictionary<string, string> translations) =>
+        Translations(writer, "translations", translations);
+
+    /// <summary>The translations of a text under their property, by language in the single order of the codes; nothing without any.</summary>
+    private static void Translations(Utf8JsonWriter writer, string name, IReadOnlyDictionary<string, string> translations)
     {
         if (translations.Count == 0)
             return;
-        writer.WriteStartObject("translations");
+        writer.WriteStartObject(name);
         foreach (var (language, text) in translations.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             Text(writer, language, text);
         writer.WriteEndObject();
@@ -283,12 +306,14 @@ public static partial class PmapWriter
     }
 
     /// <summary>
-    /// The oldest version that holds what the document carries, so that an older application still opens it: 1.6 with a
+    /// The oldest version that holds what the document carries, so that an older application still opens it: 1.7 with a
+    /// note, a mark « to check » or a translation of the 3.6 (<see cref="PmapAdditions.In"/>), 1.6 with a
     /// rule set or a number cited, 1.5 with an addition of a whole copy, 1.4 with a summary or a property of the Makigami,
     /// 1.3 with a route, 1.2 otherwise.
     /// </summary>
     private static string VersionOf(PmapDocument document) =>
-        CarriesRules(document) ? PmapFormat.Version
+        PmapAdditions.In(document) ? PmapFormat.Version
+        : CarriesRules(document) ? PmapFormat.VersionWithoutNotes
         : CarriesExtras(document) ? PmapFormat.VersionWithoutRules
         : CarriesSummaries(document.Map) || CarriesMakigami(document.Map) ? PmapFormat.VersionWithoutExtras
         : CarriesRoutes(document.Map) ? PmapFormat.VersionWithoutSummaries : PmapFormat.VersionWithoutRoutes;
@@ -363,6 +388,8 @@ public static partial class PmapWriter
             Description = Optional(document.Project.Description, "project.description"),
             Glossary = Optional(document.Project.Glossary, "project.translationGlossary"),
             Translations = Live(document.Project.Translations),
+            DescriptionTranslations = Live(document.Project.DescriptionTranslations),
+            ToolTranslations = [.. document.Project.ToolTranslations.Select(tool => new PmapToolName(Required(tool.Name, "tool.name"), Live(tool.Translations)))],
         },
         Map = Live(document.Map),
         Uncertainties = [.. document.Uncertainties.Select(text => Optional(text, "uncertainties")).OfType<string>()],
@@ -374,8 +401,9 @@ public static partial class PmapWriter
         Steps = [.. map.Steps.Select(Live)],
         Flows = [.. map.Flows.Select(flow => flow with
         {
-            Label = Optional(flow.Label, "flow.label"), Translations = Live(flow.Translations), Comment = Live(flow.Comment),
+            Label = Optional(flow.Label, "flow.label"), Translations = Live(flow.Translations), Comment = Live(flow.Comment), Notes = Live(flow.Notes),
         })],
+        Notes = Live(map.Notes),
         Summary = map.Summary is { } summary ? new PmapSummary(Required(summary.Text, "map.summary.text"), Live(summary.Translations)) : null,
     };
 
@@ -384,6 +412,7 @@ public static partial class PmapWriter
         Label = Required(step.Label, "step.label"),
         Translations = Live(step.Translations),
         Comment = Live(step.Comment),
+        Notes = Live(step.Notes),
         SubMap = step.SubMap is { } subMap ? Live(subMap) : null,
         Sheet = step.Sheet is { } sheet ? Live(sheet) : null,
     };
@@ -394,7 +423,13 @@ public static partial class PmapWriter
         Purpose = Optional(sheet.Purpose, "sheet.purpose"),
         Tools = Optional(sheet.Tools, "sheet.tools"),
         FreeText = Optional(sheet.FreeText, "sheet.freeText"),
-        Procedure = [.. sheet.Procedure.Select(task => task with { Text = Required(task.Text, "sheet.procedure.text"), Tool = Optional(task.Tool, "sheet.procedure.tool") })],
+        Procedure = [.. sheet.Procedure.Select(task => task with
+        {
+            Text = Required(task.Text, "sheet.procedure.text"), Tool = Optional(task.Tool, "sheet.procedure.tool"), Translations = Live(task.Translations),
+        })],
+        ActorTranslations = Live(sheet.ActorTranslations),
+        PurposeTranslations = Live(sheet.PurposeTranslations),
+        FreeTextTranslations = Live(sheet.FreeTextTranslations),
         Outputs = [.. sheet.Outputs.Select(Live)],
         Inputs = [.. sheet.Inputs.Select(Live)],
         Uses = [.. sheet.Uses.Select(use => use with
@@ -403,6 +438,8 @@ public static partial class PmapWriter
             Action = Optional(use.Action, "painPoint.action"),
             Owner = Optional(use.Owner, "painPoint.owner"),
             PainPointCode = Optional(use.PainPointCode, "painPoint.code"),
+            PainPointTranslations = Live(use.PainPointTranslations),
+            ActionTranslations = Live(use.ActionTranslations),
         })],
     };
 
@@ -411,6 +448,7 @@ public static partial class PmapWriter
     {
         Name = Required(document.Name, "document.name"),
         Location = Location(document.Location),
+        Translations = Live(document.Translations),
     };
 
     /// <summary>An address read again once cleaned, as a link is read (ADRESSE_INVALIDE on <c>document.location</c>).</summary>

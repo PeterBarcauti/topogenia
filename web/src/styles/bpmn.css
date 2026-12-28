@@ -66,6 +66,11 @@
   font-weight: 600;
 }
 
+/* A title where the wide characters dominate: written down its band, each character upright; a passage in Latin letters keeps the turn the engine gives it by default (mixed), read from top to bottom (M8). */
+.bpmn-lane-name--vertical {
+  writing-mode: vertical-rl;
+}
+
 .bpmn-lane--1 .bpmn-lane-band { fill: var(--lane-1-pastel); stroke: var(--lane-1-ink); }
 .bpmn-lane--2 .bpmn-lane-band { fill: var(--lane-2-pastel); stroke: var(--lane-2-ink); }
 .bpmn-lane--3 .bpmn-lane-band { fill: var(--lane-3-pastel); stroke: var(--lane-3-ink); }
@@ -205,6 +210,18 @@
   fill: none;
   stroke: var(--danger-muted);
   stroke-width: 2;
+}
+
+/* a note of the workshop: neutral, where the note of the pain points is in the tint of a danger */
+.bpmn-workshop-note-back {
+  fill: var(--surface);
+  stroke: none;
+}
+
+.bpmn-workshop-note {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
 }
 
 .bpmn-note + .bpmn-text--small,

@@ -1,5 +1,5 @@
 // FlowCommands.cs
-// The commands of the flows: create, relabel, share, route (one or several at once), reverse, move of an end, delete and the command bar (annex A 1 liens, A 2.6, AR-155, ADR 091, ADR 119), each a call of the domain.
+// The commands of the flows: create, relabel, share, route (one or several at once), reverse, move of an end, delete and the command bar (annex A 1 liens, A 2.6, AR-155, ADR 091, ADR 119), each a call of the domain, the text of the command bar folded first (decision 153).
 
 using Topogenia.Application.Authorization;
 using Topogenia.Application.Commands;
@@ -161,7 +161,10 @@ public sealed class DeleteFlowCommand(Guid flowId) : ProjectCommand<Guid>(Access
         new(flowId) { Versions = version is { } read ? [VersionCheck.Of<Flow>(Flow.KeyOf(flowId), read)] : [] };
 }
 
-/// <summary>`POST /api/maps/{id}/command` (1.x `POST /api/cartes/{id}/commande`, Animateur): the command bar, all or nothing.</summary>
+/// <summary>
+/// `POST /api/maps/{id}/command` (1.x `POST /api/cartes/{id}/commande`, Animateur): the command bar, all or nothing, its text
+/// folded before the core reads it (<see cref="CommandBarText"/>, decision 153).
+/// </summary>
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class ApplyCommandBarCommand(Guid mapId, string? text) : ProjectCommand<CommandResult>(AccessTarget.Map(mapId))
 {
@@ -169,5 +172,6 @@ public sealed class ApplyCommandBarCommand(Guid mapId, string? text) : ProjectCo
 
     public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;
 
-    public override CommandResult Execute(ProjectWorkspace workspace, OperationContext context) => CommandBar.Apply(workspace, context, Target.Id, text);
+    public override CommandResult Execute(ProjectWorkspace workspace, OperationContext context) =>
+        CommandBar.Apply(workspace, context, Target.Id, CommandBarText.Folded(text));
 }

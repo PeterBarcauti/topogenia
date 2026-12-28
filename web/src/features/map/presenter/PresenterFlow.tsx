@@ -20,6 +20,7 @@ import { spotOf, spotlit } from './model/spotlight.ts';
 import { PresenterForks } from './PresenterForks.tsx';
 import { PresenterLaneNames } from './PresenterLaneNames.tsx';
 import { PresenterLight } from './PresenterLight.tsx';
+import { PresenterNotes } from './PresenterNotes.tsx';
 import { usePresenterCamera } from './usePresenterCamera.ts';
 import type { Presentation } from './usePresentation.ts';
 
@@ -29,9 +30,9 @@ const NODE_TYPES = { step: StepNodeView, lane: LaneBackground };
 const PRESENTER_MIN_ZOOM = 0.05;
 
 /** The lanes named on the left of the screen, beside the band of each one in the view. */
-function PresenterLanes({ lanes, active, dim }: { lanes: readonly LaneBand[]; active: string | null; dim: boolean }) {
+function PresenterLanes({ lanes, active, dim, language }: { lanes: readonly LaneBand[]; active: string | null; dim: boolean; language: string }) {
   const [, y, zoom] = useFlowStore((state) => state.transform);
-  return <PresenterLaneNames lanes={lanes} active={active} dim={dim} y={y} zoom={zoom} />;
+  return <PresenterLaneNames lanes={lanes} active={active} dim={dim} y={y} zoom={zoom} language={language} />;
 }
 
 /** The step of the small map in the colour of the charter, the one shown in the colour of the accent. */
@@ -42,11 +43,13 @@ export function PresenterFlow({ editor, presentation, still }: { editor: MapEdit
   const { t } = useTranslation();
   const showCodes = useStore(editor.preferences, (state) => state.showCodes);
   const scene = useStore(editor.presenter, (state) => state.player.scene);
-  // The map as the room sees it: the frame of a dissolution is a tool of the edition, left out (ADR 097).
+  // The map as the room sees it: the frame of a dissolution is a tool of the edition, left out (ADR 097). The labels of
+  // the flows drawn in the texts they were measured in, those of the language shown (task 2.22, reprise c r1).
   const base = useMemo(() => {
     const drawn = flowElements(presentation.layout, { ...VIEW_ONLY, showCodes });
-    return { nodes: drawn.nodes.filter((node) => node.type !== 'frame'), edges: drawn.edges };
-  }, [presentation.layout, showCodes]);
+    const edges = drawn.edges.map((edge) => (edge.data === undefined ? edge : { ...edge, data: { ...edge.data, texts: presentation.t } }));
+    return { nodes: drawn.nodes.filter((node) => node.type !== 'frame'), edges };
+  }, [presentation.layout, presentation.t, showCodes]);
   const spot = useMemo(() => spotOf(presentation.scenes[scene], presentation.tour, base.edges), [presentation, scene, base.edges]);
   const { nodes, edges } = useMemo(() => {
     const lit = spotlit(base.nodes, base.edges, spot);
@@ -77,11 +80,12 @@ export function PresenterFlow({ editor, presentation, still }: { editor: MapEdit
         }}
         ariaLabelConfig={{ 'minimap.ariaLabel': t('map.minimap') }} proOptions={{ hideAttribution: true }}>
         <ViewportPortal><ArrowMarker /></ViewportPortal>
+        {presentation.notes !== null && <PresenterNotes notes={presentation.notes} spot={spot} language={presentation.language} />}
         <PresenterLight editor={editor} presentation={presentation} still={still} />
         <PresenterForks editor={editor} presentation={presentation} />
         {spot.presented !== null && <MiniMap<MapNode> nodeColor={minimapColour(spot.presented)} className="presenter-minimap" position="bottom-right" />}
       </ReactFlow>
-      <PresenterLanes lanes={presentation.layout.lanes} active={active} dim={spot.presented !== null} />
+      <PresenterLanes lanes={presentation.layout.lanes} active={active} dim={spot.presented !== null} language={presentation.language} />
     </div>
   );
 }

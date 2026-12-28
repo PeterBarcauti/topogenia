@@ -1,11 +1,13 @@
 // bpmnMapping.ts
-// The semantics of a map in BPMN 2.0 (ADR 106), from its .pmap: a lane per lane, a node per step of the kind its type, its automation, its lane and its tools say, a sequence flow per flow, the RACI as raciRoles, the documents as data, the open pain points as notes; the detail of a step as the content of its sub-process.
+// The semantics of a map in BPMN 2.0 (ADR 106), from its .pmap: a lane per lane, a node per step of the kind its type, its automation, its lane and its tools say, a sequence flow per flow, the RACI as raciRoles, the documents as data, the open pain points as notes, the notes of the workshop as notes of their own; the detail of a step as the content of its sub-process.
 
 import type { Translate } from '../../../../shared/i18n/i18n.ts';
+import { aside } from '../../../../shared/i18n/assembly.ts';
 import type { PmapDocument, PmapFlow, PmapLane, PmapMap, PmapStep, PmapUse } from '../../../../shared/pmap.ts';
 import { projectDocumentation, stepDocumentation, type StepPainPoint } from './bpmnDocumentation.ts';
 import { BpmnIds } from './bpmnIds.ts';
 import type { BpmnAnnotation, BpmnData, BpmnDataLink, BpmnDataReference, BpmnFlow, BpmnLane, BpmnNode, BpmnNodeKind, BpmnProcess, GatewayDirection } from './bpmnModel.ts';
+import { notesOf } from './bpmnNotes.ts';
 import { flowName, isoDuration, shown } from './bpmnText.ts';
 
 /** What the diagram is asked: the language shown, the sub-processes carried or not, the context the .pmap does not say. */
@@ -18,6 +20,8 @@ export interface BpmnOptions {
   readonly t: Translate;
   /** The title of a rule in the language shown, as the host gives it (lot 4); absent, or null for a number, the rule is to define. */
   readonly ruleTitle?: ((id: string) => string | null) | undefined;
+  /** The notes of the workshop left out, at every level; absent, they are written and drawn. */
+  readonly hideNotes?: boolean | undefined;
 }
 
 /** A process with what its drawing needs: its map, and the identifier given to each lane, step and flow. */
@@ -79,6 +83,15 @@ export class BpmnMapper {
     return projectDocumentation(this.document, { mapTitle: this.options.mapTitle, classification: this.options.classification, language: this.options.language, summary: this.options.summary }, this.options.t);
   }
 
+  /**
+   * A comment of presentation in the language asked, as any text; one written in another language only (a step inserted
+   * from another language) is given in that language rather than left out.
+   */
+  private comment(comment: { text?: string; translations?: PmapStep['translations'] }): string {
+    const text = this.text(comment.text ?? '', comment.translations).text;
+    return text.trim() !== '' ? text : Object.values(comment.translations ?? {}).find((other) => other.trim() !== '') ?? '';
+  }
+
   private text(original: string, translations: PmapStep['translations']) {
     return shown(original, translations, this.origin, this.options.language);
   }
@@ -106,6 +119,7 @@ export class BpmnMapper {
     const process: BpmnProcess = {
       id: this.ids.next('Process', key), laneSetId: this.ids.next('LaneSet', key), lanes, nodes, flows: sequence,
       dataObjects: data.objects, references: data.references, annotations: this.annotations(steps, nodeIds, data),
+      notes: this.options.hideNotes === true ? [] : notesOf(map, key, nodeIds, flowIds, this.ids),
     };
     return { process, map, laneIds, nodeIds, flowIds, details };
   }
@@ -135,9 +149,9 @@ export class BpmnMapper {
     const outbound = flows.flatMap((flow, index) => (flow.source === step.id ? [flowIds[index] ?? ''] : []));
     const t = this.options.t;
     const raciRoles = Object.entries(step.raci ?? {}).filter(([, letter]) => letter !== 'R')
-      .flatMap(([laneKey, letter]) => { const resourceId = this.resourceOf.get(laneKey); return resourceId === undefined ? [] : [{ name: `${t(`raci.names.${letter}`)} (${letter})`, resourceId }]; });
+      .flatMap(([laneKey, letter]) => { const resourceId = this.resourceOf.get(laneKey); return resourceId === undefined ? [] : [{ name: aside(t(`raci.names.${letter}`), letter, t), resourceId }]; });
     const links = isActivity(kind) ? data.linksOf(step, id) : { inputs: [], outputs: [] };
-    const comment = step.comment === undefined ? null : this.text(step.comment.text ?? '', step.comment.translations).text;
+    const comment = step.comment === undefined ? null : this.comment(step.comment);
     const documentation = stepDocumentation(step, {
       laneName: (laneKey) => this.laneName(laneKey), label: name.text, comment: comment === '' ? null : comment, documentName: (document) => data.nameOf(document),
       producerCode: (document) => data.producerOf(document), painPoints: data.painPointsOn(step.id), ruleTitle: this.options.ruleTitle ?? (() => null),
@@ -159,9 +173,9 @@ export class BpmnMapper {
   /** A sequence flow: its label and share as its name, a condition out of a decision or an inclusive gateway. */
   private flow(flow: PmapFlow, id: string, nodeIds: ReadonlyMap<string, string>, steps: readonly PmapStep[]): BpmnFlow {
     const source = steps.find((step) => step.id === flow.source);
-    const name = flowName(flow.label === undefined ? '' : this.text(flow.label, flow.translations).text, flow.share);
+    const name = flowName(flow.label === undefined ? '' : this.text(flow.label, flow.translations).text, flow.share, this.options.t);
     const branching = source?.type === 'decision' || source?.type === 'inclusive';
-    const comment = flow.comment === undefined ? '' : this.text(flow.comment.text ?? '', flow.comment.translations).text;
+    const comment = flow.comment === undefined ? '' : this.comment(flow.comment);
     const documentation = comment === '' ? '' : this.options.t('bpmn.doc.field', { label: this.options.t('translations.types.flow_presentation_comment'), value: comment });
     return { id, sourceId: nodeIds.get(flow.source) ?? '', targetId: nodeIds.get(flow.target) ?? '', name, condition: branching ? name : null, documentation };
   }
@@ -174,8 +188,8 @@ export class BpmnMapper {
       const t = this.options.t;
       const text = open.map((point) => {
         const code = point.use.pain_point_code === undefined ? '' : `[${point.use.pain_point_code}] `;
-        const hours = point.use.lost_hours_per_month === undefined ? '' : ` (${t('sheet.pain_point.lost_short', { hours: point.use.lost_hours_per_month })})`;
-        return `${code}${point.use.pain_point ?? ''}${hours}`;
+        const named = `${code}${point.use.pain_point ?? ''}`;
+        return point.use.lost_hours_per_month === undefined ? named : aside(named, t('sheet.pain_point.lost_short', { hours: point.use.lost_hours_per_month }), t);
       }).join('\n');
       return [{ id: this.ids.next('Annotation', step.id), associationId: this.ids.next('Association', step.id), nodeId: nodeIds.get(step.id) ?? '', text }];
     });

@@ -3,7 +3,7 @@
 
 import ExcelJS from 'exceljs';
 import type { Schema } from '../../../api/client.ts';
-import { i18next, type Translate } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage, type Translate } from '../../../shared/i18n/i18n.ts';
 import { sampleMap, sheetOf, streamOf } from '../../../test/maps.ts';
 import { tableToPmap } from '../../project/files/tableImport.ts';
 import { french as t } from '../../../test/translations.ts';
@@ -63,6 +63,16 @@ describe('the sheets of the value stream (spec 14.9)', () => {
     expect(rows.find((row) => row[0] === 'Heures par ETP et par mois')).toEqual(['Heures par ETP et par mois', 151.67, 'heures']);
     // The object, then the short label of the panel (spec 3.0 section 15.4).
     expect(rows.at(-1)).toEqual(['Contrôle : Avertissement', 'VALEUR_BROUILLON', 'VIS-E003 Conforme ? : Fiche non validée']);
+  });
+
+  it('« Bilan »: the subject of a check is named in the language shown, as in the PDF (task 2.24)', () => {
+    const map = streamed();
+    const translated = {
+      ...map, steps: map.steps.map((step) => (step.id === 's3' ? { ...step, label: '受注確認', source_language: 'ja', translations: { en: 'Check the request' } } : step)),
+      stream_subjects: { s3: { code: 'VIS-E003', label: '受注確認', source_language: 'ja', map_id: 'm' } },
+    };
+    expect(workbookSheets(translated, 'en', t, true)[4]?.rows.at(-1)?.[2]).toBe('VIS-E003 Check the request : Fiche non validée');
+    expect(workbookSheets(translated, 'ja', t, true)[4]?.rows.at(-1)?.[2]).toBe('VIS-E003 受注確認 : Fiche non validée');
   });
 
   it('« Bilan »: the handoffs of the core, their count by case an empty cell when unknown (plan 3.1)', () => {
@@ -171,3 +181,37 @@ describe('the bounds of the duration of a sheet in « Flux de valeur » (F-111)'
     }
   });
 });
+
+describe('the units of the main path in « Bilan », by the language of the texts (task 2.22, reprise c)', () => {
+  /** The map of the claims with its main path: its lead time complete, its work a minimum. */
+  const withPath = () => {
+    const map = streamed();
+    const path = { steps: ['s2', 's3'], segments: [], lead_hours: 24, lead_complete: true, work_minutes: 30, work_complete: false, work_ratio: 0.1 };
+    return { ...map, value_stream: { ...map.value_stream, main_path: path } };
+  };
+  const units = (translate: Translate) => (workbookSheets(withPath(), 'fr', translate, true)[4]?.rows ?? []).slice(1, 3).map((row) => row[2]);
+
+  it('a middle dot between spaces in French, as the 3.5 wrote it', () => {
+    expect(units(t)).toEqual(['heures ouvrées · complet', 'minutes · minimum, une valeur manque']);
+  });
+
+  it('the Japanese middle dot without a space in Japanese, the English form in English', async () => {
+    await loadLanguage('ja');
+    expect(units(i18next.getFixedT('ja'))).toEqual(['就業時間・完全', '分・下限（未入力の値あり）']);
+    expect(units(i18next.getFixedT('en'))).toEqual(['working hours · complete', 'minutes · minimum, a value is missing']);
+  });
+});
+
+describe('the charge in « Bilan » and the causes in « Où agir », by the language of the texts (task 2.22, reprise c)', () => {
+  it('join their facts by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    const ja = i18next.getFixedT('ja');
+    const charge = (workbookSheets(streamed(), 'ja', ja, true)[4]?.rows ?? []).find((row) => row[1] === 105.88);
+    expect(charge?.[2]).toBe('時間／月・下限（未入力の値あり）');
+    const map = streamed();
+    const place = { step_id: 's2', lost_hours: 13.5, visits: 1.2, lost_per_case: 16.2, after_handoff: false, handoffs: 0, media_breaks: 0, waste: true, usable_as_is: 0.5, open_pain_points: 0 };
+    const analysed = { ...map, value_stream: { ...map.value_stream, analysis: { lead: { work_hours: 3, waste_work_hours: 0.5, handoff_wait_hours: 15.4, other_wait_hours: 5.6 }, leads_entered: 1, places: [place] } } };
+    expect(workbookSheets(analysed, 'ja', ja, true)[5]?.rows.map((row) => row[5])).toEqual(['ムダ・そのまま使える割合：50%・1 件あたり 1.2 回']);
+  });
+});
+

@@ -1,0 +1,14 @@
+{
+  "pptx": {
+    "menu_label": "Diapositives PowerPoint…",
+    "menu_empty": "Aucune étape à présenter.",
+    "title": "Exporter la présentation en PowerPoint",
+    "help": "Une diapositive modifiable par étape de la présentation, puis le bilan. La classification figure sur chacune.",
+    "slides": "Diapositives : {{total}}",
+    "before_after_in": "Avec la diapositive « Avant et après ».",
+    "before_after_out": "Sans « Avant et après » : cette carte n’est pas un état cible.",
+    "export_button": "Exporter en PowerPoint",
+    "progress": "Diapositive {{current}} sur {{total}}…",
+    "title_again": "{{title}} ({{number}})"
+  }
+}

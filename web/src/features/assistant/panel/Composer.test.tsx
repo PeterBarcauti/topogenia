@@ -1,10 +1,10 @@
 // Composer.test.tsx
-// The field of the request of the assistant and the panel of the home page: a text file read where the caret is, a file too long refused, copy, clear, a paste refused by the browser, a request stopped; « Décrire un processus » up to « Créer le projet » (spec 3.0 sections 3.2, 3.4).
+// The field of the request of the assistant and the panel of the home page: a text file read where the caret is, its encoding named when it is not UTF-8 (ADR 149), a file too long refused, copy, clear, a paste refused by the browser, a request stopped; « Décrire un processus » up to « Créer le projet » (spec 3.0 sections 3.2, 3.4).
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../app/App.tsx';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { toasts } from '../../../shared/ui/toasts.ts';
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { fakeSource, profileOf } from '../../../test/profiles.ts';
@@ -49,6 +49,33 @@ describe('the field of the request', () => {
     await userEvent.upload(screen.getByTestId('assistant-file'), new File(['x'.repeat(REQUEST_MAX + 1)], 'long.md', { type: 'text/markdown' }));
     await waitFor(() => { expect(notes()).toContain('Fichier trop long : 100000 caractères au plus.'); });
     expect(store.getState().draft).toBe('Avant le récit après');
+  });
+
+  it('the notification of the assistant names the encoding when it is not UTF-8', async () => {
+    const { store } = field();
+    const read = async (bytes: readonly number[], name: string) => {
+      await userEvent.upload(screen.getByTestId('assistant-file'), new File([new Uint8Array(bytes)], name, { type: 'text/plain' }));
+    };
+    // A text of Windows under a French interface: read in the encoding of its language, which the notification names.
+    await read([0xc9, 0x74, 0x61, 0x70, 0x65, 0x20], 'notes.txt');
+    await waitFor(() => { expect(store.getState().draft).toBe('Étape '); });
+    expect(notes()).toContain('« notes.txt » lu dans le champ (windows-1252).');
+    // A UTF-16 text cut in its middle: refused, never read with a character of replacement.
+    await read([0xff, 0xfe, 0x41, 0x00, 0x42], 'coupe.txt');
+    await waitFor(() => { expect(notes()).toContain('Ce fichier ne peut pas être lu comme un texte.'); });
+    expect(store.getState().draft).toBe('Étape ');
+    // Under a Japanese interface: Shift_JIS read and named, the Unicode text of Windows named, UTF-8 read as before, unnamed.
+    await act(async () => {
+      await loadLanguage('ja');
+      await i18next.changeLanguage('ja');
+    });
+    await read([0x8e, 0xf3, 0x95, 0x74], 'shift-jis.txt');
+    await waitFor(() => { expect(store.getState().draft).toBe('Étape 受付'); });
+    await read([0xff, 0xfe, 0xa1, 0x5b, 0x38, 0x68], 'unicode.txt');
+    await waitFor(() => { expect(store.getState().draft).toBe('Étape 受付审核'); });
+    await read([...new TextEncoder().encode('確認')], 'utf-8.txt');
+    await waitFor(() => { expect(store.getState().draft).toBe('Étape 受付审核確認'); });
+    expect(notes().slice(-3)).toEqual(['「shift-jis.txt」を入力欄に読み込みました（shift_jis）。', '「unicode.txt」を入力欄に読み込みました（utf-16le）。', '「utf-8.txt」を入力欄に読み込みました。']);
   });
 
   it('copies its text, clears it, and says when the browser refuses to read the clipboard', async () => {

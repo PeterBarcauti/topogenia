@@ -32,7 +32,7 @@ fait refuser le fichier.
 |---|---|---|
 | `name` | oui | Nom du processus, 200 car. max |
 | `code` | non | 3 à 6 lettres majuscules (`ACH`). En cas de doute, l'omettre : il est demandé à l'ouverture |
-| `language` | non | `fr` ou `en` : langue des textes du fichier |
+| `language` | non | Le code d'une langue configurée dans l'application (`fr`, `en`, `ja`…) : langue des textes du fichier |
 | `description` | non | 4 000 car. max : périmètre, déclencheur, résultat, volumes, contexte |
 | `translations` | non | `{ "en": "Supplier invoice processing" }` |
 | `workday_hours` | non | Journée de travail en heures, 1 à 24 (7 par défaut) : **seulement si la source la donne** (section 7 bis) |
@@ -55,7 +55,7 @@ fait refuser le fichier.
 | `name` | oui | 150 car. max : « Comptabilité fournisseurs », « ERP », « Acheteur » |
 | `type` | non | `person` (défaut : une personne ou un rôle), `department` (un service), `system` (un logiciel qui agit seul, section 3) |
 | `color` | non | `#RRGGBB` ; à omettre (alternance automatique) |
-| `translations` | non | Nom dans l'autre langue |
+| `translations` | non | Nom dans une autre langue configurée |
 | `headcount` | non | Effectif : entier, 0 à 100 000 personnes ; pas sur un couloir `system` ; **seulement s'il est donné** |
 
 **step** (étape)
@@ -64,7 +64,7 @@ fait refuser le fichier.
 |---|---|---|
 | `id` | oui | Identifiant libre, unique dans tout le fichier |
 | `lane` | oui | `id` d'un couloir **de la même carte** : l'acteur qui réalise (R) |
-| `label` | oui | 150 car. max, verbe à l'infinitif + complément : « Saisir la facture » |
+| `label` | oui | 150 car. max, dans l'ordre de la langue du fichier (section 3 bis) : une tâche dit l'action et son objet, « Saisir la facture » |
 | `type` | non | Voir tableau ci-dessous ; défaut `task` |
 | `column` | non | Entier 0 à 10 000, position de gauche à droite (section 4) |
 | `row` | non | Entier 0 à 50, rangée dans le couloir ; défaut 0 |
@@ -72,7 +72,7 @@ fait refuser le fichier.
 | `value_class` | non | Valeur pour le client (1.4) : `value_added`, `necessary` (sans valeur mais nécessaire), `waste` (gaspillage) ; seulement si le croquis le dit, jamais sur `start`, `end`, `parallel`, `inclusive` |
 | `raci` | non | Rôles des **autres** couloirs de la carte : `{ "dir": "A", "com": "I" }` (section 5) |
 | `sub_map` | non | Carte détaillée de l'étape, même forme que `map` (section 6) |
-| `translations` | non | Libellé dans l'autre langue |
+| `translations` | non | Libellé dans une autre langue configurée |
 | `comment` | non | 1.5 : ce que la présentation dit de l'étape à la place de ses propres phrases, une à trois phrases, 500 car. max : `{ "text": "...", "translations": { "en": "..." } }` ; **seulement si on te le demande** |
 | `sheet` | non | Fiche de l'étape (section 7) |
 | `volume` | non | Sur un `start` seulement : `{ "quantity": 120, "period": "month" }`, quantité 0 à 1 000 000, période `day` (jour ouvré), `week`, `month`, `year` ; **seulement s'il est donné** |
@@ -80,10 +80,10 @@ fait refuser le fichier.
 | `type` | Sens | Quand l'utiliser |
 |---|---|---|
 | `task` | Tâche | Une action faite par l'acteur du couloir |
-| `wait` | Attente | Un délai, une attente d'un tiers (« Attendre l'avoir ») |
+| `wait` | Attente | Un délai, une attente d'un tiers, nommée par la chose attendue (section 3 bis) : « Attendre l'avoir » |
 | `start` | Début | Ce qui déclenche le processus (« Facture reçue », « Lundi matin », « Fin du mois ») |
 | `end` | Fin | Le résultat obtenu (« Facture payée »), dans le couloir de celui qui l'obtient |
-| `decision` | OU exclusif | Une question, une seule branche suivie ; libellé en question, flèches sortantes `oui` / `non` |
+| `decision` | OU exclusif | Une seule branche suivie ; libellé et flèches sortantes selon la langue du fichier (section 3 bis) : en français, une question, flèches `oui` / `non` |
 | `parallel` | ET | Ouvre des branches faites en même temps ; un second `parallel` les referme |
 | `inclusive` | OU inclusif | Une ou plusieurs branches selon le cas ; un second `inclusive` les referme |
 
@@ -93,8 +93,8 @@ fait refuser le fichier.
 |---|---|---|
 | `source` | oui | `id` de l'étape de départ |
 | `target` | oui | `id` de l'étape d'arrivée, **même carte** |
-| `label` | non | 60 car. max : réponse d'une décision, condition (« > 10 k€ ») |
-| `translations` | non | Libellé dans l'autre langue |
+| `label` | non | 60 car. max : réponse d'une décision (section 3 bis), condition (« > 10 k€ ») |
+| `translations` | non | Libellé dans une autre langue configurée |
 | `share` | non | Sur une flèche qui sort d'une `decision` ou d'un `inclusive` seulement : part des dossiers en %, 0 à 100 (2 décimales) ; **seulement si elle est donnée** |
 | `route` | non | **Ne pas l'écrire** : c'est le tracé que la personne choisit dans l'application ; une proposition l'ignore |
 | `comment` | non | 1.5 : ce que la présentation dit pendant le passage d'une étape à la suivante, même forme que celui d'une étape ; **seulement si on te le demande** |
@@ -104,7 +104,7 @@ fait refuser le fichier.
 | Champ | Obligatoire | Valeur |
 |---|---|---|
 | `text` | oui | Le résumé de la carte, une phrase de 200 car. max sur une ligne : qui fait quoi, du déclencheur au résultat |
-| `translations` | non | Le résumé dans l'autre langue |
+| `translations` | non | Le résumé dans une autre langue configurée |
 
 **Ne pas l'écrire** de soi-même : la personne le rédige ou le relit dans l'application. Quand le fichier donné en porte un,
 le garder tel quel ; pour une traduction, le traduire dans `translations` comme les autres textes.
@@ -143,7 +143,7 @@ celles des cartographies de flux de valeur et de BPMN.
    elle est admise, et elle montre une reprise : la garder visible.
 7. **Système et automatisation.** Une étape déjà faite par un logiciel seul : `automated`, dans son couloir `system` ;
    un projet d'automatisation en cours : `in_progress`, dans le couloir de la personne qui la fait encore.
-8. **RACI** quand la source dit qui approuve, est consulté ou informé (section 5).
+8. **RACI** quand la source dit qui approuve, soutient, est consulté ou informé (section 5).
 9. **Niveaux.** Les grandes étapes d'abord, le détail en dessous (section 6) : une étape décrite en plusieurs
    sous-actions faites par plusieurs acteurs → `sub_map` sur cette étape ; des sous-actions faites par le même acteur →
    le déroulé de sa fiche (`procedure`).
@@ -151,6 +151,30 @@ celles des cartographies de flux de valeur et de BPMN.
     sa fiche (section 7).
 11. **Doutes.** Tout ce qui est deviné, illisible ou contradictoire → une phrase dans `uncertainties`. Ne jamais
     inventer une étape, un acteur, une durée ou un document absents de la source.
+
+## 3 bis. Libellés : l'ordre de la langue
+
+Un libellé s'écrit comme une personne du métier l'écrit dans la langue du fichier (`language`), dans l'ordre de cette
+langue : le français et l'anglais placent le verbe avant son complément ; d'autres langues, comme le japonais, où le
+verbe vient en dernier, le placent après.
+
+- **Tâche** : l'action et son objet. En français ou en anglais, le verbe à l'infinitif puis le complément (« Saisir la
+  facture ») ; dans une langue où le verbe vient en dernier, le complément puis le verbe : en japonais, tâche
+  « 注文書を確認する », ou sa forme nominale, tâche « 注文書を確認 ».
+- **Attente** : la chose attendue. En français, « Attendre l'avoir » ; en japonais, la chose attendue suivie de « 待ち »,
+  sans verbe : attente « 回答待ち ».
+- **Décision** : en français ou en anglais, une question (« Facture conforme ? ») ; en japonais, un critère nominal,
+  sans point d'interrogation : critère « 在庫の有無 ». Une question japonaise ne s'écrit que si la source l'écrit ainsi
+  (question « 納期に間に合うか ») : elle est recopiée telle quelle, avec son « ？ » si elle le porte. Ne jamais ajouter
+  « ？ », ni réécrire une question en critère ou un critère en question.
+- **Sorties d'une décision** : la réponse, dans la langue du fichier : en français « oui » et « non » ; en japonais,
+  d'après le critère, sorties « あり／なし » pour une présence et sorties « 可／否 » pour un accord ; « OK／NG »
+  seulement si la source l'écrit. Une sortie porte un résultat : « 〜判定 » nomme une tâche de jugement, jamais une
+  sortie.
+- **Traduction** (`translations`) : elle garde la forme du libellé d'origine. Une décision écrite en question reste une
+  question, et son « ? » devient « ？ » en japonais, ce qui n'est pas un ajout ; un critère reste un critère ; une
+  sortie garde son sens : son libellé reste écrit dans la langue de la carte, et sa traduction le rend dans la langue
+  cible, sans le remplacer par « あり／なし » ou « 可／否 ».
 
 ## 4. Placement
 
@@ -165,8 +189,8 @@ celles des cartographies de flux de valeur et de BPMN.
 ## 5. RACI
 
 - R (réalise) = le couloir de l'étape (`lane`), jamais écrit ailleurs.
-- `raci` ne cite que d'autres couloirs **de la même carte** : `A` approuve (un seul par étape), `C` est consulté, `I`
-  est informé (`S` seulement si l'application est réglée en RASCI).
+- `raci` ne cite que d'autres couloirs **de la même carte** : `A` approuve (un seul par étape), `S` soutient, `C` est
+  consulté, `I` est informé. Les rôles d'une carte reçue se gardent tels quels, `S` compris.
 - Pas de `raci` sur `start`, `end`, `parallel`, `inclusive`. Facultatif partout : ne le remplir que si la source le dit.
 
 ## 6. Niveaux et cartes détaillées (`sub_map`)
@@ -202,7 +226,7 @@ facultative : n'écrire que ce que la source dit. Pas de fiche sur `start`, `end
 | `purpose` | À quoi sert l'étape | « pour que... », « afin de... », « sinon... » |
 | `tools` | Outils employés | « dans l'ERP », « sur Excel », « par mail » |
 | `frequency` | `daily`, `weekly`, `monthly`, `month_end_close` (à chaque clôture), `quarterly`, `yearly`, `occasional`, `per_case` (à chaque dossier) | « chaque matin », « tous les lundis », « à la clôture », « pour chaque demande » |
-| `duration_minutes` | Durée d'une exécution, en minutes : le temps de travail | « ça prend un quart d'heure » → 15 ; « une demi-journée » → 240 |
+| `duration_minutes` | Durée d'une exécution, en minutes : le temps de travail | « ça prend un quart d'heure » → 15 ; « une demi-journée » : 210 si la journée du projet est de 7 h (la journée par défaut, quand le fichier ne donne pas `workday_hours`), 225 à 7,5 h |
 | `duration_min_minutes`, `duration_max_minutes` | 1.4 : la durée la plus courte et la plus longue, en minutes, seulement si la source les donne ; la plus courte au plus la durée, la plus longue au moins la durée | « un quart d'heure, entre dix minutes et une demi-heure » → 10 et 30 |
 | `lead_time` | Délai d'une exécution, attentes comprises : `{ "value": 2, "unit": "day" }`, unité `minute`, `hour` ou `day` (jour ouvré) | « il faut compter deux jours », « c'est traité dans l'heure » |
 | `procedure` | Sous-actions de l'acteur, dans l'ordre : `{ "text", "tool", "nature" }` | « d'abord..., puis..., ensuite... » |

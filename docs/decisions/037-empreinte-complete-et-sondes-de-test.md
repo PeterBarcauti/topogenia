@@ -158,3 +158,9 @@ l'application. Mutations (chacune constatée rouge, code remis) ancienne exclusi
   le test sur la base le voit. Preuve sur une copie du dépôt dans le scratchpad : une migration SQL Server ajoutée
   (un déclencheur sur `app_user`, une fonction, une procédure) rend le test rouge (`X|topogenia.mutation_trigger|TR`,
   `X|topogenia.mutation_function|FN`, `X|topogenia.mutation_procedure|P`) ; la copie a été supprimée.
+
+## Révision (25/12/2026, 3.6, lot 13) : les essais de l'hôte sous un rôle
+
+La règle du point 8 ne change pas : une sonde n'est visible que des essais de persistance. Les essais de l'hôte, qui
+démarrent l'hôte sous `topogenia_app` (ADR 032, révision du même jour), n'ouvrent aucun `InternalsVisibleTo` de plus : ils
+référencent le projet des essais de persistance, sous un alias, et passent par sa classe publique `ImpersonatedConnections`.

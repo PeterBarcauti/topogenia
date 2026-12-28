@@ -64,7 +64,9 @@ function useShown(view: Schema<'MapView'>, side: 'before' | 'after', shown: Comp
     if (shown === null) return;
     const place = placeOf(view, shown.target);
     if (place === null) return;
-    void flow.fitView({ nodes: place.nodes.map((id) => ({ id })), maxZoom: 1, duration: 0 });
+    // The frame is read from the nodes as placed, not asked of fitView by their names: a side draws its nodes at a size given, which the
+    // library never measures, and its fitView leaves out a node it has not measured (the view then went to the origin of the map).
+    void flow.fitBounds(flow.getNodesBounds(place.nodes), { padding: 0.1, duration: 0 }).then(() => (flow.getZoom() > 1 ? flow.zoomTo(1, { duration: 0 }) : true));
     const element = document.querySelector<HTMLElement | SVGElement>(`[data-testid="comparison-${side}-canvas"] [data-testid="${place.element}"]`);
     element?.setAttribute('tabindex', '-1');
     element?.focus();

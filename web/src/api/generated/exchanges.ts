@@ -5,10 +5,14 @@ import type { Exchange } from '../exchange.ts';
 
 /** Keyed `METHOD /path` as the contract writes them; an operation that is not listed takes and gives JSON. */
 export const EXCHANGES: Readonly<Record<string, Exchange>> = {
+  'GET /api/attachments/{id}/content': { reply: 'blob', accept: 'image/png' },
   'GET /api/maps/{id}/pmap': { reply: 'text', accept: 'text/plain' },
   'GET /api/projects/{id}/pmap': { reply: 'text', accept: 'text/plain' },
+  'POST /api/assistant/capture': { reply: 'blob', accept: 'application/x-ndjson' },
   'POST /api/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
   'POST /api/maps/{id}/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
+  'POST /api/maps/{id}/assistant/translations': { reply: 'blob', accept: 'application/x-ndjson' },
+  'POST /api/maps/{id}/attachments': { body: 'binary' },
   'POST /api/maps/{id}/speech': { reply: 'blob', accept: 'audio/wav' },
   'POST /api/projects/import': { body: 'binary' },
   'POST /api/projects/import/preview': { body: 'binary' },
@@ -16,5 +20,6 @@ export const EXCHANGES: Readonly<Record<string, Exchange>> = {
   'POST /api/projects/{id}/import': { body: 'binary' },
   'POST /api/projects/{id}/import/preview': { body: 'binary' },
   'POST /api/projects/{id}/rules/preview': { body: 'binary' },
+  'PUT /api/attachments/{id}/content': { body: 'binary' },
   'PUT /api/projects/{id}/rules': { body: 'binary' },
 };

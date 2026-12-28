@@ -2,7 +2,7 @@
 // What the panel « Analysis » tells (Makigami, plan 3.1): the whole percents of the bar, the lead time of a case in words, and the places where the team can act with their causes in plain words.
 
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { flowOf, laneOf, mapOf, stepOf, streamOf } from '../../../test/maps.ts';
 import { french as t } from '../../../test/translations.ts';
 import { actionRowsOf, leadStoryOf, wholePercents } from './analysisPanel.ts';
@@ -116,6 +116,26 @@ describe('the places where the team can act (plan 3.1)', () => {
       ['pains', 'Irritants ouverts : 1'], ['visits', '30 % des dossiers'],
     ]);
     expect(rows[1]?.causes.map((cause) => cause.text)).toEqual(['Gaspillage']);
+  });
+
+  it('names every lane a handoff comes from, as the language lists them (task 2.22)', () => {
+    const map = workshop([place('s3', { after_handoff: true })]);
+    const joined = {
+      ...map, lanes: [...map.lanes, laneOf('l3', 2, { name: 'Direction' })], steps: [...map.steps, stepOf('s5', 'l3', 1, { label: 'Viser' })],
+      flows: [...map.flows, flowOf('f5', 's5', 'g')], value_stream: { ...map.value_stream, handoffs: { ...map.value_stream.handoffs, flows: ['f2', 'f5'] } },
+    };
+    expect(actionRowsOf(joined, writing, 'fr')[0]?.causes[0]?.text).toBe('Relais Commercial, Direction → Comptabilité');
+  });
+
+  it('names them in Japanese by the ideographic comma (task 2.22)', async () => {
+    await loadLanguage('ja');
+    const map = workshop([place('s3', { after_handoff: true })]);
+    const joined = {
+      ...map, lanes: [...map.lanes, laneOf('l3', 2, { name: '図書係' })], steps: [...map.steps, stepOf('s5', 'l3', 1, { label: 'Viser' })],
+      flows: [...map.flows, flowOf('f5', 's5', 'g')], value_stream: { ...map.value_stream, handoffs: { ...map.value_stream.handoffs, flows: ['f2', 'f5'] } },
+    };
+    const japanese = { language: 'ja', workdayHours: 7, t: (key: string, options?: Record<string, unknown>) => i18next.getFixedT('ja')(key, options) };
+    expect(actionRowsOf(joined, japanese, 'ja')[0]?.causes[0]?.text).toBe('引き継ぎ Commercial、図書係 → Comptabilité');
   });
 
   it('counts the handoffs of a detail on its badge, says a time unknown, a case that comes from the map above and a step passed again', () => {

@@ -1,6 +1,7 @@
 // SchemaValidator.cs
 // Validation of a JSON document against the subset of JSON Schema 2020-12 that the published schemas of the formats use.
 
+using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
@@ -44,21 +45,43 @@ public sealed class SchemaValidator
     /// <summary>The validation stops after this many errors: the report of a hostile document stays small.</summary>
     public const int MaxErrors = 100;
 
+    /// <summary>
+    /// The time one pattern has to read one text, by the clock and not by the work done: long enough for a machine under
+    /// load, or a pause of its memory, not to refuse a valid document (one second was not). And the time spent in patterns
+    /// after which a document starts none any more: the last one started keeps its own, so that one document spends less than
+    /// twice this time in patterns. The bound is that of one document, never of the package that holds several.
+    /// </summary>
+    private static readonly TimeSpan PatternTime = TimeSpan.FromSeconds(10);
+
     private readonly JsonElement root;
+    private readonly TimeSpan patternTime;
     private readonly Dictionary<string, Regex> patterns = new(StringComparer.Ordinal);
 
-    public SchemaValidator(JsonElement schema)
+    public SchemaValidator(JsonElement schema, TimeSpan? patternTime = null)
     {
+        this.patternTime = patternTime ?? PatternTime;
         root = schema.Clone();
         Check(root, "#");
     }
 
-    /// <summary>The errors of a document against the definition <c>#/$defs/{definition}</c>, or against the root when null.</summary>
+    /// <summary>
+    /// The errors of a document against the definition <c>#/$defs/{definition}</c>, or against the root when null. A pattern
+    /// whose time runs out, or patterns that run out of it together, end the validation with an error of the whole document:
+    /// caught here and nowhere deeper, since a pattern taken as not found under <c>not</c> would let in the very text the
+    /// schema forbids.
+    /// </summary>
     public IReadOnlyList<SchemaError> Validate(JsonElement document, string? definition = null)
     {
         var errors = new List<SchemaError>();
         var schema = definition is null ? root : Resolve("#/$defs/" + definition);
-        Validate(schema, document, "", errors);
+        try
+        {
+            Validate(schema, document, "", errors, new Stopwatch());
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            errors.Add(new SchemaError("", "pattern"));
+        }
         return errors;
     }
 
@@ -127,8 +150,23 @@ public sealed class SchemaValidator
     private Regex Pattern(string pattern)
     {
         if (!patterns.TryGetValue(pattern, out var regex))
-            patterns[pattern] = regex = new Regex(EndOfText(pattern), RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            patterns[pattern] = regex = new Regex(EndOfText(pattern), RegexOptions.CultureInvariant, patternTime);
         return regex;
+    }
+
+    /// <summary>
+    /// Whether a pattern is found in a text, within the time the patterns of one document have together: only the time spent
+    /// in patterns is counted, never the rest of the reading, which the size of the document bounds and which would refuse a
+    /// large valid one. Without it, texts each read just in time would add up for as long as a hostile document has some.
+    /// </summary>
+    private bool Matches(string pattern, string text, Stopwatch reading)
+    {
+        if (reading.Elapsed >= patternTime)
+            throw new RegexMatchTimeoutException();
+        reading.Start();
+        var found = Pattern(pattern).IsMatch(text);
+        reading.Stop();
+        return found;
     }
 
     /// <summary>
@@ -147,7 +185,7 @@ public sealed class SchemaValidator
         return backslashes % 2 == 0 ? pattern[..^1] + @"\z" : pattern;
     }
 
-    private void Validate(JsonElement schema, JsonElement value, string path, List<SchemaError> errors)
+    private void Validate(JsonElement schema, JsonElement value, string path, List<SchemaError> errors, Stopwatch reading)
     {
         if (errors.Count >= MaxErrors)
             return;
@@ -160,7 +198,7 @@ public sealed class SchemaValidator
             return;
         foreach (var keyword in schema.EnumerateObject())
         {
-            if (!Holds(schema, keyword, value, path, errors))
+            if (!Holds(schema, keyword, value, path, errors, reading))
                 errors.Add(new SchemaError(path, keyword.Name));
         }
     }
@@ -169,7 +207,7 @@ public sealed class SchemaValidator
     /// Whether the value holds one keyword. The keywords that contain schemas report the errors of their parts and hold;
     /// the others hold or not, and the caller writes their error.
     /// </summary>
-    private bool Holds(JsonElement schema, JsonProperty keyword, JsonElement value, string path, List<SchemaError> errors)
+    private bool Holds(JsonElement schema, JsonProperty keyword, JsonElement value, string path, List<SchemaError> errors, Stopwatch reading)
     {
         var rule = keyword.Value;
         switch (keyword.Name)
@@ -185,7 +223,7 @@ public sealed class SchemaValidator
             case "maxLength":
                 return value.ValueKind != JsonValueKind.String || CodePoints(value.GetString()!) <= rule.GetInt32();
             case "pattern":
-                return value.ValueKind != JsonValueKind.String || Pattern(rule.GetString()!).IsMatch(value.GetString()!);
+                return value.ValueKind != JsonValueKind.String || Matches(rule.GetString()!, value.GetString()!, reading);
             case "minimum":
                 return value.ValueKind != JsonValueKind.Number || Compare(value, rule) >= 0;
             case "maximum":
@@ -196,36 +234,36 @@ public sealed class SchemaValidator
                 return value.ValueKind != JsonValueKind.Array || value.GetArrayLength() <= rule.GetInt32();
             case "not":
                 var inner = new List<SchemaError>();
-                Validate(rule, value, path, inner);
+                Validate(rule, value, path, inner, reading);
                 return inner.Count > 0;
             default:
-                Apply(schema, keyword, value, path, errors);
+                Apply(schema, keyword, value, path, errors, reading);
                 return true;
         }
     }
 
     /// <summary>The keywords that hold schemas: their errors are those of the parts they check.</summary>
-    private void Apply(JsonElement schema, JsonProperty keyword, JsonElement value, string path, List<SchemaError> errors)
+    private void Apply(JsonElement schema, JsonProperty keyword, JsonElement value, string path, List<SchemaError> errors, Stopwatch reading)
     {
         switch (keyword.Name)
         {
             case "$ref":
-                Validate(Resolve(keyword.Value.GetString()!), value, path, errors);
+                Validate(Resolve(keyword.Value.GetString()!), value, path, errors, reading);
                 break;
             case "allOf":
                 foreach (var part in keyword.Value.EnumerateArray())
-                    Validate(part, value, path, errors);
+                    Validate(part, value, path, errors, reading);
                 break;
             case "items" when value.ValueKind == JsonValueKind.Array:
                 var index = 0;
                 foreach (var item in value.EnumerateArray())
-                    Validate(keyword.Value, item, path + "/" + index++.ToString(CultureInfo.InvariantCulture), errors);
+                    Validate(keyword.Value, item, path + "/" + index++.ToString(CultureInfo.InvariantCulture), errors, reading);
                 break;
             case "properties" when value.ValueKind == JsonValueKind.Object:
                 foreach (var property in value.EnumerateObject())
                 {
                     if (keyword.Value.TryGetProperty(property.Name, out var child))
-                        Validate(child, property.Value, Child(path, property.Name), errors);
+                        Validate(child, property.Value, Child(path, property.Name), errors, reading);
                 }
                 break;
             case "additionalProperties" when value.ValueKind == JsonValueKind.Object:
@@ -237,7 +275,7 @@ public sealed class SchemaValidator
                     if (keyword.Value.ValueKind == JsonValueKind.False)
                         errors.Add(new SchemaError(Child(path, property.Name), keyword.Name));
                     else
-                        Validate(keyword.Value, property.Value, Child(path, property.Name), errors);
+                        Validate(keyword.Value, property.Value, Child(path, property.Name), errors, reading);
                 }
                 break;
             case "required" when value.ValueKind == JsonValueKind.Object:

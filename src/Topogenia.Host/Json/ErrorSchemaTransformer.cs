@@ -1,5 +1,5 @@
 // ErrorSchemaTransformer.cs
-// Describes in OpenAPI the body of every error of the API, its code one of those that have a message, so that the client types its errors (D09, spec 3.6).
+// Describes in OpenAPI the body of every error of the API, its code one of the first-level codes (ADR 141), so that the client types its errors (D09, spec 3.6).
 
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.OpenApi;
@@ -11,17 +11,18 @@ namespace Topogenia.Host.Json;
 /// <summary>
 /// Adds the schema <c>ErrorBody</c> (<see cref="Errors.ErrorBody"/>: <c>{code, message, details}</c>) to the components
 /// of the document: no route declares its refusals, yet the client generated from the contract (D09) reads each of them
-/// with this type. Its code is one of the codes of the catalogue of the messages, which holds every code a refusal names
-/// (spec 3.6, the messages tests).
+/// with this type. Its code is one of the first-level codes (<see cref="RefusalCodes.FirstLevel"/>, ADR 141), those a
+/// refusal carries as its own; the codes of the details and the words of a message, which the catalogue of the messages
+/// holds beside them, are never the code of a body.
 /// </summary>
-public sealed class ErrorSchemaTransformer(ErrorMessages messages) : IOpenApiDocumentTransformer
+public sealed class ErrorSchemaTransformer : IOpenApiDocumentTransformer
 {
     public const string SchemaName = "ErrorBody";
 
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var codes = messages.Of(ErrorMessages.FallbackLanguage).Keys.Order(StringComparer.Ordinal).Select(code => (JsonNode)JsonValue.Create(code));
+        var codes = RefusalCodes.FirstLevel.Order(StringComparer.Ordinal).Select(code => (JsonNode)JsonValue.Create(code));
         document.Components ??= new OpenApiComponents();
         document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
         document.Components.Schemas[SchemaName] = new OpenApiSchema

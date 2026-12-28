@@ -24,9 +24,12 @@ public sealed class FolderExposureTests
         folder.SetAccessControl(rules);
     }
 
-    /// <summary>The three broad groups of AR-98: everyone, the users of the machine, the authenticated users.</summary>
+    /// <summary>
+    /// The four broad groups of AR-98: everyone, the users of the machine, the authenticated users, and whoever opens a
+    /// session on the machine, the group Windows gives the public documents of the machine to.
+    /// </summary>
     public static TheoryData<WellKnownSidType> BroadGroups =>
-        [WellKnownSidType.WorldSid, WellKnownSidType.BuiltinUsersSid, WellKnownSidType.AuthenticatedUserSid];
+        [WellKnownSidType.WorldSid, WellKnownSidType.BuiltinUsersSid, WellKnownSidType.AuthenticatedUserSid, WellKnownSidType.InteractiveSid];
 
     [Theory]
     [MemberData(nameof(BroadGroups))]
@@ -53,7 +56,7 @@ public sealed class FolderExposureTests
     }
 
     [Fact]
-    public void A_group_outside_the_three_broad_ones_does_not_expose_the_folder()
+    public void A_group_outside_the_four_broad_ones_does_not_expose_the_folder()
     {
         var folder = Directory.CreateTempSubdirectory($"{TestDatabase.FolderPrefix}{Environment.ProcessId}-");
         try

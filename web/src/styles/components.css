@@ -27,6 +27,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .crumbs .i { flex: none; color: var(--text-muted); }
 .crumbs [aria-current] { color: var(--text); font-weight: 600; }
 .crumbs .chip-code { flex: none; }
+/* the status of the shared file (ADR 129 point 14): one line of a bounded width, which gives up its width before the name of the project does, down to a floor; its sentence (the file and the time, as the language writes them) is cut by an ellipsis and said whole by its tooltip, « modified » and « changed elsewhere » are never cut; the buttons keep their place */
+.app-header > .crumbs { flex: 0 1 auto; }
+/* the status of the shared file, on one line: « modified » and « changed elsewhere » never give way; the name of the file is cut first; the time is whole or absent (it wraps under the line, out of sight); the title of the project gives way before a flag is cut */
+.sharing-status { flex: 0 1000 auto; min-width: 4em; overflow: hidden; margin-left: 6px; font-size: 12px; line-height: 18px; display: flex; white-space: pre; }
+.sharing-status.is-modified { min-width: 8em; }
+.sharing-status.is-changed { min-width: 11em; }
+.sharing-status.is-modified.is-changed { min-width: 18em; }
+.sharing-status > * { flex: none; }
+.sharing-status > .sharing-status-saved { flex: 0 1 auto; min-width: 3em; height: 18px; overflow: hidden; display: flex; flex-wrap: wrap; }
+.sharing-status-saved > * { flex: none; }
+.sharing-status-saved > .sharing-status-file { flex: 1 1 3em; min-width: 0; max-width: max-content; overflow: hidden; text-overflow: ellipsis; }
 /* the summary of the map beside its title (plan 3.1, lot R): an icon, a bubble at the opening, folded at the first gesture */
 .summary-badge { position: relative; flex: none; display: inline-flex; align-items: center; }
 .summary-info { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--accent); cursor: pointer; }
@@ -46,7 +57,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .summary-map { font-weight: 600; }
 .field-hint--warning { color: var(--warning-text); }
 .head-actions { display: flex; flex: none; gap: 2px; margin-left: 6px; }
-.head-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.head-right { margin-left: auto; flex: none; display: flex; align-items: center; gap: 8px; }
 .user { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; padding-left: 4px; }
 .avatar { width: 28px; height: 28px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--initials-bg); color: var(--initials-fg); font-size: 11px; font-weight: 600; }
 
@@ -96,6 +107,9 @@ body:has(.comparison-panel:not(.is-folded)) .toasts { right: calc(var(--side-pan
 .dialog-head h2 { flex: 1; margin: 0; }
 .dialog-body { padding: 8px 20px 16px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--lane-separator); }
+/* the bar of a progress in a dialog (3.6, lot 13, task 13.29): the full width, thin, in the accent, the count under it in steady digits */
+.dialog-body progress { display: block; width: 100%; height: 8px; margin-bottom: 6px; accent-color: var(--accent); }
+.dialog-body progress + p { font-variant-numeric: tabular-nums; }
 
 /* context menu (spec 9.5: 240 px, radius 8, shortcuts on the right) */
 .menu { position: fixed; z-index: 25; width: var(--menu-width); max-height: calc(100vh - 16px); overflow-y: auto; padding: 4px; display: flex; flex-direction: column;
@@ -164,6 +178,13 @@ body:has(.comparison-panel:not(.is-folded)) .toasts { right: calc(var(--side-pan
 .field-hint { font-size: var(--font-size-small); color: var(--text-muted); }
 .field-error { font-size: var(--font-size-small); color: var(--danger); }
 
+/* what follows a text shown in another language (3.6, lot 13): the code of its own language when it lacks a translation, « to review », the correction */
+.origin-mark, .stale-mark { flex: none; padding: 0 4px; border-radius: var(--radius-small); font-size: var(--font-size-code); font-weight: 400; }
+.origin-mark { background: var(--hover); color: var(--text-muted); }
+.stale-mark { background: var(--warning-soft); color: var(--warning-text); }
+.text-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-inline-start: 4px; vertical-align: middle; }
+.text-marks .icon-button { width: 22px; height: 22px; }
+
 /* animations (spec 9.5: 150 to 200 ms, fade and slight rise; cut under prefers-reduced-motion in tokens.css) */
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
@@ -189,8 +210,9 @@ body:has(.comparison-panel:not(.is-folded)) .toasts { right: calc(var(--side-pan
   font-size: var(--font-size-micro); text-align: center; font-variant-numeric: tabular-nums; }
 /* a panel opened from the keyboard holds the focus: the outline of the focus inside its edge, its own shadow kept (NF08) */
 .side-panel:focus-visible { outline-offset: -2px; box-shadow: var(--shadow-raised); }
+/* the head stays over the text that scrolls; at a fractional scale of the screen (125 %, 150 %) its edge and the one of the panel round apart: the shadow, cut by the panel, fills the pixel left above it */
 .side-panel-head { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px 14px 20px; background: var(--surface);
-  border-bottom: 1px solid var(--border); }
+  border-bottom: 1px solid var(--border); box-shadow: 0 -2px 0 var(--surface); }
 .side-panel-head h2 { flex: 1; margin: 0; font-size: var(--font-size-h2); font-weight: 600; line-height: 1.35; }
 .side-panel-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 18px; }
 .side-panel-foot { position: sticky; bottom: 0; margin-top: auto; padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; background: var(--surface);
@@ -198,7 +220,7 @@ body:has(.comparison-panel:not(.is-folded)) .toasts { right: calc(var(--side-pan
 
 /* the language of the process in the header, and its list (ADR 083) */
 .process-language { position: relative; }
-.pl-button { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+.pl-button { height: 30px; flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-pill);
   background: var(--surface); box-shadow: var(--shadow-step); font: 500 13px/1 var(--font-sans); color: var(--text); transition: border-color var(--duration-fast); }
 .pl-button:hover, .pl-button[aria-expanded="true"] { border-color: var(--accent); }
 .pl-button .i { color: var(--text-muted); }

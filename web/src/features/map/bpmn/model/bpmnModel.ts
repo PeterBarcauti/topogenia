@@ -93,6 +93,14 @@ export interface BpmnAnnotation {
   readonly text: string;
 }
 
+/** A note of the workshop (lot 13): its text, what it is on with the association that says it (a step or a flow, none for a note of the map), and the step it is drawn over. */
+export interface BpmnNote {
+  readonly id: string;
+  readonly text: string;
+  readonly link: { readonly associationId: string; readonly elementId: string } | null;
+  readonly stepId: string | null;
+}
+
 /** A process: the one of the map shown, or the content of a sub-process. */
 export interface BpmnProcess {
   readonly id: string;
@@ -104,6 +112,7 @@ export interface BpmnProcess {
   readonly dataObjects: readonly BpmnData[];
   readonly references: readonly BpmnDataReference[];
   readonly annotations: readonly BpmnAnnotation[];
+  readonly notes: readonly BpmnNote[];
 }
 
 export interface BpmnShape {

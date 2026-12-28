@@ -1,0 +1,14 @@
+{
+  "description": "SHA-256 of six PDFs of the exports (the map, the poster and the project, in French and in English) with /CreationDate and /ID set aside; frozen, never rewritten but by ORACLE_WRITE=1 on the sources before the lot 2 of the 3.6.",
+  "source": {
+    "export": "ed17ec1f5fa3ee3a0cdc94ef6ed300172eac3348de2ff69d943ffa046d4198db"
+  },
+  "fingerprints": {
+    "map-fr": "b3e7464f0fedd5f66bafad9be365398b88277249a51dd6bb643c6d156eb75f92",
+    "map-en": "854f234b87df31a37838f42644841b2ad9142dd4281fd2b2288c380a8d8f69cd",
+    "poster-fr": "1ca8032843a1ddb284e97f5d445f2c465a4558cb73baf8ead39daaec7ee52a1f",
+    "poster-en": "e3f3720294336b98b49ddb2c48e535e5cc244fbfe598a38e2f8581056d033cc0",
+    "project-fr": "8a89bb03e35f338cad9689e6a94b4f92f18d82f8d82521b119121309daccc692",
+    "project-en": "6dd39f497473e49a3f2b78ca079c44fa2e87ddf2425f488c74c178154158ab2d"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "remove_conflict": "Le projet a changé entre-temps. Vérifiez les nombres, puis confirmez de nouveau."
+  }
+}

@@ -6,7 +6,7 @@ import type { components } from './generated/schema.ts';
 /** The body of every refusal of the host, as the contract describes it. */
 export type ErrorBody = components['schemas']['ErrorBody'];
 
-/** A code a refusal of the host names: one of the catalogue of its messages, listed by the contract. */
+/** A code a refusal of the host names: one of the first-level codes, listed by the contract (ADR 141). */
 export type ServerErrorCode = ErrorBody['code'];
 
 /** The codes the client gives itself: no answer, a success that is not JSON, a refusal without a code. */

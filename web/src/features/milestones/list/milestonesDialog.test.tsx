@@ -4,7 +4,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { menuItemsOf } from '../../../shared/commands/commands.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { KeyboardProvider } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { memoryStorage } from '../../../test/editor.tsx';
 import { callsTo, fakeApi, type FakeReply, type FakeRoutes } from '../../../test/fakeApi.ts';
@@ -338,3 +338,17 @@ describe('the rights and the comparison (decision 127 point 8)', () => {
     }
   });
 });
+
+describe('the date, the author and the weight of a milestone, by the language of the screen (task 2.22, reprise c)', () => {
+  it('put the Japanese middle dot without a space before the weight in Japanese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    fakeApi({ [`GET /api/projects/${ACH_PROJECT_ID}`]: MEMBERS, [`GET ${LIST}`]: { json: milestonesOf() } });
+    render(<KeyboardProvider><MilestonesDialog map={achMap('facilitator')} admin={false} onClose={vi.fn()} /></KeyboardProvider>);
+    const first = await lineOf(BEFORE_WORKSHOP_ID);
+    await waitFor(() => {
+      expect(within(first).getByTestId(`milestone-by-${BEFORE_WORKSHOP_ID}`).textContent).toBe('2026/11/26、Camille・305 KB');
+    });
+  });
+});
+

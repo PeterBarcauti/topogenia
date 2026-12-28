@@ -31,15 +31,19 @@ public sealed class DeleteSelectionCommand(Guid mapId, GroupDeletionRequest requ
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class PasteCommand(Guid mapId, PasteRequest request) : ProjectCommand<SelectionResult>(AccessTarget.Map(mapId))
 {
-    /// <summary>The label carried follows the language of its source, ADR 119.</summary>
+    /// <summary>The label carried follows the language of its source, ADR 119; the labels copied keep their translations (<see cref="PastedTexts"/>).</summary>
     public override WorkspaceContent Content => WorkspaceContent.Translations;
 
     public override string? LogKind => OperationKinds.Paste;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;
 
-    public override SelectionResult Execute(ProjectWorkspace workspace, OperationContext context) =>
-        PasteCopy.Paste(workspace, context, Target.Id, request);
+    public override SelectionResult Execute(ProjectWorkspace workspace, OperationContext context)
+    {
+        var pasted = PasteCopy.Paste(workspace, context, Target.Id, request);
+        PastedTexts.Carry(workspace, context, request, pasted.Ids);
+        return pasted;
+    }
 }
 
 /// <summary>
@@ -50,8 +54,11 @@ public sealed class PasteCommand(Guid mapId, PasteRequest request) : ProjectComm
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class TransferBlockCommand(Guid targetMapId, TransferRequest request) : ProjectCommand<SelectionResult>(AccessTarget.Map(targetMapId))
 {
-    /// <summary>The label carried follows the language of its source, ADR 119.</summary>
-    public override WorkspaceContent Content => WorkspaceContent.Translations;
+    /// <summary>
+    /// The label carried follows the language of its source, ADR 119; the actor of a sheet that is the name of the lane
+    /// its step arrives in follows the translations of that lane (lot 13, cadrage 2.5).
+    /// </summary>
+    public override WorkspaceContent Content => WorkspaceContent.Sheets | WorkspaceContent.Translations;
 
     public override string? LogKind => OperationKinds.MoveBlock;
 

@@ -78,9 +78,19 @@ describe('the notes of a preview', () => {
       .toEqual(['Ce fichier supprime toutes les règles.']);
   });
 
+  it('an empty file with no rule set in place changes nothing', () => {
+    // The load writes neither a rule set nor a date: not even the date of the load changes.
+    expect(texts(previewOf({ count: 0, current_count: 0, default_language_before: null, default_language_after: null })))
+      .toEqual(['Rien ne change.']);
+  });
+
+  it('an empty file over a rule set still removes every rule', () => {
+    expect(texts(previewOf({ count: 0, current_count: 2, removed: ['A', 'B'] }))).toEqual(['Ce fichier supprime toutes les règles.']);
+  });
   it('the notes are said in the language of the interface', async () => {
     await i18next.changeLanguage('en');
     expect(texts(previewOf())).toEqual(['Nothing changes except the load date.']);
+    expect(texts(previewOf({ count: 0, current_count: 0, default_language_before: null, default_language_after: null }))).toEqual(['Nothing changes.']);
     expect(texts(previewOf({ default_language_before: null, default_language_after: 'fr', modified: ['A'] })))
       .toEqual(['The default language changes (none → fr): rules written without a language appear modified.']);
   });

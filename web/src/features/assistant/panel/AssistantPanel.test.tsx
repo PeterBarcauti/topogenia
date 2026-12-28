@@ -4,11 +4,11 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
-import { i18next } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage } from '../../../shared/i18n/i18n.ts';
 import { callsTo, fakeApi, type FakeReply, type FakeRoutes } from '../../../test/fakeApi.ts';
 import { MAP_ID, sampleMap } from '../../../test/maps.ts';
 import { openSheetOf, showEditor } from '../../../test/editor.tsx';
-import { reportAddress } from './TurnCards.tsx';
+import { reportAddress } from './ReportLink.tsx';
 
 const STATUS = `GET /api/maps/${MAP_ID}/assistant`;
 
@@ -220,5 +220,23 @@ describe('the codes of the pain points in a reply (F-56)', () => {
     await userEvent.click(code);
     expect(editor.store.getState().openSheet).toBe('s2');
     expect(editor.store.getState().selection.steps).toEqual(['s2']);
+  });
+});
+
+describe('the tooltip of the close button of the assistant, by the language of the screen (task 2.22, reprise b)', () => {
+  it('gives its shortcut between parentheses in the tooltip of its close button, as the 3.5 wrote it', async () => {
+    await open();
+    expect(screen.getByTestId('assistant-close')).toHaveAttribute('title', 'Fermer (Ctrl+I)');
+  });
+
+  it('gives that shortcut between full-width parentheses without a space in Japanese, in the English form in Chinese', async () => {
+    await loadLanguage('ja');
+    await i18next.changeLanguage('ja');
+    await open();
+    expect(screen.getByTestId('assistant-close')).toHaveAttribute('title', '閉じる（Ctrl+I）');
+    await loadLanguage('zh');
+    await act(async () => { await i18next.changeLanguage('zh'); });
+    expect(screen.getByTestId('assistant-close')).toHaveAttribute('title', '关闭 (Ctrl+I)');
+    await act(async () => { await i18next.changeLanguage('fr'); });
   });
 });

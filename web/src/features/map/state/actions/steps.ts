@@ -5,8 +5,10 @@ import { api, type Schema } from '../../../../api/client.ts';
 import { paths } from '../../../../app/router.ts';
 import { i18next } from '../../../../shared/i18n/i18n.ts';
 import type { GridCell } from '../../model/geometry/grid.ts';
-import { hasContent } from '../../model/stepFacts.ts';
+import { notesOf } from '../../model/notes.ts';
+import { hasContent, isMacro } from '../../model/stepFacts.ts';
 import type { MapEditor } from '../editor.ts';
+import { imagesOf } from './attachments.ts';
 import { writeAfterTyping } from './selection.ts';
 
 type StepType = Schema<'StepType'>;
@@ -100,4 +102,25 @@ export async function deleteDetail(editor: MapEditor, stepId: string): Promise<v
     if (subMap === null) return null;
     return api.get('/api/maps/{id}', { path: { id: subMap } }).then((read) => api.delete('/api/maps/{id}', { path: { id: subMap }, version: read.map.version }));
   });
+}
+
+/** Whether a map holds a note or an image; one that cannot be read is taken for one that does: nothing goes unsaid. */
+async function holdsNotesOrImages(editor: MapEditor, mapId: string): Promise<boolean> {
+  try {
+    const { map } = await editor.read(mapId, new AbortController().signal);
+    return notesOf(map).length > 0 || imagesOf(map).length > 0;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * The deletion of the detail of a step asked: a detail that holds steps is confirmed first, an empty one goes at once
+ * (B-2.4-18). One without any step may hold the notes and the images of a workshop, which the step does not say: it is read
+ * then, and confirmed as well when it holds some (3.6, lot 13, N-03).
+ */
+export async function askDetailDeletion(editor: MapEditor, step: Schema<'StepView'>): Promise<void> {
+  if (step.sub_map_id === null) return;
+  if (isMacro(step) || await holdsNotesOrImages(editor, step.sub_map_id)) editor.floating.getState().open({ kind: 'detail-delete', stepId: step.id });
+  else await deleteDetail(editor, step.id);
 }

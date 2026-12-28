@@ -31,6 +31,8 @@ public sealed class RoundTripTests(MigratedDatabases databases) : IClassFixture<
         [typeof(OperationLogEntry)] = Read<OperationLogEntry>, [typeof(AuditEvent)] = Read<AuditEvent>,
         [typeof(RuleSet)] = Read<RuleSet>, [typeof(Rule)] = Read<Rule>,
         [typeof(Milestone)] = Read<Milestone>,
+        [typeof(MapNote)] = Read<MapNote>, [typeof(MapAttachment)] = Read<MapAttachment>, [typeof(MilestoneAttachment)] = Read<MilestoneAttachment>,
+        [typeof(ProjectTool)] = Read<ProjectTool>, [typeof(StepSheetVersionTranslation)] = Read<StepSheetVersionTranslation>,
     };
 
     public static TheoryData<EngineKind, string> EveryRecordType()
@@ -107,10 +109,12 @@ public sealed class RoundTripTests(MigratedDatabases databases) : IClassFixture<
     {
         var database = await databases.OfAsync(kind);
         await using var context = database.Context();
-        var domain = typeof(IRecord).Assembly.GetTypes().Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IRecord).IsAssignableFrom(type));
+        var domain = typeof(IRecord).Assembly.GetTypes().Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IRecord).IsAssignableFrom(type))
+            .Except(AwaitingTheMigration.Records);
+        Assert.All(AwaitingTheMigration.Records, type => Assert.Null(context.Model.FindEntityType(type)));
         Assert.Equal(domain.Append(typeof(SchemaHistoryEntry)).Append(typeof(AssistantSettingsRow)).Append(typeof(Application.Presentation.PresentationComment))
                 .Append(typeof(Application.Presentation.FlowPresentationComment)).Append(typeof(Application.Presentation.PresentationVoice))
-                .Append(typeof(Application.Milestones.MilestoneDocument))
+                .Append(typeof(Application.Milestones.MilestoneDocument)).Append(typeof(Attachments.AttachmentContentRow))
                 .Select(type => type.Name).Order(StringComparer.Ordinal),
             context.Model.GetEntityTypes().Select(entity => entity.ClrType.Name).Order(StringComparer.Ordinal));
         Assert.Equal(domain.Select(type => type.Name).Order(StringComparer.Ordinal), Readers.Keys.Select(type => type.Name).Order(StringComparer.Ordinal));

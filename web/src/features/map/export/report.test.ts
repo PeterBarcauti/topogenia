@@ -2,7 +2,7 @@
 // The report « l'histoire du processus » assembled (plan 3.1, L4): its header says it was written with the AI and by which model, its eleven sections in their order, what the team noted apart from what the AI spotted, the actions named A1, A2... on their matrix and their plan; every diagram read by Mermaid.
 
 import mermaid from 'mermaid';
-import { i18next, PRODUCT_NAME, type Translate } from '../../../shared/i18n/i18n.ts';
+import { i18next, loadLanguage, PRODUCT_NAME, type Translate } from '../../../shared/i18n/i18n.ts';
 import { sampleMap } from '../../../test/maps.ts';
 import { hardReport, sampleReport } from '../../../test/reports.ts';
 import { reportMarkdown } from './report.ts';
@@ -68,6 +68,30 @@ describe('the report of a map (plan 3.1, L4)', () => {
   });
 });
 
+describe('the problems of the report, by the language of the screen (task 2.22, reprise b)', () => {
+  /** The rows of the two problems of the sample, in a language. */
+  async function problemRows(language: string): Promise<string[]> {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    const text = reportMarkdown(sampleMap(), language, t, facts, sampleReport(), look);
+    return text.split('\n').filter((line) => /^\| #\d /.test(line));
+  }
+
+  it('writes the kind and the title without a space before the colon in English, the pain point between parentheses as before', async () => {
+    expect(await problemRows('en')).toEqual([
+      '| #1 | Noted by the team (VIS-I001) | VIS-E002 | Re-entry: Ressaisie des pièces | 6 h perdues par mois. |',
+      '| #2 | Spotted by the AI | VIS-E003, VIS-E002 | Loop: Boucle de reprise | Une demande non conforme revient. |',
+    ]);
+  });
+
+  it('writes them with the full-width colon and full-width parentheses without a space in Japanese, in the English form in Chinese', async () => {
+    const [japanese, chinese] = [await problemRows('ja'), await problemRows('zh')];
+    expect(japanese[0]).toMatch(/^\| #1 \| チームが記録（VIS-I001） \| VIS-E002 \| 再入力：Ressaisie des pièces \| /);
+    expect(japanese[1]).toContain(' | ループ：Boucle de reprise | ');
+    expect(chinese[0]).toMatch(/^\| #1 \| 团队记录 \(VIS-I001\) \| VIS-E002 \| 重复录入: Ressaisie des pièces \| /);
+  });
+});
+
 describe('the texts of the model stay texts (plan 3.1, E11)', () => {
   it('a text of the model writes no heading, no image, no link, no HTML and no block of code into the report', async () => {
     const report = sampleReport({
@@ -86,5 +110,14 @@ describe('the texts of the model stay texts (plan 3.1, E11)', () => {
     const text = reportMarkdown(sampleMap(), 'fr', t, { ...facts, model: '' }, sampleReport(), { problem: null });
     expect(text).toContain('> Rédigé avec l’IA : à relire avant de le diffuser.');
     expect(text).not.toContain('()');
+  });
+});
+
+describe('the classification and the date of the header of the report, by the language of the texts (task 2.22, reprise c)', () => {
+  it('joins them by the Japanese middle dot without a space in Japanese', async () => {
+    await loadLanguage('ja');
+    const japanese = { ...facts, classification: '機密区分：社内限り', date: '2026年11月6日' };
+    const text = reportMarkdown(sampleMap(), 'ja', i18next.getFixedT('ja'), japanese, sampleReport(), look);
+    expect(text.split('\n').find((line) => line.startsWith('> 機密区分'))).toBe('> 機密区分：社内限り・2026年11月6日');
   });
 });

@@ -14,6 +14,11 @@
   "FICHIER_CHEMIN_NON_PRIS_EN_CHARGE": "Ścieżka pliku danych nie jest obsługiwana ({place}): wybierz folder na dysku komputera.",
   "FICHIER_LIENS_PHYSIQUES": "Plik danych ma kilka nazw (twarde dowiązania): utwórz jego zwykłą kopię na dysku komputera.",
   "MIGRATION_SANS_SAUVEGARDE": "Kopia zapasowa przed aktualizacją nie powiodła się ({failure}): plik danych nie został zaktualizowany, a aplikacja kończy działanie. Sprawdź wolne miejsce i uprawnienia do folderu kopii zapasowych.",
+  "MIGRATION_ECHOUEE": "Aktualizacja pliku danych nie została ukończona: nie zapisano żadnych zmian, a tuż wcześniej utworzono kopię zapasową w folderze {folder}. Uruchom aplikację ponownie.",
+  "MIGRATION_EN_COURS": "Trwa aktualizacja pliku danych: nie zamykaj aplikacji.",
+  "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION": "Ten plik danych znajduje się w folderze, który mogą odczytać inne konta na tym komputerze ({folder}). Aktualizacja najpierw utworzy jego kopię zapasową, a następnie wyczyści historię cofania (Ctrl+Z); po tym starsza wersja aplikacji nie będzie już mogła otworzyć tego pliku. Zaktualizować teraz?",
+  "MIGRATION_CONFIRMER": "Aktualizuj",
+  "MIGRATION_ANNULER": "Anuluj",
   "MODE_SERVEUR_SQLITE": "Tryb serwerowy wymaga SQL Server: SQLite jest dozwolony tylko w trybie stanowiskowym.",
   "PARAMETRES_INVALIDES": "Plik ustawień settings.json jest nieprawidłowy ({property}): popraw go lub usuń.",
   "RESTAURATION_SAUVEGARDE_ABSENTE": "Wybrana kopia zapasowa już nie istnieje.",
@@ -66,5 +71,6 @@
   "EXPORT_FICHIER_EXISTANT": "Plik {file} już istnieje: wybierz inną nazwę, eksport nigdy nie nadpisuje pliku.",
   "IMPORT_FICHIER_INTROUVABLE": "Nie znaleziono pliku {file}.",
   "EXPORT_FAIT": "Projekt {code} wyeksportowany do {file}.",
-  "IMPORT_FAIT": "Pakiet zaimportowany: utworzono projekt {code}."
+  "IMPORT_FAIT": "Pakiet zaimportowany: utworzono projekt {code}.",
+  "ESSAI_DOSSIER_PAR_DEFAUT_REFUSE": "Ta wersja próbna odmawia otwarcia Twojego zwykłego folderu danych: uruchamiaj ją wyłącznie przez program startowy wersji próbnej, z osobnym folderem. Nic nie zostało otwarte ani zmienione."
 }
