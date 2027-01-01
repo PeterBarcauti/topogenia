@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Taller",
+    "documents": "Documentos",
+    "documents_help": "Muestra u oculta la banda de documentos en este dispositivo. No se elimina nada.",
+    "notes_none": "Ninguna nota en este mapa."
+  },
+  "documents": {
+    "strip": "Documentos de los pasos",
+    "title": "Documentos",
+    "count_one": "{{count}} imagen",
+    "count_other": "{{count}} imágenes",
+    "thumb": "{{name}}, paso {{code}} {{label}}",
+    "thumb_map": "{{name}}, imagen del mapa",
+    "thumb_held": "{{name}}, documento por clasificar",
+    "pile_one": "Ver la imagen de la columna",
+    "pile_other": "Ver las {{count}} imágenes de la columna",
+    "map_lot": "Imágenes del mapa",
+    "tray": "Imágenes de la columna"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Documento"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "vínculo de una imagen con un paso",
+      "associer_image": "imagen mostrada también en otro paso"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "imágenes"
+      },
+      "new_project": {
+        "images_one": "{{count}} imagen",
+        "images_other": "{{count}} imágenes"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Mostrar u ocultar las notas",
+    "documents": "Mostrar u ocultar los documentos"
+  }
+}

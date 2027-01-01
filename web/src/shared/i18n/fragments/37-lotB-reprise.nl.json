@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Tot {{max}} foto’s van hetzelfde bord (JPEG, PNG of WebP), verkleind op deze computer. Er wordt niets verstuurd vóór “Versturen”.",
+      "details": "Wat er van een foto wordt verstuurd",
+      "closed": {
+        "no_provider": "Er is geen AI-aanbieder geconfigureerd (AI-instellingen).",
+        "no_images": "De geconfigureerde AI-aanbieder leest geen afbeeldingen.",
+        "classification_refused": "De AI-instellingen staan het versturen van een project met classificatie “{{classification}}” niet toe."
+      },
+      "paste_help": "Kopieer de prompt, geef hem met de foto aan de AI van uw keuze en plak het antwoord. De foto gaat naar die AI; $t(app.name) verstuurt niets."
+    }
+  }
+}

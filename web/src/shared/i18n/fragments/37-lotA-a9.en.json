@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Images of the step",
+      "of": "Images of “{{name}}”",
+      "open": "Open the image “{{image}}”",
+      "link": "Link an image",
+      "link_to": "Link an image to “{{name}}”",
+      "link_this": "Link “{{image}}” to “{{name}}”",
+      "choice": "Images of the step without a document",
+      "unlink": "Unlink “{{image}}” from “{{name}}”",
+      "add": "Add an image",
+      "add_to": "Add an image to “{{name}}”"
+    }
+  }
+}

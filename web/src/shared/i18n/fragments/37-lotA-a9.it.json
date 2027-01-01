@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Immagini della fase",
+      "of": "Immagini di «{{name}}»",
+      "open": "Aprire l’immagine «{{image}}»",
+      "link": "Collegare un’immagine",
+      "link_to": "Collegare un’immagine a «{{name}}»",
+      "link_this": "Collegare «{{image}}» a «{{name}}»",
+      "choice": "Immagini della fase senza documento",
+      "unlink": "Scollegare «{{image}}» da «{{name}}»",
+      "add": "Aggiungere un’immagine",
+      "add_to": "Aggiungere un’immagine a «{{name}}»"
+    }
+  }
+}

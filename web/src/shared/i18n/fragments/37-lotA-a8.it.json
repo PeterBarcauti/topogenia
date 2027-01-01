@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Associare un’immagine…",
+      "menu": "Immagine «{{name}}»",
+      "open": "Aprire",
+      "move": "Cambiare fase…",
+      "to_step": "Associare a una fase…",
+      "also": "Anche a un’altra fase…",
+      "document": "Collegare al documento «{{name}}»",
+      "no_document": "Scollegare dal documento",
+      "detach": "Staccare dalla fase",
+      "remove": "Rimuovere l’immagine",
+      "add": "Associare un’immagine a {{code}}",
+      "add_column": "Associare un’immagine a una fase della colonna",
+      "file": "Immagine da associare",
+      "titles": {
+        "choose": "Associare un’immagine",
+        "files": "Associare l’immagine trascinata",
+        "move": "Cambiare fase",
+        "also": "Associare anche a un’altra fase"
+      },
+      "step": "Fase",
+      "step_hint": "Codice o numero: 8, E008",
+      "confirm": "Associare",
+      "unknown": "Nessuna fase con questo codice.",
+      "without_content": "Questa fase non può portare immagini.",
+      "screenshot": "Screenshot",
+      "done": {
+        "associated_one": "Immagine associata a {{code}}.",
+        "associated_other": "{{count}} immagini associate a {{code}}.",
+        "moved": "Immagine spostata sotto {{code}}.",
+        "also": "Immagine associata anche a {{code}}.",
+        "document": "Immagine collegata al documento.",
+        "no_document": "Immagine scollegata dal documento.",
+        "detached": "Immagine staccata dalla sua fase.",
+        "removed": "Immagine rimossa."
+      },
+      "stale": "La mappa è cambiata nel frattempo ed è appena stata riletta. Ripetere l’azione.",
+      "gone": "Questa fase non è più sulla mappa."
+    }
+  }
+}

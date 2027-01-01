@@ -108,7 +108,7 @@ public sealed partial class Format26RoundTripTests
 
         var first = Write(project, withoutPeople: withoutPeople);
 
-        Assert.Equal((PackageFormat.Version, PackageFormat.Version, PackageLeftOut.None), (VersionOf(first.Content), first.FormatVersion, first.LeftOut));
+        Assert.Equal((PackageFormat.VersionWithoutLinks, PackageFormat.VersionWithoutLinks, PackageLeftOut.None), (VersionOf(first.Content), first.FormatVersion, first.LeftOut));
         var files = new PackageFiles(first.Content);
         // The two entries of the 2.6 after those of the 2.5, then one binary entry per content, the content cited twice once.
         var mine = files.Paths.SkipWhile(path => path != PackageFormat.Notes).ToList();
@@ -222,7 +222,7 @@ public sealed partial class Format26RoundTripTests
         var written = PackageWriter.Written(sample.Workspace(), sample.Logins, options, new PackageStamp(SampleProject.At(500), null), PackageLimits.Default);
         var compatible = PackageWriter.Written(sample.Workspace(), sample.Logins, options with { Compatible35 = true }, new PackageStamp(SampleProject.At(500), null), PackageLimits.Default);
 
-        Assert.Equal(PackageFormat.Version, VersionOf(written.Content));
+        Assert.Equal(PackageFormat.VersionWithoutLinks, VersionOf(written.Content));
         Assert.Equal(PackageLeftOut.None, written.LeftOut);
         Assert.Equal("CONGES", new PackageImporter().Read(written.Content).ProjectCode);
         // The export the 3.5 reads writes none of it and counts exactly that one thing.
@@ -271,7 +271,7 @@ public sealed partial class Format26RoundTripTests
         var compatible = PackageWriter.Written(sample.Workspace(), sample.Logins, new PackageOptions(false) { Compatible35 = true },
             new PackageStamp(SampleProject.At(500), null), PackageLimits.Default);
 
-        Assert.Equal((PackageFormat.Version, PackageLeftOut.None), (VersionOf(written.Content), written.LeftOut));
+        Assert.Equal((PackageFormat.VersionWithoutLinks, PackageLeftOut.None), (VersionOf(written.Content), written.LeftOut));
         var project = System.Text.Json.Nodes.JsonNode.Parse(new PackageFiles(written.Content).Text(PackageFormat.Project))!["project"]!;
         Assert.Equal(["Formulaire", "Messagerie"], project["tools"]!.AsArray().Select(item => (string)item!["name"]!));
         Assert.True(Version.Parse(VersionOf(compatible.Content)) <= Version.Parse(PackageFormat.VersionWithoutNotes), VersionOf(compatible.Content));
@@ -376,14 +376,14 @@ public sealed partial class Format26RoundTripTests
     {
         var later = Forged(Write(new ReopeningProject()).Content, (entries, manifest) =>
         {
-            (manifest["formatVersion"], manifest["schemaVersion"]) = ("2.7", "2.7");
+            (manifest["formatVersion"], manifest["schemaVersion"]) = ("2.8", "2.8");
             entries["gestes.json"] = "{\"gestes\":[]}"u8.ToArray();
             Announce(manifest, "gestes.json", entries["gestes.json"]);
         });
 
         var refusal = Refused(later);
 
-        Assert.Equal((ErrorCodes.PackageTooRecent, (object?)"2.7", (object?)"2.6"), (refusal.Code, refusal.Details["version"], refusal.Details["supported"]));
+        Assert.Equal((ErrorCodes.PackageTooRecent, (object?)"2.8", (object?)"2.7"), (refusal.Code, refusal.Details["version"], refusal.Details["supported"]));
         // The same entry in a package that says 2.6 is an entry too many.
         AssertInvalid(Refused(Forged(Write(new ReopeningProject()).Content, (entries, _) => entries["gestes.json"] = "{}"u8.ToArray())), "entries", "gestes.json");
     }

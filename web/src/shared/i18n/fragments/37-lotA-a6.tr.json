@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Atölye",
+    "documents": "Belgeler",
+    "documents_help": "Belge şeridini bu cihazda gösterir veya gizler. Hiçbir şey silinmez.",
+    "notes_none": "Bu haritada not yok."
+  },
+  "documents": {
+    "strip": "Adımların belgeleri",
+    "title": "Belgeler",
+    "count_one": "{{count}} görsel",
+    "count_other": "{{count}} görsel",
+    "thumb": "{{name}}, adım {{code}} {{label}}",
+    "thumb_map": "{{name}}, haritanın görseli",
+    "thumb_held": "{{name}}, yerleştirilecek belge",
+    "pile_one": "Sütunun görselini gör",
+    "pile_other": "Sütunun {{count}} görselini gör",
+    "map_lot": "Haritanın görselleri",
+    "tray": "Sütunun görselleri"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Belge"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "bir görselin bir adıma bağlanması",
+      "associer_image": "görsel başka bir adımda da gösterildi"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "görseller"
+      },
+      "new_project": {
+        "images_one": "{{count}} görsel",
+        "images_other": "{{count}} görsel"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Notları göster veya gizle",
+    "documents": "Belgeleri göster veya gizle"
+  }
+}

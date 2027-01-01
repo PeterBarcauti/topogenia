@@ -1,7 +1,7 @@
 // capturePrompt.ts
-// The whiteboard capture prompt, version 6, as the product copies it: the text of PROMPT_capture_tableau_v6.md without its two lines of header, and the JSON schema of the answer the prompt carries, which the reading of an answer follows (task 13.30).
+// The whiteboard capture prompt, version 7, as the product copies it: the text of PROMPT_capture_tableau_v7.md without its two lines of header, and the JSON schema of the answer the prompt carries, which the reading of an answer follows (task 13.30).
 
-import source from './PROMPT_capture_tableau_v6.md?raw';
+import source from './PROMPT_capture_tableau_v7.md?raw';
 
 /** The prompt given to the AI with the photo: the file from its title on, its two comment lines of header left out; its ends of line are those of the repository, whatever a checkout made of them. */
 export const CAPTURE_PROMPT: string = source.replace(/\r\n/g, '\n').replace(/^(?:<!--[^\n]*-->\n)+\s*/, '');

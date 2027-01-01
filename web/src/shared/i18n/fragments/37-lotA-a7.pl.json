@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Poprzedni dokument kroku",
+      "next": "Następny dokument kroku",
+      "fit": "Cała strona",
+      "side": "Przenieś na drugą stronę (strzałki: przesuwanie)",
+      "size": "Zmień rozmiar (strzałki)",
+      "full": "Pełny ekran",
+      "close": "Zamknij (Esc)",
+      "view": "Obraz (strzałki: przesuwanie)",
+      "empty": "Brak dokumentu dla tego kroku.",
+      "add": "Przypisz obraz…",
+      "failed": "Nie udało się odczytać obrazu.",
+      "of_map": "obraz mapy",
+      "held": "dokument do przypisania"
+    }
+  }
+}

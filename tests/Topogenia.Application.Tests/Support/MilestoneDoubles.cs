@@ -140,6 +140,16 @@ public sealed class InMemoryMilestoneContentStore(InMemoryDatabase database) : I
         return Task.CompletedTask;
     }
 
+    /// <summary>The bytes received take the place of those kept under their mark, and no erasure is kept: nothing beside the content is touched.</summary>
+    public Task WriteAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        EnsureWrite();
+        foreach (var (mark, bytes) in contents)
+            AttachmentBytes[(projectId, mark)] = bytes;
+        return Task.CompletedTask;
+    }
+
     private List<MilestoneDocument> RowsOf(Guid milestoneId) =>
         [.. database.MilestoneDocuments.Values.Where(row => row.MilestoneId == milestoneId).OrderByDescending(row => row.Entry, StringComparer.Ordinal)];
 

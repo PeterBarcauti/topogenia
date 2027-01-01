@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Tato mapa už má {max} poznámek. Odstraňte jednu, abyste mohli přidat další.",
   "NOTES_PROJET_LIMITE": "Tento projekt už má {max} poznámek. Odstraňte jednu, abyste mohli přidat další.",
   "PIECE_TROP_GROSSE": "Příloha přesahuje 10 MB. Vyberte menší obrázek.",
-  "PIECES_LIMITE": "Tento projekt už má 20 příloh. Odstraňte jednu, abyste mohli připojit další.",
+  "PIECES_LIMITE": "Tento projekt už má {max} příloh. Odstraňte jednu, abyste mohli připojit další.",
   "PIECES_VOLUME": "Přílohy tohoto projektu by včetně milníků přesáhly 60 MB. Vyberte menší obrázek. Odebraná příloha zabírá místo až do automatického vymazání.",
   "PIECE_FORMAT": "Příloha musí být obrázek PNG, JPEG nebo WebP. Vyberte soubor v jednom z těchto formátů.",
   "JALON_ILLISIBLE": "Obsah tohoto milníku nelze znovu přečíst: možná byl poškozen. Ostatní milníky zůstávají použitelné.",

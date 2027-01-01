@@ -11,6 +11,8 @@ import type { Translate } from '../../../../shared/i18n/i18n.ts';
 import { useShownTexts } from '../../state/shownTexts.ts';
 import { useKeyLayer } from '../../../../shared/keyboard/KeyboardContext.tsx';
 import type { PmapDocument } from '../../../../shared/pmap.ts';
+import { showStepDocuments } from '../../documents/readingModel.ts';
+import { useStripPlace } from '../../documents/stripPlace.ts';
 import { MAX_ZOOM, MIN_ZOOM, TOP_MARGIN } from '../../model/geometry/constants.ts';
 import type { View } from '../../model/geometry/viewport.ts';
 import { hasContent } from '../../model/stepFacts.ts';
@@ -42,6 +44,7 @@ function actionsOf(editor: MapEditor, map: Schema<'MapView'>): BpmnActions {
   return {
     onOpen: (code) => {
       const step = stepOf(code);
+      if (step !== undefined) showStepDocuments(map, step.id);
       editor.store.setState({ openSheet: step !== undefined && hasContent(step.type) ? step.id : null });
     },
     onDive: (code) => {
@@ -116,6 +119,8 @@ function BpmnCanvas({ mapId, nodes, steps }: { mapId: string; nodes: DiagramNode
     if (handed !== null) setView(handed);
   }, [mapId, steps]);
   useTellView(mapId, 'bpmn', root, steps, view, width, height);
+  // The bands of the pool and of the lanes move with the drawing: the view keeps nothing fixed at its left.
+  useStripPlace(mapId, steps, view, width, 0, setView);
   useFit(nodes, width, height, setView);
   return (
     <div ref={root} className="map-canvas bpmn-canvas" data-testid="bpmn-canvas">

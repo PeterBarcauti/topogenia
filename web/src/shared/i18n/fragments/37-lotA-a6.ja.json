@@ -1,0 +1,44 @@
+{
+  "ribbon": {
+    "workshop": "ワークショップ",
+    "documents": "文書",
+    "documents_help": "この端末でステップの文書を表示または非表示にします。削除はされません。",
+    "notes_none": "このマップにメモはありません。"
+  },
+  "documents": {
+    "strip": "ステップの文書",
+    "title": "文書",
+    "count_other": "画像 {{count}} 件",
+    "thumb": "{{name}}、ステップ {{code}} {{label}}",
+    "thumb_map": "{{name}}、マップの画像",
+    "thumb_held": "{{name}}、整理待ちの文書",
+    "pile_other": "この列の画像 {{count}} 件を表示",
+    "map_lot": "マップの画像",
+    "tray": "この列の画像"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "文書"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "画像とステップの紐付け",
+      "associer_image": "画像を別のステップにも表示"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "画像"
+      },
+      "new_project": {
+        "images_other": "画像 {{count}} 件"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "メモの表示・非表示",
+    "documents": "文書の表示・非表示"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Associer une image…",
+      "menu": "Image « {{name}} »",
+      "open": "Ouvrir",
+      "move": "Changer d’étape…",
+      "to_step": "Associer à une étape…",
+      "also": "Aussi à une autre étape…",
+      "document": "Lier au document « {{name}} »",
+      "no_document": "Délier du document",
+      "detach": "Détacher de l’étape",
+      "remove": "Retirer l’image",
+      "add": "Associer une image à {{code}}",
+      "add_column": "Associer une image à une étape de la colonne",
+      "file": "Image à associer",
+      "titles": {
+        "choose": "Associer une image",
+        "files": "Associer l’image déposée",
+        "move": "Changer d’étape",
+        "also": "Associer aussi à une autre étape"
+      },
+      "step": "Étape",
+      "step_hint": "Code ou numéro : 8, E008",
+      "confirm": "Associer",
+      "unknown": "Aucune étape à ce code.",
+      "without_content": "Cette étape ne peut pas porter d’image.",
+      "screenshot": "Capture d’écran",
+      "done": {
+        "associated_one": "Image associée à {{code}}.",
+        "associated_other": "{{count}} images associées à {{code}}.",
+        "moved": "Image placée sous {{code}}.",
+        "also": "Image associée aussi à {{code}}.",
+        "document": "Image liée au document.",
+        "no_document": "Image déliée du document.",
+        "detached": "Image détachée de son étape.",
+        "removed": "Image retirée."
+      },
+      "stale": "La carte a changé entre-temps et vient d’être relue. Refaites le geste.",
+      "gone": "Cette étape n’est plus sur la carte."
+    }
+  }
+}

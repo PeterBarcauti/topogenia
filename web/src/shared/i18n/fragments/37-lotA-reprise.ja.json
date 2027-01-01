@@ -1,0 +1,8 @@
+{
+  "documents": {
+    "map_pile_other": "マップの画像 {{count}} 件を表示",
+    "link": {
+      "already": "このステップにはすでにこの画像があります。"
+    }
+  }
+}

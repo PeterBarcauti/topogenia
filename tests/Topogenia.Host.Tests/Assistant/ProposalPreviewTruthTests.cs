@@ -203,7 +203,7 @@ public sealed class ProposalPreviewTruthTests(ApiHosts hosts) : IClassFixture<Ap
         Assert.Equal(["Saisir | Direction | A"], await bench.MatrixAsync((await LabelledAsync(bench, "Préparer")).GetProperty("sub_map_id").GetGuid()));
     }
 
-    /// <summary>The roles, the sheet, the notes and the comments of presentation leave the map with their step or their flow: the preview names them.</summary>
+    /// <summary>The roles, the sheet, the notes, the images and the comments of presentation leave the map with their step or their flow: the preview names them.</summary>
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task What_goes_with_a_step_or_a_flow_removed_is_said_by_the_preview(EngineKind kind)
@@ -215,11 +215,15 @@ public sealed class ProposalPreviewTruthTests(ApiHosts hosts) : IClassFixture<Ap
         (await bench.Client.PutAsync($"/api/steps/{first}/presentation-comment", new { text = "La demande part d'ici.", language = "fr" }, 0)).Ok();
         (await bench.Client.PutAsync($"/api/flows/{flow}/presentation-comment", new { text = "Le relais.", language = "fr" }, 0)).Ok();
         var proposal = await ProposalAsync(bench);
+        // An image under the last step (3.7, lot A, cadrage R7): it leaves the map with it.
+        var last = (await LabelledAsync(bench, "Archiver")).GetProperty("id").GetGuid();
+        (await bench.Client.SendAsync(HttpMethod.Post, $"/api/maps/{bench.MapId}/attachments?kind=photo&step_id={last}", CapturePhotos.Png(12, 8), null,
+            ("X-File-Name", "archives.png"))).Ok();
         LeaveOut(proposal, bench.Step(1));
         LeaveOut(proposal, bench.Step(4));
 
         string[] removed = ["flow - removed ", "flow - removed note,flow_presentation_comment",
-            $"step {bench.Step(1)} removed raci,sheet,note,presentation_comment", $"step {bench.Step(4)} removed "];
+            $"step {bench.Step(1)} removed raci,sheet,note,presentation_comment", $"step {bench.Step(4)} removed attachment"];
         Assert.Equal(removed, ProposalBench.Changes(await bench.PreviewAsync(proposal)).Order(StringComparer.Ordinal));
     }
 

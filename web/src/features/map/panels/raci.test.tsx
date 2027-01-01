@@ -57,6 +57,17 @@ describe('the RACI panel (B-2.11-10, B-2.11-11, B-2.3-12)', () => {
     expect(callsTo(sent, 'PUT', '/api/steps/s3/raci').map((call) => [call.body, call.headers.get('If-Match')])).toEqual([[{ lane_id: 'l3', role: 'A' }, '"1"'], [{ lane_id: 'l2', role: null }, '"1"']]);
   });
 
+  it('an S a lane carries on a map set to ACI has its button on that lane alone, pressed, and a press takes it back (3.7, review m2)', async () => {
+    const sent = fakeApi({ 'PUT /api/steps/s3/raci': { json: replyOf(map({ raci: [] })) } });
+    const { panel } = await openPanel('s3', { raci: [{ step_id: 's3', lane_id: 'l2', role: 'S' }] });
+    const lettersOf = (lane: string) => [...panel.querySelectorAll(`[data-testid^="raci-${lane}-"]`)].map((button) => `${button.textContent}${button.getAttribute('aria-pressed') === 'true' ? ' *' : ''}`);
+    // The letter keeps its place in A, S, C, I; the lane without it is offered the letters of the map only, which the host takes.
+    expect([lettersOf('l2'), lettersOf('l3')]).toEqual([['A', 'S *', 'C', 'I'], ['A', 'C', 'I']]);
+    expect(within(panel).getByTestId('raci-l2-S')).toHaveAccessibleName('Soutient : Comptabilité');
+    await userEvent.click(within(panel).getByTestId('raci-l2-S'));
+    expect(callsTo(sent, 'PUT', '/api/steps/s3/raci').map((call) => call.body)).toEqual([{ lane_id: 'l2', role: null }]);
+  });
+
   it('closes on Escape and on a press outside it, not on the release of a key', async () => {
     const { editor } = await openPanel('s3');
     fireEvent.keyUp(document.body, { key: 'Escape' });
@@ -95,6 +106,26 @@ describe('the Matrix button and the matrix (B-2.1-32, B-2.11-14, B-2.11-18, B-6-
     ]);
     expect(within(dialog).getByText('A', { selector: 'td' })).toHaveClass('raci-cell', 'raci-cell--A');
     expect(within(dialog).getByTestId('raci-matrix-legend')).toHaveTextContent('R : réalise · A : approuve · C : consulté · I : informé');
+  });
+
+  it('the legend says the S a step carries on a map set to ACI, at its place, as the matrix shows it (3.7, E.4)', async () => {
+    const { editor } = await showEditor(map({ raci: [{ step_id: 's3', lane_id: 'l2', role: 'A' }, { step_id: 's2', lane_id: 'l3', role: 'S' }] }));
+    act(() => {
+      editor.floating.getState().open({ kind: 'matrix' });
+    });
+    const dialog = screen.getByTestId('raci-matrix');
+    expect(within(dialog).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
+      ['VIS-E002', 'Vérifier la demande', 'R', '', 'S'], ['VIS-E003', 'Conforme ?', 'R', 'A', ''],
+    ]);
+    expect(within(dialog).getByTestId('raci-matrix-legend').textContent).toBe('R : réalise · A : approuve · S : soutient · C : consulté · I : informé');
+  });
+
+  it('the legend leaves out an S the matrix does not show: on the lane of its step, or on a step without RACI (3.7, E.4)', async () => {
+    const { editor } = await showEditor(map({ raci: [{ step_id: 's3', lane_id: 'l2', role: 'A' }, { step_id: 's2', lane_id: 'l1', role: 'S' }, { step_id: 's1', lane_id: 'l3', role: 'S' }] }));
+    act(() => {
+      editor.floating.getState().open({ kind: 'matrix' });
+    });
+    expect(screen.getByTestId('raci-matrix-legend').textContent).toBe('R : réalise · A : approuve · C : consulté · I : informé');
   });
 
   it('copies the table for Excel or PowerPoint and says so (B-2.11-15)', async () => {
@@ -140,6 +171,16 @@ describe('the head of the RACI panel and the legend of the matrix, by the langua
       editor.floating.getState().open({ kind: 'matrix' });
     });
     expect(screen.getByTestId('raci-matrix-legend').textContent).toBe('R：実行者・A：承認者・C：相談先・I：報告先');
+  });
+
+  it.each([['ja', 'R：実行者・A：承認者・S：支援者・C：相談先・I：報告先'], ['en', 'R: responsible · A: accountable · S: supports · C: consulted · I: informed']])('the S of a map set to ACI in the legend, in %s (3.7, E.4)', async (language, legend) => {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    const { editor } = await showEditor(map({ raci: [{ step_id: 's3', lane_id: 'l2', role: 'S' }] }));
+    act(() => {
+      editor.floating.getState().open({ kind: 'matrix' });
+    });
+    expect(screen.getByTestId('raci-matrix-legend').textContent).toBe(legend);
   });
 });
 

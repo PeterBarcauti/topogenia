@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "Čtení může být méně přesné. Odeslat můžete i tak.",
+      "small": "Fotografie {{number}} je malá: přistupte blíž k tabuli.",
+      "dark": "Fotografie {{number}} je tmavá: osvětlete tabuli.",
+      "blurred": "Fotografie {{number}} je rozmazaná: držte zařízení v klidu."
+    }
+  }
+}

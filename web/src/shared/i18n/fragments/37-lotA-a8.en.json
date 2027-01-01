@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Link an image…",
+      "menu": "Image “{{name}}”",
+      "open": "Open",
+      "move": "Change step…",
+      "to_step": "Link to a step…",
+      "also": "Also under another step…",
+      "document": "Link to the document “{{name}}”",
+      "no_document": "Unlink from the document",
+      "detach": "Unlink from the step",
+      "remove": "Remove the image",
+      "add": "Link an image to {{code}}",
+      "add_column": "Link an image to a step of the column",
+      "file": "Image to link",
+      "titles": {
+        "choose": "Link an image",
+        "files": "Link the image dropped",
+        "move": "Change step",
+        "also": "Also show under another step"
+      },
+      "step": "Step",
+      "step_hint": "Code or number: 8, E008",
+      "confirm": "Link",
+      "unknown": "No step with this code.",
+      "without_content": "This step cannot carry an image.",
+      "screenshot": "Screenshot",
+      "done": {
+        "associated_one": "Image linked to {{code}}.",
+        "associated_other": "{{count}} images linked to {{code}}.",
+        "moved": "Image moved under {{code}}.",
+        "also": "Image also shown under {{code}}.",
+        "document": "Image linked to the document.",
+        "no_document": "Image unlinked from the document.",
+        "detached": "Image unlinked from its step.",
+        "removed": "Image removed."
+      },
+      "stale": "The map changed meanwhile and was read again. Repeat the gesture.",
+      "gone": "This step is no longer on the map."
+    }
+  }
+}

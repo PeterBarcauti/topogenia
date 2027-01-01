@@ -1,5 +1,5 @@
 // scenes-36.ts
-// The captures of the 3.6: the summary sheet of the target state (70); then, on a fresh sample, the translations and the change of the language of origin (26, 72), a sheet read in another language (69), the images joined and the workshop notes of a map (74, 68), the exports of that annotated map (75, 57, 67), a batch of translations pasted (71), the package and the copy « Compatible 3.5 » (25, 76, 30), the whiteboard read (73).
+// The captures of the 3.6: the summary sheet of the target state (70); then, on a fresh sample, the translations and the change of the language of origin (26, 72), a sheet read in another language (69), the images joined and the workshop notes of a map (74, 68), the exports of that annotated map (75, 57, 67), a batch of translations pasted (71), the package as its export opens (25), the copy « Compatible 3.5 » (76), a package read before its import (30), the whiteboard read (73).
 
 import type { Locator, Page } from '@playwright/test';
 import type { Api, ProjectRead } from '../../e2e/support/api.ts';
@@ -321,14 +321,15 @@ async function pastedBatch(page: Page, mapId: string): Promise<void> {
   });
 }
 
-/** What a computer still in 3.5 may receive: the package and the copy of the project, « Compatible 3.5 » ticked and what they leave out told (captures 25 and 76). */
+/** The package of the project as its export opens, its milestones taken (capture 25); then what a computer still in 3.5 may receive: the copy of the project, « Compatible 3.5 » ticked and what it leaves out told (capture 76). */
 async function compatibleFiles(page: Page): Promise<void> {
   await capture(page, '25-export-paquet', async () => {
     await runFromFileMenu(page, 'file.export');
     await expect(page.getByTestId('export-package-without-people')).toBeChecked();
     await expect(page.getByTestId('export-package-with-milestones')).toBeChecked();
-    await page.getByTestId('export-package-compatible-35').check();
-    await expect(page.getByTestId('export-package-left-out')).toBeVisible();
+    // The export as it opens: « Compatible 3.5 » is left unticked, so that the milestones ticked are those the package takes (the list of what a 3.5 leaves out is capture 76).
+    await expect(page.getByTestId('export-package-compatible-35')).not.toBeChecked();
+    await expect(page.getByTestId('export-package-left-out')).toHaveCount(0);
     await shot(page, '25-export-paquet');
     await page.getByTestId('export-package-cancel').click();
   });

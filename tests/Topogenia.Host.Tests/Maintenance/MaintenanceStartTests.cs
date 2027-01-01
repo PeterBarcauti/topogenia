@@ -25,7 +25,7 @@ namespace Topogenia.Host.Tests.Maintenance;
 /// </summary>
 public sealed class MaintenanceStartTests(ApiHosts hosts) : IClassFixture<ApiHosts>
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan Patience = ReadRace.Patience;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Görsel ilişkilendir…",
+      "menu": "“{{name}}” görseli",
+      "open": "Aç",
+      "move": "Adımı değiştir…",
+      "to_step": "Bir adımla ilişkilendir…",
+      "also": "Başka bir adımla da…",
+      "document": "“{{name}}” belgesine bağla",
+      "no_document": "Belge bağını kaldır",
+      "detach": "Adımdan ayır",
+      "remove": "Görseli kaldır",
+      "add": "{{code}} adımıyla görsel ilişkilendir",
+      "add_column": "Sütundaki bir adımla görsel ilişkilendir",
+      "file": "İlişkilendirilecek görsel",
+      "titles": {
+        "choose": "Görsel ilişkilendir",
+        "files": "Bırakılan görseli ilişkilendir",
+        "move": "Adımı değiştir",
+        "also": "Başka bir adımla da ilişkilendir"
+      },
+      "step": "Adım",
+      "step_hint": "Kod veya numara: 8, E008",
+      "confirm": "İlişkilendir",
+      "unknown": "Bu kodda adım yok.",
+      "without_content": "Bu adım görsel taşıyamaz.",
+      "screenshot": "Ekran görüntüsü",
+      "done": {
+        "associated_one": "Görsel {{code}} adımıyla ilişkilendirildi.",
+        "associated_other": "{{count}} görsel {{code}} adımıyla ilişkilendirildi.",
+        "moved": "Görsel {{code}} adımına taşındı.",
+        "also": "Görsel {{code}} adımıyla da ilişkilendirildi.",
+        "document": "Görsel belgeye bağlandı.",
+        "no_document": "Görselin belge bağı kaldırıldı.",
+        "detached": "Görsel adımından ayrıldı.",
+        "removed": "Görsel kaldırıldı."
+      },
+      "stale": "Harita bu arada değişti ve yeniden okundu. İşlemi yeniden yapın.",
+      "gone": "Bu adım artık haritada değil."
+    }
+  }
+}

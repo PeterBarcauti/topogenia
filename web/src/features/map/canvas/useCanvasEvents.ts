@@ -1,11 +1,13 @@
 // useCanvasEvents.ts
-// What the pointer does on the canvas: choose, drag and drop, click and double click, a second click that names, link, the context menus, the point aimed (annex B 2.3, 2.4, AR-151).
+// What the pointer does on the canvas: choose, drag and drop, click and double click, a second click that names, link, the context menus, the point aimed (annex B 2.3, 2.4, AR-151); a file of the desk dropped on a step (3.7, lot A).
 
 import { useEffect, useMemo, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { useReactFlow, type Connection, type EdgeChange, type NodeChange, type OnConnectEnd, type XYPosition } from '@xyflow/react';
 import { useStore } from 'zustand';
 import type { Schema } from '../../../api/client.ts';
 import { paths } from '../../../app/router.ts';
+import { stepDropHandlers } from '../documents/associateDrop.ts';
+import { showStepDocuments } from '../documents/readingModel.ts';
 import { analysisMarksOf } from '../model/analysis.ts';
 import { DOUBLE_CLICK_MS } from '../model/geometry/constants.ts';
 import type { Point } from '../model/geometry/grid.ts';
@@ -178,6 +180,8 @@ function clickHandlers(editor: MapEditor, map: MapView, toFlow: (point: Point) =
       const step = node.type === 'step' ? stepOf(node.id) : undefined;
       if (step === undefined) return;
       const { mode } = editor.store.getState();
+      // The reading window of the documents open, a plain click on a step shows its documents (3.7, lot A, decision D3).
+      if (mode !== 'link' && !event.shiftKey && !event.ctrlKey && !event.metaKey) showStepDocuments(map, step.id);
       if (mode === 'link' || press.touch || (canEdit && editor.preferences.getState().showRaci)) activateStep(editor, step.id, { x: event.clientX, y: event.clientY });
       else chooseStep(editor, step, event, press, canEdit);
     },
@@ -216,7 +220,11 @@ function clickHandlers(editor: MapEditor, map: MapView, toFlow: (point: Point) =
   };
 }
 
-/** The context menus of the steps, the selection, the flows and the background, and the point under the pointer (annex B 2.4, B-2.7-20). */
+/**
+ * The context menus of the steps, the selection, the flows and the background, and the point under the pointer (annex B
+ * 2.4, B-2.7-20); with them, handed to React Flow the same way, a file of the desk held over a step and dropped on it,
+ * which links its images to that step (3.7, lot A, decision D4).
+ */
 export function useMenus(editor: MapEditor, map: MapView) {
   const flow = useReactFlow<MapNode, FlowEdge>();
   // Two places the handlers write and the keyboard reads, never drawn: kept by the canvas for its whole life.
@@ -237,6 +245,7 @@ function menuHandlers(editor: MapEditor, map: MapView, toFlow: (point: Point) =>
   };
   return {
     pointer,
+    ...stepDropHandlers(editor, map, toFlow),
     onNodeContextMenu: (event: MouseEvent, node: MapNode) => {
       event.preventDefault();
       if (node.type !== 'step') return;

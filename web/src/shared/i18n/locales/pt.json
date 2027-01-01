@@ -676,7 +676,11 @@
     "ime_typing": "Introdução por conversão",
     "ime_typing_help": "Quando «Introdução por conversão» está ativada, uma letra escrita na etapa escolhida inicia o nome através da conversão. Esta definição não ativa nem desativa o método de introdução do sistema.",
     "notes": "Notas ({{count}})",
-    "notes_help": "Mostra ou oculta as notas neste dispositivo. Nada é eliminado."
+    "notes_help": "Mostra ou oculta as notas neste dispositivo. Nada é eliminado.",
+    "workshop": "Oficina",
+    "documents": "Documentos",
+    "documents_help": "Mostra ou oculta a faixa de documentos neste dispositivo. Nada é eliminado.",
+    "notes_none": "Nenhuma nota neste mapa."
   },
   "menu": {
     "step": "Menu da etapa",
@@ -832,7 +836,10 @@
       "lever_marque": "remoção da marca «a verificar»",
       "joindre_image": "nova imagem",
       "retirer_image": "remoção de imagem",
-      "remplacer_image": "substituição de imagem"
+      "remplacer_image": "substituição de imagem",
+      "lier_image": "ligação de uma imagem a uma etapa",
+      "associer_image": "imagem mostrada também noutra etapa",
+      "detailler_photo": "detalhe preenchido a partir de uma foto"
     }
   },
   "command": {
@@ -1184,6 +1191,18 @@
       "correct": "Corrigir a tradução: {{text}}",
       "confirm": "Confirmar a tradução: {{text}}",
       "follows_lane": "Segue o nome da raia, que é traduzido no mapa."
+    },
+    "images": {
+      "title": "Imagens da etapa",
+      "of": "Imagens de «{{name}}»",
+      "open": "Abrir a imagem «{{image}}»",
+      "link": "Ligar uma imagem",
+      "link_to": "Ligar uma imagem a «{{name}}»",
+      "link_this": "Ligar «{{image}}» a «{{name}}»",
+      "choice": "Imagens da etapa sem documento",
+      "unlink": "Desligar «{{image}}» de «{{name}}»",
+      "add": "Adicionar uma imagem",
+      "add_to": "Adicionar uma imagem a «{{name}}»"
     }
   },
   "translations": {
@@ -1472,7 +1491,8 @@
       "other": "O fornecedor recusou o pedido.",
       "ceiling_refused": "O fornecedor recusa este limite de resposta: baixe-o.",
       "invalid_reply": "O serviço respondeu, mas não como um modelo: verifique o conector, a porta e o modelo.",
-      "declined": "O modelo recusou responder ao teste."
+      "declined": "O modelo recusou responder ao teste.",
+      "account_refused": "O fornecedor recusa a esta conta o acesso ao modelo: isto resolve-se junto do fornecedor, não nas definições da IA."
     },
     "save": "Guardar",
     "saved": "Definições da IA guardadas.",
@@ -1639,7 +1659,8 @@
         "other": "O pedido falhou: tente novamente.",
         "ceiling_refused": "O fornecedor recusa o limite de resposta das definições da IA: o administrador tem de o baixar.",
         "sheet_unsaved": "Uma entrada da ficha não está guardada: nada é enviado.",
-        "sheet_lost": "Algumas notas desta ficha não foram guardadas. Volte a abrir a ficha para as verificar."
+        "sheet_lost": "Algumas notas desta ficha não foram guardadas. Volte a abrir a ficha para as verificar.",
+        "account_refused": "O fornecedor recusa a esta conta o acesso ao modelo: isto resolve-se junto do fornecedor, não nas definições da IA."
       },
       "retry": "Tentar novamente",
       "copy_paste_done_one": "Instrução copiada ({{count}} carácter). Cole-a na sua IA e depois cole a resposta abaixo.",
@@ -1692,7 +1713,8 @@
         "share": "proporção de casos",
         "headcount": "efetivo",
         "value_class": "valor para o cliente",
-        "needs_review": "a verificar"
+        "needs_review": "a verificar",
+        "attachment": "imagens"
       },
       "warnings": {
         "step_kept": "{{code}} está detalhada: mantém-se, com o seu mapa.",
@@ -1728,7 +1750,9 @@
         "detailed": "etapa detalhada",
         "detailed_sheet": "etapa detalhada, a ficha não é mantida",
         "carried": "As etapas mantidas conservam a ficha e as traduções, trazidas do mapa de origem.",
-        "ask_admin": "Só um administrador pode criar um projeto: transfira o .pmap e envie-o a um administrador."
+        "ask_admin": "Só um administrador pode criar um projeto: transfira o .pmap e envie-o a um administrador.",
+        "images_one": "{{count}} imagem",
+        "images_other": "{{count}} imagens"
       },
       "translation": {
         "summary_one": "{{count}} texto traduzido para {{language}}, apresentado no mapa.",
@@ -1748,7 +1772,11 @@
       },
       "open_pain_point": "Abrir a ficha onde figura «{{label}}»",
       "switched_to_copy": "Já não é chamada nenhuma IA: este pedido passa a copiar e colar.",
-      "file_read_encoding": "«{{name}}» lido para o campo ({{encoding}})."
+      "file_read_encoding": "«{{name}}» lido para o campo ({{encoding}}).",
+      "capture_offer": {
+        "text": "Foto de um quadro? A captura de um quadro guarda também as notas escritas fora das caixas, no mapa de um novo projeto.",
+        "open": "Abrir a captura de um quadro"
+      }
     },
     "report": {
       "request": "Redige o relatório deste mapa.",
@@ -2203,7 +2231,8 @@
       "detail": "Ver o mapa detalhado",
       "surface": "Voltar ao mapa superior",
       "comment": "Comentário da etapa",
-      "comment_flow": "Comentário da passagem"
+      "comment_flow": "Comentário da passagem",
+      "document": "Documento da etapa"
     },
     "comment": {
       "label": "Comentário de apresentação: {{step}}",
@@ -2328,6 +2357,16 @@
       "silent_other": "{{count}} frases não serão lidas em voz alta.",
       "detail": "Algumas frases não serão lidas em voz alta: o seu texto mistura dois idiomas, um comentário não tem linha no idioma mostrado ou este computador não tem voz para o idioma delas. A legenda permanecerá visível.",
       "mark": "Esta frase não é lida em voz alta."
+    },
+    "document": {
+      "none": "Esta etapa não tem documento.",
+      "region": "Documentos da etapa {{code}} {{label}}",
+      "previous": "Documento anterior",
+      "next": "Documento seguinte",
+      "close": "Fechar o documento",
+      "position": "{{current}} de {{total}}",
+      "loading": "A ler a imagem…",
+      "failed": "Não foi possível ler a imagem."
     }
   },
   "bpmn": {
@@ -2411,7 +2450,9 @@
     "alone_note": "Sem uma única etapa escolhida (senão, a tecla começa o seu nome)",
     "type_key": "uma letra",
     "search_keys": "Na pesquisa: seguinte; com Shift, anterior; Esc fecha",
-    "saved_shared": "Guardar um projeto ligado no seu ficheiro; caso contrário, lembrar que está tudo guardado"
+    "saved_shared": "Guardar um projeto ligado no seu ficheiro; caso contrário, lembrar que está tudo guardado",
+    "notes": "Mostrar ou ocultar as notas",
+    "documents": "Mostrar ou ocultar os documentos"
   },
   "search": {
     "command_help": "Pesquisar no projeto",
@@ -2510,7 +2551,17 @@
     "progress": "Progresso",
     "too_many_maps_below": "Mais de {{max}} mapas: abra um mapa detalhado de um nível inferior e escolha «{{scope}}».",
     "too_many_pages_top": "Mais de {{max}} páginas: desmarque as fichas.",
-    "rules_annex": "Anexo: regras citadas"
+    "rules_annex": "Anexo: regras citadas",
+    "with_documents": "Com os documentos",
+    "documents": "Documentos",
+    "documents_of": "Documentos · {{map}}",
+    "fact_step": "Etapa",
+    "fact_image": "Imagem",
+    "fact_document": "Documento",
+    "map_image": "Imagem do mapa",
+    "held_image": "Imagem de um documento por arrumar",
+    "image_unreadable": "Imagem ilegível: não foi possível escrevê-la neste PDF.",
+    "reading_image": "Imagem {{index}} de {{total}}"
   },
   "rules": {
     "status": {
@@ -2795,7 +2846,7 @@
     "webm_fallback": "A codificação MP4 (H.264) não está disponível neste computador: o vídeo será guardado como WebM (.webm).",
     "unsupported": "Este navegador não oferece nenhum codificador de vídeo compatível.",
     "failed": "A geração do vídeo foi interrompida por um erro do codificador.",
-    "progress": "Geração em curso: {{percent}} % ({{current}} / {{total}} imagens)",
+    "progress": "Geração em curso: {{percent}}% ({{current}} / {{total}} imagens)",
     "voice": {
       "label": "Com a voz",
       "hint": "Voz do Windows escolhida para a apresentação: {{name}}.",
@@ -3077,6 +3128,22 @@
         "model_no_images": "O modelo configurado não lê imagens: escolha outro nas definições da IA.",
         "next": "Nada foi criado: tente novamente ou utilize copiar e colar abaixo."
       }
+    },
+    "quality": {
+      "title": "A leitura pode ser menos precisa. Pode enviar mesmo assim.",
+      "small": "Foto {{number}} pequena: aproxime-se do quadro.",
+      "dark": "Foto {{number}} escura: ilumine o quadro.",
+      "blurred": "Foto {{number}} desfocada: mantenha o dispositivo imóvel."
+    },
+    "brief": {
+      "help": "Até {{max}} fotos do mesmo quadro (JPEG, PNG ou WebP), reduzidas neste computador. Nada é enviado antes de «Enviar».",
+      "details": "O que é enviado de uma foto",
+      "closed": {
+        "no_provider": "Nenhum fornecedor de IA está configurado (definições da IA).",
+        "no_images": "O fornecedor de IA configurado não lê imagens.",
+        "classification_refused": "As definições da IA não autorizam o envio de um projeto «{{classification}}»."
+      },
+      "paste_help": "Copie a instrução, entregue-a com a foto à IA da sua escolha e cole a resposta. A foto segue para essa IA; o $t(app.name) não envia nada."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "Nenhuma imagem anexada a este mapa.",
     "kinds": {
       "photo": "Foto",
-      "diagram": "Esquema"
+      "diagram": "Esquema",
+      "document": "Documento"
     },
     "join": {
       "photo": "Anexar uma foto…",
@@ -3186,5 +3254,97 @@
     "menu_map": "Guardar o mapa aberto (.pmap)…",
     "short_project": "Transferir (.pmap)…",
     "short_map": "Guardar como .pmap…"
+  },
+  "documents": {
+    "strip": "Documentos das etapas",
+    "title": "Documentos",
+    "count_one": "{{count}} imagem",
+    "count_other": "{{count}} imagens",
+    "thumb": "{{name}}, etapa {{code}} {{label}}",
+    "thumb_map": "{{name}}, imagem do mapa",
+    "thumb_held": "{{name}}, documento por arrumar",
+    "pile_one": "Ver a imagem da coluna",
+    "pile_other": "Ver as {{count}} imagens da coluna",
+    "map_lot": "Imagens do mapa",
+    "tray": "Imagens da coluna",
+    "reading": {
+      "previous": "Documento anterior da etapa",
+      "next": "Documento seguinte da etapa",
+      "fit": "Página inteira",
+      "side": "Mudar de lado (setas: mover)",
+      "size": "Redimensionar (setas)",
+      "full": "Ecrã inteiro",
+      "close": "Fechar (Esc)",
+      "view": "Imagem (setas: mover)",
+      "empty": "Nenhum documento para esta etapa.",
+      "add": "Associar uma imagem…",
+      "failed": "Não foi possível ler a imagem.",
+      "of_map": "imagem do mapa",
+      "held": "documento por arrumar"
+    },
+    "link": {
+      "associate": "Associar uma imagem…",
+      "menu": "Imagem «{{name}}»",
+      "open": "Abrir",
+      "move": "Mudar de etapa…",
+      "to_step": "Associar a uma etapa…",
+      "also": "Também a outra etapa…",
+      "document": "Ligar ao documento «{{name}}»",
+      "no_document": "Desligar do documento",
+      "detach": "Separar da etapa",
+      "remove": "Remover a imagem",
+      "add": "Associar uma imagem a {{code}}",
+      "add_column": "Associar uma imagem a uma etapa da coluna",
+      "file": "Imagem a associar",
+      "titles": {
+        "choose": "Associar uma imagem",
+        "files": "Associar a imagem largada",
+        "move": "Mudar de etapa",
+        "also": "Associar também a outra etapa"
+      },
+      "step": "Etapa",
+      "step_hint": "Código ou número: 8, E008",
+      "confirm": "Associar",
+      "unknown": "Nenhuma etapa com este código.",
+      "without_content": "Esta etapa não pode conter imagem.",
+      "screenshot": "Captura de ecrã",
+      "done": {
+        "associated_one": "Imagem associada a {{code}}.",
+        "associated_other": "{{count}} imagens associadas a {{code}}.",
+        "moved": "Imagem colocada em {{code}}.",
+        "also": "Imagem associada também a {{code}}.",
+        "document": "Imagem ligada ao documento.",
+        "no_document": "Imagem desligada do documento.",
+        "detached": "Imagem separada da sua etapa.",
+        "removed": "Imagem removida."
+      },
+      "stale": "O mapa mudou entretanto e acaba de ser relido. Repita a ação.",
+      "gone": "Esta etapa já não está no mapa.",
+      "already": "Esta etapa já mostra esta imagem."
+    },
+    "map_pile_one": "Ver a imagem do mapa",
+    "map_pile_other": "Ver as {{count}} imagens do mapa"
+  },
+  "photo_detail": {
+    "button": "Detalhar a partir de uma foto",
+    "reason": {
+      "no_step": "Selecione uma única etapa que possa ser detalhada.",
+      "max_depth": "Nível máximo atingido: esta etapa não pode ser detalhada.",
+      "frame_open": "Conclua primeiro o quadro aberto neste detalhe."
+    },
+    "title": "Detalhe de «{{label}}» a partir de uma foto",
+    "warning": "A leitura de uma foto pode enganar-se. Reveja a pré-visualização antes de escrever.",
+    "target": "Etapa: {{code}} · {{label}}",
+    "lanes": "Raias",
+    "lane_matched": "{{name}}: raia «{{matched}}» do mapa",
+    "lane_new": "{{name}}: nova raia",
+    "lane_review": "a verificar",
+    "replaced": "O detalhe atual será substituído. Etapas: {{steps}} · Mapas: {{maps}} · Notas: {{notes}} · Imagens: {{images}}. Ctrl+Z repõe-no, a partir do mapa da etapa.",
+    "keep_photo_one": "Manter a foto com o detalhe",
+    "keep_photo_other": "Manter as fotos com o detalhe",
+    "photo_refused": "Desmarque a caixa para preencher o detalhe sem a foto.",
+    "fill": "Preencher o detalhe",
+    "replace": "Substituir o detalhe",
+    "done": "Detalhe preenchido. Etapas: {{steps}}. Para anular: suba ao mapa da etapa ({{up}}) e depois {{undo}}."
   }
 }

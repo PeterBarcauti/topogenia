@@ -1,5 +1,5 @@
 // MapScreen.tsx
-// The screen of a map: its reading and its failure, the project declared to the header, the language it is shown in and the lock of its version of origin, the ribbon, the banners of a reader, of a translation, of a deep map and of the link mode, the canvas with its side panel, one docked at a time, the floating element, the frame watched (annex B 2.1, 2.9, B 4, B-7-13, B-7-16, ADR 083).
+// The screen of a map: its reading and its failure, the project declared to the header, the language it is shown in and the lock of its version of origin, the ribbon, the banners of a reader, of a translation, of a deep map and of the link mode, the canvas over the strip of the documents (3.7) with its side panel, one docked at a time, the floating element, the frame watched (annex B 2.1, 2.9, B 4, B-7-13, B-7-16, ADR 083).
 
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Eye, Lock, Sparkles } from 'lucide-react';
@@ -20,6 +20,8 @@ import { followTranslationRun, leaveTranslationRuns, stopTranslationRun } from '
 import { BpmnView } from './bpmn/view/BpmnView.tsx';
 import { Canvas } from './canvas/Canvas.tsx';
 import { Ribbon } from './chrome/Ribbon.tsx';
+import { DocumentStrip } from './documents/DocumentStrip.tsx';
+import { ReadingWindow } from './documents/ReadingWindow.tsx';
 import { untranslatedOn } from './model/mapLayout.ts';
 import { NoteStrip } from './notes/NoteStrip.tsx';
 import { MapFloating } from './panels/MapFloating.tsx';
@@ -209,7 +211,11 @@ export function MapScreen({ mapId, admin = false, languages = [], desktop = fals
         <MapBanners map={map} />
         <NoteStrip map={map} />
         <div className="map-workspace">
-          {bpmn ? <BpmnView map={map} /> : <Canvas map={map} showCodes={showCodes} alwaysShowPictos={alwaysShowPictos} />}
+          <div className="map-stage">
+            {bpmn ? <BpmnView map={map} /> : <Canvas map={map} showCodes={showCodes} alwaysShowPictos={alwaysShowPictos} />}
+            <DocumentStrip map={map} />
+            <ReadingWindow map={map} />
+          </div>
           <MapSidePanel />
         </div>
         <MapFloating />

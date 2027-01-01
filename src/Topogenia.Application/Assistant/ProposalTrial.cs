@@ -27,6 +27,9 @@ public static class ProposalTrial
     /// <summary>The field of a step or a flow removed whose notes go with it.</summary>
     public const string NotesField = "note";
 
+    /// <summary>The field of a step removed whose images go with it (3.7, lot A, cadrage R7): those linked to it, to the trash in its batch.</summary>
+    public const string AttachmentsField = "attachment";
+
     private const string StepKind = "step";
     private const string FlowKind = "flow";
 
@@ -84,6 +87,8 @@ public static class ProposalTrial
             fields.Add(SheetField);
         if ((kind == StepKind && workspace.NotesOfStep(id).Count > 0) || (kind == FlowKind && workspace.NotesOfFlow(id).Count > 0))
             fields.Add(NotesField);
+        if (kind == StepKind && workspace.AttachmentsOfStep(id).Count > 0)
+            fields.Add(AttachmentsField);
         if (commented.Contains(id))
             fields.Add(kind == StepKind ? PresentationCommentRules.ObjectType : FlowPresentationCommentRules.ObjectType);
         return fields;

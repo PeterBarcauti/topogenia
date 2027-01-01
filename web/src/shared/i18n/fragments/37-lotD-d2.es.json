@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "El proveedor niega a esta cuenta el acceso al modelo: esto se resuelve con el proveedor, no en la configuración de la IA."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "El proveedor niega a esta cuenta el acceso al modelo: esto se resuelve con el proveedor, no en la configuración de la IA."
+      }
+    }
+  }
+}

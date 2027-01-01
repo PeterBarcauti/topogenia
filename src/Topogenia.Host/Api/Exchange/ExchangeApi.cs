@@ -45,7 +45,7 @@ public sealed class ExchangeApi(PackageExport export, PackageImport import)
     /// </summary>
     public const string ContentHashHeader = "X-Package-Content-Sha256";
 
-    /// <summary>The header of the reply of an export that gives the version of the format of its package, `2.1` to `2.6` (lot 13, cadrage 5.2).</summary>
+    /// <summary>The header of the reply of an export that gives the version of the format of its package, `2.1` to `2.7` (lot 13, cadrage 5.2; 3.7, lot A).</summary>
     public const string FormatVersionHeader = "X-Package-Format-Version";
 
     /// <summary>

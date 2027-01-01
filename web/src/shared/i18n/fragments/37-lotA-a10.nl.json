@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Met de documenten",
+    "documents": "Documenten",
+    "documents_of": "Documenten · {{map}}",
+    "fact_step": "Stap",
+    "fact_image": "Afbeelding",
+    "fact_document": "Document",
+    "map_image": "Afbeelding van de kaart",
+    "held_image": "Afbeelding van een in te delen document",
+    "image_unreadable": "Onleesbare afbeelding: ze kon niet in deze PDF worden geschreven.",
+    "reading_image": "Afbeelding {{index}} van {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Document van de stap"
+    },
+    "document": {
+      "none": "Deze stap heeft geen document.",
+      "region": "Documenten van stap {{code}} {{label}}",
+      "previous": "Vorig document",
+      "next": "Volgend document",
+      "close": "Document sluiten",
+      "position": "{{current}} van {{total}}",
+      "loading": "Afbeelding wordt gelezen…",
+      "failed": "De afbeelding kon niet worden gelezen."
+    }
+  }
+}

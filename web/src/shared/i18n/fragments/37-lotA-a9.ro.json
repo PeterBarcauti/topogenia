@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Imaginile pasului",
+      "of": "Imaginile documentului „{{name}}”",
+      "open": "Deschidere imagine „{{image}}”",
+      "link": "Legare imagine",
+      "link_to": "Legare imagine de „{{name}}”",
+      "link_this": "Legare „{{image}}” de „{{name}}”",
+      "choice": "Imaginile pasului fără document",
+      "unlink": "Dezlegare „{{image}}” de „{{name}}”",
+      "add": "Adăugare imagine",
+      "add_to": "Adăugare imagine la „{{name}}”"
+    }
+  }
+}

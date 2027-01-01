@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { fileOf, heic, png } from '../../../test/capturePhotos.ts';
 import { captureDownloads } from '../../../test/downloads.ts';
-import { settleTexts, showEditor } from '../../../test/editor.tsx';
+import { memoryStorage, settleTexts, showEditor, showEditorWith } from '../../../test/editor.tsx';
 import { callsTo, fakeApi, type FakeReply, type FakeRoutes } from '../../../test/fakeApi.ts';
 import { MAP_ID, replyOf } from '../../../test/maps.ts';
 import { imageOf, MAP_RIGHTS, notedMap, notesInFrench } from '../../../test/workshopNotes.ts';
@@ -59,7 +59,8 @@ afterEach(() => {
 
 async function openImages(map: ReturnType<typeof notedMap>, routes: FakeRoutes) {
   const sent = fakeApi(routes);
-  const shown = await showEditor(map);
+  // The strip of the documents (3.7), which reads the images it shows, is hidden here: these essays count what the dialog sends; the strip has its own.
+  const shown = await showEditorWith({ storage: memoryStorage({ 'app.showDocuments': '0' }) }, map);
   fireEvent.click(screen.getByTestId('note-strip-images'));
   return { ...shown, sent };
 }
@@ -73,7 +74,9 @@ describe('an image joined', () => {
     fireEvent.click(screen.getByTestId('attachments-join-diagram'));
     choose(fileOf('Schéma du mur.png', png(6000, 4000), 'image/png'));
     await waitFor(() => { expect(screen.getAllByTestId('attachment')).toHaveLength(2); });
-    expect(drawn).toEqual([{ width: 6000, height: 4000, type: 'image/png', painted: false }]);
+    // The image as it leaves, then its thumbnail (3.7, lot A): a WebP of 520 pixels at most, sent for the image the host just named.
+    await waitFor(() => { expect(callsTo(sent, 'PUT', '/api/attachments/i2/thumbnail')).toHaveLength(1); });
+    expect(drawn).toEqual([{ width: 6000, height: 4000, type: 'image/png', painted: false }, { width: 520, height: 347, type: 'image/webp', painted: false }]);
     const call = callsTo(sent, 'POST', PATH)[0];
     expect([call?.query.get('kind'), call?.headers.get('X-File-Name'), (call?.body as Blob).type]).toEqual(['diagram', encodeURIComponent('Schéma du mur.png'), 'image/png']);
     expect(screen.getAllByTestId('attachment-open').map((button) => [button.textContent, button.querySelector('bdi') !== null])).toEqual([['i1.png', true], ['Schéma du mur.png', true]]);

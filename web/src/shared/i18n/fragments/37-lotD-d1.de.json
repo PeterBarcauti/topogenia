@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "capture_offer": {
+        "text": "Foto einer Tafel? Die Tafelerfassung behält auch die Notizen außerhalb der Kästen, auf der Karte eines neuen Projekts.",
+        "open": "Tafelerfassung öffnen"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "La lectura puede ser menos precisa. Puedes enviar de todos modos.",
+      "small": "Foto {{number}} pequeña: acércate a la pizarra.",
+      "dark": "Foto {{number}} oscura: ilumina la pizarra.",
+      "blurred": "Foto {{number}} borrosa: mantén el dispositivo inmóvil."
+    }
+  }
+}

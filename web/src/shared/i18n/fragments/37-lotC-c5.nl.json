@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "Het lezen kan minder nauwkeurig zijn. U kunt toch versturen.",
+      "small": "Foto {{number}} is klein: ga dichter bij het bord staan.",
+      "dark": "Foto {{number}} is donker: verlicht het bord.",
+      "blurred": "Foto {{number}} is onscherp: houd het toestel stil."
+    }
+  }
+}

@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Cette carte a déjà {max} notes. Supprimez-en une pour en ajouter une autre.",
   "NOTES_PROJET_LIMITE": "Ce projet a déjà {max} notes. Supprimez-en une pour en ajouter une autre.",
   "PIECE_TROP_GROSSE": "La pièce jointe dépasse 10 Mo. Choisissez une image plus petite.",
-  "PIECES_LIMITE": "Ce projet a déjà 20 pièces jointes. Retirez-en une pour en joindre une autre.",
+  "PIECES_LIMITE": "Ce projet a déjà {max} pièces jointes. Retirez-en une pour en joindre une autre.",
   "PIECES_VOLUME": "Les pièces jointes de ce projet, jalons compris, dépasseraient 60 Mo. Choisissez une image plus petite. Une pièce retirée garde sa place jusqu'à la purge automatique.",
   "PIECE_FORMAT": "La pièce jointe doit être une image PNG, JPEG ou WebP. Choisissez un fichier dans l'un de ces formats.",
   "JALON_ILLISIBLE": "Le contenu de ce jalon ne peut pas être relu : il a peut-être été abîmé. Les autres jalons restent utilisables.",

@@ -27,6 +27,8 @@
     <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/StaleDatabases.cs" Link="Infrastructure/Shared/StaleDatabases.cs" />
     <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/ModelLock.cs" Link="Infrastructure/Shared/ModelLock.cs" />
     <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/FixedClock.cs" Link="Infrastructure/Shared/FixedClock.cs" />
+    <!-- The trait of the classes of SQL Server alone and what its guard reads of an assembly, shared as a source -->
+    <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/SqlServerOnly.cs" Link="Infrastructure/Shared/SqlServerOnly.cs" />
     <!-- The failures of an engine played at its level, shared as a source too -->
     <Compile Include="../Topogenia.Persistence.Tests/Infrastructure/ScriptedFailures.cs" Link="Infrastructure/Shared/ScriptedFailures.cs" />
     <!-- The real images of the tests of the package, shared as a source: written by code, no file of the disk -->

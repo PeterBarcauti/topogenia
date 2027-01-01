@@ -6,6 +6,7 @@ import { encodeSoundTrack, placementsOf, selectSoundCodec, trackFramesOf, type E
 import {
   createSpeechCache, decodeSound, hostSpeech, obtainSounds, soundKeyOf, voiceMsOf, type SentenceToSay, type SoundDecoder, type SoundProgress, type SpeechCache, type SpeechSource, type SpokenSound,
 } from './videoSpeech.ts';
+import { saidBefore } from '../presenter/sentenceChain.ts';
 import type { VideoTimeline } from './videoTimeline.ts';
 import type { VideoContainer, VideoVoiceFallback } from './videoTypes.ts';
 
@@ -31,13 +32,17 @@ function voiceIn(voice: VideoVoice, language: string | null, shown: string): str
   return Object.entries(voice.others ?? {}).find(([of]) => sameLanguage(of, language))?.[1] ?? null;
 }
 
-/** The sentences of a timeline that a voice says, each with its voice and the key of its sound; those no voice says are left out. */
+/**
+ * The sentences of a timeline that a voice says, each with its voice and the key of its sound; those no voice says are left out.
+ * A sentence cut into several subtitles is said in one go (3.7): its first subtitle bears the sound of the whole, kept by the key of
+ * the whole sentence, so that two sentences that start alike never share a sound; the next ones bear none.
+ */
 export function sentencesToSay(timeline: VideoTimeline, voice: VideoVoice): SentenceToSay[] {
-  return timeline.scenes.flatMap((plan) => plan.segments.flatMap((segment): SentenceToSay[] => {
+  return timeline.scenes.flatMap((plan) => plan.segments.flatMap((segment, index): SentenceToSay[] => {
     const by = voiceIn(voice, segment.actualLanguage, timeline.language);
-    if (by === null) return [];
+    if (by === null || saidBefore(plan.segments, index)) return [];
     const aside = segment.actualLanguage !== null && !sameLanguage(segment.actualLanguage, timeline.language);
-    return [{ key: soundKeyOf(segment.text, segment.actualLanguage, timeline.language), text: segment.spoken, voice: by, ...(aside ? { aside } : {}) }];
+    return [{ key: soundKeyOf(segment.onward ?? segment.text, segment.actualLanguage, timeline.language), text: segment.onward ?? segment.spoken, voice: by, ...(aside ? { aside } : {}) }];
   }));
 }
 
@@ -47,8 +52,8 @@ export function sentencesToSay(timeline: VideoTimeline, voice: VideoVoice): Sent
  * it spoke once, whatever the other sentences, said by another voice or shown in silence; none when it never spoke.
  */
 export function mainVoiceSpoke(timeline: VideoTimeline, sounds: ReadonlyMap<string, SpokenSound>): boolean {
-  return timeline.scenes.some((plan) => plan.segments.some((segment) =>
-    segment.actualLanguage !== null && sameLanguage(segment.actualLanguage, timeline.language) && (sounds.get(segment.text)?.frames ?? 0) > 0));
+  return timeline.scenes.some((plan) => plan.segments.some((segment, index) =>
+    !saidBefore(plan.segments, index) && segment.actualLanguage !== null && sameLanguage(segment.actualLanguage, timeline.language) && (sounds.get(segment.onward ?? segment.text)?.frames ?? 0) > 0));
 }
 
 /** What the voice of the video is asked of and made with: the host and the browser, fakes in the tests. */

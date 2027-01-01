@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Até {{max}} fotos do mesmo quadro (JPEG, PNG ou WebP), reduzidas neste computador. Nada é enviado antes de «Enviar».",
+      "details": "O que é enviado de uma foto",
+      "closed": {
+        "no_provider": "Nenhum fornecedor de IA está configurado (definições da IA).",
+        "no_images": "O fornecedor de IA configurado não lê imagens.",
+        "classification_refused": "As definições da IA não autorizam o envio de um projeto «{{classification}}»."
+      },
+      "paste_help": "Copie a instrução, entregue-a com a foto à IA da sua escolha e cole a resposta. A foto segue para essa IA; o $t(app.name) não envia nada."
+    }
+  }
+}

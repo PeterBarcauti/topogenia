@@ -118,7 +118,8 @@ public static class HostServices
         services.AddScoped<RequestVersions>();
         services.AddScoped<IVersionRequirement>(provider => provider.GetRequiredService<RequestVersions>());
         services.AddScoped<UserPorts>();
-        services.AddScoped<Application.Presentation.BesidePorts>();
+        services.AddScoped(provider => new Application.Presentation.BesidePorts(provider.GetRequiredService<Application.Presentation.IPresentationCommentStore>(),
+            provider.GetRequiredService<Application.Presentation.IFlowPresentationCommentStore>(), provider.GetRequiredService<Application.Attachments.IAttachmentThumbnailStore>()));
         services.AddScoped<CommandRunner>();
         services.AddScoped<QueryRunner>();
         services.AddScoped<UserRunner>();
@@ -183,6 +184,8 @@ public static class HostServices
         services.AddScoped<IFlowPresentationCommentStore, FlowPresentationCommentStore>();
         services.AddScoped<IPresentationVoiceStore, PresentationVoiceStore>();
         services.AddScoped<Application.Milestones.IMilestoneContentStore, Persistence.Milestones.MilestoneContentStore>();
+        // The thumbnails of the images joined (3.7, lot A): a cache beside the core, reached by the ports of the templates.
+        services.AddScoped<Application.Attachments.IAttachmentThumbnailStore, Persistence.Attachments.AttachmentThumbnailStore>();
         services.AddSingleton<ISchemaMigrations>(provider => new SchemaMigrations(provider.GetRequiredService<DatabaseEngine>(), provider.GetRequiredService<IClock>()));
     }
 }

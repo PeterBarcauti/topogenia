@@ -52,6 +52,10 @@ internal static partial class CommandCatalog
         [typeof(PmapInsertionPreviewQuery)] = "facilitator",
         [typeof(InsertPmapCommand)] = "facilitator",
         [typeof(ReplaceDetailCommand)] = "facilitator",
+        // The photo of a whiteboard for the detail of a step (3.7, lot B, ADR 168): read, previewed and written by who changes the structure.
+        [typeof(PhotoCaptureAccessQuery)] = "facilitator",
+        [typeof(PhotoDetailPreviewQuery)] = "facilitator",
+        [typeof(PhotoDetailCommand)] = "facilitator",
     };
 
     /// <summary>

@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Jusqu’à {{max}} photos du même tableau (JPEG, PNG ou WebP), réduites sur ce poste. Rien ne part avant « Envoyer ».",
+      "details": "Ce qui part d’une photo",
+      "closed": {
+        "no_provider": "Aucun fournisseur d’IA n’est configuré (paramètres de l’IA).",
+        "no_images": "Le fournisseur d’IA configuré ne lit pas les images.",
+        "classification_refused": "Les paramètres de l’IA n’autorisent pas l’envoi d’un projet « {{classification}} »."
+      },
+      "paste_help": "Copiez la consigne, donnez-la avec la photo à l’IA de votre choix, puis collez sa réponse. La photo part chez cette IA ; $t(app.name) n’envoie rien."
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "ribbon": {
+    "workshop": "Workshop",
+    "documents": "Dokumenty",
+    "documents_help": "Zobrazí nebo skryje pás dokumentů na tomto zařízení. Nic se nesmaže.",
+    "notes_none": "Na této mapě není žádná poznámka."
+  },
+  "documents": {
+    "strip": "Dokumenty kroků",
+    "title": "Dokumenty",
+    "count_one": "{{count}} obrázek",
+    "count_few": "{{count}} obrázky",
+    "count_other": "{{count}} obrázků",
+    "thumb": "{{name}}, krok {{code}} {{label}}",
+    "thumb_map": "{{name}}, obrázek mapy",
+    "thumb_held": "{{name}}, dokument k zařazení",
+    "pile_one": "Zobrazit obrázek sloupce",
+    "pile_few": "Zobrazit {{count}} obrázky sloupce",
+    "pile_other": "Zobrazit {{count}} obrázků sloupce",
+    "map_lot": "Obrázky mapy",
+    "tray": "Obrázky sloupce"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Dokument"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "propojení obrázku s krokem",
+      "associer_image": "obrázek zobrazený i u dalšího kroku"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "obrázky"
+      },
+      "new_project": {
+        "images_one": "{{count}} obrázek",
+        "images_few": "{{count}} obrázky",
+        "images_other": "{{count}} obrázků"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Zobrazit nebo skrýt poznámky",
+    "documents": "Zobrazit nebo skrýt dokumenty"
+  }
+}

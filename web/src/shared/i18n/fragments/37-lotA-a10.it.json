@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Con i documenti",
+    "documents": "Documenti",
+    "documents_of": "Documenti · {{map}}",
+    "fact_step": "Fase",
+    "fact_image": "Immagine",
+    "fact_document": "Documento",
+    "map_image": "Immagine della mappa",
+    "held_image": "Immagine di un documento da sistemare",
+    "image_unreadable": "Immagine illeggibile: non è stato possibile scriverla in questo PDF.",
+    "reading_image": "Immagine {{index}} di {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Documento della fase"
+    },
+    "document": {
+      "none": "Questa fase non ha documenti.",
+      "region": "Documenti della fase {{code}} {{label}}",
+      "previous": "Documento precedente",
+      "next": "Documento successivo",
+      "close": "Chiudere il documento",
+      "position": "{{current}} di {{total}}",
+      "loading": "Lettura dell’immagine…",
+      "failed": "Impossibile leggere l’immagine."
+    }
+  }
+}

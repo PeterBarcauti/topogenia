@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "Odczyt może być mniej dokładny. Mimo to można wysłać.",
+      "small": "Zdjęcie {{number}} jest małe: podejdź bliżej tablicy.",
+      "dark": "Zdjęcie {{number}} jest ciemne: oświetl tablicę.",
+      "blurred": "Zdjęcie {{number}} jest nieostre: trzymaj urządzenie nieruchomo."
+    }
+  }
+}

@@ -17,6 +17,9 @@ public sealed class ApiClient(HttpClient client) : IDisposable
 {
     private static readonly JsonSerializerOptions Written = new();
 
+    /// <summary>How long this client gives one call before it gives it up.</summary>
+    public TimeSpan Timeout => client.Timeout;
+
     public Task<ApiResponse> GetAsync(string url) => SendAsync(HttpMethod.Get, url, null, null);
 
     public Task<ApiResponse> PostAsync(string url, object? body = null, int? ifMatch = null) => SendAsync(HttpMethod.Post, url, body, ifMatch);

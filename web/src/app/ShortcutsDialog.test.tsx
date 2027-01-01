@@ -105,14 +105,14 @@ describe('the panel of the keyboard shortcuts: the key as sent, the conditions, 
     expect(screen.getByRole('dialog', { name: 'Raccourcis clavier' })).toBeInTheDocument();
   });
 
-  it('the lines of Show all, ?, V and H say they need no step alone chosen; the others do not', async () => {
+  it('the lines of Show all, ?, V, H, N and D say they need no step alone chosen; the others do not', async () => {
     await startOnMap();
     act(() => {
       shortcutsPanel.getState().setOpen(true);
     });
     const condition = 'Sans étape seule choisie (sinon, la touche commence son nom)';
-    for (const id of ['fit', 'help.keys', 'tool.select', 'tool.hand']) expect(within(screen.getByTestId(`shortcut-${id}`)).getByText(condition)).toBeInTheDocument();
-    expect(screen.getAllByText(condition)).toHaveLength(4);
+    for (const id of ['fit', 'help.keys', 'tool.select', 'tool.hand', 'notes', 'documents']) expect(within(screen.getByTestId(`shortcut-${id}`)).getByText(condition)).toBeInTheDocument();
+    expect(screen.getAllByText(condition)).toHaveLength(6);
     await act(async () => {
       await i18next.changeLanguage('en');
     });

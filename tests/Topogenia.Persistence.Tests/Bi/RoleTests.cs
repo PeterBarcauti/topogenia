@@ -23,6 +23,7 @@ namespace Topogenia.Persistence.Tests.Bi;
 /// application reads and writes the data, never the histories of the migrations, and only appends to the histories of the
 /// data; the reports read the report views and nothing else.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     /// <summary>SQL Server error of a permission refused on an object.</summary>
@@ -81,11 +82,12 @@ public sealed class RoleTests(MigratedDatabases databases) : IClassFixture<Migra
         // the comments of presentation of the steps and of the flows (ADR 099) and the voices of the projects (ADR 103) with the 3.2,
         // the rule set of a project and its rules (ADR 118 and 125), the milestones and their frozen contents (ADR 120 and 127) with the 3.5;
         // 41 with the 3.6 (lot 13, cadrage 4.1): the notes, the attachments of the maps, their contents, the contents a milestone cites, the
-        // names of tools and the translations deposited for a validated version.
-        Assert.Equal(41, tables.Count);
+        // names of tools and the translations deposited for a validated version; 42 with the 3.7 (lot A, cadrage C8): the thumbnails of the
+        // contents of the attachments, a cache the application writes, rewrites and erases like their contents.
+        Assert.Equal(42, tables.Count);
         Assert.Subset(tables.ToHashSet(StringComparer.Ordinal), new[] { TableNames.ProjectRuleSet, TableNames.ProjectRule, TableNames.Milestone,
             TableNames.MilestoneContent, TableNames.MapNote, TableNames.MapAttachment, TableNames.AttachmentContent, TableNames.MilestoneAttachment,
-            TableNames.ProjectTool, TableNames.StepSheetVersionTranslation }.Select(table => $"{SqlServerEngine.Schema}.{table}").ToHashSet(StringComparer.Ordinal));
+            TableNames.ProjectTool, TableNames.StepSheetVersionTranslation, TableNames.AttachmentThumbnail }.Select(table => $"{SqlServerEngine.Schema}.{table}").ToHashSet(StringComparer.Ordinal));
     }
 
     [Fact]

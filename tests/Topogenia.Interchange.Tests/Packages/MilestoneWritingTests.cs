@@ -162,7 +162,7 @@ public sealed class MilestoneWritingTests
         AssertHash(() => Format.Mark(content with { Documents = [.. content.Documents.Skip(1)] }));
         AssertHash(() => Format.Mark(content with { Documents = [.. content.Documents.Take(5), new PackageText(PackageFormat.Translations, "")] }));
         AssertHash(() => Format.Mark(content with { Documents = [.. content.Documents.Take(5), new PackageText(PackageFormat.Translations, "{\"a\":\"\uD800\"}")] }));
-        Assert.Equal(ErrorCodes.PackageTooRecent, Assert.Throws<DomainException>(() => Format.Mark(content with { FormatVersion = "2.7" })).Code);
+        Assert.Equal(ErrorCodes.PackageTooRecent, Assert.Throws<DomainException>(() => Format.Mark(content with { FormatVersion = "2.8" })).Code);
         Assert.Equal(ErrorCodes.InvalidPackage, Assert.Throws<DomainException>(() => Format.Mark(content with { FormatVersion = "2.4" })).Code);
     }
 

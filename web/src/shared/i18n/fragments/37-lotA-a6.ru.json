@@ -1,0 +1,53 @@
+{
+  "ribbon": {
+    "workshop": "Семинар",
+    "documents": "Документы",
+    "documents_help": "Показывает или скрывает ленту документов на этом устройстве. Ничего не удаляется.",
+    "notes_none": "На этой карте нет заметок."
+  },
+  "documents": {
+    "strip": "Документы шагов",
+    "title": "Документы",
+    "count_one": "{{count}} изображение",
+    "count_few": "{{count}} изображения",
+    "count_many": "{{count}} изображений",
+    "count_other": "{{count}} изображения",
+    "thumb": "{{name}}, шаг {{code}} {{label}}",
+    "thumb_map": "{{name}}, изображение карты",
+    "thumb_held": "{{name}}, документ для размещения",
+    "pile_one": "Показать {{count}} изображение столбца",
+    "pile_few": "Показать {{count}} изображения столбца",
+    "pile_many": "Показать {{count}} изображений столбца",
+    "pile_other": "Показать {{count}} изображения столбца",
+    "map_lot": "Изображения карты",
+    "tray": "Изображения столбца"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Документ"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "связь изображения с шагом",
+      "associer_image": "изображение показано и у другого шага"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "изображения"
+      },
+      "new_project": {
+        "images_one": "{{count}} изображение",
+        "images_few": "{{count}} изображения",
+        "images_many": "{{count}} изображений",
+        "images_other": "{{count}} изображения"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Показать или скрыть заметки",
+    "documents": "Показать или скрыть документы"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "documents": {
+    "link": {
+      "associate": "关联图片…",
+      "menu": "图片“{{name}}”",
+      "open": "打开",
+      "move": "更改步骤…",
+      "to_step": "关联到步骤…",
+      "also": "同时关联到另一个步骤…",
+      "document": "关联到文档“{{name}}”",
+      "no_document": "取消与文档的关联",
+      "detach": "取消与步骤的关联",
+      "remove": "移除图片",
+      "add": "将图片关联到 {{code}}",
+      "add_column": "将图片关联到本列的某个步骤",
+      "file": "要关联的图片",
+      "titles": {
+        "choose": "关联图片",
+        "files": "关联拖入的图片",
+        "move": "更改步骤",
+        "also": "同时关联到另一个步骤"
+      },
+      "step": "步骤",
+      "step_hint": "代码或编号：8、E008",
+      "confirm": "关联",
+      "unknown": "没有使用此代码的步骤。",
+      "without_content": "此步骤不能带有图片。",
+      "screenshot": "截图",
+      "done": {
+        "associated_other": "已将 {{count}} 张图片关联到 {{code}}。",
+        "moved": "图片已移至 {{code}} 下。",
+        "also": "图片也已关联到 {{code}}。",
+        "document": "图片已关联到文档。",
+        "no_document": "图片已取消与文档的关联。",
+        "detached": "图片已取消与步骤的关联。",
+        "removed": "图片已移除。"
+      },
+      "stale": "流程图在此期间已更改，并已重新读取。请重新执行操作。",
+      "gone": "此步骤已不在流程图上。"
+    }
+  }
+}

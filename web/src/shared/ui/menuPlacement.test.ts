@@ -1,7 +1,7 @@
 // menuPlacement.test.ts
-// Where a submenu stands: to the right of its menu, to the left when it would leave the window, in the height of the window (ADR 117).
+// Where a submenu stands: to the right of its menu, to the left when it would leave the window, in the height of the window (ADR 117); a menu drawn wider than reckoned kept in the window.
 
-import { submenuPlacement } from './menuPlacement.ts';
+import { fitAcross, submenuPlacement } from './menuPlacement.ts';
 
 const WINDOW = { width: 1000, height: 700 };
 const MENU = { left: 100, right: 340 };
@@ -25,5 +25,13 @@ describe('the place of a submenu', () => {
 
   it('higher than the window: at the top, scrolling in the height of the window', () => {
     expect(submenuPlacement({ ...MENU, top: 300 }, { width: 240, height: 900 }, WINDOW)).toMatchObject({ y: 8, maxHeight: 684 });
+  });
+});
+
+describe('a menu drawn wider than reckoned (lot F of the 3.7)', () => {
+  it('moves left as much as its right side leaves the window, never past the left side; in the window, it stays', () => {
+    expect(fitAcross({ right: 1040, width: 300 }, 1000)).toBe(700);
+    expect(fitAcross({ right: 500, width: 600 }, 400)).toBe(0);
+    expect([fitAcross({ right: 1000, width: 240 }, 1000), fitAcross({ right: 340, width: 300 }, 1000)]).toEqual([null, null]);
   });
 });

@@ -54,7 +54,7 @@ export function DescribeDialog({ onClose }: { onClose: () => void }) {
         {line !== null && <p className="assistant-destination describe-where" data-testid="assistant-destination"><Icon icon={ShieldCheck} size={14} />{line}</p>}
         <AssistantThread context={{ store, status: null, home: true, createProject: (pmap) => { store.getState().stop(); setCreating(pmap); } }} />
         <div className="assistant-foot">
-          <Composer store={store} placeholder={t('assistant.panel.placeholder')} />
+          <Composer store={store} placeholder={t('assistant.panel.placeholder')} capture creates />
           <p className="assistant-note">{t('assistant.panel.note')}</p>
         </div>
       </div>

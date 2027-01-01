@@ -42,6 +42,42 @@ public sealed class UnitOfWorkTests(MigratedDatabases databases) : IClassFixture
         Assert.Equal(2, (await scenario.LoadAsync(WorkspaceContent.None)).Project.StructureVersion);
     }
 
+    /// <summary>
+    /// Holding a project (3.7, lot A: the thumbnail of an image) takes its lock and leaves its structure version: a record
+    /// that needs the lock of its project is written under it, and a project that does not exist is not found.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Holding_takes_the_lock_of_the_project_and_leaves_its_structure_version(EngineKind kind)
+    {
+        var scenario = await ScenarioAsync(kind);
+        await using var session = scenario.Database.Session();
+        var unit = new UnitOfWork(session);
+        var store = new WorkspaceStore(session);
+
+        await unit.BeginAsync(Token);
+        var locked = await unit.LockProjectAsync(scenario.ProjectId, Token);
+        var held = await unit.HoldProjectAsync(scenario.ProjectId, Token);
+        await unit.CommitAsync(Token);
+        // Alone in its unit, it is the lock under which a step and the counter of its codes are written.
+        var again = await unit.RunAsync(async token =>
+        {
+            var version = await unit.HoldProjectAsync(scenario.ProjectId, token);
+            var workspace = (await store.LoadAsync(scenario.ProjectId, WorkspaceContent.None, token))!;
+            var context = scenario.Context();
+            StepOperations.Create(workspace, context, new CreateStepRequest(workspace.RootMap.Id, workspace.LanesOf(workspace.RootMap.Id)[0].Id, 0, "Held"));
+            await store.SaveAsync(workspace.Commit(context), token);
+            return version;
+        }, Token);
+
+        Assert.Equal((1, 1, 1), (locked, held, again));
+        var stored = await scenario.LoadAsync(WorkspaceContent.None);
+        Assert.Equal((1, "Held"), (stored.Project.StructureVersion, Assert.Single(stored.All<Step>()).Label));
+        await unit.BeginAsync(Token);
+        var refusal = await Assert.ThrowsAsync<DomainException>(() => unit.HoldProjectAsync(Guid.CreateVersion7(), Token));
+        Assert.Equal((ErrorCodes.NotFound, RefusalKind.NotFound), (refusal.Code, refusal.Kind));
+    }
+
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task Locking_a_project_that_does_not_exist_is_refused_as_not_found(EngineKind kind)

@@ -1,5 +1,5 @@
 // ExportScope.Reopening.cs
-// What a package carries of what the 3.6 adds to a workspace (format 2.6, lot 13): its notes, the headers of its attachments, its carried translations and the objects they name; or, for an export the 3.5 reads, the count of what it leaves out.
+// What a package carries of what the 3.6 and the 3.7 add to a workspace (formats 2.6 and 2.7): its notes, the headers of its attachments with their link, its carried translations and the objects they name; or, for an export the 3.5 reads, the count of what it leaves out.
 
 using System.Globalization;
 using System.Security.Cryptography;
@@ -19,6 +19,7 @@ internal sealed partial class ExportScope
     private Dictionary<Guid, int> noteRanks = [];
     private IReadOnlyList<CarriedTranslation>? translations;
     private HashSet<Guid>? named;
+    private ILookup<Guid, string>? imageMarks;
     private Dictionary<Guid, SheetOperation>? operations;
     private ILookup<Guid, StepSheetVersionTranslation>? deposits;
     private ILookup<(TranslationObject Type, Guid Id), string>? translationMarks;
@@ -30,8 +31,14 @@ internal sealed partial class ExportScope
     /// </summary>
     public bool Compatible { get; init; }
 
-    /// <summary>True once an entry has written something only the format 2.6 carries: the package is then a 2.6.</summary>
+    /// <summary>True once an entry has written something only the formats 2.6 and 2.7 carry: the package is then a 2.6 at least.</summary>
     public bool Carries26 { get; private set; }
+
+    /// <summary>
+    /// True once an entry has written something only the format 2.7 carries (ADR 165): the link of an attachment, the
+    /// kind <c>document</c>, more attachments than a 2.6 holds, or a milestone frozen in 2.7. The package is then a 2.7.
+    /// </summary>
+    public bool Carries27 { get; private set; }
 
     /// <summary>What an export the 3.5 reads has left out so far, by kind.</summary>
     public PackageLeftOut LeftOut { get; private set; } = PackageLeftOut.None;
@@ -62,6 +69,9 @@ internal sealed partial class ExportScope
     /// <summary>Says that an entry writes something of the format 2.6.</summary>
     public void Mark26() => Carries26 = true;
 
+    /// <summary>Says that an entry writes something of the format 2.7, which holds everything of the 2.6.</summary>
+    public void Mark27() => Carries26 = Carries27 = true;
+
     /// <summary>Counts what an export the 3.5 reads leaves out.</summary>
     public void Leave(Func<PackageLeftOut, PackageLeftOut> count) => LeftOut = count(LeftOut);
 
@@ -69,12 +79,32 @@ internal sealed partial class ExportScope
     public IReadOnlyList<CarriedTranslation> Translations => translations ??= TranslationEntries.Carried(this);
 
     /// <summary>
-    /// Whether a carried translation names this operation or this document: its local identifier is then written, and
-    /// only then, so that a project nobody translated yet stays a package the 3.5 reads.
+    /// Whether a carried translation names this operation or this document, or the header of an exported attachment
+    /// cites this document (format 2.7): its local identifier is then written, and only then, so that a project nobody
+    /// translated yet stays a package the 3.5 reads. An export the 3.5 reads writes no attachment: none names a document.
     /// </summary>
-    public bool IsNamed(Guid id) =>
-        (named ??= [.. Translations.Where(item => item.Translation.ObjectType is TranslationObject.Operation or TranslationObject.Document)
-            .Select(item => item.Translation.ObjectId)]).Contains(id);
+    public bool IsNamed(Guid id) => (named ??= NamedObjects()).Contains(id);
+
+    private HashSet<Guid> NamedObjects()
+    {
+        HashSet<Guid> ids = [.. Translations.Where(item => item.Translation.ObjectType is TranslationObject.Operation or TranslationObject.Document)
+            .Select(item => item.Translation.ObjectId)];
+        if (!Compatible)
+            ids.UnionWith(Attachments.Select(attachment => attachment.DocumentId).OfType<Guid>());
+        return ids;
+    }
+
+    /// <summary>
+    /// All that is written of the exported attachments that cite a document, but the document itself, in one text that
+    /// no identifier of the base enters; empty when none cites it or the export writes no attachment. It tells apart
+    /// two documents that nothing else does, so that the one an image cites takes the same local identifier whatever
+    /// the identifiers of the base (<see cref="ContentEntries.DocumentPlaces"/>).
+    /// </summary>
+    internal string ImagesMark(Guid documentId) => Compatible ? "" : string.Join(';',
+        (imageMarks ??= Attachments.Where(attachment => attachment.DocumentId is not null).ToLookup(attachment => attachment.DocumentId!.Value,
+            attachment => string.Join('=', Workspace.Map(attachment.MapId) is { } map ? ParentCode(map) : null, StepCode(attachment.StepId), Codes.Of(attachment.Kind),
+                TextRules.Clean(attachment.Name), Codes.Of(attachment.MediaType), attachment.ContentSha256, CanonicalJson.Date(attachment.CreatedAt),
+                Audit(attachment.CreatedBy, attachment.UpdatedAt, attachment.UpdatedBy))))[documentId].Order(StringComparer.Ordinal));
 
     /// <summary>An operation of a sheet by its identifier, read once for the whole export; null for an identifier that names none.</summary>
     public SheetOperation? Operation(Guid id) =>

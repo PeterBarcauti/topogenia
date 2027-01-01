@@ -1,0 +1,10 @@
+{
+  "documents": {
+    "map_pile_one": "Zobrazit obrázek mapy",
+    "map_pile_few": "Zobrazit {{count}} obrázky mapy",
+    "map_pile_other": "Zobrazit {{count}} obrázků mapy",
+    "link": {
+      "already": "Tento krok už tento obrázek zobrazuje."
+    }
+  }
+}

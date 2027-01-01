@@ -1,0 +1,9 @@
+{
+  "documents": {
+    "map_pile_one": "De afbeelding van de kaart bekijken",
+    "map_pile_other": "De {{count}} afbeeldingen van de kaart bekijken",
+    "link": {
+      "already": "Deze stap toont deze afbeelding al."
+    }
+  }
+}

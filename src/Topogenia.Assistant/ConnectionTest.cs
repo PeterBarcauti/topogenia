@@ -62,10 +62,11 @@ internal static class ConnectionTest
     /// <summary>The code of a failure of the SDK of Anthropic or of the network; null for a failure of the code itself.</summary>
     public static string? Failure(Exception failure) => failure switch
     {
-        AnthropicUnauthorizedException or AnthropicForbiddenException => AssistantFailures.Refused,
-        AnthropicNotFoundException => AssistantFailures.ModelUnknown,
+        // An identity refused or a thing not found is the key or the model, unless the message refuses the account (3.7, lot D).
+        AnthropicUnauthorizedException or AnthropicForbiddenException => ProviderErrors.Of((int)HttpStatusCode.Forbidden, failure.Message),
+        AnthropicNotFoundException => ProviderErrors.Of((int)HttpStatusCode.NotFound, failure.Message),
         AnthropicRateLimitException => AssistantFailures.Limited,
-        // A request refused says why in its message only: the ceiling, the model, the credit (the word `model` alone decides nothing).
+        // A request refused says why in its message only: the ceiling, the account, the model, the credit (the word `model` alone decides nothing).
         AnthropicBadRequestException bad => ProviderErrors.OfBadRequest(bad.Message),
         AnthropicIOException or HttpRequestException or TimeoutException => AssistantFailures.Unreachable,
         // A redirection is never followed: the provider was not reached at its address.

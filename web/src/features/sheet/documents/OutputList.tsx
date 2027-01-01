@@ -1,5 +1,5 @@
 // OutputList.tsx
-// The outputs of the sheet: the documents the step produces, who uses them and how well, the pain points their consumers raised with their status, and the way to the sheet of a consumer to note one or to change it (annex B 4, F-118, R10).
+// The outputs of the sheet: the documents the step produces, their images (3.7, lot A), who uses them and how well, the pain points their consumers raised with their status, and the way to the sheet of a consumer to note one or to change it (annex B 4, F-118, R10).
 
 import { useContext, useId, useState } from 'react';
 import { Flame, Pencil, Plus } from 'lucide-react';
@@ -10,6 +10,7 @@ import { Icon } from '../../../shared/ui/Icon.tsx';
 import { consumersOf, entryOf, NEW_DOCUMENT, type Consumer, type DocumentEntry } from '../model/documents.ts';
 import { ReportTargets, useSheet } from '../SheetContext.tsx';
 import { DocumentForm } from './DocumentForm.tsx';
+import { DocumentImages } from './DocumentImages.tsx';
 import { DocumentLocationButtons } from './DocumentLocationButtons.tsx';
 import { DocumentButtons, DocumentIcon, DocumentName, PainPointLine, useDocumentDetails } from './DocumentParts.tsx';
 import { removeDocument, saveDocument, setConsumerPainPointStatus } from './documentWrites.ts';
@@ -84,6 +85,7 @@ function OutputLine({ output, onEdit }: { output: Schema<'StepOutput'>; onEdit: 
         </span>
       </div>
       <small className="entry-details">{details(output.document, use)}</small>
+      <DocumentImages document={output.document} name={text.shown.text} held />
       {consumers.map((consumer) => (
         <ConsumerPainPoint key={consumer.stepId} consumer={consumer} document={output.document.id} nameId={`${id}-name`} reach={reaches(consumer)} />
       ))}

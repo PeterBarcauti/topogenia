@@ -27,8 +27,16 @@ describe('the head of the panel (B-4-02, B-4-07 to B-4-12, B-2.1-39, B-8.1-35)',
     expect(screen.getByTestId('sheet-state')).toHaveClass('state', 'state--draft');
     const gauge = screen.getByRole('progressbar', { name: 'Complétude de la fiche' });
     expect([gauge.getAttribute('aria-valuenow'), gauge.getAttribute('aria-valuemin'), gauge.getAttribute('aria-valuemax')]).toEqual(['60', '0', '100']);
-    expect(screen.getByText('60 %')).toBeInTheDocument();
+    // The percentage as French writes it, a no-break space before the sign, narrow or not by the data of the browser (3.7, E.6).
+    expect(screen.getByTestId('sheet-completeness').parentElement?.querySelector('b')?.textContent).toMatch(/^60[\u00a0\u202f]%$/);
     expect(screen.queryByTestId('sheet-clarification')).toBeNull();
+  });
+
+  it.each([['en', /^60%$/], ['ja', /^60%$/], ['zh', /^60%$/], ['de', /^60[\u00a0\u202f]%$/]])('the percentage of the gauge is written as the language of the screen writes it, in %s (3.7, E.6)', async (language, percent) => {
+    await loadLanguage(language);
+    await i18next.changeLanguage(language);
+    await renderSheet(sheetViewOf({ status: 'draft', completeness: 60 }));
+    expect(screen.getByTestId('sheet-completeness').parentElement?.querySelector('b')?.textContent).toMatch(percent);
   });
 
   it('the class of each state is its code; the clarification asked shows in its box', async () => {

@@ -1,0 +1,44 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Asociere imagine…",
+      "menu": "Imaginea „{{name}}”",
+      "open": "Deschidere",
+      "move": "Schimbare pas…",
+      "to_step": "Asociere cu un pas…",
+      "also": "Și cu alt pas…",
+      "document": "Legare de documentul „{{name}}”",
+      "no_document": "Dezlegare de document",
+      "detach": "Detașare de pas",
+      "remove": "Eliminare imagine",
+      "add": "Asociere imagine cu pasul {{code}}",
+      "add_column": "Asociere imagine cu un pas al coloanei",
+      "file": "Imagine de asociat",
+      "titles": {
+        "choose": "Asociere imagine",
+        "files": "Asocierea imaginii plasate",
+        "move": "Schimbare pas",
+        "also": "Asociere și cu alt pas"
+      },
+      "step": "Pas",
+      "step_hint": "Cod sau număr: 8, E008",
+      "confirm": "Asociere",
+      "unknown": "Niciun pas cu acest cod.",
+      "without_content": "Acest pas nu poate purta o imagine.",
+      "screenshot": "Captură de ecran",
+      "done": {
+        "associated_one": "Imagine asociată cu pasul {{code}}.",
+        "associated_few": "{{count}} imagini asociate cu pasul {{code}}.",
+        "associated_other": "{{count}} de imagini asociate cu pasul {{code}}.",
+        "moved": "Imagine mutată la pasul {{code}}.",
+        "also": "Imagine asociată și cu pasul {{code}}.",
+        "document": "Imagine legată de document.",
+        "no_document": "Imagine dezlegată de document.",
+        "detached": "Imagine detașată de pasul ei.",
+        "removed": "Imagine eliminată."
+      },
+      "stale": "Harta s-a schimbat între timp și tocmai a fost recitită. Reluați acțiunea.",
+      "gone": "Acest pas nu mai este pe hartă."
+    }
+  }
+}

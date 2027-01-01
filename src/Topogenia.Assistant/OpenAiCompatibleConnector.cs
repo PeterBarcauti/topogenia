@@ -233,7 +233,8 @@ public sealed class OpenAiCompatibleConnector(AssistantConnector kind, HttpMessa
                 }
                 var text = (await TextAsync(response.Content, ErrorBytesMax, limit)).Text;
                 var error = ErrorOf(text, AssistantConnectors.OnThisMachine(kind) ? NotJsonOnThisMachine : text);
-                return Reply.Failed(ProviderErrors.Of(status, error), ProviderMessages.Relayed(error, connection.Secret)) with
+                // The address of these providers is typed by the administrator: a thing not found that names no model is the address.
+                return Reply.Failed(ProviderErrors.Of(status, error, addressTyped: true), ProviderMessages.Relayed(error, connection.Secret)) with
                 {
                     FormatRefused = ProviderErrors.RefusesFormat(status, error),
                 };

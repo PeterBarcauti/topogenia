@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "包含文档",
+    "documents": "文档",
+    "documents_of": "文档 · {{map}}",
+    "fact_step": "步骤",
+    "fact_image": "图片",
+    "fact_document": "文档",
+    "map_image": "流程图的图片",
+    "held_image": "待整理文档的图片",
+    "image_unreadable": "图片无法读取：未能写入此 PDF。",
+    "reading_image": "图片 {{index}} / {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "步骤的文档"
+    },
+    "document": {
+      "none": "此步骤没有文档。",
+      "region": "步骤 {{code}} {{label}} 的文档",
+      "previous": "上一个文档",
+      "next": "下一个文档",
+      "close": "关闭文档",
+      "position": "{{current}} / {{total}}",
+      "loading": "正在读取图片…",
+      "failed": "无法读取图片。"
+    }
+  }
+}

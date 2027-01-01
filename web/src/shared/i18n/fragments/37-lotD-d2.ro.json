@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "Furnizorul refuză acestui cont accesul la model: aceasta se rezolvă la furnizor, nu în setările IA."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "Furnizorul refuză acestui cont accesul la model: aceasta se rezolvă la furnizor, nu în setările IA."
+      }
+    }
+  }
+}

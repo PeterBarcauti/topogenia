@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "Läsningen kan bli mindre exakt. Du kan skicka ändå.",
+      "small": "Foto {{number}} är litet: gå närmare tavlan.",
+      "dark": "Foto {{number}} är mörkt: lys upp tavlan.",
+      "blurred": "Foto {{number}} är suddigt: håll enheten stilla."
+    }
+  }
+}

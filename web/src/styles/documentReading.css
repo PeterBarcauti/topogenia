@@ -1,0 +1,53 @@
+/* documentReading.css */
+/* The reading window of the documents over the screen of a map (3.7, lot A, decision D2): a box of the page left open beside the map, its bar that moves it with its tools of 32 px, the image in its room on the white of a sheet, the step without document, the sides and the corner that size it; in the tokens of the charter. */
+
+/* over the side panel (8) and under the comparison (15), the notifications (20) and the menus (25): a menu opened from the map passes over it */
+.reading-window { position: fixed; z-index: 14; display: flex; flex-direction: column; min-width: 360px; min-height: 260px; border: 1px solid var(--field-border); border-radius: var(--radius-large);
+  background: var(--surface); box-shadow: var(--shadow-raised); container: reading / inline-size; }
+.reading-window:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+
+/* the bar: the name of what is read, then the tools; it moves the window */
+.reading-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); cursor: move; touch-action: none; user-select: none; }
+.reading-window.is-full .reading-bar { cursor: default; }
+.reading-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reading-title > span { font: 600 11px var(--font-mono); }
+.reading-title > b { font-weight: 600; }
+.reading-title > small { color: var(--text-muted); font-size: var(--font-size-small); }
+.reading-tool { flex: none; display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: var(--radius-small); background: none; color: var(--text); cursor: pointer; }
+.reading-tool:hover:not(:disabled), .reading-tool[aria-pressed="true"] { background: var(--accent-soft); }
+.reading-tool:disabled { opacity: .3; cursor: default; }
+.reading-tool:focus-visible, .reading-grip:focus-visible, .reading-view:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.reading-count { flex: none; min-width: 36px; color: var(--text-muted); font-size: var(--font-size-small); font-variant-numeric: tabular-nums; text-align: center; }
+.reading-rule { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
+/* a narrow window keeps every tool, closer and without the rules nor the percentage; a tool stays 26 px to aim at */
+@container reading (max-width: 560px) {
+  .reading-bar { gap: 2px; padding: 0 6px 0 10px; }
+  .reading-tool { min-width: 26px; padding: 0; }
+  .reading-rule, .reading-count[data-testid="reading-zoom"] { display: none; }
+  .reading-count { min-width: 30px; }
+}
+
+/* the room of the image: the image at its place and its scale, from its top left corner; a document is read on white */
+.reading-view { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0 0 11px 11px; background: var(--bg-app); cursor: grab; touch-action: none; }
+.reading-view:active { cursor: grabbing; }
+.reading-image { position: absolute; left: 0; top: 0; display: block; max-width: none; transform-origin: 0 0; background: var(--surface); box-shadow: var(--shadow-raised); user-select: none; -webkit-user-drag: none; }
+.reading-image.is-waiting { opacity: .75; }
+.reading-failed { position: absolute; left: 50%; bottom: 16px; margin: 0; padding: 6px 14px; transform: translateX(-50%); border-radius: var(--radius-pill); background: var(--danger-soft); color: var(--text); white-space: nowrap; }
+.reading-empty { display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--text-muted); cursor: default; }
+.reading-empty:active { cursor: default; }
+
+/* the sides and the corners that size the window, around its border; the corner at the bottom right is a button, 24 px to aim at (WCAG 2.5.8) */
+.reading-edge { position: absolute; touch-action: none; }
+.reading-edge--n, .reading-edge--s { left: 10px; right: 10px; height: 10px; cursor: ns-resize; }
+.reading-edge--e, .reading-edge--w { top: 10px; bottom: 10px; width: 10px; cursor: ew-resize; }
+.reading-edge--n { top: -5px; }
+.reading-edge--s { bottom: -5px; }
+.reading-edge--e { right: -5px; }
+.reading-edge--w { left: -5px; }
+.reading-edge--ne, .reading-edge--nw, .reading-edge--se, .reading-edge--sw { width: 18px; height: 18px; }
+.reading-edge--ne { top: -6px; right: -6px; cursor: nesw-resize; }
+.reading-edge--sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.reading-edge--nw { top: -6px; left: -6px; cursor: nwse-resize; }
+.reading-edge--se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.reading-grip { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 0 0 11px; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 58%, var(--field-border) 58% 64%, transparent 64% 76%, var(--field-border) 76% 82%, transparent 82%); }

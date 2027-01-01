@@ -15,6 +15,18 @@ body {
   line-break: strict;
 }
 
+/* A short label of the interface (a title, a header of a table, a term, the label of a field, an entry of a menu, the title of a tile) in a
+   writing without spaces between the words: folded in a narrow place, it is broken between two phrases and its lines are balanced, never
+   inside a word (lot F of the 3.7). Only an engine that knows the phrases of the language reads the block; another one keeps the lines it
+   had. A phrase is the least width of a label: a table sized by its content keeps its headers whole and scrolls, and only a phrase wider
+   than its place is cut (the one column that must take the width it had says so itself, in map.css). The label of a field is the element
+   that holds its text alone (.field-label), never a label that wraps its control or a long option to tick: these properties are
+   inherited, and what is typed or a sentence must keep its lines. The long property of the balance, as the short one would undo the
+   single line of a header. The texts of the canvas are none of these labels: they keep the one rule of the lines (decision 147). */
+@supports (word-break: auto-phrase) {
+  :root:lang(ja) :is(h1, h2, h3, th, dt, legend, .field-label, .menu-label, .tile-title) { word-break: auto-phrase; overflow-wrap: break-word; text-wrap-style: balance; }
+}
+
 code, kbd { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* Durations in tabular figures, typed or read (spec 9.5). */

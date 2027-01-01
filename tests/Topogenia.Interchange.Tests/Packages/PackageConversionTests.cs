@@ -249,7 +249,7 @@ public sealed class PackageConversionTests
         var chain = new PackageChain([new From19()]);
 
         AssertInvalid(Refused(Earlier19().Manifest(manifest => manifest["formatVersion"] = "1.8"), chain), "format", PackageFormat.Manifest);
-        Assert.Equal(ErrorCodes.PackageTooRecent, Refused(Current().Manifest(manifest => manifest["formatVersion"] = "2.7"), chain).Code);
+        Assert.Equal(ErrorCodes.PackageTooRecent, Refused(Current().Manifest(manifest => manifest["formatVersion"] = "2.8"), chain).Code);
     }
 
     [Fact]

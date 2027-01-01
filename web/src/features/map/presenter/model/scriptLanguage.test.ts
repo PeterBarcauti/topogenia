@@ -261,7 +261,10 @@ describe('the notes of a workshop (task 13.29, Q7 of the framing)', () => {
   it('are locked out by the shape of the script: a subtitle comes from a sentence of the facts of the map or from a comment of presentation, nothing else', () => {
     expectTypeOf<SegmentSource>().toEqualTypeOf<'sentence' | 'comment'>();
     expectTypeOf<ScriptSegment['source']>().toEqualTypeOf<SegmentSource>();
-    expectTypeOf<keyof ScriptSegment>().toEqualTypeOf<'text' | 'spoken' | 'actualLanguage' | 'source'>();
+    expectTypeOf<keyof ScriptSegment>().toEqualTypeOf<'text' | 'spoken' | 'actualLanguage' | 'source' | 'continued' | 'onward'>();
+    // The two marks of a sentence that carries on bear no text of their own: a flag, and words of the same sentence.
+    expectTypeOf<ScriptSegment['continued']>().toEqualTypeOf<true | undefined>();
+    expectTypeOf<ScriptSegment['onward']>().toEqualTypeOf<string | undefined>();
     const sources = new Set(segmentsIn(contextIn(halfTranslated(), 'ja')).map((segment) => segment.source));
     expect([...sources].sort()).toEqual(['comment', 'sentence']);
   });

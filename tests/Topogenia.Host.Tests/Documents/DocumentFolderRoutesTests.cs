@@ -127,7 +127,7 @@ public sealed class DocumentFolderRoutesTests(ApiHosts hosts) : IClassFixture<Ap
         var (project, step, document) = await DocumentAsync(host, Museum().File);
         using var reader = project.Reader;
         var server = (Microsoft.AspNetCore.TestHost.TestServer)host.Services.GetRequiredService<IServer>();
-        using var raw = server.CreateClient();
+        using var raw = ApiHost.Patient(server.CreateClient());
         raw.BaseAddress = new Uri($"http://127.0.0.1:{ApiHost.DesktopPort}");
         raw.DefaultRequestHeaders.Add(TestAuthentication.Header, Logins.Reader);
 

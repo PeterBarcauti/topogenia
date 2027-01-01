@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "A lépés előző dokumentuma",
+      "next": "A lépés következő dokumentuma",
+      "fit": "Teljes oldal",
+      "side": "Áthelyezés a másik oldalra (nyilak: mozgatás)",
+      "size": "Átméretezés (nyilak)",
+      "full": "Teljes képernyő",
+      "close": "Bezárás (Esc)",
+      "view": "Kép (nyilak: mozgatás)",
+      "empty": "Ehhez a lépéshez nincs dokumentum.",
+      "add": "Kép társítása…",
+      "failed": "A képet nem sikerült beolvasni.",
+      "of_map": "a térkép képe",
+      "held": "besorolandó dokumentum"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Upp till {{max}} foton av samma tavla (JPEG, PNG eller WebP), förminskade på den här datorn. Ingenting skickas före ”Skicka”.",
+      "details": "Vad som skickas från ett foto",
+      "closed": {
+        "no_provider": "Ingen AI-leverantör är konfigurerad (AI-inställningar).",
+        "no_images": "Den konfigurerade AI-leverantören läser inte bilder.",
+        "classification_refused": "AI-inställningarna tillåter inte att skicka ett projekt med klassificeringen ”{{classification}}”."
+      },
+      "paste_help": "Kopiera prompten, ge den med fotot till den AI du väljer och klistra sedan in svaret. Fotot skickas till den AI:n; $t(app.name) skickar ingenting."
+    }
+  }
+}

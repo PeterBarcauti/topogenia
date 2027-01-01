@@ -24,17 +24,19 @@ function overlay(target: Record<string, Tree | string>, source: Tree): void {
   }
 }
 
-function frenchTexts(): Tree {
-  const merged: Record<string, Tree | string> = { ...read(new URL('locales/fr.json', I18N)) };
+function textsOf(language: string): Tree {
+  const merged: Record<string, Tree | string> = { ...read(new URL(`locales/${language}.json`, I18N)) };
   const fragments = fileURLToPath(new URL('fragments/', I18N));
-  for (const name of readdirSync(fragments).filter((file) => file.endsWith('.fr.json')).sort()) overlay(merged, read(new URL(`fragments/${name}`, I18N)));
+  for (const name of readdirSync(fragments).filter((file) => file.endsWith(`.${language}.json`)).sort()) overlay(merged, read(new URL(`fragments/${name}`, I18N)));
   return merged;
 }
 
-const FRENCH = frenchTexts();
+const TEXTS = new Map<string, Tree>();
 
-function lookup(key: string): string | undefined {
-  let node: Tree | string | undefined = FRENCH;
+function lookup(key: string, language = 'fr'): string | undefined {
+  const texts = TEXTS.get(language) ?? textsOf(language);
+  TEXTS.set(language, texts);
+  let node: Tree | string | undefined = texts;
   for (const part of key.split('.')) node = isTree(node) ? node[part] : undefined;
   return typeof node === 'string' ? node : undefined;
 }
@@ -48,6 +50,18 @@ export function text(key: string, values: Readonly<Record<string, string | numbe
   const plural = typeof count === 'number' ? lookup(`${key}_${count <= 1 ? 'one' : 'other'}`) : undefined;
   const found = plural ?? lookup(key);
   if (found === undefined) throw new Error(`No French text for ${key}, neither in locales/fr.json nor in a fragment.`);
+  return found.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, name: string) => {
+    const value = values[name];
+    return value === undefined ? whole : String(value);
+  });
+}
+
+/** The text of a key in another language of the interface, read the same way; a count takes the form `_other` when the file has it. */
+export function textIn(language: string, key: string, values: Readonly<Record<string, string | number>> = {}): string {
+  const one = values.count === 1 || (language === 'fr' && values.count === 0);
+  const plural = typeof values.count === 'number' ? lookup(`${key}_${one ? 'one' : 'other'}`, language) ?? lookup(`${key}_other`, language) : undefined;
+  const found = plural ?? lookup(key, language);
+  if (found === undefined) throw new Error(`No text in ${language} for ${key}, neither in its locale nor in a fragment.`);
   return found.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, name: string) => {
     const value = values[name];
     return value === undefined ? whole : String(value);

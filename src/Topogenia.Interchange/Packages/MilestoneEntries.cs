@@ -1,5 +1,5 @@
 // MilestoneEntries.cs
-// milestones.json of the package (2.5, 2.6): the milestones of the project with their frozen contents, each in its own version of the format, absent without one (format 2.3).
+// milestones.json of the package (2.5, 2.6, 2.7): the milestones of the project with their frozen contents, each in its own version of the format, absent without one (format 2.3).
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -38,8 +38,8 @@ internal static class MilestoneEntries
         if (contents.Keys.FirstOrDefault(id => headers.All(header => header.Id != id)) is var unknown && contents.ContainsKey(unknown))
             throw new ArgumentException($"The frozen content {unknown} has no milestone header in the workspace.", nameof(contents));
         var carried = headers.Where(header => contents.ContainsKey(header.Id)).ToList();
-        // A content frozen in the format 2.6 cannot go in a package the version 3.5 reads, and is never rewritten (its
-        // mark would change): that export leaves its milestone out and counts it.
+        // A content frozen in the format 2.6 or 2.7 cannot go in a package the version 3.5 reads, and is never rewritten
+        // (its mark would change): that export leaves its milestone out and counts it.
         if (scope.Compatible)
         {
             var later = carried.RemoveAll(header => !Is25(contents[header.Id]));
@@ -48,9 +48,14 @@ internal static class MilestoneEntries
         var written = carried.Select(header => HeaderOf(header, contents[header.Id], people)).ToList();
         if (written.Count == 0)
             return null;
+        // A content frozen in 2.7 makes the package a 2.7, whatever the live project holds (ADR 165): a 3.6 would not
+        // read its milestone.
         foreach (var content in carried.Select(header => contents[header.Id]).Where(content => !Is25(content)))
         {
-            scope.Mark26();
+            if (Is26(content))
+                scope.Mark26();
+            else
+                scope.Mark27();
             Cite(scope, content);
         }
         return new JsonObject { ["milestones"] = new JsonArray([.. Ordered(written)]) };
@@ -74,8 +79,10 @@ internal static class MilestoneEntries
 
     private static bool Is25(FrozenContent content) => string.Equals(content.FormatVersion, PackageFormat.VersionWithoutNotes, StringComparison.Ordinal);
 
+    private static bool Is26(FrozenContent content) => string.Equals(content.FormatVersion, PackageFormat.VersionWithoutLinks, StringComparison.Ordinal);
+
     /// <summary>
-    /// The contents of attachments a frozen content cites by their mark (format 2.6), noted for the binary entries of the
+    /// The contents of attachments a frozen content cites by their mark (formats 2.6 and 2.7), noted for the binary entries of the
     /// package: its milestone keeps them beside the core, and the package must bring them for it to open elsewhere.
     /// </summary>
     private static void Cite(ExportScope scope, FrozenContent content)

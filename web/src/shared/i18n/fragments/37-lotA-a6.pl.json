@@ -1,0 +1,53 @@
+{
+  "ribbon": {
+    "workshop": "Warsztat",
+    "documents": "Dokumenty",
+    "documents_help": "Pokazuje lub ukrywa pasek dokumentów na tym urządzeniu. Nic nie jest usuwane.",
+    "notes_none": "Brak notatek na tej mapie."
+  },
+  "documents": {
+    "strip": "Dokumenty kroków",
+    "title": "Dokumenty",
+    "count_one": "{{count}} obraz",
+    "count_few": "{{count}} obrazy",
+    "count_many": "{{count}} obrazów",
+    "count_other": "{{count}} obrazu",
+    "thumb": "{{name}}, krok {{code}} {{label}}",
+    "thumb_map": "{{name}}, obraz mapy",
+    "thumb_held": "{{name}}, dokument do przypisania",
+    "pile_one": "Zobacz obraz kolumny",
+    "pile_few": "Zobacz {{count}} obrazy kolumny",
+    "pile_many": "Zobacz {{count}} obrazów kolumny",
+    "pile_other": "Zobacz {{count}} obrazu kolumny",
+    "map_lot": "Obrazy mapy",
+    "tray": "Obrazy kolumny"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Dokument"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "powiązanie obrazu z krokiem",
+      "associer_image": "obraz pokazany także przy innym kroku"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "obrazy"
+      },
+      "new_project": {
+        "images_one": "{{count}} obraz",
+        "images_few": "{{count}} obrazy",
+        "images_many": "{{count}} obrazów",
+        "images_other": "{{count}} obrazu"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Pokaż lub ukryj notatki",
+    "documents": "Pokaż lub ukryj dokumenty"
+  }
+}

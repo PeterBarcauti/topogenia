@@ -55,16 +55,27 @@ public sealed class PmapFiles : IPmapFormat
         })]);
     }
 
-    public PmapDetailBuild Detail(OperationContext context, ProjectWorkspace workspace, IPmapDocument document, Guid stepId, LanguageSettings languages, bool withSheets)
+    public PmapDetailBuild Detail(OperationContext context, ProjectWorkspace workspace, IPmapDocument document, Guid stepId, LanguageSettings languages, bool withSheets,
+        bool matchLanes = false)
     {
         var read = Of(document);
-        var built = PmapBuild.Detail(context, workspace, withSheets ? read : read with { Map = WithoutSheets(read.Map) }, stepId, languages);
+        var built = PmapBuild.Detail(context, workspace, withSheets ? read : read with { Map = WithoutSheets(read.Map) }, stepId, languages, matchLanes);
         var counts = built.Counts;
         return new PmapDetailBuild(built.MapId, new Application.Ports.PmapCounts(counts.Maps, counts.Lanes, counts.Steps, counts.Flows, counts.Sheets))
         {
             Comments = built.Comments,
             FlowComments = built.FlowComments,
         };
+    }
+
+    public IReadOnlyList<Application.Ports.PmapLaneMatch> LaneMatches(ProjectWorkspace workspace, IPmapDocument document, Guid stepId)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        var read = Of(document);
+        var step = workspace.LiveStep(stepId);
+        var language = Application.Exchange.PmapInsertionRules.TextLanguage(workspace, step.MapId, read.Project.Language, read.Project.LanguageDeclared);
+        return [.. PmapLaneMatch.Of(workspace, step, read.Map, language)
+            .Select(fate => new Application.Ports.PmapLaneMatch(fate.Read.Name, fate.Source?.Id, fate.Source?.Name, fate.NeedsReview))];
     }
 
     /// <summary>A map and every map below it without the sheet blocks of their steps (their documents and uses with them).</summary>

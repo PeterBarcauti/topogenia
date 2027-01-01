@@ -109,7 +109,8 @@ flowchart LR
     class P0,P1,P2,P3,P4,P5,P6,P7 fait
 ```
 
-Vert : terminé. Les huit phases de la construction de la 2.0 sont terminées ; la version courante est la 3.6.0
+Vert : terminé. Les huit phases de la construction de la 2.0 sont terminées ; la version courante est la 3.7.0
 (l'assistant IA depuis la 3.0, le flux de valeur et l'analyse depuis la 3.1, le mode présentateur depuis la 3.2, les
-règles de gestion et les jalons depuis la 3.5, les notes et les images jointes depuis la 3.6). Le détail par élément est
-dans `architecture-detaillee.md`.
+règles de gestion et les jalons depuis la 3.5, les notes et les images jointes depuis la 3.6, les documents liés aux
+étapes et le détail d'une étape depuis une photo depuis la 3.7). Le détail par élément est dans
+`architecture-detaillee.md`.

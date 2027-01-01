@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Koppla en bild…",
+      "menu": "Bild ”{{name}}”",
+      "open": "Öppna",
+      "move": "Byt steg…",
+      "to_step": "Koppla till ett steg…",
+      "also": "Även till ett annat steg…",
+      "document": "Koppla till dokumentet ”{{name}}”",
+      "no_document": "Koppla bort från dokumentet",
+      "detach": "Koppla loss från steget",
+      "remove": "Ta bort bilden",
+      "add": "Koppla en bild till {{code}}",
+      "add_column": "Koppla en bild till ett steg i kolumnen",
+      "file": "Bild att koppla",
+      "titles": {
+        "choose": "Koppla en bild",
+        "files": "Koppla den släppta bilden",
+        "move": "Byt steg",
+        "also": "Koppla även till ett annat steg"
+      },
+      "step": "Steg",
+      "step_hint": "Kod eller nummer: 8, E008",
+      "confirm": "Koppla",
+      "unknown": "Inget steg med den koden.",
+      "without_content": "Det här steget kan inte ha någon bild.",
+      "screenshot": "Skärmbild",
+      "done": {
+        "associated_one": "Bilden är kopplad till {{code}}.",
+        "associated_other": "{{count}} bilder är kopplade till {{code}}.",
+        "moved": "Bilden har flyttats till {{code}}.",
+        "also": "Bilden är även kopplad till {{code}}.",
+        "document": "Bilden är kopplad till dokumentet.",
+        "no_document": "Bilden är bortkopplad från dokumentet.",
+        "detached": "Bilden är frikopplad från sitt steg.",
+        "removed": "Bilden är borttagen."
+      },
+      "stale": "Kartan har ändrats under tiden och har just lästs in igen. Gör om åtgärden.",
+      "gone": "Det här steget finns inte längre på kartan."
+    }
+  }
+}

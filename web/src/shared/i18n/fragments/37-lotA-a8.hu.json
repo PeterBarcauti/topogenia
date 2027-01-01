@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Kép társítása…",
+      "menu": "Kép: „{{name}}”",
+      "open": "Megnyitás",
+      "move": "Áthelyezés másik lépéshez…",
+      "to_step": "Társítás egy lépéshez…",
+      "also": "Másik lépéshez is…",
+      "document": "Összekapcsolás a dokumentummal: „{{name}}”",
+      "no_document": "Leválasztás a dokumentumról",
+      "detach": "Leválasztás a lépésről",
+      "remove": "Kép eltávolítása",
+      "add": "Kép társítása a(z) {{code}} lépéshez",
+      "add_column": "Kép társítása az oszlop egyik lépéséhez",
+      "file": "Társítandó kép",
+      "titles": {
+        "choose": "Kép társítása",
+        "files": "A behúzott kép társítása",
+        "move": "Áthelyezés másik lépéshez",
+        "also": "Társítás egy másik lépéshez is"
+      },
+      "step": "Lépés",
+      "step_hint": "Kód vagy szám: 8, E008",
+      "confirm": "Társítás",
+      "unknown": "Ilyen kódú lépés nincs.",
+      "without_content": "Ez a lépés nem hordozhat képet.",
+      "screenshot": "Képernyőkép",
+      "done": {
+        "associated_one": "Kép társítva a(z) {{code}} lépéshez.",
+        "associated_other": "{{count}} kép társítva a(z) {{code}} lépéshez.",
+        "moved": "Kép áthelyezve a(z) {{code}} lépéshez.",
+        "also": "Kép a(z) {{code}} lépéshez is társítva.",
+        "document": "Kép összekapcsolva a dokumentummal.",
+        "no_document": "Kép leválasztva a dokumentumról.",
+        "detached": "Kép leválasztva a lépéséről.",
+        "removed": "Kép eltávolítva."
+      },
+      "stale": "A térkép időközben megváltozott, és újra be lett olvasva. Ismételje meg a műveletet.",
+      "gone": "Ez a lépés már nincs a térképen."
+    }
+  }
+}

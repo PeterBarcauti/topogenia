@@ -26,6 +26,7 @@ namespace Topogenia.Persistence.Tests.Startup;
 /// numbers of the server, never its message, which names the login and the database (spec 5.2). A 1802 (the server
 /// cannot create the database) needs rights on the server that a test does not touch: it is read by its number only.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class StartupErrorTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     public const int CannotOpenDatabase = 4060;

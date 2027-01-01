@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Detaljera från ett foto",
+    "reason": {
+      "no_step": "Välj ett enda steg som kan detaljeras.",
+      "max_depth": "Maximal nivå har nåtts: det här steget kan inte detaljeras.",
+      "frame_open": "Slutför först den öppna ramen på den här detaljkartan."
+    },
+    "title": "Detaljkarta för ”{{label}}” från ett foto",
+    "warning": "Avläsningen av ett foto kan bli fel. Granska förhandsgranskningen innan du skriver.",
+    "target": "Steg: {{code}} · {{label}}",
+    "lanes": "Simbanor",
+    "lane_matched": "{{name}}: simbanan ”{{matched}}” på kartan",
+    "lane_new": "{{name}}: ny simbana",
+    "lane_review": "att kontrollera",
+    "replaced": "Den nuvarande detaljkartan ersätts. Steg: {{steps}} · Kartor: {{maps}} · Anteckningar: {{notes}} · Bilder: {{images}}. Ctrl+Z återställer den från stegets karta.",
+    "keep_photo_one": "Behåll fotot med detaljkartan",
+    "keep_photo_other": "Behåll fotona med detaljkartan",
+    "photo_refused": "Avmarkera rutan för att fylla i detaljkartan utan fotot.",
+    "fill": "Fyll i detaljkartan",
+    "replace": "Ersätt detaljkartan",
+    "done": "Detaljkartan har fyllts i. Steg: {{steps}}. För att ångra: gå upp till stegets karta ({{up}}) och sedan {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "detaljkarta ifylld från ett foto"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // ExpiredPurgeTests.cs
-// The daily purge: the projects in the trash past the retention, the expired batches of the live projects, a failure that blocks nothing (annex A 2.15).
+// The daily purge: the projects in the trash past the retention, the expired batches of the live projects, a failure that blocks nothing (annex A 2.15); a header kept loses the document purged (3.7, lot A).
 
 using Topogenia.Application.Audit;
 using Topogenia.Application.Maintenance;
@@ -7,6 +7,7 @@ using Topogenia.Application.Ports;
 using Topogenia.Application.Tests.Support;
 using Topogenia.Application.Tests.Users;
 using Topogenia.Domain.Model;
+using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Tests.Maintenance;
@@ -32,6 +33,8 @@ public sealed class ProjectStore(InMemoryDatabase database) : IWorkspaceStore
             ProjectMember member => member.ProjectId == projectId,
             ProjectCounter counter => counter.ProjectId == projectId,
             DeletionBatch batch => batch.ProjectId == projectId,
+            Document document => database.All<Step>().Any(step => step.Id == document.StepId && maps.Contains(step.MapId)),
+            MapAttachment attachment => attachment.ProjectId == projectId,
             _ => throw new InvalidOperationException($"No project rule for {record.GetType().Name}."),
         });
         return Task.FromResult<ProjectWorkspace?>(new ProjectWorkspace(projectId, records));
@@ -108,5 +111,34 @@ public sealed class ExpiredPurgeTests
         Assert.Equal([fixture.Project.ProjectId], report.Purged.Select(done => done.ProjectId));
         Assert.Equal(2, fixture.Database.All<Project>().Count());
         Assert.Empty(fixture.Database.All<DeletionBatch>());
+    }
+
+    /// <summary>
+    /// The defence of the purge (3.7, lot A): a live image that cites a document of a step purged keeps its step and its
+    /// version and loses the document, written before the records go (<see cref="Domain.Trash.PurgePlan.Detached"/>). The
+    /// state is set by hand: no gesture leaves it.
+    /// </summary>
+    [Fact]
+    public async Task A_live_image_keeps_its_version_and_loses_the_document_the_purge_of_a_batch_deletes()
+    {
+        var (fixture, _, purge, job) = Setup(29, 31);
+        var live = fixture.Project;
+        var gone = fixture.Database.All<Step>().Single(step => step.DeletedAt is not null).Id;
+        var kept = live.Step(1);
+        var document = live.NextId();
+        var image = live.NextId();
+        fixture.Database.Add(new Document(document, gone, DocumentDirection.Output, "Bon de commande", null, null, null, false, "fr",
+            TestProject.Now, live.Facilitator.Id, null, null, 1));
+        var header = new MapAttachment(image, live.ProjectId, live.RootMapId, AttachmentKind.Document, "bon.png", AttachmentMediaType.Png, new string('a', 64), 4, 10, 10,
+            TestProject.Now, live.Facilitator.Id, null, null, null, null, 3) { StepId = kept, DocumentId = document };
+        fixture.Database.Add(header);
+
+        var report = await job.RunAsync(Token);
+
+        Assert.Empty(report.Failures);
+        var plan = Assert.Single(purge.Purged).Plan;
+        Assert.Equal(new RecordChange(ChangeKind.Modified, header, header with { DocumentId = null }), Assert.Single(plan.Detached));
+        Assert.Empty(fixture.Database.All<Document>());
+        Assert.Equal(header with { DocumentId = null }, fixture.Database.Get<MapAttachment>(MapAttachment.KeyOf(image)));
     }
 }

@@ -7,7 +7,7 @@ import { WORKBOOK_TYPE } from '../../../shared/download.ts';
 import { listed } from '../../../shared/i18n/assembly.ts';
 import { PRODUCT_NAME, type Translate } from '../../../shared/i18n/i18n.ts';
 import { flowText, laneName, stepLabel } from '../model/mapLayout.ts';
-import { raciLetters, raciMatrix, rolesOf, type RaciLetter } from '../model/raci.ts';
+import { raciLettersShown, raciMatrix, rolesOf, type RaciLetter } from '../model/raci.ts';
 import { laneRanks, readingOrder } from '../model/readingOrder.ts';
 import { streamSheets } from './streamSheets.ts';
 import { isMacro } from '../model/stepFacts.ts';
@@ -52,8 +52,9 @@ function namesOf(map: MapView, language: string) {
  * performs it, one column per letter of the map with its lanes, detailed, next steps (B-2.14-21).
  */
 function stepsSheet(map: MapView, language: string, t: Translate): Sheet {
-  const { steps, ranks, order, lane } = namesOf(map, language);
-  const letters = raciLetters(map);
+  const { lanes, steps, ranks, order, lane } = namesOf(map, language);
+  // The letters of the map, and any other one a step carries on a lane of the map: no role is lost in the sheet (3.7, E.4).
+  const letters = raciLettersShown(map, map.steps.flatMap((step) => [...rolesOf(map, step)].filter(([id]) => lanes.has(id)).map(([, role]) => role)));
   const next = (step: StepView) =>
     map.flows
       .filter((flow) => flow.source_step_id === step.id)

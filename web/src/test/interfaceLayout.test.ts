@@ -31,7 +31,7 @@ describe('the folders of web/src (B-8.2-01, spec 3.5)', () => {
     expect(top).toEqual(['api', 'app', 'features', 'shared', 'styles', 'test']);
     expect(readdirSync(join(src, 'features')).sort()).toEqual(['assistant', 'home', 'map', 'milestones', 'project', 'rules', 'sheet', 'tour', 'translations']);
     const map = readdirSync(join(src, 'features/map')).filter((name) => statSync(join(src, 'features/map', name)).isDirectory()).sort();
-    expect(map).toEqual(['attachments', 'bpmn', 'canvas', 'chrome', 'edges', 'export', 'model', 'nodes', 'notes', 'panels', 'plan', 'pptx', 'presenter', 'search', 'state', 'video']);
+    expect(map).toEqual(['attachments', 'bpmn', 'canvas', 'chrome', 'documents', 'edges', 'export', 'model', 'nodes', 'notes', 'panels', 'plan', 'pptx', 'presenter', 'search', 'state', 'video']);
     expect(['main.tsx', 'api/generated/schema.ts', 'shared/ui/Dialog.tsx', 'styles/tokens.css'].every((file) => existsSync(join(src, file)))).toBe(true);
   });
 });

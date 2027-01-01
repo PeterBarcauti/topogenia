@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 describe('the capture prompt copied', () => {
-  it('the clipboard receives the exact text of the version 6, and the dialog says so', async () => {
+  it('the clipboard receives the exact text of the version 7, and the dialog says so', async () => {
     await openCapture();
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });

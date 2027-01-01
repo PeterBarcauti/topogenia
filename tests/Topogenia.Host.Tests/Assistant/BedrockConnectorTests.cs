@@ -100,7 +100,8 @@ public sealed class BedrockConnectorTests
     [InlineData(HttpStatusCode.Forbidden, "AccessDeniedException", AssistantFailures.Refused)]
     [InlineData(HttpStatusCode.Forbidden, "ExpiredTokenException", AssistantFailures.SessionExpired)]
     [InlineData(HttpStatusCode.Forbidden, "UnrecognizedClientException", AssistantFailures.SessionExpired)]
-    [InlineData(HttpStatusCode.BadRequest, "ValidationException", AssistantFailures.ModelUnknown)]
+    // A validation whose message names no model is another failure, said with its message: a model unknown is said only when AWS says so (3.7, lot D; AccountRefusalTests).
+    [InlineData(HttpStatusCode.BadRequest, "ValidationException", AssistantFailures.Other)]
     [InlineData(HttpStatusCode.NotFound, "ResourceNotFoundException", AssistantFailures.ModelUnknown)]
     [InlineData(HttpStatusCode.TooManyRequests, "ThrottlingException", AssistantFailures.Limited)]
     [InlineData(HttpStatusCode.BadRequest, "ServiceQuotaExceededException", AssistantFailures.Limited)]

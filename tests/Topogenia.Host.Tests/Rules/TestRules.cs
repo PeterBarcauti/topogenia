@@ -92,11 +92,11 @@ public static class TestRules
     /// variant of the host), with <paramref name="headers"/> as given (a raw `If-Match`).
     /// </summary>
     public static async Task<(ApiResponse Reply, int Read)> SendGatedAsync(ApiClient client, HttpMethod method, string url, byte[] bytes,
-        bool announced = true, bool held = true, int? ifMatch = null, params (string Name, string Value)[] headers)
+        bool announced = true, bool held = true, int? ifMatch = null, TimeSpan? patience = null, params (string Name, string Value)[] headers)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(bytes);
-        var body = new GatedBody(bytes);
+        var body = new GatedBody(bytes, patience);
         if (!held)
             body.Open();
         using var content = new StreamContent(body);
@@ -104,7 +104,7 @@ public static class TestRules
         if (announced)
             content.Headers.ContentLength = bytes.Length;
         var send = client.SendContentAsync(method, url, content, ifMatch, headers);
-        var answered = await Task.WhenAny(send, Task.Delay(GatedBody.Patience / 2, TestContext.Current.CancellationToken)) == send;
+        var answered = await Task.WhenAny(send, Task.Delay(body.Wait / 2, TestContext.Current.CancellationToken)) == send;
         var read = body.Given;
         body.Open();
         var reply = await send;

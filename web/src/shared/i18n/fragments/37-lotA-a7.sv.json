@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Stegets föregående dokument",
+      "next": "Stegets nästa dokument",
+      "fit": "Hela sidan",
+      "side": "Byt sida (pilar: flytta)",
+      "size": "Ändra storlek (pilar)",
+      "full": "Helskärm",
+      "close": "Stäng (Esc)",
+      "view": "Bild (pilar: flytta)",
+      "empty": "Inget dokument för det här steget.",
+      "add": "Koppla en bild…",
+      "failed": "Bilden kunde inte läsas.",
+      "of_map": "kartans bild",
+      "held": "dokument att placera"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Belgelerle birlikte",
+    "documents": "Belgeler",
+    "documents_of": "Belgeler · {{map}}",
+    "fact_step": "Adım",
+    "fact_image": "Görsel",
+    "fact_document": "Belge",
+    "map_image": "Haritanın görseli",
+    "held_image": "Yerleştirilecek bir belgenin görseli",
+    "image_unreadable": "Okunamayan görsel: bu PDF’e yazılamadı.",
+    "reading_image": "Görsel {{index}} / {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Adımın belgesi"
+    },
+    "document": {
+      "none": "Bu adımın belgesi yok.",
+      "region": "{{code}} {{label}} adımının belgeleri",
+      "previous": "Önceki belge",
+      "next": "Sonraki belge",
+      "close": "Belgeyi kapat",
+      "position": "{{current}} / {{total}}",
+      "loading": "Görsel okunuyor…",
+      "failed": "Görsel okunamadı."
+    }
+  }
+}

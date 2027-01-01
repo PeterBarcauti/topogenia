@@ -1,5 +1,5 @@
 // projectPdf.ts
-// The PDF of the project (ADR 113): a title page and the contents A4 portrait, each map A3 landscape level by level under its path, then as chosen its value stream, its RACI matrix, its sheets A4 portrait, the action plan of its maps, then the annex of the rules the sheets cite (lot 4), last; contents linked and bookmarks nested, filled once every page is laid; its texts scanned first, so that the faces of the reduced fonts they ask are read at its head (ADR 154); heads and lines cut by the measure of the lines as written; the classification and the number put on every page by one last pass; bounds of 100 maps and 1000 pages (the 12 levels held by the walk).
+// The PDF of the project (ADR 113): a title page and the contents A4 portrait, each map A3 landscape level by level under its path, then as chosen its value stream, its RACI matrix, its sheets A4 portrait, the action plan of its maps, then the annex of the rules the sheets cite (lot 4), then, when asked, the images of the steps and of the maps, a page each (3.7, lot A), last; contents linked and bookmarks nested, filled once every page is laid; its texts scanned first, so that the faces of the reduced fonts they ask are read at its head (ADR 154); heads and lines cut by the measure of the lines as written; the classification and the number put on every page by one last pass; bounds of 100 maps and 1000 pages (the 12 levels held by the walk).
 
 import type { TFunction } from 'i18next';
 import type { jsPDF as JsPdf } from 'jspdf';
@@ -11,6 +11,7 @@ import {
   type CarriedCharacters, type LineDrawer, type MapImage, type PdfFontSource, type RegisteredFaces, type WideMeasure, type Write,
 } from '../pdf.ts';
 import { streamPdfOf } from '../streamPdf.ts';
+import { hasDocuments, writeDocumentPages, type PictureReader } from './documentPages.ts';
 import { pdfBlob } from '../pdfStrings.ts';
 import { toolNamesOf, type ToolNames } from '../translatedTexts.ts';
 import { flowSheets, FLOW_TOP, wrapText, type FlowSheet, type Measure } from './pageFlow.ts';
@@ -84,12 +85,13 @@ export interface ProjectPdfFacts {
   readonly languages?: { readonly name?: string; readonly scope?: string; readonly description?: string; readonly summary?: string };
 }
 
-/** The four boxes of the dialog. */
+/** The boxes of the dialog: the four of the 3.4, and the pages « Documents » (3.7, lot A, D10), written only when it says so: left out, the document is the one of the 3.6. */
 export interface ProjectPdfChoice {
   readonly sheets: boolean;
   readonly raci: boolean;
   readonly stream: boolean;
   readonly plan: boolean;
+  readonly documents?: boolean;
 }
 
 /** A map of the walk: its view, its name, « CODE - name », its path joined by « > », its image drawn when its page is written. */
@@ -117,8 +119,10 @@ export interface ProjectPdfContent {
   readonly rules?: RulesView | null;
 }
 
-/** Where the writing is: a map drawn of the total, a page written. */
-export type ProjectPdfProgress = { readonly kind: 'drawing'; readonly index: number; readonly total: number } | { readonly kind: 'writing'; readonly page: number };
+/** Where the writing is: a map drawn of the total, an image read of the total, a page written. */
+export type ProjectPdfProgress =
+  | { readonly kind: 'drawing' | 'picture'; readonly index: number; readonly total: number }
+  | { readonly kind: 'writing'; readonly page: number };
 
 /** What the document is written with: the source of the faces, the texts, the languages of the interface and of the maps, the drawer and the measure of a line without runs, the abandon, the progress. */
 export interface ProjectPdfTools {
@@ -131,6 +135,8 @@ export interface ProjectPdfTools {
   readonly wide?: WideMeasure;
   readonly signal?: AbortSignal;
   readonly progress?: (step: ProjectPdfProgress) => void;
+  /** Reads the picture of an image for the pages « Documents », one at a time; without it each image is said unreadable. */
+  readonly picture?: PictureReader;
 }
 
 /** The writer of the document: its page added and counted, the bound held, the abandon heard, the progress said. */
@@ -140,8 +146,8 @@ interface Pen {
   readonly measure: Measure;
   readonly tools: ProjectPdfTools;
   readonly facts: ProjectPdfFacts;
-  /** Adds a page of the format given, refused past the bound. */
-  readonly add: (format: 'a3' | 'a4') => void;
+  /** Adds a page of the format given, A3 landscape and A4 portrait unless told otherwise, refused past the bound. */
+  readonly add: (format: 'a3' | 'a4', orientation?: 'portrait' | 'landscape') => void;
   /** Refuses now pages that would pass the bound. */
   readonly reserve: (pages: number) => void;
   /** Says the pages written since the last time. */
@@ -167,9 +173,9 @@ function penOf(doc: JsPdf, tools: ProjectPdfTools, facts: ProjectPdfFacts, carri
     tools.signal?.throwIfAborted();
     if (doc.getNumberOfPages() + pages > PROJECT_PDF_LIMITS.pages) throw new ProjectPdfRefusal('pages');
   };
-  const add = (format: 'a3' | 'a4') => {
+  const add = (format: 'a3' | 'a4', orientation: 'portrait' | 'landscape' = format === 'a3' ? 'landscape' : 'portrait') => {
     reserve(1);
-    doc.addPage(format, format === 'a3' ? 'landscape' : 'portrait');
+    doc.addPage(format, orientation);
     counted();
   };
   return { doc, write, measure, tools, facts, add, reserve, counted };
@@ -360,7 +366,15 @@ function stampPages(pen: Pen): void {
   }
 }
 
-/** The bookmarks: one a map, nested under the map whose step it details, then the action plan and the annex of the rules. */
+/** The pages « Documents », last, when they are asked and a map has an image: each image read when its page is written; the number of the first page. */
+function writeDocuments(pen: Pen, content: ProjectPdfContent): Promise<number | null> {
+  const { tools } = pen;
+  const head = (title: string, subtitle: string, languages: HeadLanguages) => { writeHead(pen, title, subtitle, languages); };
+  const progress = (index: number, total: number) => { tools.progress?.({ kind: 'picture', index, total }); };
+  return writeDocumentPages({ ...pen, head }, content.maps, { t: tools.t, language: tools.language, shown: tools.shown, picture: tools.picture, signal: tools.signal, progress });
+}
+
+/** The bookmarks: one a map, nested under the map whose step it details, then the action plan, the annex of the rules and the pages « Documents ». */
 function writeBookmarks(doc: JsPdf, placed: readonly Placed[], ends: readonly { readonly title: string; readonly page: number }[]): void {
   const items: unknown[] = [];
   for (const map of placed) {
@@ -379,7 +393,7 @@ function holdBounds(placed: readonly Placed[]): void {
  * The PDF of the project, built by jsPDF loaded on demand (B-0-04), in Inter (AR-52) and in the faces of the reduced fonts
  * its texts ask, read from the source given before anything is measured (ADR 154), a line without runs drawn by the drawer
  * given (ADR 083): the title page, the contents reserved then filled, each map and its pages in the order of the walk, its
- * image asked one at a time, the plan last, the bookmarks, the last pass on every page. The abandon is heard between two
+ * image asked one at a time, the plan, the annex, the pages « Documents » when asked, the bookmarks, the last pass on every page. The abandon is heard between two
  * maps and two pages; past a bound, or when a face cannot be read, the document is refused and no file is made.
  */
 export async function buildProjectPdf(content: ProjectPdfContent, tools: ProjectPdfTools): Promise<Blob> {
@@ -397,7 +411,8 @@ export async function buildProjectPdf(content: ProjectPdfContent, tools: Project
   const plan = content.choice.plan ? documentPlan(content.plan, placed) : null;
   const hasPlan = plan !== null && plan.lines.length > 0;
   const annexed = citedRuleIds(writtenSheets(content)).length > 0;
-  const lines = placed.length + (hasPlan ? 1 : 0) + (annexed ? 1 : 0) + (content.depthCut ? 1 : 0);
+  const documented = content.choice.documents === true && hasDocuments(content.maps);
+  const lines = placed.length + (hasPlan ? 1 : 0) + (annexed ? 1 : 0) + (documented ? 1 : 0) + (content.depthCut ? 1 : 0);
   // The contents is reserved before the maps, its number of pages known from its lines and the size of its first page.
   pen.add('a4');
   const reserved = Math.max(1, Math.ceil(lines / contentsPerPage(pageSize(doc).height)));
@@ -409,10 +424,12 @@ export async function buildProjectPdf(content: ProjectPdfContent, tools: Project
   }
   const planPage = hasPlan ? writePlan(pen, plan) : null;
   const annexPage = writeAnnex(pen, content);
-  writeContents(pen, contentsLines(placed, { plan: planPage, annex: annexPage }, content.depthCut ? PROJECT_PDF_LIMITS.levels : null, t), 2, reserved);
+  const documentsPage = documented ? await writeDocuments(pen, content) : null;
+  writeContents(pen, contentsLines(placed, { plan: planPage, annex: annexPage, documents: documentsPage }, content.depthCut ? PROJECT_PDF_LIMITS.levels : null, t), 2, reserved);
   writeBookmarks(doc, placed, [
     ...(planPage === null ? [] : [{ title: t('export.sheet_action_plan'), page: planPage }]),
     ...(annexPage === null ? [] : [{ title: t('project_pdf.rules_annex'), page: annexPage }]),
+    ...(documentsPage === null ? [] : [{ title: t('project_pdf.documents'), page: documentsPage }]),
   ]);
   stampPages(pen);
   const title = `${content.facts.code} - ${t('project_pdf.file')}`;

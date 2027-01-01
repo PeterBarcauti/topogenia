@@ -1,5 +1,5 @@
 // ProjectGraph.Reopening.cs
-// The records of the reopening of the core (3.6, lot 13) in the fictitious project: notes of every colour and anchor, attachments of every kind and media type, a content a milestone cites, the bytes of a content, a name of tool, the translations deposited for a version, translations of the objects of the 3.6.
+// The records of the reopening of the core (3.6, lot 13) in the fictitious project: notes of every colour and anchor, attachments of every kind and media type, two of them linked to a step and to a document and the thumbnail of a content (3.7, lot A), a content a milestone cites, the bytes of a content, a name of tool, the translations deposited for a version, translations of the objects of the 3.6.
 
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
@@ -15,8 +15,15 @@ public sealed partial class ProjectGraph
     /// <summary>The notes of the root map: one per colour of marker and one without, on the map, a step and a flow in turn, one deleted.</summary>
     public IReadOnlyList<MapNote> Notes { get; private set; } = [];
 
-    /// <summary>The attachments of the root map: a diagram in PNG, a photo in JPEG, a photo in WebP deleted in <see cref="Batch"/>.</summary>
+    /// <summary>
+    /// The attachments of the root map: a diagram in PNG, a photo in JPEG, a photo in WebP deleted in <see cref="Batch"/>;
+    /// then, since the 3.7 (lot A), an image of the kind `document` under the first step and a photo of the document that
+    /// step holds.
+    /// </summary>
     public IReadOnlyList<MapAttachment> Attachments { get; private set; } = [];
+
+    /// <summary>The thumbnail of the content of the first attachment (3.7, lot A): a cache beside the core, no record of the domain.</summary>
+    public AttachmentThumbnailRow Thumbnail { get; private set; } = null!;
 
     /// <summary>The name of tool of the project the operations cite.</summary>
     public ProjectTool Tool { get; private set; } = null!;
@@ -38,9 +45,21 @@ public sealed partial class ProjectGraph
                 new string('a', 64), 10_485_760, 4032, 3024, At(30), Contributor.Id, At(31), Owner.Id, null, null, 2)),
             Add(new MapAttachment(Guid.CreateVersion7(), Project.Id, RootMap.Id, AttachmentKind.Photo, "old.webp", AttachmentMediaType.Webp,
                 new string('b', 64), 1, 1, 1, At(30), Owner.Id, At(31), Owner.Id, At(31), Batch.Id, 2)),
+            // The link of an image (3.7, lot A cadrage C1, C2): under a step that holds content, alone, then with a document
+            // that step holds; the kind `document` on the first, the link on a photo too (the link does not follow the kind).
+            Add(new MapAttachment(Guid.CreateVersion7(), Project.Id, RootMap.Id, AttachmentKind.Document, "Bon de commande.png", AttachmentMediaType.Png,
+                ContentMark, 3_145_728, 1920, 1080, At(35), Owner.Id, null, null, null, null, 1) { StepId = Steps[0].Id }),
+            Add(new MapAttachment(Guid.CreateVersion7(), Project.Id, RootMap.Id, AttachmentKind.Photo, "Order form.jpg", AttachmentMediaType.Jpeg,
+                new string('a', 64), 10_485_760, 4032, 3024, At(35), Contributor.Id, At(36), Owner.Id, null, null, 2)
+            {
+                StepId = Documents[0].StepId,
+                DocumentId = Documents[0].Id,
+            }),
         ];
         Add(new MilestoneAttachment(Milestone.Id, ContentMark, 3_145_728));
         Add(new AttachmentContentRow(Project.Id, ContentMark, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF]));
+        // After its content: the thumbnail holds it by a foreign key (3.7, lot A cadrage R8).
+        Thumbnail = Add(new AttachmentThumbnailRow(Project.Id, ContentMark, AttachmentMediaType.Webp, 6, 520, 293, [0x52, 0x49, 0x46, 0x46, 0x00, 0xFF]));
         Tool = Add(new ProjectTool(Guid.CreateVersion7(), Project.Id, "Spreadsheet", At(32), Owner.Id, At(33), Contributor.Id, 2));
         // The translations deposited for the first version: a field of the sheet (rank -1), the text and the tool of an
         // operation (rank 0 and 1), one « to review ».

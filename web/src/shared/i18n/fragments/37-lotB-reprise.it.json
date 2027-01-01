@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Fino a {{max}} foto della stessa lavagna (JPEG, PNG o WebP), ridotte su questo computer. Nulla viene inviato prima di «Invia».",
+      "details": "Cosa viene inviato di una foto",
+      "closed": {
+        "no_provider": "Nessun fornitore di IA è configurato (impostazioni dell’IA).",
+        "no_images": "Il fornitore di IA configurato non legge le immagini.",
+        "classification_refused": "Le impostazioni dell’IA non consentono l’invio di un progetto «{{classification}}»."
+      },
+      "paste_help": "Copiare le istruzioni, fornirle con la foto all’IA scelta, quindi incollare la risposta. La foto viene inviata a tale IA; $t(app.name) non invia nulla."
+    }
+  }
+}

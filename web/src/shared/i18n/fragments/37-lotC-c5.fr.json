@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "La lecture risque d’être moins bonne. Vous pouvez envoyer quand même.",
+      "small": "Photo {{number}} petite : rapprochez-vous du tableau.",
+      "dark": "Photo {{number}} sombre : éclairez le tableau.",
+      "blurred": "Photo {{number}} floue : tenez l’appareil immobile."
+    }
+  }
+}

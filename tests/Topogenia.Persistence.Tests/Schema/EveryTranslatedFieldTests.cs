@@ -52,7 +52,7 @@ public sealed class EveryTranslatedFieldTests
         }
         string previous;
         await using (var context = database.Engine.CreateMigrationContext())
-            previous = context.Database.GetMigrations().ToList()[^2];
+            previous = CoreReopeningMigrationTests.LastOfThe35(context.Database.GetMigrations().ToList());
         await CoreReopeningMigrationTests.DownToAsync(database, previous);
         Assert.Equal(SchemaStatus.UpToDate, (await new SchemaMigrations(database.Engine, new FixedClock()).MigrateAsync(Token)).Status);
         // The notes and the names of tools did not exist in the 3.5: the way down dropped them with their tables.

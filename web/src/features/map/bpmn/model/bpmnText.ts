@@ -4,6 +4,7 @@
 import type { Translate } from '../../../../shared/i18n/i18n.ts';
 import type { PmapSheet, PmapTranslations } from '../../../../shared/pmap.ts';
 import { facts } from '../../../../shared/i18n/assembly.ts';
+import { percentText } from '../../model/valueStream.ts';
 
 /** A text in the language shown, and whether it is written in it (the original of another language otherwise). */
 export interface ShownText {
@@ -24,9 +25,12 @@ export function shown(original: string, translations: PmapTranslations | undefin
 /** A number written without trailing zeros and with a point, whatever the culture (15, 1.5, 151.67). */
 export const plainNumber = (value: number): string => String(Number(value.toFixed(6)));
 
-/** The share of a flow after its label, as the map writes it (« non · 15 % », `labelWithShare`). */
-export function flowName(label: string, share: number | undefined, t: Translate): string | null {
-  const percent = share === undefined ? '' : `${plainNumber(share)} %`;
+/**
+ * The share of a flow after its label, as the map writes it (« non · 15 % », `labelWithShare`): the percentage as the
+ * language writes one, its sign close or apart, one decimal at most (3.7, E.6). The share of the .pmap goes from 0 to 100.
+ */
+export function flowName(label: string, share: number | undefined, t: Translate, language: string): string | null {
+  const percent = share === undefined ? '' : percentText(share / 100, language);
   if (label === '' && percent === '') return null;
   return label === '' ? percent : percent === '' ? label : facts([label, percent], t);
 }

@@ -218,6 +218,11 @@ vue, jamais ceux d'une autre version. La duplication ne copie jamais les fiches 
 | `POST /api/projects/import-pmap` | Administrateur | Corps `{ "content", "code", "name" }` : le code et le nom saisis l'emportent sur ceux du fichier, un nom changé perd les traductions du nom ; l'ouvreur est le seul animateur ; le référentiel de règles du fichier devient celui du projet créé (1.6, section 12) ; réponse 201 avec les nombres de cartes, couloirs, étapes, flèches et fiches et les incertitudes ; événement `project.imported` |
 | `POST /api/projects/{id}/duplicate` | Administrateur (la source lue) | Corps `{ "code", "name" }` : le modèle `.pmap` de la source, sans les fiches, ouvert comme un fichier ; traductions des étapes et des flèches, commentaires de présentation et glossaire gardés (1.5), référentiel de règles copié avec sa date de chargement (1.6), notes avec leurs traductions, marques « à vérifier » et traductions de la description gardées (1.7), aucune fiche ni aucune pièce jointe ; événement `project.duplicated` |
 
+Depuis la 3.7 (décision 168), le détail d'une étape peut aussi être rempli depuis la photo d'un tableau
+(`POST /api/steps/{id}/photo-detail`) : la réponse lue est un `.pmap` 1.7 ordinaire, le format ne change pas. Le
+rapprochement des couloirs lus avec ceux de la carte de l'étape est un choix de cette insertion par photo ; l'ouverture,
+l'insertion et le remplacement par un fichier gardent les couloirs du fichier tels quels.
+
 Pour faciliter le copier-coller depuis une conversation avec une IA, l'ouverture accepte aussi un contenu entouré d'un
 bloc de code Markdown, la marque d'ordre des octets, les virgules en fin de liste et les commentaires `//`.
 

@@ -162,7 +162,7 @@ public sealed class ServerRun : IAsyncDisposable
                     presented is not null && presented.GetCertHashString() == certificate.GetCertHashString(),
             },
         };
-        return new HttpClient(handler) { BaseAddress = address };
+        return ApiHost.Patient(new HttpClient(handler) { BaseAddress = address });
     }
 
     private static X509Certificate2 Certificate()

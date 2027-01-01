@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "O fornecedor recusa a esta conta o acesso ao modelo: isto resolve-se junto do fornecedor, não nas definições da IA."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "O fornecedor recusa a esta conta o acesso ao modelo: isto resolve-se junto do fornecedor, não nas definições da IA."
+      }
+    }
+  }
+}

@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "This map already has {max} notes. Delete one to add another.",
   "NOTES_PROJET_LIMITE": "This project already has {max} notes. Delete one to add another.",
   "PIECE_TROP_GROSSE": "The attachment exceeds 10 MB. Choose a smaller image.",
-  "PIECES_LIMITE": "This project already has 20 attachments. Remove one to attach another.",
+  "PIECES_LIMITE": "This project already has {max} attachments. Remove one to attach another.",
   "PIECES_VOLUME": "The attachments of this project, milestones included, would exceed 60 MB. Choose a smaller image. A removed attachment keeps its space until the automatic purge.",
   "PIECE_FORMAT": "The attachment must be a PNG, JPEG or WebP image. Choose a file in one of these formats.",
   "JALON_ILLISIBLE": "The content of this milestone cannot be read: it may have been damaged. The other milestones remain usable.",

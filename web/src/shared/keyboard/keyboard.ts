@@ -1,5 +1,5 @@
 // keyboard.ts
-// The one keyboard manager of the interface: a single listener, its layers of priority and its watchers, without React (spec 3.5, annex B 2.5); the one guard of the keys an input method takes, after the watchers and before everything else (decision 152); the name field held ready, which leaves the map what types no text, and its Space bar (decision 135, points 5 and 9; decision 152, point 10).
+// The one keyboard manager of the interface: a single listener, its layers of priority and its watchers, without React (spec 3.5, annex B 2.5); the one guard of the keys an input method takes, after the watchers and before everything else (decision 152); the name field held ready, which leaves the map what types no text, and its Space bar (decision 135, points 5 and 9; decision 152, point 10); the paste of the system clipboard a key let through brings, heard here too (3.7, lot A, cadrage R10).
 
 /**
  * The layers below the input field, in their order of priority (S-3.5-02): a modal floating element takes every key, a
@@ -13,6 +13,9 @@ export type KeyHandler = (event: KeyboardEvent, chord: string) => boolean;
 
 /** Sees a key pressed or released, and does nothing to it. */
 export type KeyWatcher = (event: KeyboardEvent) => void;
+
+/** Answers a paste of the clipboard of the system (Ctrl+V the layers let through); true when it was used, which stops it there: nothing is pasted by the browser. */
+export type PasteHandler = (event: ClipboardEvent) => boolean;
 
 const MODIFIERS = ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock'];
 
@@ -56,8 +59,12 @@ export function isInputField(target: EventTarget | null): boolean {
 }
 
 export interface Keyboard {
-  /** Registers a handler on a layer; the last one registered on a layer is asked first. Gives the function that removes it. */
-  add(layer: KeyLayer, handler: KeyHandler): () => void;
+  /**
+   * Registers a handler on a layer; the last one registered on a layer is asked first, after those that hold the target
+   * of the key: `holds` tells whether the key was typed in what the handler stands for (a window left open beside a
+   * panel answers its own Escape before the panel opened after it). Gives the function that removes it.
+   */
+  add(layer: KeyLayer, handler: KeyHandler, holds?: (target: EventTarget | null) => boolean): () => void;
   /** A chord heard everywhere, even in an input field or under a modal element (Ctrl+S, B-2.5-05), on the key pressed. */
   addGlobal(chord: string, run: () => void): () => void;
   /**
@@ -67,6 +74,14 @@ export interface Keyboard {
    * Gives the function that stops watching.
    */
   watch(watcher: KeyWatcher): () => void;
+  /**
+   * Registers what answers a paste of the clipboard of the system, read from the event `paste`, which asks no permission
+   * (3.7, cadrage R10); the last one registered is asked first. A paste in an input field is the field's own, but in the
+   * name field held ready, which stands for its step; none is heard under a modal element. Gives the function that removes it.
+   */
+  addPaste(handler: PasteHandler): () => void;
+  /** Hands a paste to what answers it; the listener of {@link Keyboard.attach} calls it. */
+  dispatchPaste(event: ClipboardEvent): void;
   /** Whether a modal element holds the keys now: a dialog, a menu, the presentation, the guided tour (its handler on the modal layer). */
   modalOpen(): boolean;
   /** Hands a key event to the watchers, then to the layers; the listener of {@link Keyboard.attach} calls it. */
@@ -161,6 +176,47 @@ function leftToLayers(event: KeyboardEvent): boolean {
   return !(event.key.length === 1 && plain);
 }
 
+/** Takes a listener out of its list: the last one registered of the same. */
+const remove = <Listener>(list: Listener[], listener: Listener) => () => {
+  const index = list.lastIndexOf(listener);
+  if (index >= 0) list.splice(index, 1);
+};
+
+/**
+ * What answers a paste of the clipboard of the system (3.7, cadrage R10): the last one registered first; a paste used is
+ * stopped. A paste in an input field is the field's own, but in the field held ready; under a modal element none is heard.
+ */
+function createPastes(modalOpen: () => boolean) {
+  const handlers: PasteHandler[] = [];
+  return {
+    add: (handler: PasteHandler): (() => void) => {
+      handlers.push(handler);
+      return remove(handlers, handler);
+    },
+    dispatch: (event: ClipboardEvent): void => {
+      if ((isInputField(event.target) && !heldReady(event.target)) || modalOpen()) return;
+      if ([...handlers].reverse().some((handler) => handler(event))) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+  };
+}
+
+/**
+ * The order the handlers of a layer are asked in: those that hold the target of the key first, then the last one
+ * registered; the first that uses the key stops it there.
+ */
+function createAsking() {
+  const holders = new WeakMap<KeyHandler, (target: EventTarget | null) => boolean>();
+  const ask = (handlers: readonly KeyHandler[], event: KeyboardEvent, chord: string): boolean => {
+    const last = [...handlers].reverse();
+    const first = last.filter((handler) => holders.get(handler)?.(event.target) === true);
+    return [...first, ...last.filter((handler) => !first.includes(handler))].some((handler) => handler(event, chord));
+  };
+  return { ask, holders };
+}
+
 /** A keyboard manager with its own layers (one per application; each test makes its own). */
 export function createKeyboard(): Keyboard {
   const layers: Record<KeyLayer, KeyHandler[]> = { modal: [], panel: [], canvas: [] };
@@ -168,13 +224,7 @@ export function createKeyboard(): Keyboard {
   const watchers: KeyWatcher[] = [];
   const guard = createGuard();
 
-  const remove = <Listener>(list: Listener[], listener: Listener) => () => {
-    const index = list.lastIndexOf(listener);
-    if (index >= 0) list.splice(index, 1);
-  };
-
-  const ask = (handlers: readonly KeyHandler[], event: KeyboardEvent, chord: string): boolean =>
-    [...handlers].reverse().some((handler) => handler(event, chord));
+  const { ask, holders } = createAsking();
 
   const dispatch = (event: KeyboardEvent): void => {
     for (const watcher of [...watchers]) watcher(event);
@@ -206,9 +256,12 @@ export function createKeyboard(): Keyboard {
     if (ask(layers.panel, event, chord) || ask(layers.canvas, event, chord)) stop(event);
   };
 
+  const pastes = createPastes(() => layers.modal.length > 0);
+
   return {
-    add(layer, handler) {
+    add(layer, handler, holds) {
       layers[layer].push(handler);
+      if (holds !== undefined) holders.set(handler, holds);
       return remove(layers[layer], handler);
     },
     addGlobal(chord, run) {
@@ -221,6 +274,8 @@ export function createKeyboard(): Keyboard {
       watchers.push(watcher);
       return remove(watchers, watcher);
     },
+    addPaste: pastes.add,
+    dispatchPaste: pastes.dispatch,
     modalOpen: () => layers.modal.length > 0,
     dispatch,
     attach(target) {
@@ -229,11 +284,13 @@ export function createKeyboard(): Keyboard {
       };
       target.addEventListener('keydown', listener, true);
       target.addEventListener('keyup', listener, true);
+      target.addEventListener('paste', pastes.dispatch, true);
       // The blur of the window itself, not the one of an element in it, which does not bubble.
       target.addEventListener('blur', guard.forget);
       return () => {
         target.removeEventListener('keydown', listener, true);
         target.removeEventListener('keyup', listener, true);
+        target.removeEventListener('paste', pastes.dispatch, true);
         target.removeEventListener('blur', guard.forget);
       };
     },

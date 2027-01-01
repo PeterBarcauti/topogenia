@@ -1,5 +1,5 @@
 // PresenterStage.tsx
-// The stage of a presentation (ADR 097, IV.J, P-regles2): a layer over the screen of the map, put in full screen by the gesture that opened it, with its own map read only, « Before and after » mode on target states (contrat-api-D.md), cited business rules inset (`PresenterRules`), its title, its caption, its counters and its bar, its voice (the online ones as the classification of the project allows, F-137, using the live project's `project_id` and `role` on both sides); the editor under it left as it was, its view kept.
+// The stage of a presentation (ADR 097, IV.J, P-regles2): a layer over the screen of the map, put in full screen by the gesture that opened it, with its own map read only, « Before and after » mode on target states (contrat-api-D.md), cited business rules inset (`PresenterRules`), its title, its caption, its counters and its bar, the document of the step shown on demand (3.7, lot A), its voice (the online ones as the classification of the project allows, F-137, using the live project's `project_id` and `role` on both sides); the editor under it left as it was, its view kept.
 
 import { useRef } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
@@ -12,6 +12,7 @@ import { PresenterBar } from './PresenterBar.tsx';
 import { PresenterBeforeAfter } from './PresenterBeforeAfter.tsx';
 import { PresenterCaption, PresenterCounters } from './PresenterCaption.tsx';
 import { PresenterComment } from './PresenterComment.tsx';
+import { PresenterDocument } from './PresenterDocument.tsx';
 import { usePresenterComments } from './comments.ts';
 import { useOnlineVoicesAllowed } from './onlineVoices.ts';
 import { PresenterFlow } from './PresenterFlow.tsx';
@@ -75,6 +76,7 @@ function PresenterStage({
       {!beforeAfter.absentMap && <PresenterCaption editor={editor} presentation={presentation} silent={voice.silent} readers={voice.settled ? voice.readers : null} />}
       <PresenterComment editor={editor} presentation={presentation} keyed={focus.keyed} />
       <PresenterBar editor={editor} presentation={presentation} fullscreen={fullscreen} voice={voice} />
+      <PresenterDocument editor={editor} presentation={presentation} />
       {screen !== 'map' && <div className={screen === 'black' ? 'presenter-blank presenter-blank--black' : 'presenter-blank presenter-blank--white'} data-testid="presenter-blank" />}
       {!beforeAfter.absentMap && <PresenterUnread editor={editor} presentation={presentation} voice={voice} />}
       <PresenterAlert editor={editor} />

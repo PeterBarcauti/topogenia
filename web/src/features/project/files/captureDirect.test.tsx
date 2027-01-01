@@ -104,6 +104,11 @@ describe('the direct way closed', () => {
     expect(statusOf('<html>')).toMatchObject({ available: false, reason: null, connector: 'none', max_images: 0, via_server: false });
     expect(statusOf({ available: 'true', via_server: 'true' })).toMatchObject({ available: false, via_server: false });
   });
+
+  it('the classification of the project is one of the closed list of the contract, or none', () => {
+    expect(['internal', 'confidential', 'strictly_confidential', 'secret', 7, null].map((classification) => statusOf({ classification }).classification))
+      .toEqual(['internal', 'confidential', 'strictly_confidential', null, null, null]);
+  });
 });
 
 describe('a photo chosen', () => {
@@ -296,7 +301,7 @@ describe('the end of a sending that gives no answer', () => {
   it('the progress of the model is told as the lines come', async () => {
     const progress: string[] = [];
     fakeApi({ [CAPTURE]: stream({ type: 'reply', raw_text: 'x' }) });
-    const outcome = await sendPhotos([{ id: 1, blob: new Blob(['a']), width: 4, height: 3, url: null }], new AbortController(), (told) => { progress.push(`${told.phase} ${String(told.characters)} ${String(told.seconds)}`); });
+    const outcome = await sendPhotos([{ id: 1, blob: new Blob(['a']), width: 4, height: 3, url: null, faults: [] }], new AbortController(), (told) => { progress.push(`${told.phase} ${String(told.characters)} ${String(told.seconds)}`); });
     expect([outcome, progress]).toEqual([{ text: 'x' }, ['writing 1200 4']]);
   });
 
@@ -304,7 +309,7 @@ describe('the end of a sending that gives no answer', () => {
     vi.useFakeTimers();
     fakeApi({ [CAPTURE]: { pending: true } });
     const control = new AbortController();
-    const outcome = sendPhotos([{ id: 1, blob: new Blob(['a']), width: 4, height: 3, url: null }], control, () => undefined);
+    const outcome = sendPhotos([{ id: 1, blob: new Blob(['a']), width: 4, height: 3, url: null, faults: [] }], control, () => undefined);
     await vi.advanceTimersByTimeAsync(SILENCE_MAX - 1);
     expect(control.signal.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -335,6 +340,17 @@ describe('the end of a sending that gives no answer', () => {
     await screen.findByTestId('capture-direct-confirm');
     await userEvent.click(sendButton());
     expect(await screen.findByTestId('capture-direct-failure')).toHaveTextContent('Ce fichier dépasse la taille admise. Rien n’est créé : réessayez, ou utilisez le copier-coller ci-dessous.');
+  });
+
+  it('a refusal that lists the faults of a file is told with them, as the host writes them: no value is read beside the message', async () => {
+    const errors = [{ path: 'map', code: 'PMAP_PROFONDEUR', message: 'Trop de niveaux de sous-cartes : 0 au maximum.' }];
+    openDialog({ [STATUS]: open(), [CAPTURE]: { refused: 400, code: 'FICHIER_INVALIDE', message: 'Ce fichier n’est pas valide.', details: { count: 1, errors } } });
+    await screen.findByTestId('capture-direct-choose');
+    choose(photo());
+    await screen.findByTestId('capture-direct-confirm');
+    await userEvent.click(sendButton());
+    expect(await screen.findByTestId('capture-direct-failure'))
+      .toHaveTextContent('Ce fichier n’est pas valide. Trop de niveaux de sous-cartes : 0 au maximum. Rien n’est créé : réessayez, ou utilisez le copier-coller ci-dessous.');
   });
 });
 

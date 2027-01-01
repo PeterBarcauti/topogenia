@@ -25,13 +25,16 @@ describe('the files generated from the contract', () => {
     expect(names.filter((name) => !schema.includes(`        ${name}: {`) && !schema.includes(`        ${name}: `))).toEqual([]);
   });
 
-  it('list the thirteen operations whose body or reply is a file (the image of a map joined, replaced and read, plan 3.6; the copy of a map for an image SVG, plan 3.1 L7; the file of the business rules previewed and loaded, plan 3.5; the voice of a sentence, lot 13 of the 3.5), and the four streams of the assistant (read by sendStream: the two exchanges, the capture of a whiteboard and the translation by batches, lot 13 of the 3.6), and only them', () => {
+  it('list the fifteen operations whose body or reply is a file (the image of a map joined, replaced and read, plan 3.6; the thumbnail of an image read and written, lot A of the 3.7; the copy of a map for an image SVG, plan 3.1 L7; the file of the business rules previewed and loaded, plan 3.5; the voice of a sentence, lot 13 of the 3.5), and the five streams of the assistant (read by sendStream: the two exchanges, the capture of a whiteboard and the translation by batches, lot 13 of the 3.6; the photo read for the detail of a step, lot B of the 3.7), and only them', () => {
     expect(exchangesOf(contract)).toEqual({
       'GET /api/attachments/{id}/content': { reply: 'blob', accept: 'image/png' },
       'PUT /api/attachments/{id}/content': { body: 'binary' },
+      'GET /api/attachments/{id}/thumbnail': { reply: 'blob', accept: 'image/jpeg' },
+      'PUT /api/attachments/{id}/thumbnail': { body: 'binary' },
       'POST /api/maps/{id}/attachments': { body: 'binary' },
       'POST /api/assistant/capture': { reply: 'blob', accept: 'application/x-ndjson' },
       'POST /api/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
+      'POST /api/maps/{id}/assistant/capture': { reply: 'blob', accept: 'application/x-ndjson' },
       'POST /api/maps/{id}/assistant/exchanges': { reply: 'blob', accept: 'application/x-ndjson' },
       'POST /api/maps/{id}/assistant/translations': { reply: 'blob', accept: 'application/x-ndjson' },
       'GET /api/maps/{id}/pmap': { reply: 'text', accept: 'text/plain' },

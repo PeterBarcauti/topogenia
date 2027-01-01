@@ -130,7 +130,7 @@ test('axe-core on the screens added by the gate: a pain point in a sheet, the pr
   await openSheetOf(page, 'KEY-E003');
   await expect(page.getByTestId('sheet-panel').getByRole('textbox', { name: 'Irritant sur « Formulaire de demande »' })).toHaveValue('Champs ressaisis à la main');
   await expectAccessible(page, 'pain point in a sheet');
-  await page.locator('.react-flow__pane').click({ position: { x: 300, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 300, y: 400 } });
   await page.getByTestId('header-classification').click();
   await expect(page.getByTestId('project-properties-classification')).toBeFocused();
   await expectAccessible(page, 'properties of the project');

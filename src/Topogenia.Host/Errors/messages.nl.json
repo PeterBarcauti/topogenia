@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Deze kaart heeft al {max} notities. Verwijder er een om een nieuwe toe te voegen.",
   "NOTES_PROJET_LIMITE": "Dit project heeft al {max} notities. Verwijder er een om een nieuwe toe te voegen.",
   "PIECE_TROP_GROSSE": "De bijlage is groter dan 10 MB. Kies een kleinere afbeelding.",
-  "PIECES_LIMITE": "Dit project heeft al 20 bijlagen. Verwijder er een om een nieuwe bijlage toe te voegen.",
+  "PIECES_LIMITE": "Dit project heeft al {max} bijlagen. Verwijder er een om een nieuwe bijlage toe te voegen.",
   "PIECES_VOLUME": "De bijlagen van dit project zouden, mijlpalen inbegrepen, groter worden dan 60 MB. Kies een kleinere afbeelding. Een verwijderde bijlage houdt haar ruimte vast tot ze automatisch definitief wordt gewist.",
   "PIECE_FORMAT": "De bijlage moet een PNG-, JPEG- of WebP-afbeelding zijn. Kies een bestand in een van deze formaten.",
   "JALON_ILLISIBLE": "De inhoud van deze mijlpaal kan niet opnieuw worden gelezen: hij is mogelijk beschadigd. De andere mijlpalen blijven bruikbaar.",

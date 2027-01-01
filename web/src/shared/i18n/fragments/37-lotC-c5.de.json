@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "Das Lesen kann ungenauer ausfallen. Senden ist trotzdem möglich.",
+      "small": "Foto {{number}} ist klein: Gehen Sie näher an die Tafel.",
+      "dark": "Foto {{number}} ist dunkel: Beleuchten Sie die Tafel.",
+      "blurred": "Foto {{number}} ist unscharf: Halten Sie das Gerät ruhig."
+    }
+  }
+}

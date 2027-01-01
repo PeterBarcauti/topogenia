@@ -1,5 +1,5 @@
 // ProjectPdfDialog.tsx
-// Exports the project as one PDF (ADR 113): the scope (the whole project, or the map shown and its levels on a detailed map), four boxes (sheets, RACI matrix, value stream, action plan) that start as the display says and are never remembered, the notes of the maps hidden on option (3.6, lot 13), the progress and Cancel while the task runs, the refusals (a bound passed, another export running) and a failure said here; Escape and the closing button cancel the task.
+// Exports the project as one PDF (ADR 113): the scope (the whole project, or the map shown and its levels on a detailed map), four boxes (sheets, RACI matrix, value stream, action plan) that start as the display says and a fifth, the images of the steps (3.7, lot A, D10), that starts unticked, none remembered, the notes of the maps hidden on option (3.6, lot 13), the progress and Cancel while the task runs, the refusals (a bound passed, another export running) and a failure said here; Escape and the closing button cancel the task.
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,10 +13,13 @@ import { useEditor } from '../state/EditorContext.tsx';
 import type { MapEditor } from '../state/editor.ts';
 import { ExportNoteOptions, useNotesBox } from './ExportNoteOptions.tsx';
 
-/** The boxes as the display says: sheets and plan ticked (the aim is to hand the project over), RACI and value stream as the map shows them. */
-const startingChoice = (editor: MapEditor): ProjectPdfChoice => {
+/** The boxes of the dialog, each one said. */
+type Boxes = Required<ProjectPdfChoice>;
+
+/** The boxes as the display says: sheets and plan ticked (the aim is to hand the project over), RACI and value stream as the map shows them; the documents never ticked at the start, so that the document stays the one known unless asked. */
+const startingChoice = (editor: MapEditor): Boxes => {
   const { showRaci, showValueStream } = editor.preferences.getState();
-  return { sheets: true, raci: showRaci, stream: showValueStream, plan: true };
+  return { sheets: true, raci: showRaci, stream: showValueStream, plan: true, documents: false };
 };
 
 const BOXES = [
@@ -24,10 +27,11 @@ const BOXES = [
   { key: 'raci', label: 'project_pdf.with_raci' },
   { key: 'stream', label: 'project_pdf.with_stream' },
   { key: 'plan', label: 'project_pdf.with_plan' },
+  { key: 'documents', label: 'project_pdf.with_documents' },
 ] as const;
 
-/** The four boxes, the warning on the sheets under theirs and tied to it for a screen reader. */
-function ProjectPdfBoxes({ choice, disabled, onChange }: { choice: ProjectPdfChoice; disabled: boolean; onChange: (key: keyof ProjectPdfChoice, ticked: boolean) => void }) {
+/** The boxes, the warning on the sheets under theirs and tied to it for a screen reader. */
+function ProjectPdfBoxes({ choice, disabled, onChange }: { choice: Boxes; disabled: boolean; onChange: (key: keyof Boxes, ticked: boolean) => void }) {
   const { t } = useTranslation();
   const helpId = useId();
   return (
@@ -89,7 +93,7 @@ export function ProjectPdfDialog({ map, onClose }: { map: Schema<'MapView'>; onC
       } else onClose();
     }, onClose);
   };
-  const change = (key: keyof ProjectPdfChoice, ticked: boolean) => {
+  const change = (key: keyof Boxes, ticked: boolean) => {
     setRefusal(null);
     setChoice({ ...choice, [key]: ticked });
   };

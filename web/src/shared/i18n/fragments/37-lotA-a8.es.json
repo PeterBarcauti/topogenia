@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Asociar una imagen…",
+      "menu": "Imagen «{{name}}»",
+      "open": "Abrir",
+      "move": "Cambiar de paso…",
+      "to_step": "Asociar a un paso…",
+      "also": "También a otro paso…",
+      "document": "Vincular al documento «{{name}}»",
+      "no_document": "Desvincular del documento",
+      "detach": "Separar del paso",
+      "remove": "Quitar la imagen",
+      "add": "Asociar una imagen a {{code}}",
+      "add_column": "Asociar una imagen a un paso de la columna",
+      "file": "Imagen por asociar",
+      "titles": {
+        "choose": "Asociar una imagen",
+        "files": "Asociar la imagen soltada",
+        "move": "Cambiar de paso",
+        "also": "Asociar también a otro paso"
+      },
+      "step": "Paso",
+      "step_hint": "Código o número: 8, E008",
+      "confirm": "Asociar",
+      "unknown": "Ningún paso con ese código.",
+      "without_content": "Este paso no puede llevar imagen.",
+      "screenshot": "Captura de pantalla",
+      "done": {
+        "associated_one": "Imagen asociada a {{code}}.",
+        "associated_other": "{{count}} imágenes asociadas a {{code}}.",
+        "moved": "Imagen colocada en {{code}}.",
+        "also": "Imagen asociada también a {{code}}.",
+        "document": "Imagen vinculada al documento.",
+        "no_document": "Imagen desvinculada del documento.",
+        "detached": "Imagen separada de su paso.",
+        "removed": "Imagen quitada."
+      },
+      "stale": "El mapa ha cambiado mientras tanto y se acaba de volver a leer. Repite la acción.",
+      "gone": "Este paso ya no está en el mapa."
+    }
+  }
+}

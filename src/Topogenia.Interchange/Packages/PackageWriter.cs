@@ -46,7 +46,7 @@ public static class PackageWriter
         return collector;
     }
 
-    /// <summary>The JSON entries, in the order of the archive (members.json only with the people); the binary entries of the 2.6 are the archive's.</summary>
+    /// <summary>The JSON entries, in the order of the archive (members.json only with the people); the binary entries of the 2.6 and 2.7 are the archive's.</summary>
     public static IReadOnlyList<PackageEntry> Entries(ProjectWorkspace workspace, IReadOnlyDictionary<Guid, string> logins, PackageOptions options) =>
         Built(workspace, logins, options).Entries;
 
@@ -107,7 +107,7 @@ public static class PackageWriter
     }
 
     /// <summary>
-    /// The binary entries (format 2.6): one per content the JSON entries cite, in the ordinal order of their names, its
+    /// The binary entries (formats 2.6 and 2.7): one per content the JSON entries cite, in the ordinal order of their names, its
     /// bytes those the options give. A cited content that is not given (its bytes are no longer in the store), one whose
     /// bytes are not those of its mark, or not the image its headers say, is refused as the reader would refuse the package:
     /// PAQUET_INVALIDE, the same reason and the same entry (<c>entries</c>, <c>hash</c>, <c>image</c>).
@@ -152,7 +152,10 @@ public static class PackageWriter
     public static long Megabytes(long bytes) => bytes / (1024 * 1024);
 
     /// <summary>
-    /// The format of the content, the oldest that holds it: the current one, 2.6, when an entry carries something the 3.6
+    /// The format of the content, the oldest that holds it: the current one, 2.7, when an entry carries something the 3.7
+    /// adds (the link of an attachment to a step or to a document, the kind <c>document</c>, more than twenty
+    /// attachments, a milestone whose content follows the 2.7; ADR 165); the format 2.6, which the version 3.6 reads,
+    /// when an entry carries something the 3.6
     /// adds (a note, an attachment, a name of tool translated, a mark « to check », a translation of a field or of a type the 2.5
     /// does not name, a witness « to review », a language or a deposit of a validated version, a milestone whose content
     /// follows the 2.6; lot 13, cadrage 5.2); the format 2.5, which the version 3.5 reads, when the package writes
@@ -168,7 +171,17 @@ public static class PackageWriter
     internal static string VersionOf(BuiltEntries built)
     {
         ArgumentNullException.ThrowIfNull(built);
-        return built.Scope.Carries26 ? PackageFormat.Version : VersionOf(built.Entries);
+        return VersionOf(built.Scope) ?? VersionOf(built.Entries);
+    }
+
+    /// <summary>
+    /// The version the scope of an export says by what its entries wrote: 2.7, 2.6, or null when they wrote nothing the
+    /// 3.6 nor the 3.7 adds. One function for the package and for the frozen content of a milestone (ADR 165).
+    /// </summary>
+    internal static string? VersionOf(ExportScope scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        return scope.Carries27 ? PackageFormat.Version : scope.Carries26 ? PackageFormat.VersionWithoutLinks : null;
     }
 
     private static string VersionOf(IReadOnlyList<PackageEntry> entries)

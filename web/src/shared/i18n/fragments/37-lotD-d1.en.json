@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "capture_offer": {
+        "text": "Photo of a whiteboard? Whiteboard capture also keeps the notes written outside the boxes, on the map of a new project.",
+        "open": "Open whiteboard capture"
+      }
+    }
+  }
+}

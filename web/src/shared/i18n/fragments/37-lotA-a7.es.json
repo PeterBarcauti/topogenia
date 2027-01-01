@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Documento anterior del paso",
+      "next": "Documento siguiente del paso",
+      "fit": "Página completa",
+      "side": "Cambiar de lado (flechas: mover)",
+      "size": "Cambiar el tamaño (flechas)",
+      "full": "Pantalla completa",
+      "close": "Cerrar (Esc)",
+      "view": "Imagen (flechas: mover)",
+      "empty": "Ningún documento para este paso.",
+      "add": "Asociar una imagen…",
+      "failed": "No se ha podido leer la imagen.",
+      "of_map": "imagen del mapa",
+      "held": "documento por clasificar"
+    }
+  }
+}

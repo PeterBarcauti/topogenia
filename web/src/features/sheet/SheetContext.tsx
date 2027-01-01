@@ -5,6 +5,7 @@ import { createContext, useContext } from 'react';
 import type { Schema } from '../../api/client.ts';
 import type { ShownText } from '../../shared/i18n/shownText.ts';
 import type { Notifier } from '../../shared/ui/toasts.ts';
+import type { LinkedImage } from '../map/documents/imageApi.ts';
 import type { SheetMarks } from '../map/state/sheetMarks.ts';
 import type { SheetDraft } from './model/draft.ts';
 import type { AutoSave } from './state/autoSave.ts';
@@ -90,6 +91,26 @@ export interface SheetPanelProps {
   readonly translation?: SheetTranslationLink | undefined;
   /** The label of a step of the map in the language shown, null for a step the map does not show. */
   readonly labelOf?: ((stepId: string) => ShownText | null) | undefined;
+  /** The images the map shows under the step, and what may be done with them (3.7, lot A); none where the sheet stands alone, which shows no image. */
+  readonly images?: SheetImagesLink | undefined;
+}
+
+/**
+ * What the map gives the sheet of its images (3.7, lot A, task A.9): those it shows under the step, the ones of the
+ * documents the step receives included; whether the person may link them (the right on the structure, never in the view
+ * in BPMN 2.0); the image the reading window shows under this step; and the gestures, each done by the map.
+ */
+export interface SheetImagesLink {
+  readonly shown: readonly LinkedImage[];
+  readonly write: boolean;
+  /** The image read under this step, null when none is. */
+  readonly read: string | null;
+  /** Opens the reading window on an image. */
+  readonly onRead: (imageId: string) => void;
+  /** Links an image of the step to a document the step holds, or takes it back from its document (null), the image left under the step: the words of the refusal, null once done. */
+  readonly onLink: (imageId: string, documentId: string | null) => Promise<string | null>;
+  /** Asks for a new image for a document the step holds. */
+  readonly onAdd: (documentId: string) => void;
 }
 
 /** What the map gives the sheet of its translations: the language shown, the one of the project, which its names of tools are written in, the languages a translation is typed in and those given a field at once, the way to another language. */

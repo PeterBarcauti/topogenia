@@ -3,7 +3,7 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { DEFAULT_PREFERENCES, IMPROVEMENT_CURRENCY_KEY, IMPROVEMENT_RATE_KEY, PREFERENCE_KEYS, UPDATE_REMINDER_CLOSED_KEY, VIDEO_VOICE_NAME_KEY, VOICE_NAME_KEY, browserStorage, createPreferencesStore, readPreferences, readReminderClosed, writeReminderClosed, type PreferenceStorage } from './preferences.ts';
+import { DEFAULT_PREFERENCES, IMPROVEMENT_CURRENCY_KEY, IMPROVEMENT_RATE_KEY, PREFERENCE_KEYS, READING_WINDOW_KEY, UPDATE_REMINDER_CLOSED_KEY, VIDEO_VOICE_NAME_KEY, VOICE_NAME_KEY, browserStorage, createPreferencesStore, readPreferences, readReminderClosed, writeReminderClosed, type PreferenceStorage } from './preferences.ts';
 
 /** A storage held in a map, which records what it is given. */
 function memory(initial: Record<string, string> = {}): PreferenceStorage & { readonly values: Map<string, string> } {
@@ -38,7 +38,7 @@ describe('the keys and defaults (B-7-01 to B-7-03, AR-28, AR-90, AR-91)', () => 
       showAnalysis: 'app.showAnalysis', ribbonCollapsed: 'app.ribbonCollapsed',
       showSummaryOnOpen: 'app.showSummaryOnOpen', presenterSubtitles: 'app.presenterSubtitles', presenterVoice: 'app.presenterVoice', presenterOnlineVoices: 'app.presenterOnlineVoices', presenterVoiceAsked: 'app.presenterVoiceAsked',
       presenterStepMessages: 'app.presenterStepMessages', presenterFlowMessages: 'app.presenterFlowMessages', showBpmnDetails: 'app.bpmnShowDetails',
-      imeTyping: 'app.imeTyping', imeTypingOffered: 'app.imeTypingOffered', hideNotes: 'app.hideNotes',
+      imeTyping: 'app.imeTyping', imeTypingOffered: 'app.imeTypingOffered', hideNotes: 'app.hideNotes', showDocuments: 'app.showDocuments',
     });
   });
 
@@ -47,7 +47,7 @@ describe('the keys and defaults (B-7-01 to B-7-03, AR-28, AR-90, AR-91)', () => 
       showCodes: true, alwaysShowPictos: true, showRaci: false, showValueStream: false, showAnalysis: false, ribbonCollapsed: false,
       showSummaryOnOpen: true, presenterSubtitles: true, presenterVoice: false, presenterOnlineVoices: false, presenterVoiceAsked: false,
       presenterStepMessages: true, presenterFlowMessages: true, showBpmnDetails: true,
-      imeTyping: false, imeTypingOffered: false, hideNotes: false,
+      imeTyping: false, imeTypingOffered: false, hideNotes: false, showDocuments: true,
     });
     expect(readPreferences(memory())).toEqual(DEFAULT_PREFERENCES);
     expect(readPreferences(null)).toEqual(DEFAULT_PREFERENCES);
@@ -59,7 +59,7 @@ describe('the keys and defaults (B-7-01 to B-7-03, AR-28, AR-90, AR-91)', () => 
       showCodes: false, alwaysShowPictos: true, showRaci: true, showValueStream: false, showAnalysis: false, ribbonCollapsed: true,
       showSummaryOnOpen: true, presenterSubtitles: true, presenterVoice: false, presenterOnlineVoices: false, presenterVoiceAsked: false,
       presenterStepMessages: true, presenterFlowMessages: true, showBpmnDetails: true,
-      imeTyping: false, imeTypingOffered: false, hideNotes: false,
+      imeTyping: false, imeTypingOffered: false, hideNotes: false, showDocuments: true,
     });
   });
 
@@ -172,11 +172,12 @@ describe('nothing else is stored (B-7-05)', () => {
     const store = createPreferencesStore(storage);
     const names = ['showCodes', 'alwaysShowPictos', 'showRaci', 'showValueStream', 'showAnalysis', 'ribbonCollapsed',
       'showSummaryOnOpen', 'presenterSubtitles', 'presenterVoice', 'presenterOnlineVoices', 'presenterVoiceAsked', 'presenterStepMessages', 'presenterFlowMessages', 'showBpmnDetails',
-      'imeTyping', 'imeTypingOffered', 'hideNotes'] as const;
+      'imeTyping', 'imeTypingOffered', 'hideNotes', 'showDocuments'] as const;
     for (const name of names) store.getState().set(name, !store.getState()[name]);
     store.getState().setVoiceName('Hortense'); store.getState().setVideoVoiceName('VOICEVOX Nemo'); store.getState().setImprovement('45', 'EUR');
+    store.getState().setReadingWindow({ x: 8, y: 8, w: 640, h: 480 });
     writeReminderClosed('2027-02-20', storage);
-    expect([...storage.values.keys()].sort()).toEqual([...Object.values(PREFERENCE_KEYS), VOICE_NAME_KEY, VIDEO_VOICE_NAME_KEY, IMPROVEMENT_RATE_KEY, IMPROVEMENT_CURRENCY_KEY, UPDATE_REMINDER_CLOSED_KEY].sort());
+    expect([...storage.values.keys()].sort()).toEqual([...Object.values(PREFERENCE_KEYS), VOICE_NAME_KEY, VIDEO_VOICE_NAME_KEY, IMPROVEMENT_RATE_KEY, IMPROVEMENT_CURRENCY_KEY, UPDATE_REMINDER_CLOSED_KEY, READING_WINDOW_KEY].sort());
   });
 
   it('no other module of the interface uses the storage of the browser but the links of the shared files (ADR 129); the last project opened lives in the profile (AR-49)', () => {
@@ -190,6 +191,26 @@ describe('nothing else is stored (B-7-05)', () => {
       .filter((file) => /\b(localStorage|sessionStorage|indexedDB)\b/.test(readFileSync(file, 'utf8')))
       .map((file) => relative(src, file).split(sep).join('/'));
     expect(users).toEqual(['features/map/state/preferences.ts', 'features/project/sharing/linkStore.ts']);
+  });
+});
+
+describe('the reading window of the documents (3.7, lot A, decision D2)', () => {
+  it('keeps its place and its size by device, as four whole numbers under a neutral key, read again by the next editor; forgotten, written empty', () => {
+    const storage = memory();
+    const store = createPreferencesStore(storage);
+    expect([READING_WINDOW_KEY, store.getState().readingWindow]).toEqual(['app.readingWindow', null]);
+    store.getState().setReadingWindow({ x: -40.4, y: 12, w: 811.6, h: 600 });
+    expect(storage.values.get('app.readingWindow')).toBe('-40 12 812 600');
+    expect([store.getState().readingWindow, createPreferencesStore(storage).getState().readingWindow]).toEqual([{ x: -40, y: 12, w: 812, h: 600 }, { x: -40, y: 12, w: 812, h: 600 }]);
+    store.getState().setReadingWindow(null);
+    expect([storage.values.get('app.readingWindow'), createPreferencesStore(storage).getState().readingWindow]).toEqual(['', null]);
+  });
+
+  it('a text stored that is no box is none; a storage that throws keeps the box for the session', () => {
+    for (const text of ['x', '1 2 3', '1 2 3 4 5', '1 2 0 400', '1 2 400 -4', '1.5 2 400 300', '1 2 400000 300', '{"x":1}']) expect([text, createPreferencesStore(memory({ [READING_WINDOW_KEY]: text })).getState().readingWindow]).toEqual([text, null]);
+    const store = createPreferencesStore(throwing);
+    expect(() => { store.getState().setReadingWindow({ x: 1, y: 2, w: 400, h: 300 }); }).not.toThrow();
+    expect(store.getState().readingWindow).toEqual({ x: 1, y: 2, w: 400, h: 300 });
   });
 });
 

@@ -1,0 +1,53 @@
+{
+  "ribbon": {
+    "workshop": "Семінар",
+    "documents": "Документи",
+    "documents_help": "Показує або приховує стрічку документів на цьому пристрої. Нічого не видаляється.",
+    "notes_none": "На цій карті немає нотаток."
+  },
+  "documents": {
+    "strip": "Документи кроків",
+    "title": "Документи",
+    "count_one": "{{count}} зображення",
+    "count_few": "{{count}} зображення",
+    "count_many": "{{count}} зображень",
+    "count_other": "{{count}} зображення",
+    "thumb": "{{name}}, крок {{code}} {{label}}",
+    "thumb_map": "{{name}}, зображення карти",
+    "thumb_held": "{{name}}, документ для розміщення",
+    "pile_one": "Показати {{count}} зображення стовпця",
+    "pile_few": "Показати {{count}} зображення стовпця",
+    "pile_many": "Показати {{count}} зображень стовпця",
+    "pile_other": "Показати {{count}} зображення стовпця",
+    "map_lot": "Зображення карти",
+    "tray": "Зображення стовпця"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Документ"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "зв’язок зображення з кроком",
+      "associer_image": "зображення показано й біля іншого кроку"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "зображення"
+      },
+      "new_project": {
+        "images_one": "{{count}} зображення",
+        "images_few": "{{count}} зображення",
+        "images_many": "{{count}} зображень",
+        "images_other": "{{count}} зображення"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Показати або приховати нотатки",
+    "documents": "Показати або приховати документи"
+  }
+}

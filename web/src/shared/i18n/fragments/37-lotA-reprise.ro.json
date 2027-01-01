@@ -1,0 +1,10 @@
+{
+  "documents": {
+    "map_pile_one": "Afișarea imaginii hărții",
+    "map_pile_few": "Afișarea celor {{count}} imagini ale hărții",
+    "map_pile_other": "Afișarea celor {{count}} de imagini ale hărții",
+    "link": {
+      "already": "Acest pas afișează deja această imagine."
+    }
+  }
+}

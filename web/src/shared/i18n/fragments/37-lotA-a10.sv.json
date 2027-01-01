@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Med dokument",
+    "documents": "Dokument",
+    "documents_of": "Dokument · {{map}}",
+    "fact_step": "Steg",
+    "fact_image": "Bild",
+    "fact_document": "Dokument",
+    "map_image": "Kartans bild",
+    "held_image": "Bild av ett dokument att placera",
+    "image_unreadable": "Oläslig bild: den kunde inte skrivas i denna PDF.",
+    "reading_image": "Bild {{index}} av {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Stegets dokument"
+    },
+    "document": {
+      "none": "Det här steget har inget dokument.",
+      "region": "Dokument för steg {{code}} {{label}}",
+      "previous": "Föregående dokument",
+      "next": "Nästa dokument",
+      "close": "Stäng dokumentet",
+      "position": "{{current}} av {{total}}",
+      "loading": "Läser bilden…",
+      "failed": "Bilden kunde inte läsas."
+    }
+  }
+}

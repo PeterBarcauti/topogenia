@@ -1,5 +1,5 @@
 // BodySizeLimitTests.cs
-// The limit of 1 MB of a body at its bound, with its length announced and sent in chunks without it: the last byte allowed is read, one more is refused 413 (spec 5.4, A-4-23); a heavy body refused before its end closes its connection (3.6, lot 13).
+// The limit of 1 MB of a body at its bound, with its length announced and sent in chunks without it: the last byte allowed is read, one more is refused 413 (spec 5.4, A-4-23); a heavy body refused before its end closes its connection (3.6, lot 13); the thumbnail of an image at its bound of 64 KiB (3.7, lot A); the filling of a detail from a photo at its bound of 42 MiB (3.7, lot B).
 
 using System.Net.Http.Headers;
 using System.Text;
@@ -108,6 +108,99 @@ public sealed class BodySizeLimitTests(ApiHosts hosts) : IClassFixture<ApiHosts>
         Assert.Null(ConnectionOf(await JoinAsync(facilitator, project.RootMapId, 2 * OneMegabyte, announced), 400));
         Assert.Null(ConnectionOf(await JoinAsync(reader, project.RootMapId, 1024, length: true), 403));
         Assert.Null(ConnectionOf(await reader.GetAsync($"/api/maps/{Guid.NewGuid()}"), 404));
+    }
+
+    /// <summary>A WebP of exactly <paramref name="size"/> bytes (an even number), 12 by 8: the frame of a lossy one, then its data.</summary>
+    private static byte[] ThumbnailOf(int size) =>
+        CapturePhotos.Webp(CapturePhotos.Riff("VP8 ", [0, 0, 0, 0x9D, 0x01, 0x2A, 12, 0, 8, 0, .. new byte[size - 30]]));
+
+    /// <summary>
+    /// The thumbnail of an image may weigh 64 KiB to the byte (3.7, lot A, cadrage C8), written here as the cadrage says it
+    /// (65 536 bytes), not read from the code under test: the last byte allowed is read and the thumbnail kept, one more is
+    /// refused by the route, unread, and the thumbnail kept stays. The right and the image are judged before the body is
+    /// read (review of A.3, m1): the same byte too many, sent without its length, is refused 403 to a reader and 404 on an
+    /// unknown image, never 413. With its length announced, the length alone refuses it before the route, for anyone, as
+    /// on every entry point (<see cref="BodySizeLimit"/>): nothing of it is read either.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task A_thumbnail_of_exactly_64_KiB_is_kept_and_one_byte_more_is_refused_413_with_or_without_its_length(EngineKind kind, bool announced)
+    {
+        const int Bound = 65_536;
+        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
+        using var facilitator = project.Host.Unbuffered(Logins.Facilitator);
+        var image = (await facilitator.SendAsync(HttpMethod.Post, $"/api/maps/{project.RootMapId}/attachments?kind=photo", CapturePhotos.Png(40, 30), null,
+            ("X-File-Name", "photo.png"))).Ok().GetProperty("id").GetGuid();
+        async Task<ApiResponse> WriteAsync(byte[] body, ApiClient? caller = null, Guid? target = null)
+        {
+            using var content = Content(body, announced);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            return await (caller ?? facilitator).SendContentAsync(HttpMethod.Put, $"/api/attachments/{target ?? image}/thumbnail", content, null);
+        }
+
+        var atTheBound = ThumbnailOf(Bound);
+        Assert.Equal(Bound, atTheBound.Length);
+        (await WriteAsync(atTheBound)).Ok();
+        Assert.Equal(atTheBound, (await facilitator.GetAsync($"/api/attachments/{image}/thumbnail")).Bytes);
+
+        var details = (await WriteAsync([.. atTheBound, 0])).Refused(413, "REQUETE_TROP_GROSSE");
+        Assert.Equal((64, "KB"), (details.GetProperty("max").GetInt32(), details.GetProperty("unit").GetString()));
+        Assert.Equal(atTheBound, (await facilitator.GetAsync($"/api/attachments/{image}/thumbnail")).Bytes);
+
+        using var reader = project.Host.Unbuffered(Logins.Reader);
+        (await WriteAsync([.. atTheBound, 0], reader)).Refused(announced ? 413 : 403, announced ? "REQUETE_TROP_GROSSE" : "ACCES_REFUSE");
+        (await WriteAsync([.. atTheBound, 0], facilitator, Guid.NewGuid())).Refused(announced ? 413 : 404, announced ? "REQUETE_TROP_GROSSE" : "INTROUVABLE");
+        (await WriteAsync(atTheBound, reader)).Refused(403, "ACCES_REFUSE");
+        (await WriteAsync(atTheBound, facilitator, Guid.NewGuid())).Refused(404, "INTROUVABLE");
+        Assert.Equal(atTheBound, (await facilitator.GetAsync($"/api/attachments/{image}/thumbnail")).Bytes);
+    }
+
+    /// <summary>`{"content":"..."}` padded with spaces before its closing brace to exactly <paramref name="size"/> bytes: the answer read on a photo, as heavy as the photos sent with it would make it.</summary>
+    private static byte[] FillingOf(long size)
+    {
+        var head = Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new { content = Exchange.TestPmaps.Minimal })[..^1]);
+        var body = new byte[size];
+        Array.Fill(body, (byte)' ');
+        head.CopyTo(body, 0);
+        body[^1] = (byte)'}';
+        return body;
+    }
+
+    /// <summary>
+    /// The filling of a detail from a photo carries the answer and the photos read: its body may weigh what the capture
+    /// (32 MiB) and a file opened (10 MiB) weigh together, 42 MiB, written here as the cadrage says it (44 040 192 bytes),
+    /// not read from the code under test (3.7, lot B, cadrage B2). A body past the bound of the capture is read whole and
+    /// the detail filled; the last byte allowed is read; one more is refused, and nothing is written. The right is judged
+    /// before the body is read: the same byte too many, sent without its length, is refused 403 to a reader, never 413.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task A_filling_heavier_than_the_capture_is_read_whole_and_one_byte_past_its_limit_is_refused_413(EngineKind kind, bool announced)
+    {
+        const long Bound = 44_040_192;
+        const long Capture = 32L * OneMegabyte;
+        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
+        using var facilitator = project.Host.Unbuffered(Logins.Facilitator);
+        using var reader = project.Host.Unbuffered(Logins.Reader);
+        var step = (await facilitator.PostAsync($"/api/maps/{project.RootMapId}/steps", new { lane_id = project.FirstLaneId, column = 0, label = "Vérifier le dossier" }))
+            .Ok().GetProperty("id").GetGuid();
+        async Task<int> VersionAsync() => (await facilitator.GetAsync($"/api/maps/{project.RootMapId}")).Ok().GetProperty("map").GetProperty("structure_version").GetInt32();
+        async Task<ApiResponse> FillAsync(long size, ApiClient? caller = null)
+        {
+            using var content = Content(FillingOf(size), announced);
+            return await (caller ?? facilitator).SendContentAsync(HttpMethod.Post, $"/api/steps/{step}/photo-detail", content, await VersionAsync());
+        }
+
+        var first = (await FillAsync(Capture + 1)).Ok().GetProperty("ids")[0].GetGuid();
+        var atTheBound = (await FillAsync(Bound)).Ok().GetProperty("ids")[0].GetGuid();
+        Assert.NotEqual(first, atTheBound);
+        var version = await VersionAsync();
+
+        var details = (await FillAsync(Bound + 1)).Refused(413, "REQUETE_TROP_GROSSE");
+        Assert.Equal((42, "MB"), (details.GetProperty("max").GetInt32(), details.GetProperty("unit").GetString()));
+        (await FillAsync(Bound + 1, reader)).Refused(announced ? 413 : 403, announced ? "REQUETE_TROP_GROSSE" : "ACCES_REFUSE");
+        (await FillAsync(Capture + 1, reader)).Refused(403, "ACCES_REFUSE");
+        Assert.Equal(version, await VersionAsync());
     }
 
     private static readonly ErrorResponses Responses = new(ErrorMessages.Embedded());

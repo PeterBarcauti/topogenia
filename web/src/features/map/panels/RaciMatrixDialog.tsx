@@ -7,25 +7,25 @@ import { localizedName } from '../../../shared/i18n/localizedName.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { laneName, stepLabel } from '../model/mapLayout.ts';
-import { raciLetters, raciMatrix } from '../model/raci.ts';
+import { raciLettersShown, raciMatrix, type RaciMatrix } from '../model/raci.ts';
 import { copyMatrix } from '../state/actions/raci.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
 import { facts } from '../../../shared/i18n/assembly.ts';
 
 type MapView = Schema<'MapView'>;
 
-/** « R : réalise · A : approuve · C : consulté · I : informé », the letters of the map (B-2.11-18). */
-function useLegend(map: MapView): string {
+/** « R : réalise · A : approuve · C : consulté · I : informé », the letters of the map and any other one the matrix shows (B-2.11-18, 3.7 E.4). */
+function useLegend(map: MapView, matrix: RaciMatrix): string {
   const { t, i18n } = useTranslation();
-  return facts(['R', ...raciLetters(map)].map((letter) => t('raci.legend_item', { letter, role: t(`raci.names.${letter}`).toLocaleLowerCase(i18n.language) })), t);
+  return facts(['R', ...raciLettersShown(map, matrix.rows.flatMap((row) => row.cells))].map((letter) => t('raci.legend_item', { letter, role: t(`raci.names.${letter}`).toLocaleLowerCase(i18n.language) })), t);
 }
 
 export function RaciMatrixDialog({ map, onClose }: { map: MapView; onClose: () => void }) {
   const { t } = useTranslation();
   const language = useMapLanguage();
   const editor = useEditor();
-  const legend = useLegend(map);
   const matrix = raciMatrix(map, (lane) => laneName(lane, language), (step) => stepLabel(step, language));
+  const legend = useLegend(map, matrix);
   const headers = { code: t('raci.column_code'), step: t('raci.column_step') };
   const name = localizedName({ name: map.name, source_language: map.source_language, name_translations: map.translations }, language);
   const copy = () => {

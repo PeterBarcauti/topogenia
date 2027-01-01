@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Mit Dokumenten",
+    "documents": "Dokumente",
+    "documents_of": "Dokumente · {{map}}",
+    "fact_step": "Schritt",
+    "fact_image": "Bild",
+    "fact_document": "Dokument",
+    "map_image": "Bild der Karte",
+    "held_image": "Bild eines einzuordnenden Dokuments",
+    "image_unreadable": "Bild nicht lesbar: Es konnte nicht in dieses PDF geschrieben werden.",
+    "reading_image": "Bild {{index}} von {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Dokument des Schritts"
+    },
+    "document": {
+      "none": "Dieser Schritt hat kein Dokument.",
+      "region": "Dokumente des Schritts {{code}} {{label}}",
+      "previous": "Vorheriges Dokument",
+      "next": "Nächstes Dokument",
+      "close": "Dokument schließen",
+      "position": "{{current}} von {{total}}",
+      "loading": "Bild wird gelesen…",
+      "failed": "Das Bild konnte nicht gelesen werden."
+    }
+  }
+}

@@ -45,6 +45,9 @@ public static class TableNames
 
     /// <summary>The contents of the attachments, once by mark and by project, beside the core (3.6, lot 13 cadrage 2.10).</summary>
     public const string AttachmentContent = "attachment_content";
+
+    /// <summary>The thumbnails of the contents of the attachments, a cache beside the core, one per content at most (3.7, lot A cadrage C8).</summary>
+    public const string AttachmentThumbnail = "attachment_thumbnail";
     public const string StreamSnapshot = "stream_snapshot";
 
     /// <summary>The header of the rule set of a project, one per project at most (3.5, ADR 118).</summary>

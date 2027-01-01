@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Com os documentos",
+    "documents": "Documentos",
+    "documents_of": "Documentos · {{map}}",
+    "fact_step": "Etapa",
+    "fact_image": "Imagem",
+    "fact_document": "Documento",
+    "map_image": "Imagem do mapa",
+    "held_image": "Imagem de um documento por arrumar",
+    "image_unreadable": "Imagem ilegível: não foi possível escrevê-la neste PDF.",
+    "reading_image": "Imagem {{index}} de {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Documento da etapa"
+    },
+    "document": {
+      "none": "Esta etapa não tem documento.",
+      "region": "Documentos da etapa {{code}} {{label}}",
+      "previous": "Documento anterior",
+      "next": "Documento seguinte",
+      "close": "Fechar o documento",
+      "position": "{{current}} de {{total}}",
+      "loading": "A ler a imagem…",
+      "failed": "Não foi possível ler a imagem."
+    }
+  }
+}

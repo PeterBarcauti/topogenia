@@ -46,6 +46,7 @@ describe('the sheet and the keyboard (ADR 109)', () => {
   it('no line names a command the keyboard does not run', () => {
     expect(commandLines.flatMap((line) => line.ids).filter((id) => !keyIds.includes(id))).toEqual([]);
     expect(commandLines.filter((line) => line.ids.length === 0)).toEqual([]);
+    expect(commandLines.flatMap((line) => line.ids).filter((id) => id.includes('photo'))).toEqual([]);  // « Détailler depuis une photo » has no key in 3.7 (lot B, B9)
   });
 
   it('every key shown is a shortcut of its command', () => {

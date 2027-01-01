@@ -62,7 +62,7 @@ public sealed class PackageReaderTests
         var limits = PackageLimits.Default with { MaxEntries = 7 };
 
         AssertInvalid(Refused(new PackageForge().Bytes(), limits), "entries");
-        Assert.Equal(632, PackageLimits.Default.MaxEntries);
+        Assert.Equal(1872, PackageLimits.Default.MaxEntries);
     }
 
     [Theory]
@@ -203,13 +203,13 @@ public sealed class PackageReaderTests
 
     [Theory]
     [InlineData("3.0")]
-    [InlineData("2.7")]
+    [InlineData("2.8")]
     [InlineData("10.0")]
     public void A_package_of_a_later_format_is_refused_with_its_version(string version)
     {
         var refusal = Refused(new PackageForge().Manifest(manifest => manifest["formatVersion"] = version).Bytes());
 
-        Assert.Equal((ErrorCodes.PackageTooRecent, (object?)version, (object?)"2.6"), (refusal.Code, refusal.Details["version"], refusal.Details["supported"]));
+        Assert.Equal((ErrorCodes.PackageTooRecent, (object?)version, (object?)"2.7"), (refusal.Code, refusal.Details["version"], refusal.Details["supported"]));
     }
 
     [Theory]

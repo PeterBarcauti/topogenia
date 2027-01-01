@@ -13,6 +13,7 @@ import type { MapEditor } from '../state/editor.ts';
 import { useEscapeHeld } from './escapeKey.ts';
 import { citedRulesForStep, type CitedPresenterRule } from './presenterRules.ts';
 import type { Presentation } from './usePresentation.ts';
+import { stepDocument } from './stepDocument.ts';
 
 function pillAccessibleName(item: CitedPresenterRule, t: Translate): string {
   const status = item.kind === 'unknown'
@@ -88,6 +89,8 @@ export function PresenterRules({
   const rulesView = useLoadedRules(rootProjectId, presentation.language, onPastSide);
   const sceneIndex = useStore(editor.presenter, (state) => state.player.scene);
   const boxRef = useRef<HTMLDivElement>(null);
+  // The document of the step, open, covers the rules: they leave the walk of Tab and the pointer meanwhile (3.7, lot A).
+  const covered = useStore(stepDocument, (state) => state.shown !== null);
   const [opened, setOpened] = useState<{ stepKey: string; ruleId: string } | null>(null);
 
   const scene = presentation.scenes[sceneIndex];
@@ -111,7 +114,7 @@ export function PresenterRules({
   if (cited.length === 0) return null;
   const { t, language } = presentation;
   return (
-    <aside ref={boxRef} className="presenter-rules" lang={language} aria-label={t('presenter.rules.region')} data-testid="presenter-rules">
+    <aside ref={boxRef} className="presenter-rules" lang={language} aria-label={t('presenter.rules.region')} inert={covered} data-testid="presenter-rules">
       <div className="presenter-rules-pills">
         <span className="presenter-rules-heading">{t('presenter.rules.heading')}</span>
         {cited.map((item) => {

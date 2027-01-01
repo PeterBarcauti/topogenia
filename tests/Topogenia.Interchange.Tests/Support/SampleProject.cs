@@ -33,6 +33,9 @@ public sealed partial class SampleProject
 
     private readonly bool valueStream;
 
+    /// <summary>The cells of the steps as the 3.6 shipped them, where two flows of the root map crossed the flow back.</summary>
+    private readonly bool placedAs36;
+
     /// <summary>The language the sample is written in, and the one of its translations.</summary>
     private readonly SampleLanguage written;
     private readonly SampleLanguage second;
@@ -42,11 +45,14 @@ public sealed partial class SampleProject
     /// <summary>
     /// The fictional project; without <paramref name="valueStream"/>, none of the entries of the value stream (ADR 085) and
     /// the work time by default: what a package 2.0 could carry. Every text is written in <paramref name="language"/>, a
-    /// language of <see cref="SampleProjectLanguages"/>, and translated into its second language.
+    /// language of <see cref="SampleProjectLanguages"/>, and translated into its second language. <paramref name="placedAs36"/>
+    /// keeps the cells of the three steps the 3.7 placed elsewhere (E002, E008, E015), for the marks taken on the writer of
+    /// the 3.6.0 (<c>Format27WrittenAs26Tests</c>): nothing else differs.
     /// </summary>
-    public SampleProject(bool valueStream = true, string language = "fr")
+    public SampleProject(bool valueStream = true, string language = "fr", bool placedAs36 = false)
     {
         this.valueStream = valueStream;
+        this.placedAs36 = placedAs36;
         written = SampleProjectLanguages.Of(language);
         second = SampleProjectLanguages.Of(written.Second);
         Project = Id();
@@ -204,14 +210,19 @@ public sealed partial class SampleProject
         return id;
     }
 
+    /// <summary>
+    /// A step in its cell. Its dates follow its column, or the column it was <paramref name="datedAs"/> when the step was
+    /// placed elsewhere since (3.7, no flow of the sample crosses another): a placement changes no date.
+    /// </summary>
     private Guid Step(string number, string lane, int column, string label, StepType type = StepType.Task, int row = 0,
-        Guid? assignee = null, AutomationStatus automation = AutomationStatus.Manual, DateTime? deletedAt = null, Guid? batch = null)
+        Guid? assignee = null, AutomationStatus automation = AutomationStatus.Manual, DateTime? deletedAt = null, Guid? batch = null, int? datedAs = null)
     {
+        var dated = datedAs ?? column;
         var id = Id();
         Steps[number] = id;
         var map = records.OfType<Lane>().Single(item => item.Id == Lanes[lane]).MapId;
         records.Add(new Step(id, map, Lanes[lane], $"{Prefix}-{number}", T(label), Language, type, column, row, assignee, automation, null,
-            At(10 + column), Bruno, At(50 + column), Alice, deletedAt, batch, 2));
+            At(10 + dated), Bruno, At(50 + dated), Alice, deletedAt, batch, 2));
         return id;
     }
 
@@ -241,10 +252,12 @@ public sealed partial class SampleProject
         Lane(RootMap, "C03", "Ressources humaines", LaneType.Department, 2);
         Lane(RootMap, "C04", "Logiciel de paie", LaneType.System, 3);
         Step("E001", "C01", 0, "Besoin de congés", StepType.Start);
-        Step("E002", "C01", 1, "Saisir la demande");
+        // The entry stands above the decision and the correction left of it, a row lower: the flow « non » goes back under
+        // the decision and the correction comes back to the entry without crossing any flow (3.7).
+        Step("E002", "C01", placedAs36 ? 1 : 2, "Saisir la demande", datedAs: 1);
         Step("E003", "C02", 2, "Demande conforme ?", StepType.Decision);
         Step("E004", "C02", 3, "Valider la demande", assignee: Bruno);
-        Step("E008", "C01", 3, "Corriger la demande", row: 1);
+        Step("E008", "C01", placedAs36 ? 3 : 1, "Corriger la demande", row: 1, datedAs: 3);
         Step("E006", "C04", 7, "Enregistrer dans la paie", automation: AutomationStatus.Automated);
         Step("E007", "C01", 8, "Congés posés", StepType.End);
         // The value of the steps for the customer (Makigami M1), with the value stream: each class once, the rework as waste.
@@ -522,7 +535,8 @@ public sealed partial class SampleProject
         var batch = Id();
         records.Add(new DeletionBatch(batch, Project, Id(), At(95), Alice, null, null));
         Lane(RootMap, "C07", "Prestataire", LaneType.Department, 5, deletedAt: At(95), batch: batch);
-        var deleted = Step("E015", "C07", 6, "Archiver le papier", deletedAt: At(95), batch: batch);
+        // Under the step it leaves, so that its flow, live in the milestone of the sample, goes straight down and crosses none (3.7).
+        var deleted = Step("E015", "C07", placedAs36 ? 6 : 3, "Archiver le papier", deletedAt: At(95), batch: batch, datedAs: 6);
         records.Add(new Flow(Id(), RootMap, Steps["E004"], deleted, T("archive"), At(20), Bruno, null, null, At(95), batch, 1));
         records.Add(new StepSheet(Id(), deleted, SheetStatus.Draft, T("Archiviste"), null, null, null, null, null, Language, null, At(18), Bruno, null, null, 1));
         records.Add(new Document(Id(), deleted, DocumentDirection.Output, T("Bordereau d'archive"), null, null, null, false, Language, At(19), Bruno, null, null, 1)

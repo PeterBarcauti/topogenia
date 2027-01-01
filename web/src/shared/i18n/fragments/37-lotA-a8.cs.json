@@ -1,0 +1,44 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Přiřadit obrázek…",
+      "menu": "Obrázek „{{name}}“",
+      "open": "Otevřít",
+      "move": "Změnit krok…",
+      "to_step": "Přiřadit ke kroku…",
+      "also": "Také k dalšímu kroku…",
+      "document": "Propojit s dokumentem „{{name}}“",
+      "no_document": "Zrušit propojení s dokumentem",
+      "detach": "Odpojit od kroku",
+      "remove": "Odebrat obrázek",
+      "add": "Přiřadit obrázek ke kroku {{code}}",
+      "add_column": "Přiřadit obrázek ke kroku ve sloupci",
+      "file": "Obrázek k přiřazení",
+      "titles": {
+        "choose": "Přiřadit obrázek",
+        "files": "Přiřadit přetažený obrázek",
+        "move": "Změnit krok",
+        "also": "Přiřadit také k dalšímu kroku"
+      },
+      "step": "Krok",
+      "step_hint": "Kód nebo číslo: 8, E008",
+      "confirm": "Přiřadit",
+      "unknown": "Žádný krok s tímto kódem.",
+      "without_content": "Tento krok nemůže nést obrázek.",
+      "screenshot": "Snímek obrazovky",
+      "done": {
+        "associated_one": "Obrázek přiřazen ke kroku {{code}}.",
+        "associated_few": "{{count}} obrázky přiřazeny ke kroku {{code}}.",
+        "associated_other": "{{count}} obrázků přiřazeno ke kroku {{code}}.",
+        "moved": "Obrázek přesunut ke kroku {{code}}.",
+        "also": "Obrázek přiřazen také ke kroku {{code}}.",
+        "document": "Obrázek propojen s dokumentem.",
+        "no_document": "Propojení obrázku s dokumentem zrušeno.",
+        "detached": "Obrázek odpojen od svého kroku.",
+        "removed": "Obrázek odebrán."
+      },
+      "stale": "Mapa se mezitím změnila a byla právě znovu načtena. Proveďte akci znovu.",
+      "gone": "Tento krok už na mapě není."
+    }
+  }
+}

@@ -90,6 +90,23 @@ public sealed partial class IfMatchCoverageTests
         }
     }
 
+    /// <summary>The link of an image changes its header in place (3.7, lot A): the version read of the image is required as for any edit.</summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Linking_an_image_to_a_step_needs_the_version_read_of_the_image(EngineKind kind)
+    {
+        var project = await ProjectAsync(kind);
+        using var facilitator = project.Facilitator;
+        var list = $"/api/maps/{project.RootMapId}/attachments";
+        var steps = new[] { (await project.AddStepAsync(0, "Commander")).Id, (await project.AddStepAsync(1, "Livrer")).Id };
+        var id = (await facilitator.SendAsync(HttpMethod.Post, $"{list}?kind=photo", CapturePhotos.Png(12, 8), null, ("X-File-Name", "photo.png"))).Ok().GetProperty("id").GetGuid();
+        async Task<JsonElement> ImageAsync() => (await facilitator.GetAsync(list)).Ok().EnumerateArray().Single(image => image.GetProperty("id").GetGuid() == id);
+        var stale = (await ImageAsync()).GetProperty("version").GetInt32();
+        (await facilitator.PutAsync($"/api/attachments/{id}/link", new { step_id = steps[0] }, stale)).Ok();
+        await ProveAsync(kind, version => facilitator.PutAsync($"/api/attachments/{id}/link", new { step_id = steps[1] }, version), stale,
+            async () => (await ImageAsync()).GetProperty("version").GetInt32(), async () => (await ImageAsync()).GetProperty("step_id").GetGuid() == steps[1]);
+    }
+
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task Translating_a_text_alone_needs_the_version_read_of_what_bears_it(EngineKind kind)

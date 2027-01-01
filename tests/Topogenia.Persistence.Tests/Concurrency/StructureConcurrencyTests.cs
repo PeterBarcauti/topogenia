@@ -213,6 +213,61 @@ public sealed class StructureConcurrencyTests(MigratedDatabases databases) : ICl
         Assert.Equal(1, Assert.Single((await scenario.LoadAsync()).All<StepSheetVersion>()).VersionNumber);
     }
 
+    /// <summary>
+    /// How long a unit that must wait is watched for the lock it must not get. Nothing proves that a lock is never taken
+    /// but a wait: a lock wrongly taken ends it at once, so that only a right run pays the whole of it; the longer it
+    /// is, the less a loaded machine can give a pass to a unit that had not yet reached the base (review of the tests of
+    /// the 3.7, m1: two hundred milliseconds were too few). On SQLite the write transaction itself holds the whole base:
+    /// the lock of the row of the project is told apart on SQL Server alone.
+    /// </summary>
+    private static readonly TimeSpan Watched = TimeSpan.FromSeconds(2);
+
+    /// <summary>Whether the unit watched got the lock before the time given was over.</summary>
+    private static async Task<bool> HeldWithinAsync(LockWatch watch, TimeSpan time, CancellationToken token) =>
+        await Task.WhenAny(watch.Held.Task, Task.Delay(time, token)) == watch.Held.Task;
+
+    /// <summary>
+    /// A unit that holds a project without moving its version (3.7, lot A: the thumbnail of an image) is serialised with
+    /// the structure operations as any of them: one that asks for the lock meanwhile gets it only after the commit, and
+    /// moves the version by one from the value the holder read.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_structure_operation_waits_for_a_unit_that_holds_the_project_without_moving_its_version(EngineKind kind)
+    {
+        var scenario = await ScenarioAsync(kind);
+        var before = (await scenario.LoadAsync(WorkspaceContent.None)).Project.StructureVersion;
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var watch = new LockWatch(kind);
+        var lockedWhileHeld = true;
+
+        await using var session = scenario.Database.Session();
+        var unit = new UnitOfWork(session);
+        var holding = unit.RunAsync(async token =>
+        {
+            var version = await unit.HoldProjectAsync(scenario.ProjectId, token);
+            held.TrySetResult();
+            // The operation asks for the lock while this unit holds it, then waits.
+            await watch.Asked.Task.WaitAsync(Patience, token);
+            lockedWhileHeld = await HeldWithinAsync(watch, Watched, token);
+            return version;
+        }, Token);
+        await held.Task;
+        await using var operationSession = scenario.Database.Session(null, watch);
+        var operation = scenario.RunAsync((workspace, context) =>
+            StepOperations.Create(workspace, context, new CreateStepRequest(workspace.RootMap.Id, workspace.LanesOf(workspace.RootMap.Id)[0].Id, 0, "After")),
+            new RunOptions { Session = operationSession });
+
+        var seen = await holding.WaitAsync(Patience, Token);
+        await operation.WaitAsync(Patience, Token);
+
+        Assert.False(lockedWhileHeld, "The operation held the lock while the other unit held it.");
+        Assert.True(watch.Held.Task.IsCompleted, "The operation never held the lock.");
+        var stored = await scenario.LoadAsync();
+        Assert.Equal((before, before + 1), (seen, stored.Project.StructureVersion));
+        Assert.Single(stored.All<Step>());
+    }
+
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
     public async Task A_placement_that_waits_for_the_lock_while_its_lane_is_deleted_is_refused_as_lane_deleted(EngineKind kind)

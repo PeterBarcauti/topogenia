@@ -1,0 +1,28 @@
+{
+  "photo_detail": {
+    "button": "从照片细化",
+    "reason": {
+      "no_step": "请选择一个可细化的步骤。",
+      "max_depth": "已达最大层级：此步骤无法细化。",
+      "frame_open": "请先完成此细化上打开的框。"
+    },
+    "title": "从照片生成“{{label}}”的细化",
+    "warning": "照片识别可能有误。写入前请核对预览。",
+    "target": "步骤：{{code}} · {{label}}",
+    "lanes": "泳道",
+    "lane_matched": "{{name}}：流程图中的泳道“{{matched}}”",
+    "lane_new": "{{name}}：新泳道",
+    "lane_review": "待核实",
+    "replaced": "当前细化将被替换。步骤：{{steps}} · 流程图：{{maps}} · 笔记：{{notes}} · 图片：{{images}}。在该步骤所在的流程图上按 Ctrl+Z 可将其恢复。",
+    "keep_photo_other": "将照片保留在细化中",
+    "photo_refused": "取消勾选此框可在不附带照片的情况下填写细化。",
+    "fill": "填写细化",
+    "replace": "替换细化",
+    "done": "细化已填写。步骤：{{steps}}。如需撤销：请返回该步骤所在的流程图（{{up}}），然后按 {{undo}}。"
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "从照片填写的细化"
+    }
+  }
+}

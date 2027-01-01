@@ -676,7 +676,11 @@
     "ime_typing": "Dönüştürmeli giriş",
     "ime_typing_help": "“Dönüştürmeli giriş” açıkken, seçili adımda yazılan bir harf dönüştürme yoluyla adını başlatır. Bu ayar sistemin giriş yöntemini açmaz veya kapatmaz.",
     "notes": "Notlar ({{count}})",
-    "notes_help": "Bu cihazda notları gösterir veya gizler. Hiçbir şey silinmez."
+    "notes_help": "Bu cihazda notları gösterir veya gizler. Hiçbir şey silinmez.",
+    "workshop": "Atölye",
+    "documents": "Belgeler",
+    "documents_help": "Belge şeridini bu cihazda gösterir veya gizler. Hiçbir şey silinmez.",
+    "notes_none": "Bu haritada not yok."
   },
   "menu": {
     "step": "Adım menüsü",
@@ -832,7 +836,10 @@
       "lever_marque": "“kontrol edilecek” işaretini kaldırma",
       "joindre_image": "görsel ekleme",
       "retirer_image": "görsel kaldırma",
-      "remplacer_image": "görsel değiştirme"
+      "remplacer_image": "görsel değiştirme",
+      "lier_image": "bir görselin bir adıma bağlanması",
+      "associer_image": "görsel başka bir adımda da gösterildi",
+      "detailler_photo": "fotoğraftan doldurulan ayrıntı"
     }
   },
   "command": {
@@ -1184,6 +1191,18 @@
       "correct": "Çeviriyi düzelt: {{text}}",
       "confirm": "Çeviriyi onayla: {{text}}",
       "follows_lane": "Haritada çevrilen kulvar adını izler."
+    },
+    "images": {
+      "title": "Adımın görselleri",
+      "of": "“{{name}}” belgesinin görselleri",
+      "open": "“{{image}}” görselini aç",
+      "link": "Görsel bağla",
+      "link_to": "“{{name}}” belgesine görsel bağla",
+      "link_this": "“{{image}}” görselini “{{name}}” belgesine bağla",
+      "choice": "Adımın belgesiz görselleri",
+      "unlink": "“{{image}}” görselinin “{{name}}” belgesiyle bağını kaldır",
+      "add": "Görsel ekle",
+      "add_to": "“{{name}}” belgesine görsel ekle"
     }
   },
   "translations": {
@@ -1472,7 +1491,8 @@
       "other": "Sağlayıcı isteği reddetti.",
       "ceiling_refused": "Sağlayıcı bu yanıt üst sınırını reddediyor: düşürün.",
       "invalid_reply": "Hizmet yanıt verdi, ancak bir model gibi değil: bağlayıcıyı, bağlantı noktasını ve modeli denetleyin.",
-      "declined": "Model, teste yanıt vermeyi reddetti."
+      "declined": "Model, teste yanıt vermeyi reddetti.",
+      "account_refused": "Sağlayıcı bu hesabın modele erişimini reddediyor: bu, yapay zeka ayarlarında değil, sağlayıcı nezdinde çözülür."
     },
     "save": "Kaydet",
     "saved": "Yapay zeka ayarları kaydedildi.",
@@ -1639,7 +1659,8 @@
         "other": "Yazışma başarısız oldu: yeniden deneyin.",
         "ceiling_refused": "Sağlayıcı, yapay zeka ayarlarındaki yanıt üst sınırını reddediyor: yöneticinin düşürmesi gerekir.",
         "sheet_unsaved": "Karttaki bir giriş kayıtlı değil: hiçbir şey gönderilmiyor.",
-        "sheet_lost": "Bu kartın bazı notları kaydedilmedi. Kontrol etmek için kartı yeniden açın."
+        "sheet_lost": "Bu kartın bazı notları kaydedilmedi. Kontrol etmek için kartı yeniden açın.",
+        "account_refused": "Sağlayıcı bu hesabın modele erişimini reddediyor: bu, yapay zeka ayarlarında değil, sağlayıcı nezdinde çözülür."
       },
       "retry": "Yeniden dene",
       "copy_paste_done_one": "Talimat kopyalandı ({{count}} karakter). Yapay zekanıza yapıştırın, ardından yanıtını aşağıya yapıştırın.",
@@ -1692,7 +1713,8 @@
         "share": "dosya payı",
         "headcount": "kişi sayısı",
         "value_class": "müşteri için değer",
-        "needs_review": "kontrol edilecek"
+        "needs_review": "kontrol edilecek",
+        "attachment": "görseller"
       },
       "warnings": {
         "step_kept": "{{code}} ayrıntılandırılmış: haritasıyla birlikte kalır.",
@@ -1728,7 +1750,9 @@
         "detailed": "ayrıntılı adım",
         "detailed_sheet": "ayrıntılı adım, kartı alınmadı",
         "carried": "Alınan adımlar, özgün haritadan aktarılan kartlarını ve çevirilerini korur.",
-        "ask_admin": "Proje yalnızca yönetici tarafından oluşturulur: .pmap dosyasını indirip yöneticiye iletin."
+        "ask_admin": "Proje yalnızca yönetici tarafından oluşturulur: .pmap dosyasını indirip yöneticiye iletin.",
+        "images_one": "{{count}} görsel",
+        "images_other": "{{count}} görsel"
       },
       "translation": {
         "summary_one": "{{count}} metin çevrildi ({{language}}), haritada gösteriliyor.",
@@ -1748,7 +1772,11 @@
       },
       "open_pain_point": "“{{label}}” öğesinin bulunduğu kartı aç",
       "switched_to_copy": "Artık hiçbir yapay zeka çağrılmıyor: bu talep kopyala-yapıştır ile sürüyor.",
-      "file_read_encoding": "“{{name}}” alana aktarıldı ({{encoding}})."
+      "file_read_encoding": "“{{name}}” alana aktarıldı ({{encoding}}).",
+      "capture_offer": {
+        "text": "Beyaz tahta fotoğrafı mı? Beyaz tahta yakalama, kutuların dışına yazılan notları da yeni bir projenin haritasında korur.",
+        "open": "Beyaz tahta yakalamayı aç"
+      }
     },
     "report": {
       "request": "Bu haritanın raporunu yaz.",
@@ -2203,7 +2231,8 @@
       "detail": "Ayrıntılı haritayı göster",
       "surface": "Üstteki haritaya dön",
       "comment": "Adım yorumu",
-      "comment_flow": "Devir yorumu"
+      "comment_flow": "Devir yorumu",
+      "document": "Adımın belgesi"
     },
     "comment": {
       "label": "Sunum yorumu: {{step}}",
@@ -2328,6 +2357,16 @@
       "silent_other": "{{count}} cümle sesli okunmayacak.",
       "detail": "Bazı cümleler sesli okunmayacak: metinleri iki dili karıştırıyor, bir yorumda gösterilen dilde satır yok ya da bu bilgisayarda o dil için ses yok. Altyazı ekranda kalacaktır.",
       "mark": "Bu cümle sesli okunmaz."
+    },
+    "document": {
+      "none": "Bu adımın belgesi yok.",
+      "region": "{{code}} {{label}} adımının belgeleri",
+      "previous": "Önceki belge",
+      "next": "Sonraki belge",
+      "close": "Belgeyi kapat",
+      "position": "{{current}} / {{total}}",
+      "loading": "Görsel okunuyor…",
+      "failed": "Görsel okunamadı."
     }
   },
   "bpmn": {
@@ -2411,7 +2450,9 @@
     "alone_note": "Tek bir adım seçili değilken (aksi halde tuş adını yazmaya başlar)",
     "type_key": "bir harf",
     "search_keys": "Aramada: sonraki; Shift ile önceki; Esc kapatır",
-    "saved_shared": "Bağlı bir projeyi dosyasına kaydet; değilse her şeyin kayıtlı olduğunu hatırlat"
+    "saved_shared": "Bağlı bir projeyi dosyasına kaydet; değilse her şeyin kayıtlı olduğunu hatırlat",
+    "notes": "Notları göster veya gizle",
+    "documents": "Belgeleri göster veya gizle"
   },
   "search": {
     "command_help": "Projede ara",
@@ -2510,7 +2551,17 @@
     "progress": "İlerleme",
     "too_many_maps_below": "{{max}} haritadan fazla: daha alt seviyedeki ayrıntılı bir haritayı açın, ardından “{{scope}}” seçeneğini belirleyin.",
     "too_many_pages_top": "{{max}} sayfadan fazla: kartların işaretini kaldırın.",
-    "rules_annex": "Ek: atıfta bulunulan kurallar"
+    "rules_annex": "Ek: atıfta bulunulan kurallar",
+    "with_documents": "Belgelerle birlikte",
+    "documents": "Belgeler",
+    "documents_of": "Belgeler · {{map}}",
+    "fact_step": "Adım",
+    "fact_image": "Görsel",
+    "fact_document": "Belge",
+    "map_image": "Haritanın görseli",
+    "held_image": "Yerleştirilecek bir belgenin görseli",
+    "image_unreadable": "Okunamayan görsel: bu PDF’e yazılamadı.",
+    "reading_image": "Görsel {{index}} / {{total}}"
   },
   "rules": {
     "status": {
@@ -3077,6 +3128,22 @@
         "model_no_images": "Yapılandırılmış model görselleri okumuyor: yapay zeka ayarlarından başka bir model seçin.",
         "next": "Hiçbir şey oluşturulmadı: yeniden deneyin veya aşağıdaki kopyala-yapıştır yöntemini kullanın."
       }
+    },
+    "quality": {
+      "title": "Okuma daha az doğru olabilir. Yine de gönderebilirsiniz.",
+      "small": "Fotoğraf {{number}} küçük: tahtaya yaklaşın.",
+      "dark": "Fotoğraf {{number}} karanlık: tahtayı aydınlatın.",
+      "blurred": "Fotoğraf {{number}} bulanık: cihazı sabit tutun."
+    },
+    "brief": {
+      "help": "Aynı tahtanın en fazla {{max}} fotoğrafı (JPEG, PNG veya WebP), bu bilgisayarda küçültülür. “Gönder” düğmesine basılmadan hiçbir şey gönderilmez.",
+      "details": "Bir fotoğraftan ne gönderilir",
+      "closed": {
+        "no_provider": "Yapılandırılmış bir yapay zeka sağlayıcısı yok (yapay zeka ayarları).",
+        "no_images": "Yapılandırılmış yapay zeka sağlayıcısı görselleri okumuyor.",
+        "classification_refused": "Yapay zeka ayarları “{{classification}}” sınıflandırmalı bir projenin gönderilmesine izin vermiyor."
+      },
+      "paste_help": "Talimatı kopyalayın, fotoğrafla birlikte seçtiğiniz yapay zekaya verin ve yanıtını yapıştırın. Fotoğraf bu yapay zekaya gider; $t(app.name) hiçbir şey göndermez."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "Bu haritaya ekli görsel yok.",
     "kinds": {
       "photo": "Fotoğraf",
-      "diagram": "Şema"
+      "diagram": "Şema",
+      "document": "Belge"
     },
     "join": {
       "photo": "Fotoğraf ekle…",
@@ -3186,5 +3254,97 @@
     "menu_map": "Açık haritayı kaydet (.pmap)…",
     "short_project": "İndir (.pmap)…",
     "short_map": ".pmap olarak kaydet…"
+  },
+  "documents": {
+    "strip": "Adımların belgeleri",
+    "title": "Belgeler",
+    "count_one": "{{count}} görsel",
+    "count_other": "{{count}} görsel",
+    "thumb": "{{name}}, adım {{code}} {{label}}",
+    "thumb_map": "{{name}}, haritanın görseli",
+    "thumb_held": "{{name}}, yerleştirilecek belge",
+    "pile_one": "Sütunun görselini gör",
+    "pile_other": "Sütunun {{count}} görselini gör",
+    "map_lot": "Haritanın görselleri",
+    "tray": "Sütunun görselleri",
+    "reading": {
+      "previous": "Adımın önceki belgesi",
+      "next": "Adımın sonraki belgesi",
+      "fit": "Tüm sayfa",
+      "side": "Diğer tarafa geç (oklar: taşı)",
+      "size": "Yeniden boyutlandır (oklar)",
+      "full": "Tam ekran",
+      "close": "Kapat (Esc)",
+      "view": "Görsel (oklar: taşı)",
+      "empty": "Bu adım için belge yok.",
+      "add": "Görsel ilişkilendir…",
+      "failed": "Görsel okunamadı.",
+      "of_map": "haritanın görseli",
+      "held": "yerleştirilecek belge"
+    },
+    "link": {
+      "associate": "Görsel ilişkilendir…",
+      "menu": "“{{name}}” görseli",
+      "open": "Aç",
+      "move": "Adımı değiştir…",
+      "to_step": "Bir adımla ilişkilendir…",
+      "also": "Başka bir adımla da…",
+      "document": "“{{name}}” belgesine bağla",
+      "no_document": "Belge bağını kaldır",
+      "detach": "Adımdan ayır",
+      "remove": "Görseli kaldır",
+      "add": "{{code}} adımıyla görsel ilişkilendir",
+      "add_column": "Sütundaki bir adımla görsel ilişkilendir",
+      "file": "İlişkilendirilecek görsel",
+      "titles": {
+        "choose": "Görsel ilişkilendir",
+        "files": "Bırakılan görseli ilişkilendir",
+        "move": "Adımı değiştir",
+        "also": "Başka bir adımla da ilişkilendir"
+      },
+      "step": "Adım",
+      "step_hint": "Kod veya numara: 8, E008",
+      "confirm": "İlişkilendir",
+      "unknown": "Bu kodda adım yok.",
+      "without_content": "Bu adım görsel taşıyamaz.",
+      "screenshot": "Ekran görüntüsü",
+      "done": {
+        "associated_one": "Görsel {{code}} adımıyla ilişkilendirildi.",
+        "associated_other": "{{count}} görsel {{code}} adımıyla ilişkilendirildi.",
+        "moved": "Görsel {{code}} adımına taşındı.",
+        "also": "Görsel {{code}} adımıyla da ilişkilendirildi.",
+        "document": "Görsel belgeye bağlandı.",
+        "no_document": "Görselin belge bağı kaldırıldı.",
+        "detached": "Görsel adımından ayrıldı.",
+        "removed": "Görsel kaldırıldı."
+      },
+      "stale": "Harita bu arada değişti ve yeniden okundu. İşlemi yeniden yapın.",
+      "gone": "Bu adım artık haritada değil.",
+      "already": "Bu adım bu görseli zaten gösteriyor."
+    },
+    "map_pile_one": "Haritanın görselini gör",
+    "map_pile_other": "Haritanın {{count}} görselini gör"
+  },
+  "photo_detail": {
+    "button": "Fotoğraftan ayrıntılandır",
+    "reason": {
+      "no_step": "Ayrıntılandırılabilecek tek bir adım seçin.",
+      "max_depth": "En yüksek seviyeye ulaşıldı: bu adım ayrıntılandırılamaz.",
+      "frame_open": "Önce bu ayrıntıda açık olan çerçeveyi tamamlayın."
+    },
+    "title": "Fotoğraftan “{{label}}” ayrıntısı",
+    "warning": "Fotoğraftan okuma hata yapabilir. Yazmadan önce önizlemeyi kontrol edin.",
+    "target": "Adım: {{code}} · {{label}}",
+    "lanes": "Kulvarlar",
+    "lane_matched": "{{name}}: haritanın “{{matched}}” kulvarı",
+    "lane_new": "{{name}}: yeni kulvar",
+    "lane_review": "kontrol edilecek",
+    "replaced": "Mevcut ayrıntı değiştirilecek. Adımlar: {{steps}} · Haritalar: {{maps}} · Notlar: {{notes}} · Görseller: {{images}}. Adımın haritasından Ctrl+Z ile geri alınır.",
+    "keep_photo_one": "Fotoğrafı ayrıntıyla birlikte tut",
+    "keep_photo_other": "Fotoğrafları ayrıntıyla birlikte tut",
+    "photo_refused": "Ayrıntıyı fotoğraf olmadan doldurmak için kutunun işaretini kaldırın.",
+    "fill": "Ayrıntıyı doldur",
+    "replace": "Ayrıntıyı değiştir",
+    "done": "Ayrıntı dolduruldu. Adımlar: {{steps}}. Geri almak için: adımın haritasına çıkın ({{up}}), ardından {{undo}}."
   }
 }

@@ -160,7 +160,10 @@ const KEYS = [
   'v36.diagram_file', 'v36.improvement_effect', 'v36.board.name', 'v36.board.code', 'v36.board.lanes.requester',
   'v36.board.lanes.store', 'v36.board.steps.need', 'v36.board.steps.slip', 'v36.board.steps.prepare', 'v36.board.steps.handed',
   'v36.board.flow', 'v36.board.notes.step', 'v36.board.notes.flow', 'v36.board.notes.map', 'v36.board.uncertainties.word',
-  'v36.board.uncertainties.arrow',
+  'v36.board.uncertainties.arrow', 'v37.files.blank', 'v37.files.filled', 'v37.files.proof', 'v37.files.schedule', 'v37.files.grid',
+  'v37.files.opinion', 'v37.files.balance', 'v37.files.board', 'v37.images.blank', 'v37.images.filled', 'v37.images.proof', 'v37.images.schedule', 'v37.images.grid',
+  'v37.images.opinion', 'v37.images.balance', 'v37.images.board', 'v37.photo.new_lane', 'v37.photo.steps.open', 'v37.photo.steps.schedule',
+  'v37.photo.steps.balance', 'v37.photo.steps.decide', 'v37.photo.steps.sign', 'v37.photo.steps.file',
 ];
 
 /** The keys of a file of texts, each with its value: a text for every leaf, never a list. */

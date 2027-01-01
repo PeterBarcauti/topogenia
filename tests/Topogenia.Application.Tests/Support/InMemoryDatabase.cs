@@ -209,6 +209,13 @@ public sealed class InMemoryDatabase
         return locked.StructureVersion;
     }
 
+    internal int Hold(Guid projectId)
+    {
+        EnsureTransaction();
+        Calls.Add("hold");
+        return records.TryGetValue(Project.KeyOf(projectId), out var found) ? ((Project)found).StructureVersion : throw DomainException.NotFound();
+    }
+
     /// <summary>Loads inside the unit (commands) or outside it (queries, in a read of their own).</summary>
     internal ProjectWorkspace? Load(Guid projectId, WorkspaceContent content)
     {
@@ -301,6 +308,8 @@ public sealed class InMemoryUnitOfWork(InMemoryDatabase database) : IUnitOfWork
     }
 
     public Task<int> LockProjectAsync(Guid projectId, CancellationToken cancellationToken) => Task.FromResult(database.Lock(projectId));
+
+    public Task<int> HoldProjectAsync(Guid projectId, CancellationToken cancellationToken) => Task.FromResult(database.Hold(projectId));
 
     public Task CommitAsync(CancellationToken cancellationToken)
     {

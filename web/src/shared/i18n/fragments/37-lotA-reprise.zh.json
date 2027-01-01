@@ -1,0 +1,8 @@
+{
+  "documents": {
+    "map_pile_other": "查看流程图的 {{count}} 张图片",
+    "link": {
+      "already": "此步骤已显示此图片。"
+    }
+  }
+}

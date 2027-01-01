@@ -1,0 +1,49 @@
+{
+  "file": "photo-detail-gesture.json",
+  "description": "Shared record of the gesture that fills the detail of a step from a photo (3.7, lot B, junction of the page and the host): read by detailPhotoJunction.test.tsx (interface) and by PhotoDetailJunctionTests (host). `requests` are what the code of the page sends, as its test records them from the dialog itself; the host replays them as they are. `replies` are what the host serves, as its test compares them; the page is given them as they are. A request or a reply changed on one side alone makes the other one fail. The answer names its format by the slot `{format}`, which each side fills with the name of the format it knows. A text between braces is a slot: `{map}`, `{step}`, `{lane}`, `{detail}`, `{version}`, `{next_version}`, `{via_server}`, `{photo}`, `{content}`, `{answer}` are bound by each side to its own values (`{content}` is the file the page finds in `answer`: here the answer itself); `{text}`, `{number}`, `{any}` stand for a text, a number, a value that is not null, and `{optional}` for any value, null included. An object that bears the key `{others}` is compared on the keys it names only.",
+  "answer": "{\"format\":\"{format}\",\"version\":\"1.7\",\"project\":{\"name\":\"Lecture du tableau\",\"language\":\"fr\"},\"map\":{\"lanes\":[{\"id\":\"c1\",\"name\":\"COMPTA\"},{\"id\":\"c2\",\"name\":\"Client\"}],\"steps\":[{\"id\":\"e1\",\"lane\":\"c2\",\"label\":\"Déposer le dossier\",\"column\":0,\"sheet\":{\"purpose\":\"Donner les pièces\"}},{\"id\":\"e2\",\"lane\":\"c1\",\"label\":\"Contrôler les pièces\",\"column\":1},{\"id\":\"e3\",\"lane\":\"c1\",\"label\":\"Classer le dossier\",\"column\":2}],\"flows\":[{\"source\":\"e1\",\"target\":\"e2\"},{\"source\":\"e2\",\"target\":\"e3\"}]}}",
+  "requests": {
+    "status": {"method":"GET","route":"/api/maps/{map}/assistant/capture","headers":{"accept":"application/json"},"body":null},
+    "reading": {"method":"POST","route":"/api/maps/{map}/assistant/capture","headers":{"accept":"application/x-ndjson","content-type":"application/json","x-requested-with":"XMLHttpRequest"},"body":{"step_id":"{step}","files":[{"name":"photo-1.jpg","data":"{photo}"}]}},
+    "preview": {"method":"POST","route":"/api/steps/{step}/photo-detail/preview","headers":{"accept":"application/json","content-type":"application/json","x-requested-with":"XMLHttpRequest"},"body":{"content":"{content}"}},
+    "writing": {"method":"POST","route":"/api/steps/{step}/photo-detail","headers":{"accept":"application/json","content-type":"application/json","if-match":"\"{version}\"","x-requested-with":"XMLHttpRequest"},"body":{"content":"{content}","photos":[{"data":"{photo}"}]}},
+    "writing_without_photo": {"method":"POST","route":"/api/steps/{step}/photo-detail","headers":{"accept":"application/json","content-type":"application/json","if-match":"\"{version}\"","x-requested-with":"XMLHttpRequest"},"body":{"content":"{content}"}},
+    "undo": {"method":"POST","route":"/api/maps/{map}/undo","headers":{"accept":"application/json","x-requested-with":"XMLHttpRequest"},"body":null}
+  },
+  "replies": {
+    "status": {
+      "status": 200,
+      "body": {"available":true,"reason":null,"connector":"anthropic","model":"{text}","region":null,"max_images":4,"image_bytes":7340032,"total_bytes":20971520,"max_output_tokens":64000,"via_server":"{via_server}","classification":"internal"}
+    },
+    "reading": {
+      "status": 200,
+      "started": {"type":"started","destination":{"connector":"anthropic","model":"{text}","region":null,"classification":"internal","scope":"map","map_name":"{text}"},"phase":null,"thought":null,"characters":null,"elapsed_milliseconds":null,"reply":null,"failure":null,"detail":null,"cost":null,"raw_text":null},
+      "progress": {"type":"progress","destination":null,"phase":"{text}","thought":"{optional}","characters":"{number}","elapsed_milliseconds":"{number}","reply":null,"failure":null,"detail":null,"cost":null,"raw_text":null},
+      "reply": {"type":"reply","destination":null,"phase":null,"thought":null,"characters":null,"elapsed_milliseconds":"{number}","reply":null,"failure":null,"detail":null,"cost":null,"raw_text":"{answer}"}
+    },
+    "preview": {
+      "status": 200,
+      "body": {"project_code":null,"project_name":"Lecture du tableau","language":"fr","maps":1,"lanes":2,"steps":3,"flows":2,"sheets":1,"depth":1,"room":11,"uncertainties":[],"remote_locations":0,"dropped_languages":[],"label":"Lecture du tableau","structure_version":"{version}","shared_tools":[],"step":{"id":"{step}","code":"{text}","label":"Vérifier le dossier"},"lane_matches":[{"name":"COMPTA","lane_id":"{lane}","matched_name":"Compta","needs_review":false},{"name":"Client","lane_id":null,"matched_name":null,"needs_review":true}],"replaced":{"maps":0,"steps":0,"notes":0,"images":0}}
+    },
+    "writing": {
+      "status": 200,
+      "body": {"id":"{step}","code":"{text}","ids":["{detail}"],"operation_id":"{any}","warnings":[],"structure_version":"{next_version}","map":{"{others}":true,"id":"{map}","depth":1,"recommended_depth":4},"history":"{any}","shared_tools":[]}
+    },
+    "undo": {
+      "status": 200,
+      "body": {"{others}":true,"code":"detailler_photo","map":"{any}","history":"{any}"}
+    },
+    "conflict": {
+      "status": 409,
+      "body": {"code":"CONFLIT_VERSION","message":"{text}","details":{"object":"map","updated_by":"{optional}","updated_at":"{optional}","by":"{text}","when":"{text}","when_iso":"{text}"}}
+    },
+    "gone": {
+      "status": 404,
+      "body": {"code":"INTROUVABLE","message":"{text}","details":{}}
+    },
+    "frame": {
+      "status": 409,
+      "body": {"code":"REMONTEE_EN_COURS_DESSOUS","message":"{text}","details":{}}
+    }
+  }
+}

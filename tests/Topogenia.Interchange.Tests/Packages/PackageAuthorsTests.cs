@@ -48,7 +48,7 @@ public sealed class PackageAuthorsTests
             sample.Add(header);
             contents[header.Id] = content;
         }
-        Assert.Equal([PackageFormat.VersionWithoutNotes, PackageFormat.Version], contents.Values.Select(content => content.FormatVersion));
+        Assert.Equal([PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutLinks], contents.Values.Select(content => content.FormatVersion));
         return (sample, new PackageOptions(WithoutPeople: false) { MilestoneContents = contents, AttachmentContents = project.Contents, Compatible35 = compatible35 });
 
         static RuleText Text(string french) => new([new RuleTextEntry("fr", french)]);

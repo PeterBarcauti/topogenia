@@ -151,6 +151,12 @@ public static partial class PmapBuild
             }
             for (var i = 0; i < map.Lanes.Count; i++)
                 Rule($"{path}.lanes[{i}]", () => TranslationRules.WriteManual(workspace, context, TranslationObject.Lane, lanes[map.Lanes[i].Id], Optional(map.Lanes[i].Translations), languages));
+            Content(mapId, map, lanes, path);
+        }
+
+        /// <summary>The rest of a map whose lanes are made, each under its identifier in the file: its steps, flows, roles, marks, notes, levels and summary.</summary>
+        private void Content(Guid mapId, PmapMap map, Dictionary<string, Guid> lanes, string path)
+        {
             Lanes += map.Lanes.Count;
             var steps = PlaceSteps(map, lanes, path);
             Steps += steps.Count;

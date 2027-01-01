@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "Poskytovatel odmítá tomuto účtu přístup k modelu: řeší se to u poskytovatele, ne v nastavení AI."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "Poskytovatel odmítá tomuto účtu přístup k modelu: řeší se to u poskytovatele, ne v nastavení AI."
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Műhely",
+    "documents": "Dokumentumok",
+    "documents_help": "Megjeleníti vagy elrejti a dokumentumsávot ezen az eszközön. Semmi sem törlődik.",
+    "notes_none": "Ezen a térképen nincs jegyzet."
+  },
+  "documents": {
+    "strip": "A lépések dokumentumai",
+    "title": "Dokumentumok",
+    "count_one": "{{count}} kép",
+    "count_other": "{{count}} kép",
+    "thumb": "{{name}}, lépés: {{code}} {{label}}",
+    "thumb_map": "{{name}}, a térkép képe",
+    "thumb_held": "{{name}}, besorolandó dokumentum",
+    "pile_one": "Az oszlop képének megtekintése",
+    "pile_other": "Az oszlop {{count}} képének megtekintése",
+    "map_lot": "A térkép képei",
+    "tray": "Az oszlop képei"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Dokumentum"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "kép összekapcsolása egy lépéssel",
+      "associer_image": "kép megjelenítése egy másik lépésnél is"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "képek"
+      },
+      "new_project": {
+        "images_one": "{{count}} kép",
+        "images_other": "{{count}} kép"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Jegyzetek megjelenítése vagy elrejtése",
+    "documents": "Dokumentumok megjelenítése vagy elrejtése"
+  }
+}

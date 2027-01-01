@@ -4,6 +4,7 @@
 import type { VideoTimeline } from './videoTimeline.ts';
 import { VIDEO_FPS, VIDEO_QUEUE_LIMIT, VideoEncodingError, type AudioTrackConfig, type EncodedAudioSample, type VideoContainer } from './videoTypes.ts';
 import { soundKeyOf, VOICE_SAMPLE_RATE, type SoundDecoder, type SpokenSound } from './videoSpeech.ts';
+import { saidBefore } from '../presenter/sentenceChain.ts';
 
 /** The sound track of a video as the assemblers take it (contract 3.2 of the lot 13): its configuration, and its packets end to end in time order. */
 export interface EncodedSoundTrack {
@@ -120,7 +121,9 @@ export interface SoundPlacement {
 export function placementsOf(timeline: VideoTimeline, sounds: ReadonlyMap<string, SpokenSound>): SoundPlacement[] {
   const perMs = VOICE_SAMPLE_RATE / 1000;
   return timeline.scenes.flatMap((plan) => plan.segments.flatMap((segment, index) => {
-    const sound = sounds.get(soundKeyOf(segment.text, segment.actualLanguage, timeline.language));
+    // A subtitle whose words the sound of a subtitle before it says bears none, even when another sentence of the video is written alike.
+    if (saidBefore(plan.segments, index)) return [];
+    const sound = sounds.get(soundKeyOf(segment.onward ?? segment.text, segment.actualLanguage, timeline.language));
     if (sound === undefined || sound.frames === 0) return [];
     const startMs = plan.startMs + (index === 0 ? 0 : (plan.lineEndsMs?.[index - 1] ?? 0));
     return [{ startFrame: Math.round(startMs * perMs), sound }];

@@ -182,6 +182,8 @@ public sealed class FakeTrashPurge(params InMemoryDatabase[] databases) : ITrash
         var milestones = plan.Records.OfType<Milestone>().Select(milestone => milestone.Id).ToHashSet();
         foreach (var key in database.MilestoneDocuments.Keys.Where(key => milestones.Contains(key.MilestoneId)).ToList())
             database.PutMilestoneDocument(key.MilestoneId, key.Entry, null);
+        // What the plan keeps and takes off a record it deletes is written first, as the persistence does (3.7, lot A).
+        database.Save(new ChangeSet(plan.Detached));
         database.Save(new ChangeSet(plan.Records.Select(record => new RecordChange(ChangeKind.Removed, record, null)).ToList()));
         database.Commit();
         Purged.Add((projectId, plan));

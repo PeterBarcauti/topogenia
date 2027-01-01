@@ -51,8 +51,10 @@ public static class NoteEndpoints
         var limit = new RequestSizeLimitAttribute(AttachmentApi.BodyLimit);
         var maps = routes.MapGroup("/api/maps/{id:guid}/attachments").WithTags("Attachments");
         maps.MapGet("", async (Guid id, AttachmentApi api, CancellationToken token) => TypedResults.Ok(await api.ListAsync(id, token)));
-        maps.MapPost("", async (Guid id, string? kind, HttpRequest request, [FromHeader(Name = RuleApi.FileNameHeader)] string? fileName, AttachmentApi api,
-            CancellationToken token) => TypedResults.Ok(await api.AttachAsync(id, kind, request, fileName, token)))
+        // The link of the image joined (3.7, lot A): the step of the map and the document of that step, in the address beside the kind.
+        maps.MapPost("", async (Guid id, string? kind, [FromQuery(Name = "step_id")] Guid? stepId, [FromQuery(Name = "document_id")] Guid? documentId, HttpRequest request,
+            [FromHeader(Name = RuleApi.FileNameHeader)] string? fileName, AttachmentApi api, CancellationToken token) =>
+                TypedResults.Ok(await api.AttachAsync(id, new AttachmentLink(kind, stepId, documentId), request, fileName, token)))
             .WithMetadata(limit).Accepts<Stream>("application/octet-stream");
 
         var attachments = routes.MapGroup("/api/attachments/{id:guid}").WithTags("Attachments");
@@ -64,6 +66,25 @@ public static class NoteEndpoints
             .WithMetadata(limit).Accepts<Stream>("application/octet-stream");
         attachments.MapDelete("", async (Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, AttachmentApi api, CancellationToken token) =>
             TypedResults.Ok(await api.RemoveAsync(id, ifMatch, token)));
+        MapLinksAndThumbnails(attachments);
+    }
+
+    /// <summary>
+    /// The link of an image to a step and the thumbnail of its content (3.7, lot A, cadrage C7 and C8). Linking changes
+    /// the header and reads its version; showing the image under another step as well creates a header and changes none;
+    /// a thumbnail is a cache written in the place of the former one, whose body may not exceed its bound by a byte.
+    /// </summary>
+    private static void MapLinksAndThumbnails(RouteGroupBuilder attachments)
+    {
+        attachments.MapPut("/link", async (Guid id, LinkAttachmentBody body, [FromHeader(Name = "If-Match")] string? ifMatch, AttachmentApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.LinkAsync(id, body, ifMatch, token)));
+        attachments.MapPost("/also", async (Guid id, AttachAlsoBody body, AttachmentApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.AttachAlsoAsync(id, body, token)));
+        attachments.MapGet("/thumbnail", async (Guid id, AttachmentApi api, HttpContext http, CancellationToken token) =>
+            ServedThumbnail(await api.ReadThumbnailAsync(id, token), http)).Produces(StatusCodes.Status200OK, typeof(Stream), "image/jpeg", "image/webp");
+        attachments.MapPut("/thumbnail", async (Guid id, HttpRequest request, AttachmentApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.WriteThumbnailAsync(id, request, token)))
+            .WithMetadata(new RequestSizeLimitAttribute(AttachmentApi.ThumbnailBodyLimit)).Accepts<Stream>("application/octet-stream");
     }
 
     /// <summary>
@@ -80,6 +101,22 @@ public static class NoteEndpoints
         if (http.Request.Headers.IfNoneMatch.ToString().Contains(mark, StringComparison.Ordinal))
             return TypedResults.StatusCode(StatusCodes.Status304NotModified);
         http.Response.Headers["Content-Disposition"] = $"inline; filename*=UTF-8''{Uri.EscapeDataString(content.Name)}";
+        return TypedResults.File(content.Bytes, content.MediaType);
+    }
+
+    /// <summary>
+    /// The thumbnail with the type its own bytes said, as its image is served (<see cref="Served"/>): kept by the browser
+    /// for itself alone and asked again before each use. Its mark is the one of its own bytes, not of the image: a
+    /// thumbnail made again is sent again, and one unchanged is not (304).
+    /// </summary>
+    private static Results<FileContentHttpResult, StatusCodeHttpResult> ServedThumbnail(ThumbnailContent content, HttpContext http)
+    {
+        var mark = $"\"{content.Sha256}\"";
+        http.Response.Headers.ETag = mark;
+        http.Response.Headers.CacheControl = "private, no-cache";
+        if (http.Request.Headers.IfNoneMatch.ToString().Contains(mark, StringComparison.Ordinal))
+            return TypedResults.StatusCode(StatusCodes.Status304NotModified);
+        http.Response.Headers["Content-Disposition"] = "inline";
         return TypedResults.File(content.Bytes, content.MediaType);
     }
 

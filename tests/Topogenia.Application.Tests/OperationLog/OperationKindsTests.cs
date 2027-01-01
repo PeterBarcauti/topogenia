@@ -20,11 +20,13 @@ public sealed class OperationKindsTests
     /// a map (3.0, ADR 079), the route chosen for a flow (3.1, ADR 091), the drawing given back to several flows at once (3.1),
     /// rows inserted into a lane and an empty row taken out of it (3.1, ADR 096), a file inserted as a detailed step (3.3, ADR 108),
     /// an end of a flow moved to another step (3.5, ADR 119), the gestures on the notes, on the marks "to check" and on the images
-    /// of a map (3.6, lot 13).
+    /// of a map (3.6, lot 13), an image linked to a step or to a document and an image shown under another step as well (3.7, lot A),
+    /// the detail of a step filled from the answer read on a photo (3.7, lot B).
     /// </summary>
     private static readonly string[] New =
         ["inverser_lien", "proposition_ia", "tracer_lien", "retracer_liens", "inserer_rangees", "retirer_rangee", "inserer_fichier", "changer_extremite_lien",
-         "creer_note", "modifier_note", "deplacer_note", "ordonner_notes", "supprimer_note", "ranger_note", "lever_marque", "joindre_image", "retirer_image", "remplacer_image"];
+         "creer_note", "modifier_note", "deplacer_note", "ordonner_notes", "supprimer_note", "ranger_note", "lever_marque", "joindre_image", "retirer_image", "remplacer_image",
+         "lier_image", "associer_image", "detailler_photo"];
 
     /// <summary>The constants of the kinds, read by the test: the application keeps no list of them.</summary>
     private static string[] Constants() =>

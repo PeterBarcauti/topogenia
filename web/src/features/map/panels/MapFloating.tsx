@@ -26,6 +26,7 @@ import { NoteFloating } from '../notes/NoteFloating.tsx';
 import { ArrangementDialog } from './ArrangementDialog.tsx';
 import { CommandBar } from './CommandBar.tsx';
 import { DetailDeleteDialog, LaneDialog, MacroDialog, SelectionDeleteDialog } from './DeletionDialogs.tsx';
+import { DetailPhotoDialog } from './DetailPhotoDialog.tsx';
 import { ExportImageDialog } from './ExportImageDialog.tsx';
 import { ExportSvgDialog } from './ExportSvgDialog.tsx';
 import { InsertPmapDialog } from './InsertPmapDialog.tsx';
@@ -108,9 +109,7 @@ export function MapFloating() {
   const editor = useEditor();
   const floating = useStore(editor.floating, (state) => state.floating);
   const map = useMapState((state) => state.map);
-  const close = useCallback(() => {
-    editor.floating.getState().close();
-  }, [editor]);
+  const close = useCallback(() => { editor.floating.getState().close(); }, [editor]);
   if (floating === null || map === null || floating.kind === 'remainder') return null;
   switch (floating.kind) {
     case 'menu':
@@ -149,6 +148,8 @@ export function MapFloating() {
       return <PackageFloating map={map} onClose={close} />;
     case 'insert-pmap':
       return <InsertPmapDialog map={map} stepId={floating.stepId} cell={floating.cell} flowId={floating.flowId} onClose={close} />;
+    case 'photo-detail':
+      return <DetailPhotoDialog map={map} stepId={floating.stepId} onClose={close} />;
     case 'export-svg':
       return <ExportSvgDialog map={map} onClose={close} />;
     case 'export-image':

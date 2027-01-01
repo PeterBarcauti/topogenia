@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "A szolgáltató megtagadja ettől a fióktól a modell elérését: ezt a szolgáltatónál kell rendezni, nem az MI-beállításokban."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "A szolgáltató megtagadja ettől a fióktól a modell elérését: ezt a szolgáltatónál kell rendezni, nem az MI-beállításokban."
+      }
+    }
+  }
+}

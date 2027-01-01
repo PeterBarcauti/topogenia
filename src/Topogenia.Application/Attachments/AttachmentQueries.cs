@@ -17,10 +17,19 @@ namespace Topogenia.Application.Attachments;
 [RequiresRole(MemberRole.Reader)]
 public sealed class GetMapAttachmentsQuery(Guid mapId) : ProjectQuery<IReadOnlyList<AttachmentView>>(AccessTarget.Map(mapId))
 {
+    private IReadOnlySet<string> thumbnails = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The step of an image is told only while it is live, and its document as the header names it: nothing of the documents is read.</summary>
+    public override async Task ReadBesideAsync(ProjectWorkspace workspace, Presentation.BesidePorts beside, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(beside);
+        thumbnails = await AttachmentViews.ThumbnailsOfMapAsync(workspace, Target.Id, beside.Thumbnails, cancellationToken);
+    }
+
     public override IReadOnlyList<AttachmentView> Read(ProjectWorkspace workspace, QueryContext context)
     {
         ArgumentNullException.ThrowIfNull(workspace);
-        return AttachmentViews.OfMap(workspace, workspace.LiveMap(Target.Id).Id);
+        return AttachmentViews.Marked(AttachmentViews.OfMap(workspace, workspace.LiveMap(Target.Id).Id), workspace, thumbnails);
     }
 }
 

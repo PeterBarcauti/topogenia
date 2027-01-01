@@ -88,7 +88,7 @@ describe('the value of a step under the layer « Analysis » (Makigami M1, plan 
 describe('the menu of a step (B-2.4-10 to B-2.4-30)', () => {
   it('for a facilitator, on a detailed step: its entries in the order of the annex, in four groups', async () => {
     expect(shape(await menu(withMacro(), STEP_MENU, { kind: 'step', stepId: 's2' }))).toEqual([
-      'step.open', 'step.sheet', 'present.from', 'rename', 'note.add', 'step.insert-before', 'step.insert-after', 'branch', 'step.dissolve', 'step.delete-detail', 'step.replace-detail',
+      'step.open', 'step.sheet', 'present.from', 'rename', 'note.add', 'image.associate', 'step.insert-before', 'step.insert-after', 'branch', 'step.dissolve', 'step.delete-detail', 'step.replace-detail',
       '| cut', 'copy', 'duplicate', 'paste.before !', 'paste.after !',
       '| step.type.task *', 'step.type.wait', 'step.type.start !', 'step.type.end !', 'step.type.decision', 'step.type.parallel !', 'step.type.inclusive !',
       '| step.copy-code', 'step.delete',
@@ -96,8 +96,8 @@ describe('the menu of a step (B-2.4-10 to B-2.4-30)', () => {
   });
 
   it('on a step without detail: « Détailler cette étape »; on a start: neither branch nor detail, nor its sheet, but its incoming volume (spec 14.6)', async () => {
-    expect(shape(await menu(sampleMap(), STEP_MENU, { kind: 'step', stepId: 's2' })).slice(0, 9)).toEqual(['step.sheet', 'present.from', 'rename', 'note.add', 'step.insert-before', 'step.insert-after', 'branch', 'step.detail', '| cut']);
-    expect(shape(await menu(sampleMap(), STEP_MENU, { kind: 'step', stepId: 's1' })).slice(0, 7)).toEqual(['present.from', 'rename', 'step.volume', 'note.add', 'step.insert-before', 'step.insert-after', '| cut']);
+    expect(shape(await menu(sampleMap(), STEP_MENU, { kind: 'step', stepId: 's2' })).slice(0, 10)).toEqual(['step.sheet', 'present.from', 'rename', 'note.add', 'image.associate', 'step.insert-before', 'step.insert-after', 'branch', 'step.detail', '| cut']);
+    expect(shape(await menu(sampleMap(), STEP_MENU, { kind: 'step', stepId: 's1' })).slice(0, 8)).toEqual(['present.from', 'rename', 'step.volume', 'note.add', 'image.associate !', 'step.insert-before', 'step.insert-after', '| cut']);
     expect(shape(await menu(sampleMap({ rights: { structure: false, role: 'reader' } }), STEP_MENU, { kind: 'step', stepId: 's1' }))).not.toContain('step.volume');
   });
 
@@ -298,10 +298,10 @@ describe('the ribbon (B-2.1-08 to B-2.1-32)', () => {
     return ribbonGroups(context).map((group) => [group.id, ...shape(group.items)].join(' '));
   };
 
-  it('a facilitator sees six zones; with nothing chosen nor any history, undo, redo, cut, copy, paste and detail are disabled; Hand and task are on', async () => {
+  it('a facilitator sees eight zones, « Atelier » among them with the notes greyed on a map without note (3.7, E.1); with nothing chosen nor any history, undo, redo, cut, copy, paste and detail are disabled; Hand and task are on', async () => {
     expect(await ribbon(sampleMap())).toEqual([
       'level level.up !', 'shapes shape.task * shape.wait shape.start shape.end',
-      'gateways shape.decision shape.parallel shape.inclusive branch !', 'links link command', 'edit undo ! redo ! | cut ! copy ! paste ! | detail ! group ! ungroup ! align', 'display find codes * pictos * raci stream analysis plan bpmn ime-typing',
+      'gateways shape.decision shape.parallel shape.inclusive branch !', 'links link command', 'edit undo ! redo ! | cut ! copy ! paste ! | detail ! group ! ungroup ! align', 'workshop notes ! * documents *', 'display find codes * pictos * raci stream analysis plan bpmn ime-typing',
       'tools tool.select tool.hand *',
     ]);
   });
@@ -311,8 +311,8 @@ describe('the ribbon (B-2.1-08 to B-2.1-32)', () => {
     expect((await ribbon(sampleMap(), ['s1']))[2]).toBe('gateways shape.decision shape.parallel shape.inclusive branch !');
   });
 
-  it('a reader sees Tools and Display only; Align is disabled on an empty map (B-2.1-30)', async () => {
-    expect(await ribbon(sampleMap({ rights: { structure: false, role: 'reader' } }))).toEqual(['level level.up !', 'display find codes * pictos * raci stream analysis plan bpmn ime-typing', 'tools tool.select tool.hand *']);
+  it('a reader sees Level, Atelier, Display and Tools only; Align is disabled on an empty map (B-2.1-30)', async () => {
+    expect(await ribbon(sampleMap({ rights: { structure: false, role: 'reader' } }))).toEqual(['level level.up !', 'workshop notes ! * documents *', 'display find codes * pictos * raci stream analysis plan bpmn ime-typing', 'tools tool.select tool.hand *']);
     expect((await ribbon(mapOf({ lanes: [laneOf('A', 0)] })))[4]).toBe('edit undo ! redo ! | cut ! copy ! paste ! | detail ! group ! ungroup ! align !');
   });
 

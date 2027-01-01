@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "La lettura può essere meno precisa. È comunque possibile inviare.",
+      "small": "Foto {{number}} piccola: avvicinarsi alla lavagna.",
+      "dark": "Foto {{number}} scura: illuminare la lavagna.",
+      "blurred": "Foto {{number}} sfocata: tenere fermo il dispositivo."
+    }
+  }
+}

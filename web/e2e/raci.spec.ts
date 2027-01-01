@@ -30,11 +30,11 @@ const letterOf = (page: Page, role: string, lane: string): Locator => panelOf(pa
 /** The badges under a step, « A Direction », « I Logistique »... */
 const badgesOf = (page: Page, code: string): Locator => stepOf(page, code).locator('.raci-badge');
 
-/** Two clicks: the step, at its middle, opens its panel at (+12, -20) of the click (B-2.3-12); then the letter. */
+/** Two clicks: the step, at its middle, opens its panel at (+12, -20) of the click (B-2.3-12); then the letter. The click is on a whole pixel: the page reads whole coordinates, and a middle at half a pixel (the stage is one line shorter under the strip of the documents) was rounded the other way by the trial. */
 async function openPanel(page: Page, code: string): Promise<void> {
   const step = await stepOf(page, code).boundingBox();
   if (step === null) throw new Error(`The step ${code} is not drawn.`);
-  const at = { x: step.x + step.width / 2, y: step.y + step.height / 2 };
+  const at = { x: Math.round(step.x + step.width / 2), y: Math.round(step.y + step.height / 2) };
   await page.mouse.click(at.x, at.y);
   const panel = await panelOf(page).boundingBox();
   expect(panel === null ? null : [Math.round(panel.x), Math.round(panel.y)]).toEqual([Math.round(at.x + 12), Math.round(at.y - 20)]);

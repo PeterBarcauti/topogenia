@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "Der Anbieter verweigert diesem Konto den Zugriff auf das Modell: Das ist beim Anbieter zu klären, nicht in den KI-Einstellungen."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "Der Anbieter verweigert diesem Konto den Zugriff auf das Modell: Das ist beim Anbieter zu klären, nicht in den KI-Einstellungen."
+      }
+    }
+  }
+}

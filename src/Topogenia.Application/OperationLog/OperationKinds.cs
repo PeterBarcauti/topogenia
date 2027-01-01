@@ -53,6 +53,9 @@ public static class OperationKinds
     /// <summary>New in 3.3: a `.pmap` file copied as the detail of a step, new or replaced (F-208), one operation undone by one undo.</summary>
     public const string InsertFile = "inserer_fichier";
 
+    /// <summary>New in 3.7 (lot B): the detail of a step filled from the answer read on a photo of a whiteboard, its photos joined, one operation undone by one undo.</summary>
+    public const string DetailFromPhoto = "detailler_photo";
+
     /// <summary>New in 3.5: one end of a flow moved to another step of its map, its route left to the drawing (ADR 119), one gesture undone by one undo.</summary>
     public const string ReconnectFlow = "changer_extremite_lien";
 
@@ -85,4 +88,10 @@ public static class OperationKinds
 
     /// <summary>New in 3.6: an image of a map replaced by another file, one gesture undone by one undo.</summary>
     public const string ReplaceAttachment = "remplacer_image";
+
+    /// <summary>New in 3.7 (lot A, cadrage C7): an image linked to a step, with or without a document of it, moved to another one, or unlinked.</summary>
+    public const string LinkAttachment = "lier_image";
+
+    /// <summary>New in 3.7 (lot A, cadrage C7): an image shown under another step as well, a new header on the content already kept.</summary>
+    public const string AttachAlso = "associer_image";
 }

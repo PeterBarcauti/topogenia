@@ -40,6 +40,19 @@ describe('the sheet « Étapes » (B-2.14-21, B-2.14-22)', () => {
     ]);
   });
 
+  it('a letter a step carries on a map whose setting leaves it out keeps its column, at its place: no role is lost in the sheet (3.7, E.4)', () => {
+    const [steps, , matrix] = workbookSheets({ ...raciMap(), raci_letters: 'ACI' }, 'fr', t);
+    expect(steps?.headers).toEqual(['Code', 'Chemin', 'Étape', 'Type', 'Réalise', 'Approuve', 'Soutient', 'Consulté', 'Informé', 'Détaillée', 'Étapes suivantes']);
+    expect(steps?.rows[2]).toEqual(['VIS-E003', 'Visites › Étape s3', 'Conforme ?', 'Décision', 'Commercial', '', 'Comptabilité, Direction', '', '', '', 'VIS-E002, VIS-E004']);
+    expect(matrix?.rows).toEqual([['VIS-E002', 'Vérifier la demande', 'R', 'C', 'A'], ['VIS-E003', 'Conforme ?', 'R', 'S', 'S']]);
+  });
+
+  it('a map set to ACI without any S keeps its columns of the 3.6', () => {
+    const map = raciMap();
+    const [steps] = workbookSheets({ ...map, raci_letters: 'ACI', raci: map.raci.filter((role) => role.role !== 'S') }, 'fr', t);
+    expect(steps?.headers).toEqual(['Code', 'Chemin', 'Étape', 'Type', 'Réalise', 'Approuve', 'Consulté', 'Informé', 'Détaillée', 'Étapes suivantes']);
+  });
+
   it('the letters are those of the map, the names in the language shown', () => {
     const [steps] = workbookSheets(sampleMap(), 'en', t);
     expect(steps?.headers.slice(4, 8)).toEqual(['Réalise', 'Approuve', 'Consulté', 'Informé']);

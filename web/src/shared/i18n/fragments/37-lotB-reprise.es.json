@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Hasta {{max}} fotos de la misma pizarra (JPEG, PNG o WebP), reducidas en este equipo. No sale nada antes de «Enviar».",
+      "details": "Qué sale de una foto",
+      "closed": {
+        "no_provider": "No hay ningún proveedor de IA configurado (configuración de la IA).",
+        "no_images": "El proveedor de IA configurado no lee imágenes.",
+        "classification_refused": "La configuración de la IA no autoriza el envío de un proyecto «{{classification}}»."
+      },
+      "paste_help": "Copia las instrucciones, dáselas con la foto a la IA que elijas y pega su respuesta. La foto se envía a esa IA; $t(app.name) no envía nada."
+    }
+  }
+}

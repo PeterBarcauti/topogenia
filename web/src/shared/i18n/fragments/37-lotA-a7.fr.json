@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Document précédent de l’étape",
+      "next": "Document suivant de l’étape",
+      "fit": "Page entière",
+      "side": "Changer de côté (flèches : déplacer)",
+      "size": "Redimensionner (flèches)",
+      "full": "Plein écran",
+      "close": "Fermer (Échap)",
+      "view": "Image (flèches : déplacer)",
+      "empty": "Aucun document pour cette étape.",
+      "add": "Associer une image…",
+      "failed": "L’image n’a pas pu être lue.",
+      "of_map": "image de la carte",
+      "held": "document à ranger"
+    }
+  }
+}

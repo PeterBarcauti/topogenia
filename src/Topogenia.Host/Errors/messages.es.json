@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Este mapa ya tiene {max} notas. Elimina una para añadir otra.",
   "NOTES_PROJET_LIMITE": "Este proyecto ya tiene {max} notas. Elimina una para añadir otra.",
   "PIECE_TROP_GROSSE": "El archivo adjunto supera 10 MB. Elige una imagen más pequeña.",
-  "PIECES_LIMITE": "Este proyecto ya tiene 20 archivos adjuntos. Quita uno para adjuntar otro.",
+  "PIECES_LIMITE": "Este proyecto ya tiene {max} archivos adjuntos. Quita uno para adjuntar otro.",
   "PIECES_VOLUME": "Los archivos adjuntos de este proyecto, hitos incluidos, superarían 60 MB. Elige una imagen más pequeña. Un adjunto retirado ocupa su espacio hasta el borrado automático.",
   "PIECE_FORMAT": "El archivo adjunto debe ser una imagen PNG, JPEG o WebP. Elige un archivo en uno de estos formatos.",
   "JALON_ILLISIBLE": "El contenido de este hito no se puede volver a leer: puede que se haya dañado. Los demás hitos siguen siendo utilizables.",

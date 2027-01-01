@@ -25,7 +25,7 @@ public interface IPackageConverter
 /// <summary>
 /// The converters of the application, one per earlier format, each leading to the next one, the last to the current
 /// format. The format 2.0 is the first one; each later format adds the converter from the format before it (ADR 053):
-/// 2.0 to 2.1 (ADR 085), 2.1 to 2.2 (ADR 091), 2.2 to 2.3 (plan 3.1), 2.3 to 2.4 (ADR 099), 2.4 to 2.5 (ADR 128), 2.5 to 2.6 (lot 13, cadrage 5.2). A chain is checked when it is built: each earlier format once, none equal to
+/// 2.0 to 2.1 (ADR 085), 2.1 to 2.2 (ADR 091), 2.2 to 2.3 (plan 3.1), 2.3 to 2.4 (ADR 099), 2.4 to 2.5 (ADR 128), 2.5 to 2.6 (lot 13, cadrage 5.2), 2.6 to 2.7 (ADR 165). A chain is checked when it is built: each earlier format once, none equal to
 /// or later than the current one, and every link reaches the current format without a loop.
 /// </summary>
 public sealed class PackageChain
@@ -49,9 +49,9 @@ public sealed class PackageChain
         KnownEntries = [.. PackageFormat.Entries.Concat(byVersion.Values.SelectMany(converter => converter.From.Entries)).Distinct(StringComparer.Ordinal)];
     }
 
-    /// <summary>The chain of the application: 2.0 to 2.1, 2.1 to 2.2, 2.2 to 2.3, 2.3 to 2.4 (ADR 099), 2.4 to 2.5 (ADR 128), then 2.5 to 2.6 (lot 13).</summary>
+    /// <summary>The chain of the application: 2.0 to 2.1, 2.1 to 2.2, 2.2 to 2.3, 2.3 to 2.4 (ADR 099), 2.4 to 2.5 (ADR 128), 2.5 to 2.6 (lot 13), then 2.6 to 2.7 (ADR 165).</summary>
     public static PackageChain Application { get; } =
-        new([new Package20To21(), new Package21To22(), new Package22To23(), new Package23To24(), new Package24To25(), new Package25To26()]);
+        new([new Package20To21(), new Package21To22(), new Package22To23(), new Package23To24(), new Package24To25(), new Package25To26(), new Package26To27()]);
 
     /// <summary>The names of content entries that a package of the current format or of a format of the chain may hold.</summary>
     public IReadOnlyList<string> KnownEntries { get; }

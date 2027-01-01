@@ -1,13 +1,17 @@
 // AssistantCapture.cs
-// The direct way of the capture of a whiteboard: whether the model of the settings may read a photo, the checks before anything is sent, the call to the connector with the prompt of the capture and one to four photos, the text of the model given back as it is, the audit without any text nor image (3.6, lot 13).
+// The direct way of the capture of a whiteboard: whether the model of the settings may read a photo, the checks before anything is sent, the call to the connector with the prompt of the capture and one to four photos, the text of the model given back as it is, the audit without any text nor image (3.6, lot 13); its second entry, for a map: the photo read for the detail of a step, the facilitator's, under the classification of the project (3.7, lot B).
 
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Topogenia.Application.Audit;
+using Topogenia.Application.Authorization;
+using Topogenia.Application.Exchange;
 using Topogenia.Application.Ports;
+using Topogenia.Application.Queries;
 using Topogenia.Domain.Errors;
 using Topogenia.Domain.Values;
+using Topogenia.Domain.Workspace;
 
 namespace Topogenia.Application.Assistant;
 
@@ -29,6 +33,12 @@ public sealed record AssistantCaptureStatusView(
 {
     /// <summary>The host runs in server mode: the photos leave the browser for it, then go from it to the provider.</summary>
     public bool ViaServer { get; init; }
+
+    /// <summary>
+    /// The classification the way was judged on, for a map: the one of its project (3.7, lot B), which the page names when
+    /// the way is closed for it. Null for a project yet to create, judged Internal.
+    /// </summary>
+    public Classification? Classification { get; init; }
 }
 
 /// <summary>Why the direct way is closed, as codes the interface names in its language.</summary>
@@ -40,7 +50,7 @@ public static class AssistantCaptureReasons
     /// <summary>The models of the connector chosen do not read images.</summary>
     public const string NoImages = "no_images";
 
-    /// <summary>A new project is Internal, which the settings do not allow to send.</summary>
+    /// <summary>The classification judged, Internal for a new project and the one of the project for a map, is one the settings do not allow to send.</summary>
     public const string ClassificationRefused = "classification_refused";
 }
 
@@ -68,16 +78,58 @@ public sealed record PreparedCapture(
     AssistantPrompt Prompt,
     AssistantDestinationView Destination,
     bool ShowsCost,
-    Guid UserId);
+    Guid UserId)
+{
+    /// <summary>The project of the map a photo is read for (3.7, lot B), which the event of the audit names; null for a project yet to create.</summary>
+    public Guid? ProjectId { get; init; }
+}
+
+/// <summary>What the capture on a map reads of its project once the right is granted: the project, its classification, the name of the map.</summary>
+public sealed record PhotoCaptureAccess(Guid ProjectId, Classification Classification, string MapName);
+
+/// <summary>
+/// The right to read a photo for the detail of a step of a map (3.7, lot B, cadrage B1): the facilitator's, on a live map
+/// (INTROUVABLE for a map in the trash, which the reader of the rights still finds). With a step, the one aimed, it
+/// refuses before anything is sent to a provider what the writing would refuse whatever the file holds, in the order of
+/// the writing: a step that is not live, or neither on the map nor the one the map details (INTROUVABLE); a start, an end,
+/// a parallel or an inclusive step (ETAPE_NON_DETAILLABLE); no level left under the map of the step, the one of the step
+/// and never the map shown (FICHIER_INVALIDE, as a file of one level would be refused); a frame open under its former
+/// detail (REMONTEE_EN_COURS_DESSOUS). It writes nothing.
+/// </summary>
+[RequiresRole(MemberRole.Facilitator)]
+public sealed class PhotoCaptureAccessQuery(Guid mapId, Guid? stepId = null) : ProjectQuery<PhotoCaptureAccess>(AccessTarget.Map(mapId))
+{
+    public override PhotoCaptureAccess Read(ProjectWorkspace workspace, QueryContext context)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        var map = workspace.LiveMap(mapId);
+        if (stepId is { } id)
+            Judge(workspace, map, id);
+        return new PhotoCaptureAccess(workspace.ProjectId, workspace.Project.Classification, map.Name);
+    }
+
+    private static void Judge(ProjectWorkspace workspace, Domain.Model.ProcessMap map, Guid stepId)
+    {
+        var step = workspace.LiveStep(stepId);
+        if (step.MapId != map.Id && step.Id != map.ParentStepId)
+            throw DomainException.NotFound();
+        if (StepTypes.HasNoContent(step.StepType))
+            throw DomainException.Invalid(ErrorCodes.StepNotDetailable);
+        PhotoDetailRules.CheckRoom(workspace, step);
+        PhotoDetailRules.CheckFrames(workspace, step);
+    }
+}
 
 /// <summary>The end of a capture: the text the model wrote, as it is, or the code of its failure and the detail of the provider; its time and cost.</summary>
 public sealed record AssistantCaptureResult(string? Text, string? Failure, string? Detail, int DurationMilliseconds, AssistantCostView? Cost);
 
 /// <summary>
-/// The direct way of the capture (3.6). It makes a project yet to create: the administrator's, as the opening of a file
-/// and the project described from the home page. Before anything is sent: a connector that calls a model and reads
-/// images (IA_INDISPONIBLE otherwise: the page then keeps the copy and paste), the classification Internal allowed
-/// (IA_CLASSIFICATION_REFUSEE), one to <see cref="MaxImages"/> photos, each a JPEG, a PNG or a WebP by its name and by
+/// The direct way of the capture (3.6). Its first entry makes a project yet to create: the administrator's, as the
+/// opening of a file and the project described from the home page, judged Internal. Its second entry (3.7, lot B) reads
+/// a photo for the detail of a step of a map: the facilitator's (<see cref="PhotoCaptureAccessQuery"/>), judged on the
+/// classification of the project, its request asking for no project code; everything else is shared. Before anything
+/// is sent: a connector that calls a model and reads images (IA_INDISPONIBLE otherwise: the page then keeps the copy and
+/// paste), the classification judged allowed (IA_CLASSIFICATION_REFUSEE), one to <see cref="MaxImages"/> photos, each a JPEG, a PNG or a WebP by its name and by
 /// its first bytes, within the bounds of the connector (each photo, and all together), its dimensions read in its header
 /// within the bounds of the page, and made of nothing but what a picture needs to be drawn (<see cref="CapturePhotoRules"/>):
 /// what the screen says of a capture is held here, for a client that calls the route itself as for the page. The call to
@@ -93,7 +145,8 @@ public sealed partial class AssistantCapture(
     AssistantCaptureLimits limits,
     IAuditStore audit,
     IClock clock,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    QueryRunner queries)
 {
     /// <summary>The most photos of one capture: the views of one board, in their order.</summary>
     public const int MaxImages = 4;
@@ -115,12 +168,23 @@ public sealed partial class AssistantCapture(
     public async Task<AssistantCaptureStatusView> StatusAsync(CancellationToken cancellationToken)
     {
         Admin();
-        var settings = (await SettingsAsync(cancellationToken)).Settings;
+        return State((await SettingsAsync(cancellationToken)).Settings, Classification.Internal);
+    }
+
+    /// <summary>The state of the direct way for a map (`GET /api/maps/{id}/assistant/capture`, facilitator): judged on the classification of its project, which it names.</summary>
+    public async Task<AssistantCaptureStatusView> StatusAsync(Guid mapId, CancellationToken cancellationToken)
+    {
+        var access = await queries.RunAsync(new PhotoCaptureAccessQuery(mapId), cancellationToken);
+        return State((await SettingsAsync(cancellationToken)).Settings, access.Classification) with { Classification = access.Classification };
+    }
+
+    private static AssistantCaptureStatusView State(AssistantSettings settings, Classification classification)
+    {
         var bounds = AssistantFileBounds.Of(settings.Connector);
         // The reason is read on the kind of the provider chosen, not on its connector: the state calls nobody.
         var reason = !AssistantConnectors.CallsModel(settings.Connector) ? AssistantCaptureReasons.NoProvider
             : !AssistantConnectors.ReadsImages(settings.Connector) ? AssistantCaptureReasons.NoImages
-            : !Allowed(settings) ? AssistantCaptureReasons.ClassificationRefused
+            : !Allowed(settings, classification) ? AssistantCaptureReasons.ClassificationRefused
             : null;
         return new AssistantCaptureStatusView(reason is null, reason, Codes.Of(settings.Connector), settings.Model, settings.Region, MaxImages, bounds.ImageBytes,
             bounds.TotalBytes, settings.MaxOutputTokens);
@@ -133,27 +197,50 @@ public sealed partial class AssistantCapture(
     public async Task<PreparedCapture> PrepareAsync(IReadOnlyList<AssistantFileInput>? files, CancellationToken cancellationToken)
     {
         var user = Admin();
-        var stored = await SettingsAsync(cancellationToken);
+        return Prepared(user, await SettingsAsync(cancellationToken), Classification.Internal, AssistantScope.NewProject, null, () => files);
+    }
+
+    /// <summary>
+    /// A photo read for the detail of a step, checked and built (`POST /api/maps/{id}/assistant/capture`, facilitator; 3.7,
+    /// lot B): the right, the map and the step first (<see cref="PhotoCaptureAccessQuery"/>), then the provider, the
+    /// classification of the project, the photos. The photos are given as they come and decoded last
+    /// (<paramref name="files"/> is called once every other refusal is passed): a step refused costs no decoding. The cost
+    /// stays the administrator's.
+    /// </summary>
+    public async Task<PreparedCapture> PrepareAsync(Guid mapId, Guid stepId, Func<IReadOnlyList<AssistantFileInput>?> files, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        var user = currentUser.User ?? throw new DomainException(ErrorCodes.NotAuthenticated, RefusalKind.Forbidden);
+        var access = await queries.RunAsync(new PhotoCaptureAccessQuery(mapId, stepId), cancellationToken);
+        var prepared = Prepared(user, await SettingsAsync(cancellationToken), access.Classification, AssistantScope.Map, access.MapName, files);
+        return prepared with { ProjectId = access.ProjectId };
+    }
+
+    /// <summary>The checks and the prompt the two entries share; the request of a capture on a map (<paramref name="mapName"/> given) asks for no project code.</summary>
+    private PreparedCapture Prepared(CurrentUser user, StoredAssistantSettings stored, Classification classification, AssistantScope scope, string? mapName,
+        Func<IReadOnlyList<AssistantFileInput>?> given)
+    {
         var settings = stored.Settings;
         var connector = ConnectorOrNull(settings);
         if (connector is null || !AssistantConnectors.ReadsImages(settings.Connector))
             throw new DomainException(AssistantErrors.Unavailable, RefusalKind.Invalid);
-        if (!Allowed(settings))
+        if (!Allowed(settings, classification))
             throw new DomainException(AssistantErrors.ClassificationRefused, RefusalKind.Forbidden,
-                new Dictionary<string, object?> { ["classification"] = Codes.Of(Classification.Internal) });
+                new Dictionary<string, object?> { ["classification"] = Codes.Of(classification) });
+        var files = given();
         if (files is null || files.Count == 0)
             throw DomainException.Invalid(ErrorCodes.RequiredField, "files");
         var bounds = AssistantFileBounds.Of(settings.Connector) with { Files = MaxImages };
         // No photo belongs to a former turn: a capture has none.
         var read = AssistantAttachmentRules.Read([.. files.Select(file => new AssistantFileInput(file?.Name, file?.Content))], 0, bounds, documents).Current;
         var photos = read.Select(Neutral).ToList();
-        var prompt = new AssistantPrompt(AssistantIntent.Create, AssistantScope.NewProject, [], null, AssistantSchemaFormat.None, [], null, null, [],
-            RequestOf(photos.Count), settings.MaxOutputTokens)
+        var prompt = new AssistantPrompt(AssistantIntent.Create, scope, [], null, AssistantSchemaFormat.None, [], null, null, [],
+            RequestOf(photos.Count, forMap: scope == AssistantScope.Map), settings.MaxOutputTokens)
         {
             Attachments = photos, RawSystem = instructions.Prompt,
         };
-        var destination = new AssistantDestinationView(Codes.Of(settings.Connector), settings.Model, settings.Region, Codes.Of(Classification.Internal),
-            Codes.Of(AssistantScope.NewProject), null);
+        var destination = new AssistantDestinationView(Codes.Of(settings.Connector), settings.Model, settings.Region, Codes.Of(classification), Codes.Of(scope), mapName);
+        // The cost is the administrator's, as for an exchange on a map: a facilitator who is not one is told none.
         return new PreparedCapture(connector, stored, prompt, destination, user.IsAdmin, user.Id);
     }
 
@@ -221,10 +308,18 @@ public sealed partial class AssistantCapture(
             : code;
     }
 
-    /// <summary>The request sent with the photos: how many views of the board, in their order.</summary>
-    private static string RequestOf(int photos) => photos == 1
-        ? "Voici la photo du tableau blanc. Applique la consigne et réponds uniquement par le fichier .pmap, en JSON."
-        : $"Voici {photos} photos du même tableau blanc, dans leur ordre. Applique la consigne et réponds uniquement par le fichier .pmap, en JSON.";
+    /// <summary>
+    /// The request sent with the photos: how many views of the board, in their order. For a map (3.7, lot B) it asks for
+    /// no project code: the answer becomes the detail of a step of a project that has its own, and a code read on the board
+    /// could name another project of the base. The prompt itself does not change.
+    /// </summary>
+    private static string RequestOf(int photos, bool forMap)
+    {
+        var request = photos == 1
+            ? "Voici la photo du tableau blanc. Applique la consigne et réponds uniquement par le fichier .pmap, en JSON."
+            : $"Voici {photos} photos du même tableau blanc, dans leur ordre. Applique la consigne et réponds uniquement par le fichier .pmap, en JSON.";
+        return forMap ? request + " N'écris pas project.code." : request;
+    }
 
     /// <summary>
     /// A photo checked, kept only as a JPEG, a PNG or a WebP (IA_FICHIER_FORMAT for any other file the assistant reads),
@@ -260,8 +355,8 @@ public sealed partial class AssistantCapture(
     private IAssistantConnector? ConnectorOrNull(AssistantSettings settings) =>
         AssistantConnectors.CallsModel(settings.Connector) ? ports.Of(settings.Connector) : null;
 
-    /// <summary>A project yet to create is Internal until its properties change.</summary>
-    private static bool Allowed(AssistantSettings settings) => settings.AllowedClassifications.Contains(Classification.Internal);
+    /// <summary>The classification judged is one the settings allow to send: Internal for a project yet to create, the one of the project for a map.</summary>
+    private static bool Allowed(AssistantSettings settings, Classification classification) => settings.AllowedClassifications.Contains(classification);
 
     /// <summary>The settings and the key of the API unprotected for the call; null with the reason when the key is missing or unreadable.</summary>
     private AssistantConnection? ConnectionOf(StoredAssistantSettings stored, out string? refused)
@@ -306,7 +401,7 @@ public sealed partial class AssistantCapture(
             files = prepared.Prompt.Attachments.Count, file_kinds = prepared.Prompt.Attachments.Select(file => Codes.Of(file.Kind)).Distinct().Order().ToList(),
         });
         // Written alone, outside any unit of work; written even when the person stopped the capture, whose request is cancelled.
-        await audit.AppendAsync(AuditTrail.OfAssistantExchange(clock.UtcNow, prepared.UserId, null, details), CancellationToken.None);
+        await audit.AppendAsync(AuditTrail.OfAssistantExchange(clock.UtcNow, prepared.UserId, prepared.ProjectId, details), CancellationToken.None);
         return result;
     }
 

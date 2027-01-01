@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "De aanbieder weigert dit account de toegang tot het model: dit wordt bij de aanbieder geregeld, niet in de AI-instellingen."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "De aanbieder weigert dit account de toegang tot het model: dit wordt bij de aanbieder geregeld, niet in de AI-instellingen."
+      }
+    }
+  }
+}

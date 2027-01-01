@@ -98,19 +98,24 @@ public sealed class StartupService(IServiceProvider services, IOptions<ProductOp
     /// <summary>The question in the box of Windows before a data file readable by other accounts is migrated; `folder` names its folder.</summary>
     public const string MigrationQuestion = "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION";
 
+    /// <summary>The same question when a migration about to be applied empties the undo history: it says so.</summary>
+    public const string MigrationQuestionUndoEmptied = "MIGRATION_DOSSIER_EXPOSE_CONFIRMATION_ANNULATION_VIDEE";
+
     /// <summary>The sentence of a migration that lasts.</summary>
     public const string MigrationRunning = "MIGRATION_EN_COURS";
 
     /// <summary>
     /// What the migration of a data file of an earlier version asks and says: without a console, the question in a box
-    /// of Windows, Yes or No, No by default, and nothing said while it runs (a sentence kept would only come out in the
-    /// box of a refusal); with a console, no question, and the sentence of a migration that lasts.
+    /// of Windows, Yes or No, No by default, which announces the loss of the undo history only when the update empties
+    /// it, and nothing said while it runs (a sentence kept would only come out in the box of a refusal); with a console,
+    /// no question, and the sentence of a migration that lasts.
     /// </summary>
     public static MigrationNotices MigrationNoticesOf(StartupConsole console)
     {
         ArgumentNullException.ThrowIfNull(console);
         return console.Window is { } box
-            ? new MigrationNotices(folder => box.Confirm([console.Messages.Format(MigrationQuestion, console.Language, new Dictionary<string, object?> { ["folder"] = folder })]), null)
+            ? new MigrationNotices(asked => box.Confirm([console.Messages.Format(asked.EmptiesUndo ? MigrationQuestionUndoEmptied : MigrationQuestion,
+                console.Language, new Dictionary<string, object?> { ["folder"] = asked.Folder })]), null)
             : new MigrationNotices(null, () => console.Write(MigrationRunning));
     }
 

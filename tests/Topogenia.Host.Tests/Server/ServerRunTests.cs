@@ -15,6 +15,7 @@ using Topogenia.Persistence.Tests.Infrastructure;
 
 namespace Topogenia.Host.Tests.Server;
 
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class ServerRunTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -170,10 +171,10 @@ public sealed class ServerRunTests
         Assert.Equal(403, health.Status);
         Assert.Contains("HTTPS_EXIGE", health.Body, StringComparison.Ordinal);
         Assert.DoesNotContain(health.Response.Headers, header => header.Key == "WWW-Authenticate");
-        using var authenticated = new HttpClient(new SocketsHttpHandler { Credentials = System.Net.CredentialCache.DefaultCredentials, UseCookies = false })
+        using var authenticated = ApiHost.Patient(new HttpClient(new SocketsHttpHandler { Credentials = System.Net.CredentialCache.DefaultCredentials, UseCookies = false })
         {
             BaseAddress = run.Http,
-        };
+        });
         var me = await SendAsync(authenticated, HttpMethod.Get, "/api/me", $"localhost:{run.Http.Port}");
         Assert.Equal(403, me.Status);
         Assert.DoesNotContain(Account, me.Body, StringComparison.OrdinalIgnoreCase);

@@ -1,7 +1,7 @@
 <!-- format-topogenia.md -->
-<!-- Description du paquet d'échange .topogenia, format 2.6 : archive, manifeste, entrées, références, référentiel de règles, jalons, notes, pièces jointes et leurs contenus, forme figée d'une version, écriture canonique, caractères refusés, validation, personnes, import -->
+<!-- Description du paquet d'échange .topogenia, format 2.7 : archive, manifeste, entrées, références, référentiel de règles, jalons, notes, pièces jointes et leurs contenus, forme figée d'une version, écriture canonique, caractères refusés, validation, personnes, import -->
 
-# Le paquet d'échange `.topogenia`, format 2.6
+# Le paquet d'échange `.topogenia`, format 2.7
 
 Un paquet `.topogenia` transporte **un projet complet** : d'un poste au serveur, du serveur à un poste, d'un poste à un
 autre, ou pour sauvegarder un projet seul (spec 7.1). Le fichier `.pmap` reste le format léger d'une carte
@@ -10,9 +10,14 @@ règles et depuis la 1.7 les notes, mais pas l'histoire du projet (versions vali
 irritants, jalons), ni les pièces jointes des cartes, ni les photos des indicateurs, ni les comptes. Ce qui a changé avec
 la 3.5, pour qui produit ou lit ces fichiers, est résumé dans `nouveautes-3.5-formats.md`.
 
-- Schéma publié : [`schemas/topogenia-package-2.6.schema.json`](../schemas/topogenia-package-2.6.schema.json)
-  (JSON Schema 2020-12) ; ceux des versions 2.5, 2.4, 2.3, 2.2, 2.1 et 2.0 restent à côté, pour les paquets écrits dans
-  ces versions.
+- Schéma publié : [`schemas/topogenia-package-2.7.schema.json`](../schemas/topogenia-package-2.7.schema.json)
+  (JSON Schema 2020-12) ; ceux des versions 2.6, 2.5, 2.4, 2.3, 2.2, 2.1 et 2.0 restent à côté, pour les paquets écrits
+  dans ces versions.
+- La 2.7 (Topogenia 3.7) ajoute le **lien d'une pièce jointe** à une étape, ou à une étape et à un document que cette
+  étape tient (`step` et `document`, section 4.11), le genre `document`, et porte à **60** le nombre de pièces jointes
+  d'un projet. Elle n'ajoute aucune entrée. **Un projet qui n'a ni pièce liée, ni pièce du genre `document`, ni plus de
+  20 pièces, ni jalon exporté en 2.7 est écrit en 2.6 ou avant**, octet pour octet comme l'écrivait la version 3.6, qui
+  le lit encore (ADR 165).
 - La 2.6 (Topogenia 3.6) ajoute les **notes** posées sur les cartes (`notes.json`, section 4.10), les **pièces jointes**
   des cartes (`attachments.json`, section 4.11) avec leurs **contenus**, les premières entrées du paquet qui ne sont pas
   du JSON, et des clés facultatives dans les autres entrées : les **noms d'outils traduits** du projet (section 4.1), la marque
@@ -77,19 +82,20 @@ Un fichier ZIP dont les entrées sont, dans cet ordre :
 | `attachments/<empreinte>` | 2.6 : le contenu d'une pièce jointe, tel quel ; l'empreinte est son SHA-256 en 64 chiffres hexadécimaux minuscules (section 4.11) | une entrée par contenu cité, après toutes les autres, dans l'ordre ordinal des noms |
 
 **Six entrées sont obligatoires** : `project.json`, `maps.json`, `sheets.json`, `documents.json`, `painpoints.json`,
-`translations.json`. **Cinq sont facultatives en 2.6** : `members.json` (présente si et seulement si le paquet porte les
+`translations.json`. **Cinq sont facultatives en 2.6 et en 2.7** : `members.json` (présente si et seulement si le paquet porte les
 personnes), `rules.json` (absente sans référentiel), `milestones.json` (absente sans jalon), `notes.json` (absente sans
 note) et `attachments.json` (absente sans pièce jointe). En 2.5, les trois premières seulement ; dans les versions 2.0 à
 2.4, seule `members.json` est facultative.
 
-**L'archive porte 632 entrées au plus, manifeste compris** : `manifest.json`, onze entrées JSON et 620 contenus de pièces
-jointes, soit les 20 pièces qu'un projet peut avoir et les 20 de chacun de ses 30 jalons. Un paquet 2.5 ou antérieur en a
-10 au plus, par sa liste d'entrées.
+**L'archive porte 1 872 entrées au plus, manifeste compris** : `manifest.json`, onze entrées JSON et 1 860 contenus de
+pièces jointes, soit les 60 pièces qu'un projet peut avoir et les 60 de chacun de ses 30 jalons. Un paquet 2.6 en a 632
+au plus (20 pièces et 20 par jalon : son schéma le dit encore) ; un paquet 2.5 ou antérieur en a 10 au plus, par sa liste
+d'entrées.
 
 **La version se lit avant le nombre et les noms des entrées** : un paquet d'une version plus récente, dont les entrées
 peuvent être inconnues ici, est refusé parce qu'il est trop récent (`PAQUET_TROP_RECENT`), jamais pour une entrée en trop.
 
-**Chaque version a sa liste d'entrées** : les sept premières pour 2.0 à 2.4, les neuf premières pour 2.5, toutes pour 2.6.
+**Chaque version a sa liste d'entrées** : les sept premières pour 2.0 à 2.4, les neuf premières pour 2.5, toutes pour 2.6 et 2.7.
 Une entrée étrangère à la version annoncée refuse le paquet : un paquet 2.4 qui porterait `rules.json`, ou un paquet 2.5
 qui porterait `notes.json`, est refusé, il n'est pas lu « à moitié ».
 
@@ -106,7 +112,7 @@ l'import ; le paquet n'est pas signé (ADR 011). Il se transmet par les canaux d
 
 ```json
 {
-  "appVersion": "3.6.0",
+  "appVersion": "3.7.0",
   "entries": [
     { "path": "project.json", "sha256": "63d2...be1d", "size": 507 },
     { "path": "attachments.json", "sha256": "9a41...07c3", "size": 412 },
@@ -115,10 +121,10 @@ l'import ; le paquet n'est pas signé (ADR 011). Il se transmet par les canaux d
   "exportedAt": "2027-01-11T12:30:00.0000000Z",
   "exportedBy": "DOMAINE\\compte",
   "format": "topogenia-package",
-  "formatVersion": "2.6",
+  "formatVersion": "2.7",
   "options": { "withoutPeople": false },
   "projectCode": "CONGES",
-  "schemaVersion": "2.6"
+  "schemaVersion": "2.7"
 }
 ```
 
@@ -127,14 +133,14 @@ l'import ; le paquet n'est pas signé (ADR 011). Il se transmet par les canaux d
 | Clé | Sens |
 |---|---|
 | `format` | Toujours `topogenia-package` |
-| `formatVersion` | Version du format, **la plus ancienne qui porte le contenu** : **2.6** quand le paquet porte une note, une pièce jointe, un nom d'outil traduit, une marque « à vérifier », une traduction d'un genre d'objet ou d'un champ que la 2.5 ne nomme pas, un témoin « à revoir », une traduction déposée pour une version validée, une version validée d'une autre langue que sa fiche, ou un jalon dont le contenu est en 2.6 ; sinon 2.5 quand le paquet porte `rules.json` ou `milestones.json`, qu'une fiche cite un numéro de règle, ou qu'une version validée figée en cite un (section 4.4) ; 2.4 quand une étape ou une flèche porte un commentaire de présentation (ADR 099) ou quand le projet garde une voix (ADR 103), 2.3 quand le contenu porte une valeur de la 2.3 (résumé d'une carte, ADR 094 ; classe de valeur, support, photo des indicateurs ou source d'un état cible, ADR 095), 2.2 quand une flèche a un tracé choisi, 2.1 sinon (ADR 091) ; un paquet d'une version antérieure est converti à l'import, un paquet plus récent que l'application est refusé (spec 7.3) |
+| `formatVersion` | Version du format, **la plus ancienne qui porte le contenu** : **2.7** quand une pièce jointe est liée à une étape ou à un document, quand une pièce est du genre `document`, quand le projet a plus de 20 pièces jointes, ou quand un jalon a un contenu en 2.7 (section 4.11) ; sinon **2.6** quand le paquet porte une note, une pièce jointe, un nom d'outil traduit, une marque « à vérifier », une traduction d'un genre d'objet ou d'un champ que la 2.5 ne nomme pas, un témoin « à revoir », une traduction déposée pour une version validée, une version validée d'une autre langue que sa fiche, ou un jalon dont le contenu est en 2.6 ; sinon 2.5 quand le paquet porte `rules.json` ou `milestones.json`, qu'une fiche cite un numéro de règle, ou qu'une version validée figée en cite un (section 4.4) ; 2.4 quand une étape ou une flèche porte un commentaire de présentation (ADR 099) ou quand le projet garde une voix (ADR 103), 2.3 quand le contenu porte une valeur de la 2.3 (résumé d'une carte, ADR 094 ; classe de valeur, support, photo des indicateurs ou source d'un état cible, ADR 095), 2.2 quand une flèche a un tracé choisi, 2.1 sinon (ADR 091) ; un paquet d'une version antérieure est converti à l'import, un paquet plus récent que l'application est refusé (spec 7.3) |
 | `appVersion` | Version de l'application qui a exporté |
 | `schemaVersion` | Version du schéma publié que suivent les entrées (`schemas/topogenia-package-<version>.schema.json`) |
 | `exportedAt` | Heure UTC de l'export |
 | `exportedBy` | Login de l'auteur de l'export ; absent sans les personnes |
 | `projectCode` | Code du projet |
 | `options.withoutPeople` | Vrai quand le paquet ne porte ni membres ni logins (section 5) |
-| `entries[]` | Pour chaque entrée hors manifeste, dans l'ordre de l'archive (section 1) : `path`, `size` (octets) et `sha256` (hexadécimal minuscule) ; 6 à 631 entrées, dont 11 en JSON au plus (6 à 9 en 2.5). Le `sha256` d'un contenu de pièce jointe est aussi son nom. Chaque entrée annoncée est présente, chaque entrée présente est annoncée, une seule fois |
+| `entries[]` | Pour chaque entrée hors manifeste, dans l'ordre de l'archive (section 1) : `path`, `size` (octets) et `sha256` (hexadécimal minuscule) ; 6 à 1 871 entrées (631 en 2.6), dont 11 en JSON au plus (6 à 9 en 2.5). Le `sha256` d'un contenu de pièce jointe est aussi son nom. Chaque entrée annoncée est présente, chaque entrée présente est annoncée, une seule fois |
 
 Ces métadonnées sont hors du contenu comparé par l'aller-retour (spec 7.4).
 
@@ -176,11 +182,12 @@ numéro de règle n'a pas de préfixe : il est celui de la source, et il ne chan
 
 **L'identifiant local (2.6).** Une note, une ligne du déroulé et un document n'ont pas de code, et une traduction doit
 pourtant dire lequel elle traduit. Le paquet leur donne un `id`, un UUID en minuscules, qui **ne sert qu'à relier une
-traduction à son objet** à l'intérieur du fichier. L'application le tire de ce qui situe l'objet (son étape et son rang,
+traduction à son objet** à l'intérieur du fichier ; depuis la 2.7, il relie aussi une pièce jointe à son document
+(section 4.11). L'application le tire de ce qui situe l'objet (son étape et son rang,
 son sens et son nom, son ancre et son texte), jamais de son identifiant dans la base : le même contenu donne le même
 fichier, et l'import donne à chaque objet un identifiant neuf. Une note a toujours son `id` ; une ligne du déroulé et un
-document n'en ont un que si une traduction les nomme, pour qu'un projet que personne n'a traduit reste un paquet que la
-3.5 lit. Un `id` écrit deux fois dans son entrée refuse le paquet.
+document n'en ont un que si une traduction les nomme, ou, pour un document, si une pièce jointe le cite (2.7), pour
+qu'un projet que personne n'a traduit reste un paquet que la 3.5 lit. Un `id` écrit deux fois dans son entrée refuse le paquet.
 
 ## 4. Les entrées
 
@@ -393,7 +400,8 @@ Dans `sheets.json`, ce texte est la valeur d'une chaîne : il y est échappé un
 entrée), `direction` (`input`, `output`), `name`, `location` et `locationType` (`url`, `path`), toujours ensemble,
 `waitHours` (sur une entrée seulement : l'attente d'une sortie est portée par chacun de ses usages), `medium` (2.3, Makigami :
 `paper`, `email`, `spreadsheet`, `file`, `software`, `other`), `shareConfirmed`,
-`sourceLanguage`, `id` (2.6 : son identifiant local, section 3, écrit seulement quand une traduction le nomme), et `uses`,
+`sourceLanguage`, `id` (2.6 : son identifiant local, section 3, écrit seulement quand une traduction le nomme ou, en 2.7, quand une pièce
+jointe le cite), et `uses`,
 par code d'étape : `step`, `waitHours`, `percentCompleteAccurate` (%C&A), `painPoint`. Un
 usage porte sur une sortie et se fait dans une autre étape que celle qui la produit ; une entrée a `uses` vide.
 
@@ -527,14 +535,14 @@ Exemple abrégé (l'entrée complète, en écriture canonique :
 | `kind` | `milestone` : posé par un animateur. `origin` : l'**état d'origine** d'un état cible, écrit par l'application à la création de l'état cible, **un au plus par projet**. C'est l'« avant » de « avant et après » : la présence de ce jalon, et elle seule, dit qu'un « avant » existe ; le lien vers le projet source (`baselineProject`) ne sert jamais à cela, parce qu'il se perd à l'import sur un autre poste |
 | `createdAt`, `createdBy` | L'instant UTC où le jalon a été posé ; son auteur par son login, **seulement dans un paquet avec les personnes** |
 | `updatedAt`, `updatedBy` | **Facultatifs** : l'instant UTC et l'auteur du dernier changement du nom ou de la note (un jalon se renomme ; son contenu, lui, ne change jamais). Absents tant que rien n'a changé ; `updatedBy` seulement avec les personnes |
-| `formatVersion` | La version du format que suit `content` : `2.5` quand le contenu n'emploie rien de ce que la 2.6 ajoute, même s'il n'emploie rien non plus de la 2.5 (la première version qui a des jalons) ; `2.6` sinon. **Chaque jalon a la sienne** : un même paquet peut porter des jalons 2.5 et des jalons 2.6 |
+| `formatVersion` | La version du format que suit `content` : `2.5` quand le contenu n'emploie rien de ce que la 2.6 ajoute, même s'il n'emploie rien non plus de la 2.5 (la première version qui a des jalons) ; `2.6` quand il n'emploie rien de ce que la 2.7 ajoute (une pièce jointe liée, une pièce du genre `document`, plus de 20 pièces) ; `2.7` sinon. **Chaque jalon a la sienne** : un même paquet peut porter des jalons 2.5, 2.6 et 2.7. **Un jalon 2.7 fait du paquet un paquet 2.7**, même si le projet d'aujourd'hui tiendrait en 2.6 : une version 3.6 ne lirait pas ce jalon |
 | `contentSha256` | L'empreinte du contenu figé, **que le lecteur contrôle toujours** (ci-dessous) |
 | `content` | Le contenu figé (ci-dessous) |
 
 **Le contenu figé.** `content` est exactement ce qu'un export « sans les personnes » et sans les jalons écrit à l'instant
 du jalon : chaque propriété est le document de l'entrée du même nom (`project` est le document de `project.json`, etc.) ;
 `project`, `maps`, `sheets`, `documents`, `painpoints` et `translations` toujours, `rules` seulement si le projet avait un
-référentiel, et en 2.6 `notes` et `attachments` seulement s'il avait des notes ou des pièces jointes. **Les octets d'une
+référentiel, et depuis la 2.6 `notes` et `attachments` seulement s'il avait des notes ou des pièces jointes. **Les octets d'une
 pièce jointe ne sont pas dans le contenu figé** : son en-tête les cite par leur empreinte, et le paquet les porte une fois,
 comme ceux des pièces jointes d'aujourd'hui (section 4.11), même quand un jalon est seul à les citer encore. Il est
 écrit par le chemin même d'un export, donc nettoyé des caractères refusés (section 8.2). Quatre règles le distinguent
@@ -584,7 +592,8 @@ cite l'en-tête), se compare encore ; son ouverture en nouveau projet est refus�
 `formatVersion: "2.5"` et son contenu tel qu'il a été écrit ; son empreinte reste celle de ce qui est écrit, pour
 toujours. Le lecteur vérifie l'empreinte, valide ce contenu contre le schéma de sa `formatVersion`, puis le convertit **en
 mémoire**, par la même chaîne de conversion qu'un paquet, quand il en a besoin (comparer, ouvrir le jalon en nouveau
-projet). Le schéma 2.6 admet donc deux valeurs de `formatVersion`, `2.5` et `2.6` ; celui de la 2.5 n'en admet qu'une.
+projet). Le schéma 2.7 admet donc trois valeurs de `formatVersion`, `2.5`, `2.6` et `2.7` ; celui de la 2.6 en admet
+deux, celui de la 2.5 une seule. Un jalon posé en 3.6 reste lisible tel quel par la 3.7.
 
 **Bornes.** 30 jalons par projet, un jalon `origin` au plus. Le contenu figé de tous les jalons d'un projet ne dépasse
 pas **104 857 600 octets (100 Mo) comptés en octets de l'écriture canonique** : la somme, sur tous les jalons, des octets
@@ -635,9 +644,10 @@ détail peut lui en apporter davantage : le paquet les porte toutes et l'import 
 par carte, par ancre (la carte, puis les étapes, puis les flèches, par leurs codes), par `sortOrder`, par date, puis par
 texte.
 
-### 4.11 `attachments.json` et les contenus des pièces jointes (2.6)
+### 4.11 `attachments.json` et les contenus des pièces jointes (2.6, 2.7)
 
-**Ce que c'est.** Une **pièce jointe** est une image attachée à une carte : la photo d'un tableau, un schéma. Le paquet la
+**Ce que c'est.** Une **pièce jointe** est une image attachée à une carte : la photo d'un tableau, un schéma, ou, depuis
+la 2.7, l'image d'un formulaire ou d'un écran que l'on montre sous l'étape qui s'en sert. Le paquet la
 porte en deux morceaux : son **en-tête** dans `attachments.json`, et son **contenu**, les octets du fichier tels quels,
 dans une entrée à lui, `attachments/<empreinte>`. Deux en-têtes qui citent la même image la citent par la même empreinte :
 **elle n'est écrite qu'une fois**. L'entrée `attachments.json` est absente quand le projet n'a pas de pièce jointe
@@ -646,7 +656,9 @@ vivante ; des contenus peuvent alors rester, ceux que seul un jalon cite.
 | Clé d'un en-tête | Règle |
 |---|---|
 | `map` | La carte, nommée comme celle d'une note : `{ "parentStep" }`, `{}` pour la carte racine |
-| `kind` | `photo` ou `diagram` |
+| `step` | 2.7, facultative : le code de l'étape à laquelle la pièce est liée, une étape de la carte de la pièce (ci-dessous) |
+| `document` | 2.7, facultative, jamais sans `step` : l'`id` local (section 3) d'un document de `documents.json` que l'étape citée tient |
+| `kind` | `photo` ou `diagram` ; en 2.7 aussi `document`, l'image d'un formulaire ou d'un écran |
 | `name` | Le nom du fichier, un texte saisi de 200 caractères au plus. **Un nom affiché, jamais un chemin** : ni `/` ni `\` |
 | `mediaType` | `png`, `jpeg` ou `webp` |
 | `contentSha256` | L'empreinte du contenu, qui est aussi le nom de son entrée |
@@ -654,8 +666,44 @@ vivante ; des contenus peuvent alors rester, ceux que seul un jalon cite.
 | `widthPx`, `heightPx` | Ses dimensions, de 1 à 32 768 pixels chacune |
 | `createdAt`, `createdBy`, `updatedAt`, `updatedBy` | Son audit (section 5) |
 
-Un projet porte **20 pièces jointes vivantes au plus**. Ses contenus, jalons compris et chacun compté une fois, font
-**62 914 560 octets (60 Mo) au plus**. Les en-têtes sont rangés par carte, par date, puis par leur écriture.
+Un projet porte **60 pièces jointes vivantes au plus** (20 dans un paquet 2.6). Ses contenus, jalons compris et chacun
+compté une fois, font **62 914 560 octets (60 Mo) au plus**. Les en-têtes sont rangés par carte, par date, puis par leur
+écriture.
+
+**Le lien (2.7).** Une pièce jointe peut dire sous quelle étape on la montre. Trois cas, et pas d'autre :
+
+| Clés présentes | Sens |
+|---|---|
+| ni `step` ni `document` | Une image de la carte, comme en 2.6 |
+| `step` seule | L'image d'un écran ou d'un formulaire, montrée sous cette étape |
+| `step` et `document` | L'image d'un document de la fiche : elle se montre sous l'étape qui tient le document et sous celles qui le reçoivent (`uses`, section 4.5) |
+
+```json
+{ "attachments": [
+  { "map": {}, "step": "CONGES-E002", "document": "0f6c1d0a-52a7-4d53-9c1e-7b1f6f1c2a90", "kind": "document",
+    "name": "formulaire.png", "mediaType": "png", "contentSha256": "8598...1011", "contentBytes": 302,
+    "widthPx": 800, "heightPx": 600, "createdAt": "2027-01-11T12:30:00.0000000Z" }
+] }
+```
+
+- **L'étape** est nommée par son code, comme l'ancre d'une note. C'est une étape **de la carte de la pièce**, vivante,
+  et qui porte un contenu (`stepType` : `task`, `decision` ou `wait`) : ni un début, ni une fin, ni une porte parallèle
+  ou inclusive.
+- **Le document** est nommé par son `id` local ; `documents.json` écrit donc cet `id` dès qu'une pièce le cite. Il est
+  **tenu par l'étape citée** (le `step` du document est celui de la pièce).
+- **Une seule étape supprimée peut être citée** : l'étape dissoute du cadre de remontée ouvert de la carte
+  (`dissolution`, section 4.3), et seulement avec un document qu'elle tient. C'est l'image d'un document qui attend au
+  reliquat.
+- **Le lien ne dépend pas du genre** : une photo peut être liée, une pièce du genre `document` peut ne pas l'être.
+- **Une image montrée sous deux étapes est deux en-têtes** qui citent le même contenu, écrit une fois ; chacun compte
+  dans les 60.
+- **Aucune vignette ne voyage** : le paquet ne porte que les images jointes. L'application refait ses vignettes après
+  l'import.
+
+**Quand le paquet passe en 2.7.** Dès qu'un en-tête exporté porte `step`, est du genre `document`, ou que le projet a
+plus de 20 pièces ; ou qu'un jalon exporté a un contenu figé en 2.7 (section 4.9). Sinon `attachments.json` est écrit
+comme en 2.6, à l'octet près, et la version 3.6 ouvre le paquet. Une version 3.6 qui reçoit un paquet 2.7 répond
+`PAQUET_TROP_RECENT` : elle lit la version avant les entrées (section 8.5).
 
 **Ce que le lecteur contrôle**, à l'import comme à l'aperçu, avant toute écriture :
 
@@ -663,6 +711,12 @@ Un projet porte **20 pièces jointes vivantes au plus**. Ses contenus, jalons co
   un contenu cité qui manque, ou un contenu que rien ne cite, refuse le paquet (raison `entries`) ;
 - **le nom d'une entrée est l'empreinte de ses octets**, et celle que le manifeste annonce (raison `hash`) ;
 - les bornes de 10 Mo par contenu et de 60 Mo pour l'ensemble (raison `size`) ;
+- **le lien de chaque en-tête** (2.7) : `document` sans `step`, ou plus de 60 en-têtes (raison `schema`) ; un code
+  d'étape que le paquet ne porte pas, une étape d'une autre carte que celle de la pièce, une étape supprimée citée sans
+  document, ou un `id` que `documents.json` ne donne pas (raison `reference`) ; un document que l'étape citée ne tient pas
+  (raison `values`, champ `attachment.document`) ; une étape sans contenu, ou supprimée sans être l'étape dissoute d'un
+  cadre ouvert (raison `structure`, règle `attachment-link`). Dans un paquet qui s'annonce 2.6, `step`, `document`, le
+  genre `document` ou une 21e pièce sont refusés par le schéma 2.6 ;
 - **le contenu est bien l'image annoncée** (raison `image`) : ses premiers octets sont ceux d'un PNG, d'un JPEG ou d'un
   WebP, et sa taille, son type et ses dimensions sont ceux que dit chaque en-tête qui le cite. Un programme renommé en
   image, ou une image plus grande qu'elle ne le dit, n'entre pas. Le lecteur lit l'en-tête de l'image, sans la décoder ;
@@ -696,10 +750,10 @@ enregistrements et la version de structure du projet (jetons de concurrence de l
 d'une remontée ne sont pas non plus exportées : elles désignent des couloirs de la sous-carte dissoute, dans la
 corbeille. Les jalons ne sont pas portés quand l'export les laisse (section 4.9).
 
-**Un paquet qu'une version 3.5 peut lire.** L'écrivain sait aussi écrire un projet de la 3.6 en 2.5 au plus. Il laisse
+**Un paquet qu'une version 3.5 peut lire.** L'écrivain sait aussi écrire un projet de la 3.6 ou de la 3.7 en 2.5 au plus. Il laisse
 alors ce que la 2.5 ne porte pas, et **compte chaque chose laissée, par genre** : les traductions que la 2.5 ne nomme pas
 (celles des versions validées comprises), les témoins « à revoir », les notes, les pièces jointes, les marques « à
-vérifier », les noms d'outils et les jalons dont le contenu est en 2.6, un contenu figé ne se récrivant jamais. Un jalon
+vérifier », les noms d'outils et les jalons dont le contenu est en 2.6 ou en 2.7, un contenu figé ne se récrivant jamais. Un jalon
 2.5 y reste. Ce paquet ne porte aucun contenu de pièce jointe. **Ni l'écran ni la route d'export ne proposent encore ce
 choix.**
 
@@ -779,7 +833,7 @@ point de code, **les lettres A à F en majuscules** (`\u00A0`, jamais `\u00a0`).
 **Ce qui n'est donc pas échappé** : l'espace ordinaire, `<`, `>`, `&`, `'`, `+`, `/`, les lettres accentuées, la
 ponctuation typographique, le caractère de remplacement `U+FFFD`, et tous les caractères de mise en forme autres que
 `U+FEFF` : le trait d'union conditionnel `U+00AD`, `U+200B` à `U+200F`, `U+2060` à `U+2064`, et les neuf caractères de
-sens d'écriture à état (qu'un fichier 2.5 ou 2.6 ne porte plus que dans une version figée, section 8.2).
+sens d'écriture à état (qu'un fichier 2.5, 2.6 ou 2.7 ne porte plus que dans une version figée, section 8.2).
 
 **Un demi-substitut isolé ne s'écrit pas** : une chaîne qui en porte un n'est pas un texte, et l'écrivain la refuse (la
 3.4 écrivait à sa place `\uFFFD` ; un texte de la 3.5 n'en porte plus).
@@ -883,7 +937,7 @@ entre deux états.
 ### 8.1 Le schéma
 
 Le schéma décrit le manifeste à sa racine et chaque entrée par la définition de `$defs` qui porte son nom (`project`,
-`members`, `maps`, `sheets`, `documents`, `painpoints`, `translations`, en 2.5 `rules` et `milestones`, et en 2.6 `notes`
+`members`, `maps`, `sheets`, `documents`, `painpoints`, `translations`, en 2.5 `rules` et `milestones`, et depuis la 2.6 `notes`
 et `attachments`) ; un contenu de pièce jointe n'est pas du JSON, aucun schéma ne le décrit. Il reprend
 les bornes du domaine (longueurs des textes, cases, durées, heures) et les règles des textes saisis : rognés, sans balise
 HTML, sans caractère de contrôle autre que la tabulation et les fins de ligne, et depuis la 2.5 sans caractère refusé. Les
@@ -899,7 +953,7 @@ l'est par un `$` écrit en dernier caractère, et aucun autre `$` n'y figure. Un
 ligne (celui d'un login) laisse passer un saut de ligne final : c'est alors la règle du champ, dans le lecteur, qui le
 refuse. Le validateur lit aussi un entier exactement, sur son texte : `1e-30` n'est pas un entier, `2.0` et `1e2` en sont.
 
-Les schémas 2.5 et 2.6 n'emploient pas `minProperties`, `propertyNames` ni `uniqueItems`, que le validateur ne lit pas :
+Les schémas 2.5, 2.6 et 2.7 n'emploient pas `minProperties`, `propertyNames` ni `uniqueItems`, que le validateur ne lit pas :
 ce qu'ils diraient est vérifié par le lecteur (section 8.3).
 
 Chaque version du format garde son schéma dans `schemas/` : une version suivante ajoute le sien à côté.
@@ -928,18 +982,18 @@ nettoyer changerait une identité), les codes, les langues et les textes d'une r
 |---|---|
 | Une saisie dans l'application | Ces caractères sont **retirés**, par la règle unique des textes saisis, comme les blancs de tête et de fin. Jamais un refus |
 | Un paquet 2.4 ou antérieur | **Toujours lu.** La conversion de 2.4 vers 2.5 retire ces caractères des **textes vivants**, avant la validation contre le schéma 2.5. Les versions validées figées sont gardées telles quelles |
-| Un paquet 2.5 ou 2.6 | **Refusé** s'il en porte un dans un texte vivant |
+| Un paquet 2.5, 2.6 ou 2.7 | **Refusé** s'il en porte un dans un texte vivant |
 | La forme figée d'une version validée, dans un paquet de toute version | **Gardée telle quelle, jamais refusée pour ces caractères** : une version validée ne se récrit pas, et seuls des textes saisis avant la 3.5 peuvent en porter |
 | Un texte de règle | Jamais nettoyé : un tel caractère refuse le document de règles au chargement, et un paquet qui en porte un est refusé |
 | Un demi-substitut isolé, où qu'il soit | Refusé : un nom ou un texte qui ne se lit pas (raison `json`) |
 
-**Où les schémas le disent** : dans `$defs/text` des schémas 2.5 et 2.6, la définition de tout texte saisi, et dans les
+**Où les schémas le disent** : dans `$defs/text` des schémas 2.5, 2.6 et 2.7, la définition de tout texte saisi, et dans les
 motifs des textes d'une règle, de son adresse et du nom du fichier de règles, par la classe
 `[\u202A-\u202E\u2066-\u2069\uFFFE\uFFFF]` ; pas dans `versions[].content`, qui reste une chaîne libre. Les
 demi-substituts isolés ne sont dans aucun schéma (un motif ne les désigne pas de la même façon dans tous les moteurs) :
 c'est le lecteur qui les refuse.
 
-**L'obligation de qui écrit.** **Tout paquet qu'écrit l'application, de 2.1 à 2.6, passe chaque texte vivant par la
+**L'obligation de qui écrit.** **Tout paquet qu'écrit l'application, de 2.1 à 2.7, passe chaque texte vivant par la
 règle de retrait**, contenu figé des jalons compris. Elle n'écrit donc jamais un fichier dont un texte vivant porte l'un
 de ces caractères, même depuis une base de la 3.4 mise à jour sur place, que rien ne nettoie (le retrait se fait à
 l'écriture du fichier). Le retrait peut dévoiler un texte que les règles refusent : un texte obligatoire qui devient vide
@@ -949,7 +1003,7 @@ barres obliques inverses. **L'application n'écrit alors pas le fichier et nomme
 retrait rend égaux arrêtent aussi l'écriture (`VALEUR_INVALIDE`, champ `tool.name`). À la conversion d'un paquet
 2.4 écrit par une version antérieure, les mêmes cas refusent le paquet (`PAQUET_INVALIDE`, raison `values`, avec le nom
 des champs) : la personne corrige le texte dans l'application qui a écrit le fichier, puis exporte à nouveau. Tout autre
-écrivain a la même obligation : le paquet 2.5 ou 2.6 où il laisse l'un de ces caractères est refusé.
+écrivain a la même obligation : le paquet 2.5, 2.6 ou 2.7 où il laisse l'un de ces caractères est refusé.
 
 ### 8.3 Ce que le lecteur vérifie que le schéma ne dit pas
 
@@ -971,6 +1025,9 @@ des champs) : la personne corrige le texte dans l'application qui a écrit le fi
   une traduction déposée n'est écrite qu'une fois par champ, par rang et par langue, et son rang est celui d'une opération
   du déroulé figé ; un témoin « à revoir » est sur une traduction `manual` ; les contenus des pièces jointes sont ceux
   que les en-têtes citent, et les images qu'ils annoncent (section 4.11).
+- **En 2.7** : l'étape qu'une pièce jointe cite est une étape de sa carte, vivante et qui porte un contenu, ou l'étape
+  dissoute du cadre de remontée ouvert de cette carte quand un document est cité ; le document cité est tenu par cette
+  étape (section 4.11).
 
 ### 8.4 Un paquet écrit est toujours relisible
 
@@ -1015,6 +1072,11 @@ que la 2.5 connaît ; `PAQUET_INVALIDE` s'il porte une note ou une pièce jointe
 première entrée inconnue, `notes.json` ou `attachments.json` par exemple), s'il a plus de dix entrées (`reason` =
 `entries`) ou s'il dépasse 100 Mio (`reason` = `size`). Un fichier que la 3.5 dit invalide peut donc être un paquet 2.6
 intact : il s'ouvre dans la 3.6. Celle-ci lit la version d'abord (section 1), et la suite du format n'aura pas ce défaut.
+**La conversion 2.6 -> 2.7 ne change rien** : un paquet 2.6 n'a ni pièce jointe liée, ni pièce du genre `document`, ni
+plus de 20 pièces (son schéma les refuse). Ses contenus de pièces jointes sont lus tels quels, et ses images reviennent
+images de leur carte, sans lien. Un paquet 2.7 est refusé par une application 3.6 (`PAQUET_TROP_RECENT`, quel que soit
+son contenu, puisqu'elle lit la version d'abord), et l'écriture en 2.6 ou avant d'un projet qui n'emploie rien de la 2.7
+l'évite (ADR 165).
 
 L'import refait les règles du tracé : un couloir de passage connu du paquet (sinon `reference`) et sur la carte de la
 flèche (sinon `structure`, `route:`). L'import refait aussi les règles du flux de valeur : volume seulement sur un Début,
@@ -1035,7 +1097,7 @@ lisent.
 
 L'import (ADR 052) refait toutes ces vérifications avant d'écrire quoi que ce soit, dans cet ordre : archive ZIP
 lisible, chaque entrée d'un nom unique et d'un chemin qui reste dans l'archive ; manifeste de 1 Mo au plus, de ce format
-et de cette version (un paquet d'une version plus récente est refusé `PAQUET_TROP_RECENT`) ; **632 entrées au plus**,
+et de cette version (un paquet d'une version plus récente est refusé `PAQUET_TROP_RECENT`) ; **1 872 entrées au plus**,
 chacune d'un nom connu ; manifeste conforme au schéma ; entrées annoncées et présentes, chacune de la liste de sa
 version (section 1), `members.json` présent si et seulement si le paquet porte les personnes ; taille lue en flux,
 jamais au-delà de la taille annoncée, de 200 Mo par entrée JSON, de 10 Mo par contenu de pièce jointe, ni de 500 Mo en
@@ -1078,12 +1140,12 @@ En 2.5, l'import contrôle aussi :
   (JSON strict, schéma, références, aucun login), sans ses champs ni sa structure, que l'import vérifie avant d'écrire. Un jalon
   importé garde son contenu et son empreinte : exporté de nouveau, il sort avec la même empreinte et les mêmes documents.
 
-En 2.6, l'import contrôle aussi :
+Depuis la 2.6, l'import contrôle aussi :
 
 - **les notes** : l'ancre, qui nomme une carte, une étape vivante ou une flèche du paquet (sinon raison `reference`), le
   texte, la langue d'origine, les écarts et le rang (raison `values`), 2 000 notes vivantes au plus ;
-- **les pièces jointes** : leurs contenus d'abord, l'image et rien d'autre (section 4.11), puis chaque en-tête par la règle de sa saisie, 20 pièces
-  vivantes et 60 Mo de contenus au plus, jalons compris. Les octets sont rangés avec le projet importé, et ceux qu'un
+- **les pièces jointes** : leurs contenus d'abord, l'image et rien d'autre (section 4.11), puis chaque en-tête par la règle de sa saisie, et en 2.7 son
+  lien (section 4.11), 60 pièces vivantes (20 dans un paquet 2.6) et 60 Mo de contenus au plus, jalons compris. Les octets sont rangés avec le projet importé, et ceux qu'un
   jalon est seul à citer le sont pour lui : il s'ouvre ensuite avec ses images ;
 - **les noms d'outils** et **les traductions**, chacune sur un objet que le paquet porte (sinon raison `reference`), un
   champ que son genre d'objet traduit et la longueur de ce champ ; une traduction déposée dans une langue que

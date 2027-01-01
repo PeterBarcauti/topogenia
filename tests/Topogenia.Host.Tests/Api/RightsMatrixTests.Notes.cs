@@ -1,5 +1,5 @@
 // RightsMatrixTests.Notes.cs
-// The entries of the matrix the 3.6 adds (lot 13, task 13.22): the notes, the images, the marks « to check », the translation of one text, and what an export would leave out.
+// The entries of the matrix the 3.6 adds (lot 13, task 13.22): the notes, the images, the marks « to check », the translation of one text, and what an export would leave out; the link and the thumbnail of an image (3.7, lot A).
 
 using Topogenia.Host.Tests.Infrastructure;
 using Topogenia.Host.Tests.Steps;
@@ -9,6 +9,9 @@ namespace Topogenia.Host.Tests.Api;
 public sealed partial class RightsMatrixTests
 {
     private static readonly byte[] Image = CapturePhotos.Png(12, 8);
+
+    /// <summary>The thumbnail of the image, as the page of a facilitator makes one.</summary>
+    private static readonly byte[] Thumbnail = CapturePhotos.Webp(CapturePhotos.Lossy(12, 8));
 
     /// <summary>The name of the image, which the page sends beside its bytes.</summary>
     private static readonly (string Name, string Value) ImageName = ("X-File-Name", "photo.png");
@@ -35,6 +38,12 @@ public sealed partial class RightsMatrixTests
             Version: (t, caller) => AttachmentVersionAsync(t, caller), NeedsAttachment: true),
         new("DELETE /api/attachments/{id}", "DELETE", t => $"/api/attachments/{t.Attachment}", _ => null, Right.Facilitator,
             Version: (t, caller) => AttachmentVersionAsync(t, caller), NeedsAttachment: true),
+        // The link and the thumbnail of an image (3.7, lot A): the right of the images; a thumbnail is read as its image.
+        new("PUT /api/attachments/{id}/link", "PUT", t => $"/api/attachments/{t.Attachment}/link", t => new { step_id = t.Row.Before }, Right.Facilitator,
+            Version: (t, caller) => AttachmentVersionAsync(t, caller), NeedsAttachment: true),
+        new("POST /api/attachments/{id}/also", "POST", t => $"/api/attachments/{t.Attachment}/also", t => new { step_id = t.Row.Before }, Right.Facilitator, NeedsAttachment: true),
+        new("PUT /api/attachments/{id}/thumbnail", "PUT", t => $"/api/attachments/{t.Attachment}/thumbnail", _ => Thumbnail, Right.Facilitator, NeedsAttachment: true),
+        new("GET /api/attachments/{id}/thumbnail", "GET", t => $"/api/attachments/{t.Attachment}/thumbnail", _ => null, Right.Reader, NeedsAttachment: true, NeedsThumbnail: true),
         new("DELETE /api/lanes/{id}/review-mark", "DELETE", t => $"/api/lanes/{t.Lane}/review-mark", _ => null, Right.Facilitator, Version: (t, _) => LaneVersionAsync(t)),
         new("DELETE /api/steps/{id}/review-mark", "DELETE", t => $"/api/steps/{t.Row.Before}/review-mark", _ => null, Right.Facilitator,
             Version: (t, _) => t.Project.StepVersionAsync(t.Row.Before)),
@@ -58,6 +67,8 @@ public sealed partial class RightsMatrixTests
             using var facilitator = targets.Project.Facilitator;
             targets = targets with { Attachment = (await facilitator.SendAsync(HttpMethod.Post, $"/api/maps/{targets.Root}/attachments?kind=photo", Image, null, ImageName))
                 .Ok().GetProperty("id").GetGuid() };
+            if (entry.NeedsThumbnail)
+                (await facilitator.PutAsync($"/api/attachments/{targets.Attachment}/thumbnail", Thumbnail)).Ok();
         }
         return targets;
     }

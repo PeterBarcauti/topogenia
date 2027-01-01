@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Workshop",
+    "documents": "Documenti",
+    "documents_help": "Mostra o nasconde la fascia dei documenti su questo dispositivo. Nulla viene eliminato.",
+    "notes_none": "Nessuna nota su questa mappa."
+  },
+  "documents": {
+    "strip": "Documenti delle fasi",
+    "title": "Documenti",
+    "count_one": "{{count}} immagine",
+    "count_other": "{{count}} immagini",
+    "thumb": "{{name}}, fase {{code}} {{label}}",
+    "thumb_map": "{{name}}, immagine della mappa",
+    "thumb_held": "{{name}}, documento da sistemare",
+    "pile_one": "Vedere l’immagine della colonna",
+    "pile_other": "Vedere le {{count}} immagini della colonna",
+    "map_lot": "Immagini della mappa",
+    "tray": "Immagini della colonna"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Documento"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "collegamento di un’immagine a una fase",
+      "associer_image": "immagine mostrata anche in un’altra fase"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "immagini"
+      },
+      "new_project": {
+        "images_one": "{{count}} immagine",
+        "images_other": "{{count}} immagini"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Mostrare o nascondere le note",
+    "documents": "Mostrare o nascondere i documenti"
+  }
+}

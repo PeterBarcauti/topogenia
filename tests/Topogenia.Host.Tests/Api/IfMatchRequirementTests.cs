@@ -34,7 +34,7 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
     /// (ADR 045, revision of 25/10/2026). Every other write route reads it: a new route fails the test until it reads the
     /// header or is added here with its reason.
     /// </summary>
-    private static readonly Dictionary<string, string> Exemptions = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, string> Others = new(StringComparer.Ordinal)
     {
         ["PUT /api/me/last-project"] = "a trace of the navigation written by the client when a project opens (AR-49), not an edit: no content read is replaced",
         ["POST /api/projects"] = Creation,
@@ -78,6 +78,10 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
         // The notes and the images (3.6, lot 13): created on their map; the marks of a map only go away, all of them, undone as a whole.
         ["POST /api/maps/{id}/notes"] = Creation,
         ["POST /api/maps/{id}/attachments"] = Creation,
+        // The images (3.7, lot A): shown under another step as well, a header is created; a thumbnail is a cache beside the core.
+        ["POST /api/attachments/{id}/also"] = "creates a new header on the content of the image named, which it does not change: no content read is replaced",
+        ["PUT /api/attachments/{id}/thumbnail"] =
+            "the thumbnail of a content, a cache beside the core that no record carries: written in the place of the former under the lock of the project, the same from every page (cadrage C8)",
         ["DELETE /api/maps/{id}/review-marks"] = "takes every mark « to check » off a map, one structure operation serialized by the lock of the project and undone as a whole: no content is replaced",
         ["POST /api/maps/{id}/paste"] = "creates a copy of the steps and flows of its body",
         ["POST /api/maps/{id}/transfer"] = SeveralObjects,
@@ -91,26 +95,36 @@ public sealed partial class IfMatchRequirementTests(ApiHosts hosts) : IClassFixt
         ["POST /api/dissolutions/{id}/finish"] = "stores what is left of the remainder and closes the frame, idempotent on a closed frame (annex A 1)",
         ["POST /api/desktop/quit"] = "stops the application of the desktop mode: no record",
         ["POST /api/desktop/writes"] = "says whether a tab of the desktop mode still has writes to send, held in memory for « Quit » of the icon (ADR 115): no record",
+        ["POST /api/maps/{id}/speech"] = "the voice of a sentence read by Windows on the computer, returned as a WAV file: no record, no audit event (ADR 133)",
+        ["POST /api/desktop/sample-project"] = Creation,
+        ["* /api/{**rest}"] = "an unknown route of the API, refused INTROUVABLE: no record",
+    };
+
+    /// <summary>The exemptions of the routes of the assistant and of the files read before they are written, each with its reason.</summary>
+    private static readonly Dictionary<string, string> ReadByTheAssistantOrPreviewed = new(StringComparer.Ordinal)
+    {
         ["POST /api/admin/assistant/test"] = "tests the connection to the model: no record, only its event of the audit (spec 3.0 section 4)",
         ["POST /api/maps/{id}/assistant/exchanges"] = Exchange,
         ["POST /api/assistant/exchanges"] = Exchange,
         ["POST /api/assistant/capture"] = Exchange,
+        ["POST /api/maps/{id}/assistant/capture"] = Exchange,
         ["POST /api/maps/{id}/assistant/prompt"] = "writes the prompt of an exchange for the copy and paste: no record (spec 3.0 section 5)",
         ["POST /api/assistant/prompt"] = "writes the prompt of an exchange for the copy and paste: no record (spec 3.0 section 5)",
         ["POST /api/maps/{id}/assistant/replies"] = "reads a reply pasted from the AI of the person: no record (spec 3.0 section 5)",
         ["POST /api/assistant/replies"] = "reads a reply pasted from the AI of the person: no record (spec 3.0 section 5)",
         ["POST /api/maps/{id}/assistant/preview"] = "compares a proposal with the map: no record, the structure version it read returned for the application (ADR 079)",
         // The translation by batches (3.6, lot 13, step 13.23): no version read by the client, each text checked against its original.
-        ["POST /api/maps/{id}/assistant/translations"] =
-            $"a run by the model of the project, one at a time (IA_TRADUCTION_EN_COURS): {BatchWrites}",
+        ["POST /api/maps/{id}/assistant/translations"] = $"a run by the model of the project, one at a time (IA_TRADUCTION_EN_COURS): {BatchWrites}",
         ["POST /api/maps/{id}/assistant/translations/plan"] = "the plan of the batches: a read of the texts to translate, nothing written",
         ["POST /api/maps/{id}/assistant/translations/prompt"] = "writes the prompt of a batch for the copy and paste: no record",
         ["POST /api/maps/{id}/assistant/translations/replies"] = $"the reply pasted for a batch: {BatchWrites}",
         ["POST /api/maps/{id}/insert-pmap/preview"] = "reads a file to insert: no record, the structure version it read returned for the insertion (ADR 108)",
-        ["POST /api/maps/{id}/speech"] = "the voice of a sentence read by Windows on the computer, returned as a WAV file: no record, no audit event (ADR 133)",
-        ["POST /api/desktop/sample-project"] = Creation,
-        ["* /api/{**rest}"] = "an unknown route of the API, refused INTROUVABLE: no record",
+        ["POST /api/steps/{id}/photo-detail/preview"] =
+            "reads the answer read on a photo to fill a detail with: no record, the structure version it read returned for the writing (ADR 168)",
     };
+
+    /// <summary>Every exemption, each route once: a route named twice fails the class.</summary>
+    private static readonly Dictionary<string, string> Exemptions = new(Others.Concat(ReadByTheAssistantOrPreviewed), StringComparer.Ordinal);
 
     private sealed record Route(string Name, bool ReadsIfMatch);
 

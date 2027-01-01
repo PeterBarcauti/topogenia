@@ -35,7 +35,7 @@ public sealed class SqliteRebuildTests
             TableNames.ProjectRuleSet, TableNames.ProjectRule,
             TableNames.Milestone, TableNames.MilestoneContent,
             TableNames.MapNote, TableNames.MapAttachment, TableNames.AttachmentContent, TableNames.MilestoneAttachment, TableNames.ProjectTool,
-            TableNames.StepSheetVersionTranslation];
+            TableNames.StepSheetVersionTranslation, TableNames.AttachmentThumbnail];
 
     private const string InitialMigration = "20261023074737_Initial";
 

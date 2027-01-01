@@ -19,12 +19,12 @@ afterEach(() => {
 const zones = () => within(screen.getByTestId('ribbon')).getAllByRole('group').filter((group) => group.classList.contains('toolbar-group'));
 
 describe('the ribbon (B-2.1-07 to B-2.1-17, B-2.1-34)', () => {
-  it('is a toolbar of named zones, each titled under it: Niveau, Formes, Branchements, Liens, Édition, Affichage, Outils (AR-155)', async () => {
+  it('is a toolbar of named zones, each titled under it: Niveau, Formes, Branchements, Liens, Édition, Atelier, Affichage, Outils (AR-155; Atelier in 3.7, E.1)', async () => {
     await showMap(sampleMap());
     const ribbon = screen.getByTestId('ribbon');
     expect(ribbon).toHaveAttribute('role', 'toolbar');
     expect(zones().map((zone) => [zone.getAttribute('aria-label'), zone.querySelector('.toolbar-caption')?.textContent])).toEqual([
-      ['Niveau', 'Niveau'], ['Formes', 'Formes'], ['Branchements', 'Branchements'], ['Liens', 'Liens'], ['Édition', 'Édition'], ['Affichage', 'Affichage'],
+      ['Niveau', 'Niveau'], ['Formes', 'Formes'], ['Branchements', 'Branchements'], ['Liens', 'Liens'], ['Édition', 'Édition'], ['Atelier', 'Atelier'], ['Affichage', 'Affichage'],
       ['Outils', 'Outils'],
     ]);
     expect(screen.getByTestId('ribbon-level.up')).toHaveAttribute('title', 'Remonter d’un niveau (Alt+Haut)');
@@ -89,9 +89,10 @@ describe('the ribbon (B-2.1-07 to B-2.1-17, B-2.1-34)', () => {
     expect(sent).toEqual([]);
   });
 
-  it('a reader sees Niveau, Affichage and Outils only (B-2.1-09, B-2.1-14, B-2.1-31, AR-155)', async () => {
+  it('a reader sees Niveau, Atelier, Affichage and Outils only (B-2.1-09, B-2.1-14, B-2.1-31, AR-155; 3.7, E.1)', async () => {
     await showMap(sampleMap({ rights: { structure: false, role: 'reader' } }));
-    expect(zones().map((zone) => zone.getAttribute('aria-label'))).toEqual(['Niveau', 'Affichage', 'Outils']);
+    expect(zones().map((zone) => zone.getAttribute('aria-label'))).toEqual(['Niveau', 'Atelier', 'Affichage', 'Outils']);
+    expect([screen.queryByTestId('ribbon-photo'), screen.queryByTestId('ribbon-present') !== null]).toEqual([null, true]);  // « Détailler depuis une photo » changes the map (3.7, lot B)
   });
 });
 
@@ -136,6 +137,7 @@ describe('the ribbon folded (B-2.1-33, AR-90)', () => {
     await userEvent.click(screen.getByTestId('ribbon-fold'));
     expect(screen.queryByTestId('ribbon')).toBeNull();
     expect(within(screen.getByTestId('ribbon-folded')).getByTestId('ribbon-fold')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('ribbon-photo')).toBeNull();  // not on the thin line (3.7, lot B)
     expect(storage.written.get('app.ribbonCollapsed')).toBe('1');
     await userEvent.keyboard('{Control>}{F1}{/Control}');
     expect(screen.getByTestId('ribbon')).toBeInTheDocument();

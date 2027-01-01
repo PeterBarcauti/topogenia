@@ -125,11 +125,13 @@ public sealed partial class ColumnTests(MigratedDatabases databases) : IClassFix
     }
 
     /// <summary>
-    /// The single binary column of the schema (lot 13, cadrage 4.2 point 3): the bytes of a content of an attachment, given
-    /// by the application, never generated, never a token of concurrency (a row version is a binary too).
+    /// The two binary columns of the schema: the bytes of a content of an attachment (lot 13, cadrage 4.2 point 3) and those
+    /// of its thumbnail (3.7, lot A cadrage C8), given by the application, never generated, never a token of concurrency (a
+    /// row version is a binary too).
     /// </summary>
     private static bool IsTheContentOfAnAttachment(IProperty property) =>
-        property.DeclaringType.ClrType == typeof(Attachments.AttachmentContentRow) && property.Name == nameof(Attachments.AttachmentContentRow.Content)
+        ((property.DeclaringType.ClrType == typeof(Attachments.AttachmentContentRow) && property.Name == nameof(Attachments.AttachmentContentRow.Content))
+            || (property.DeclaringType.ClrType == typeof(Attachments.AttachmentThumbnailRow) && property.Name == nameof(Attachments.AttachmentThumbnailRow.Content)))
         && property.ValueGenerated == ValueGenerated.Never && !property.IsConcurrencyToken;
 
     [Theory]

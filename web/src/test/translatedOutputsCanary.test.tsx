@@ -448,18 +448,32 @@ const MULTILINGUAL_TRANSPORT_SINKS = [
 /** The files that give away nothing the project translates: a code, a prompt, an answer of a model, a list of faults, the subject of a mail. */
 const INVARIANT_OR_RAW_INPUT_SINKS = [
   'features/assistant/panel/Composer.tsx', 'features/assistant/panel/ReplyParts.tsx', 'features/assistant/panel/ReportLink.tsx', 'features/assistant/panel/TurnCards.tsx', 'features/assistant/panel/assistantStore.ts',
-  'features/map/state/commands/menuCommands.ts', 'features/project/files/CaptureDialog.tsx', 'features/rules/RuleFaults.tsx', 'features/translations/translationByPaste.ts',
+  'features/map/state/actions/paste.ts', 'features/map/state/commands/menuCommands.ts', 'features/project/files/CaptureParts.tsx', 'features/rules/RuleFaults.tsx', 'features/translations/translationByPaste.ts',
 ];
+/**
+ * How many ways out each of these files has, its import counted: a file named here is not let off whole. One more way out
+ * in it, which could give a text the project translates, fails the count and is read before the number is raised.
+ */
+const INVARIANT_WAYS_OUT: Record<string, number> = {
+  'features/assistant/panel/Composer.tsx': 2, 'features/assistant/panel/ReplyParts.tsx': 2, 'features/assistant/panel/ReportLink.tsx': 1, 'features/assistant/panel/TurnCards.tsx': 3,
+  'features/assistant/panel/assistantStore.ts': 1, 'features/map/state/actions/paste.ts': 2, 'features/map/state/commands/menuCommands.ts': 1, 'features/project/files/CaptureParts.tsx': 2,
+  'features/rules/RuleFaults.tsx': 2, 'features/translations/translationByPaste.ts': 2,
+};
+/** What the copy of a block writes to the clipboard of the system: the codes of its steps, the same in every language, and no text of the map. */
+const BLOCK_COPIED = /\bcopyText\(map\.steps\.filter\(\(step\) => stepIds\.includes\(step\.id\)\)\.map\(\(step\) => step\.code\)\.join\('\\n'\)\)/;
 /** The file that copies the path of a document, or its name as the sheet shows it when it has none (read by `location.test.tsx`). */
 const DOCUMENT_SINK = ['features/sheet/documents/DocumentLocationButtons.tsx'];
 /** What writes to the browser for the files above: the download, the clipboard, the files of the disk and the types of these. */
 const ADAPTERS = ['shared/download.ts', 'shared/ui/clipboard.ts', 'features/project/sharing/fileAccess.ts', 'features/project/sharing/fileSystemAccess.d.ts', 'features/project/sharing/model.ts'];
 
 /** A content given to the browser to save, to copy, to print or to send: a call, or a function taken from its adapter, which a file may hand over without calling it. */
-const SINK = new RegExp([
+const SINK_SOURCE = [
   /\b(?:download|pickToSave|copyImage|copyText)\s*\(/, /navigator\.clipboard\.write(?:Text)?\b/, /\bnew\s+ClipboardItem\b/, /\bwindow\.print\b/, /\.download\s*=/, /\sdownload=/, /\bshowSaveFilePicker\b/,
   /\bexecCommand\s*\(\s*['"]copy['"]/, /\bmailto:/, /\b(?:import|export)\s*\{[^}]*\b(?:download|copyImage|copyText)\b[^}]*\}\s*from\s*'[^']*(?:download|clipboard)\.ts'/,
-].map((one) => one.source).join('|'));
+].map((one) => one.source).join('|');
+const SINK = new RegExp(SINK_SOURCE);
+/** The ways out of a text, one by one. */
+const waysOut = (text: string) => [...text.matchAll(new RegExp(SINK_SOURCE, 'g'))].length;
 
 /** The commands out of the File menu that show or copy the project as a whole: read above, « Present from this step » with the presenter it opens. */
 const VIEWS_READ_ABOVE = ['present', 'present.from', 'bpmn', 'matrix', 'selection.copy-image', 'pane.copy-image'];
@@ -470,7 +484,7 @@ const WITHIN_THE_PAGE = [
   'step.delete-detail', 'step.replace-detail', 'paste.before', 'paste.after', 'step.copy-code', 'step.delete', 'selection.group', 'selection.route.auto', 'selection.delete', 'paste.here', 'pane.insert-pmap',
   'flow.label', 'flow.insert-pmap', 'flow.reverse', 'flow.reconnect.source', 'flow.reconnect.target', 'flow.delete', 'flow.route.auto', 'lane.rename', 'lane.delete', 'step.volume', 'flow.share', 'lane.headcount',
   'step.translate', 'flow.translate', 'lane.translate', 'note.add', 'note.edit', 'note.translate', 'note.check', 'note.file', 'note.reanchor', 'note.earlier', 'note.later', 'note.delete', 'step.check',
-  'flow.check', 'lane.check', 'notes', 'assistant', 'fit', 'help.keys', 'find', 'plan',
+  'flow.check', 'lane.check', 'notes', 'documents', 'image.associate', 'assistant', 'fit', 'help.keys', 'find', 'plan', 'photo.detail',
 ];
 /** The choices of one value among several: a shape, a tool, a side, a colour, an arrow key. */
 const CHOICE = /^(?:shape|tool|move|step\.type|step\.value|flow\.from|flow\.to|lane\.type|lane\.colour|lane\.row)\.[A-Za-z_]+$/;
@@ -484,6 +498,17 @@ describe('the ways out of the page, the File menu aside', () => {
     expect(files.length).toBeGreaterThan(500);
     const giving = files.filter((file) => SINK.test(readFileSync(join(source, file), 'utf8')));
     expect(giving.sort()).toEqual([...CANARY_TESTED_OUTPUT_SINKS, ...MULTILINGUAL_TRANSPORT_SINKS, ...INVARIANT_OR_RAW_INPUT_SINKS, ...DOCUMENT_SINK].sort());
+  });
+
+  it('a file that gives nothing the project translates is read way out by way out, never let off whole', () => {
+    expect(Object.keys(INVARIANT_WAYS_OUT).sort()).toEqual([...INVARIANT_OR_RAW_INPUT_SINKS].sort());
+    const read = (file: string) => readFileSync(join(source, file), 'utf8');
+    expect(Object.fromEntries(INVARIANT_OR_RAW_INPUT_SINKS.map((file) => [file, waysOut(read(file))]))).toEqual(INVARIANT_WAYS_OUT);
+    // The copy of a block: its one call writes the codes of the steps, and a label beside them would be a second way out.
+    const paste = read('features/map/state/actions/paste.ts');
+    expect(BLOCK_COPIED.test(paste)).toBe(true);
+    expect(waysOut(`${paste}\nvoid copyText(map.steps.map((step) => step.label).join(' '));`)).toBe(waysOut(paste) + 1);
+    expect(BLOCK_COPIED.test("void copyText(map.steps.filter((step) => stepIds.includes(step.id)).map((step) => step.label).join('\\n'))")).toBe(false);
   });
 
   it.each([

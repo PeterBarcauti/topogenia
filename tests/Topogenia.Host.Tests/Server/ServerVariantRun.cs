@@ -100,7 +100,7 @@ public sealed class ServerVariantRun : IAsyncDisposable
                     presented is not null && presented.GetCertHashString() == certificate.GetCertHashString(),
             },
         };
-        return new HttpClient(handler) { BaseAddress = new Uri($"https://localhost:{Https.Port}") };
+        return ApiHost.Patient(new HttpClient(handler) { BaseAddress = new Uri($"https://localhost:{Https.Port}") });
     }
 
     /// <summary>Names the administrators in the file the host watches.</summary>

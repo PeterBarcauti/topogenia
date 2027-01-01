@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Questa mappa ha già {max} note. Eliminarne una per aggiungerne un'altra.",
   "NOTES_PROJET_LIMITE": "Questo progetto ha già {max} note. Eliminarne una per aggiungerne un'altra.",
   "PIECE_TROP_GROSSE": "L'allegato supera 10 MB. Scegliere un'immagine più piccola.",
-  "PIECES_LIMITE": "Questo progetto ha già 20 allegati. Rimuoverne uno per allegarne un altro.",
+  "PIECES_LIMITE": "Questo progetto ha già {max} allegati. Rimuoverne uno per allegarne un altro.",
   "PIECES_VOLUME": "Gli allegati di questo progetto, tappe comprese, supererebbero 60 MB. Scegliere un'immagine più piccola. Un allegato rimosso mantiene il proprio spazio fino alla cancellazione automatica.",
   "PIECE_FORMAT": "L'allegato deve essere un'immagine PNG, JPEG o WebP. Scegliere un file in uno di questi formati.",
   "JALON_ILLISIBLE": "Il contenuto di questa tappa non può essere riletto: potrebbe essere danneggiato. Le altre tappe restano utilizzabili.",

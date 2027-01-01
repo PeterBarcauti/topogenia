@@ -1,5 +1,5 @@
 // usePresenterStage.ts
-// What the stage of a presentation runs (ADR 097, IV.J, P-regles2): its clock at each frame while it plays, its keys on the modal layer (the keys of a presenter and of the remotes, including `A` for « Before and after », `U` to surface from a sub-map in either mode, and Escape folding an open rule definition or closing the gap of the indicators of « Before and after » before leaving; Tab that walks its controls; none drives the story while a comment is written or the voice asks its question or shows its settings), the full screen asked by the gesture that opened it, kept with the presentation when a browser leaves it on the Échap that closed something (`escapeKey.ts`), the bar and the pointer hidden while nothing moves.
+// What the stage of a presentation runs (ADR 097, IV.J, P-regles2): its clock at each frame while it plays, its keys on the modal layer (the keys of a presenter and of the remotes, including `A` for « Before and after », `U` to surface from a sub-map in either mode, `I` for the document of the step shown (3.7, lot A), and Escape folding an open rule definition or closing the gap of the indicators of « Before and after » before leaving; Tab that walks its controls; none drives the story while a comment is written or the voice asks its question or shows its settings), the full screen asked by the gesture that opened it, kept with the presentation when a browser leaves it on the Échap that closed something (`escapeKey.ts`), the bar and the pointer hidden while nothing moves.
 
 import { useEffect, useRef, useState, type KeyboardEvent as FieldKeyboardEvent, type RefObject } from 'react';
 import { useStore } from 'zustand';
@@ -17,6 +17,7 @@ import { escapeComment, openComment } from './comments.ts';
 import { switchMessages } from './messages.ts';
 import { detailedAt, diveInto } from './dive.ts';
 import { escapeLeftFullScreen, escapeTaken, useEscapeWatch } from './escapeKey.ts';
+import { documentKey, stepDocument, toggleDocument } from './stepDocument.ts';
 
 /** A frame longer than this (a tab left, a pause of the machine) counts as this, so that the story never jumps. */
 const LONGEST_FRAME_MS = 100;
@@ -94,6 +95,7 @@ function storyKey({ editor, presentation, fullscreen, voice }: StageKeys, chord:
   else if (chord === 'R') switchMessages(editor, 'passage', presentation.scenes);
   else if (chord === 'F') fullscreen();
   else if (chord === 'T') openComment(editor, presentation);
+  else if (chord === 'I') toggleDocument(editor, presentation);
   else if (chord === 'A' && beforeAfter !== undefined && (beforeAfter.offered || beforeAfter.withoutOrigin)) beforeAfter.toggle();
   else if (chord === 'D') {
     const detailed = detailedAt(presentation, presenter.player.scene);
@@ -158,6 +160,8 @@ function pressFocused(focus: StageFocus, event: KeyboardEvent, chord: string): b
  * drives the story (R2-05, R6-11). While a cited rule definition is open, Échap folds it before leaving, while the story
  * keys remain active. Échap and Entrée held act once: their repeats close nothing more, never end the presentation after
  * the field or the panel the press closed (essai J6), and tell the story no further after the field Entrée closed.
+ * While the document of the step is open (3.7, lot A), Échap and I close it, the arrows walk its images, and no key
+ * drives the story (`stepDocument.ts`).
  */
 export function usePresenterKeys(keys: StageKeys): void {
   const { editor, presentation, voice, focus, root } = keys;
@@ -175,7 +179,8 @@ export function usePresenterKeys(keys: StageKeys): void {
       else if (chord === 'V') switchVoice(editor, voice, presentation.language);
     } else if (presenter.writing !== null) {
       if (chord === 'Escape') escapeComment(editor, presentation);
-    } else if (chord === 'Escape' && escapeOpenRule(root)) return true;
+    } else if (documentKey(editor, presentation, chord)) return true;
+    else if (chord === 'Escape' && escapeOpenRule(root)) return true;
     else storyKey(keys, chord);
     return true;
   });
@@ -206,8 +211,8 @@ const leave = (): void => {
 /**
  * The full screen of the stage, asked at once by the gesture that opened it; refused, the stage covers the window all the
  * same. Leaving it by Échap or by the browser ends the presentation, as in PowerPoint; leaving it by F keeps it, and so
- * does Échap while a comment is written (ADR 099), while a rule definition is open, or while the voice asks its question
- * or shows its settings: Échap is then for what is open (`useEscapeHeld`). A browser that leaves the full screen on the
+ * does Échap while a comment is written (ADR 099), while a rule definition or the document of the step is open, or while
+ * the voice asks its question or shows its settings: Échap is then for what is open (`useEscapeHeld`). A browser that leaves the full screen on the
  * very Échap that closed the field or the panel, pressed or released, keeps the presentation too, in its window: F gives
  * the full screen back.
  */
@@ -223,7 +228,7 @@ export function useFullscreen(editor: MapEditor, root: RefObject<HTMLDivElement 
       const escaped = escapeLeftFullScreen();
       const ruleOpen = element?.querySelector('[data-testid="presenter-rule-close"]') !== null;
       if (toggled.current) toggled.current = false;
-      else if (!escaped && editor.presenter.getState().writing === null && !voicePanelOpen(editor.presenter.getState()) && !ruleOpen) {
+      else if (!escaped && editor.presenter.getState().writing === null && !voicePanelOpen(editor.presenter.getState()) && !ruleOpen && stepDocument.getState().shown === null) {
         editor.presenter.getState().stop();
       }
     };

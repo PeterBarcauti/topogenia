@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
 import { Field } from '../../../shared/ui/Field.tsx';
 import { Icon } from '../../../shared/ui/Icon.tsx';
+import { StepImages } from '../documents/DocumentImages.tsx';
 import { InputList } from '../documents/InputList.tsx';
 import { OutputList } from '../documents/OutputList.tsx';
 import { hasStepPainPoints, StepPainPoints } from '../documents/StepPainPoints.tsx';
@@ -154,6 +155,7 @@ export function SheetForm() {
       <FoldSection section="outputs" title={t('sheet.outputs')} summary={count('documents', view.outputs.length)} hint={t('sheet.outputs_help')}>
         <OutputList />
       </FoldSection>
+      <StepImages />
       <StepPainPoints />
       <FoldSection section="tools" title={t('sheet.tools')} summary={tools.length === 0 ? t('sheet.empty') : <ToolPills tools={tools} language={lang} />} hint={t('sheet.tools_help')}>
         <ToolsField value={draft.tools} suggestions={view.suggestions.tools} language={lang} onChange={(value) => { set({ tools: value }); }} />

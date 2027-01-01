@@ -50,7 +50,7 @@ public sealed class PreviewCollectionQueryTests
         public PmapInsertionFile ReadInsertion(string content, LanguageSettings languages, string raciLetters) => throw Unexpected();
 
         public PmapDetailBuild Detail(OperationContext context, ProjectWorkspace workspace, IPmapDocument document, Guid stepId, LanguageSettings languages,
-            bool withSheets) => throw Unexpected();
+            bool withSheets, bool matchLanes = false) => throw Unexpected();
 
         public PmapOutlineResult Outline(ProjectWorkspace workspace, Func<Step, SheetViewer>? viewerOf, PmapExtras? extras) => throw Unexpected();
 

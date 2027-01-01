@@ -1,5 +1,5 @@
 // HeavyBodyTests.cs
-// A heavy body on the real server of each mode, after its real authentication (3.6, lot 13, E-8): a route that admits more than the 30 MB of Kestrel reads the whole of it, and a body past its limit, its length not announced, is refused 413 on a connection then closed.
+// A heavy body on the real server of each mode, after its real authentication (3.6, lot 13, E-8): a route that admits more than the 30 MB of Kestrel reads the whole of it (a package, and the detail of a step filled with its photos, 3.7, lot B), and a body past its limit, its length not announced, is refused 413 on a connection then closed.
 
 using System.Net.Http.Headers;
 using System.Text;
@@ -78,6 +78,43 @@ public sealed class HeavyBodyTests
             {
                 Assert.Equal((400, "PAQUET_INVALIDE", "archive", false),
                     await RefusedAsync(client, HttpMethod.Post, "/api/projects/import/preview?with_members=false", new byte[Heavy], "application/octet-stream", announced, "reason"));
+            }
+        });
+
+    /// <summary>A step of a new project of the administrator, who is its first facilitator: the place of a detail to fill.</summary>
+    private static async Task<Guid> StepAsync(HttpClient client)
+    {
+        async Task<JsonElement> SendAsync(HttpMethod method, string url, object? body)
+        {
+            using var request = new HttpRequestMessage(method, new Uri(url, UriKind.Relative));
+            if (body is not null)
+                request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, new MediaTypeHeaderValue("application/json"));
+            using var response = await client.SendAsync(request, Token);
+            var text = await response.Content.ReadAsStringAsync(Token);
+            Assert.True(response.IsSuccessStatusCode, $"{url}: {(int)response.StatusCode} {text}");
+            return JsonDocument.Parse(text).RootElement.Clone();
+        }
+        var map = (await SendAsync(HttpMethod.Post, "/api/projects", new { code = "ESSAI", name = "Projet ESSAI" })).GetProperty("root_map_id").GetGuid();
+        var lane = (await SendAsync(HttpMethod.Get, $"/api/maps/{map}", null)).GetProperty("map").GetProperty("lanes")[0].GetProperty("id").GetGuid();
+        return (await SendAsync(HttpMethod.Post, $"/api/maps/{map}/steps", new { lane_id = lane, column = 0, label = "Vérifier le dossier" })).GetProperty("id").GetGuid();
+    }
+
+    /// <summary>
+    /// The writing of a detail with its photos admits 42 MiB (3.7, lot B). Its photo here is no base64, which only the
+    /// reading of the whole body tells: the limit of the server would answer 413 instead.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_filling_heavier_than_the_limit_of_kestrel_is_read_whole_whether_its_length_is_announced_or_not(EngineKind kind) =>
+        await OnServerAsync(kind, async client =>
+        {
+            var step = await StepAsync(client);
+            var body = Encoding.UTF8.GetBytes("{\"content\":\"{}\",\"photos\":[{\"data\":\"" + new string('!', Heavy) + "\"}]}");
+            client.DefaultRequestHeaders.TryAddWithoutValidation("If-Match", "\"1\"");
+            foreach (var announced in new[] { true, false })
+            {
+                Assert.Equal((400, "VALEUR_INVALIDE", "photos.data", false),
+                    await RefusedAsync(client, HttpMethod.Post, $"/api/steps/{step}/photo-detail", body, "application/json", announced, "field"));
             }
         });
 

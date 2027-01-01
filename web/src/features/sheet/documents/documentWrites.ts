@@ -85,8 +85,8 @@ export function setConsumerPainPointStatus(sheet: SheetValue, consumerId: string
   });
 }
 
-/** The sheet read again after a conflict; a failure to read it leaves the sheet as it was, the refusal said already. */
-async function readAgain(sheet: SheetValue): Promise<void> {
+/** The sheet read again after a conflict, or after the refusal of a link of an image (3.7, lot A); a failure to read it leaves the sheet as it was, the refusal said already. */
+export async function readAgain(sheet: SheetValue): Promise<void> {
   try {
     sheet.apply(await api.get('/api/steps/{id}/sheet', { path: { id: sheet.props.step.id } }));
   } catch {

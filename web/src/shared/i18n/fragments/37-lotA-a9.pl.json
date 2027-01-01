@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Obrazy kroku",
+      "of": "Obrazy dokumentu „{{name}}”",
+      "open": "Otwórz obraz „{{image}}”",
+      "link": "Powiąż obraz",
+      "link_to": "Powiąż obraz z dokumentem „{{name}}”",
+      "link_this": "Powiąż „{{image}}” z dokumentem „{{name}}”",
+      "choice": "Obrazy kroku bez dokumentu",
+      "unlink": "Usuń powiązanie „{{image}}” z dokumentem „{{name}}”",
+      "add": "Dodaj obraz",
+      "add_to": "Dodaj obraz do dokumentu „{{name}}”"
+    }
+  }
+}

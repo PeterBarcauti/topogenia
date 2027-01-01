@@ -236,5 +236,8 @@ public sealed class ExportOneStateRoutesTests(ApiHosts hosts) : IClassFixture<Ap
 
         public Task AddAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken) =>
             inner.AddAttachmentsAsync(projectId, contents, cancellationToken);
+
+        public Task WriteAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken) =>
+            inner.WriteAttachmentsAsync(projectId, contents, cancellationToken);
     }
 }

@@ -40,32 +40,33 @@ navigateur, qui remet les phrases à lire à l'éditeur de ce navigateur. Elle e
 défaut, choisie par la personne qui présente, et réservée aux projets dont la classification
 l'autorise (`docs/securite.md`, section 4).
 
-### La version 3.6
+### La version 3.7
 
-- **Notes d'atelier** sur une étape, une flèche ou la carte, marque **À vérifier**, et **images
-  jointes** aux cartes.
-- **Un projet depuis la photo d'un tableau blanc**, par l'IA configurée ou par copier-coller.
-- **Fiches traduites comme la carte** : à la main, par un classeur, ou par lots avec
-  l'assistant. La présentation, la vidéo et les exports sortent dans la langue montrée.
-- **Présentation et vidéo lues par une voix locale**, en mode Poste.
-- **Présentation en diapositives PowerPoint**, et **feuille de synthèse** d'une amélioration en
-  une page PDF.
-- **Aide et manuel en japonais**, et PDF où le japonais se cherche et se copie.
+- **Bandeau des documents et images liées aux étapes** (et aux documents de leur fiche, jusqu'à
+  60 images par projet), **fenêtre de lecture** à côté de la carte, cahier **Documents** en
+  option dans le PDF du projet et affichage à la demande en présentation.
+- **Détailler une étape depuis la photo d'un tableau blanc**, avec reprise des couloirs de la
+  carte de l'étape, aperçu avant écriture et annulation par un seul Ctrl+Z, par l'IA configurée
+  ou par copier-coller.
+- **Avertissement de qualité d'une photo**, mesuré sur le poste avant l'envoi, **consigne de
+  lecture version 7**, renvoi vers la capture depuis l'assistant et message distinct quand le
+  fournisseur d'IA refuse le compte.
 
-Notes de version et limites connues : [français](docs/notes-version-3.6.fr.md),
-[anglais](docs/notes-version-3.6.en.md), [japonais](docs/notes-version-3.6.ja.md).
+Notes de version et limites connues : [français](docs/notes-version-3.7.fr.md),
+[anglais](docs/notes-version-3.7.en.md), [japonais](docs/notes-version-3.7.ja.md).
 
 ### Formats
 
 Trois formats de fichier, chacun avec sa description et ses schémas (JSON Schema 2020-12) :
 
-- **`.topogenia` 2.6 : un projet entier.** Une archive ZIP d'entrées JSON, avec les images
-  jointes sous `attachments/<sha256>`. Son `manifest.json` (`"format": "topogenia-package"`)
+- **`.topogenia` 2.7 : un projet entier.** Une archive ZIP d'entrées JSON, avec les images
+  jointes aux cartes et liées aux étapes sous `attachments/<sha256>`. Son `manifest.json`
+  (`"format": "topogenia-package"`)
   donne la taille et l'empreinte SHA-256 des autres entrées. Elle porte les cartes, les fiches et
   leurs versions validées, les documents, les irritants, les règles, les notes, les traductions
   et les jalons ; les personnes, seulement sur demande. Elle sert à passer un projet d'un poste
   ou d'un mode à l'autre. Description : `docs/format-topogenia.md` ; schéma :
-  `schemas/topogenia-package-2.6.schema.json`.
+  `schemas/topogenia-package-2.7.schema.json`.
 - **`.pmap` 1.7 : une carte et ses sous-cartes.** Un seul fichier texte, du JSON en UTF-8
   (`"format": "topogenia"`) : couloirs, étapes, flèches, RACI, flux de valeur, fiches, règles et,
   en 1.7, notes, marques « À vérifier » et traductions des fiches, des notes, de la description
@@ -77,10 +78,13 @@ Trois formats de fichier, chacun avec sa description et ses schémas (JSON Schem
   chaque processus coché devient un projet. Description : `docs/format-collection.md` ; schéma :
   `schemas/topogenia-collection-1.0.schema.json`.
 
-Des exemples des trois formats sont dans `samples/`. La 3.6 lit les paquets depuis la version 2.0
-et les `.pmap` depuis la 1.1. Elle n'écrit la 2.6 ou la 1.7 que si le fichier porte un contenu
-propre à la 3.6, sinon une version que la 3.5 ouvre. À l'export, l'option « Compatible 3.5 »
-écrit un fichier que la 3.5 ouvre, et la fenêtre dit ce qui n'y sera pas.
+Des exemples des trois formats sont dans `samples/`. La 3.7 lit les paquets depuis la version 2.0
+et les `.pmap` depuis la 1.1. Elle n'écrit le paquet en 2.7 que si une image est liée à une étape
+ou à un document, porte le genre « document », si le projet dépasse 20 images ou emporte un jalon
+en 2.7 ; sinon elle l'écrit en 2.6, que la 3.6 ouvre. Elle n'écrit la 2.6 ou la 1.7 que si le
+fichier porte un contenu propre à la 3.6, sinon une version que la 3.5 ouvre. À l'export,
+l'option « Compatible 3.5 » écrit un fichier que la 3.5 ouvre, et la fenêtre dit ce qui n'y sera
+pas.
 
 ### Construire et tester
 
@@ -159,31 +163,33 @@ which hands the sentences to read to the publisher of that browser. It is off by
 by the person presenting, and kept to the projects whose classification allows it
 (`docs/securite.md`, section 4, in French).
 
-### Version 3.6
+### Version 3.7
 
-- **Workshop notes** on a step, an arrow or the map, the **To check** mark, and **images
-  attached** to maps.
-- **A project from the photo of a whiteboard**, with the configured AI or by copy and paste.
-- **Sheets translated as the map is**: by hand, through a workbook, or in batches with the
-  assistant. The presentation, the video and the exports come out in the language shown.
-- **Presentation and video read by a local voice**, in Desktop mode.
-- **Presentation as PowerPoint slides**, and an **improvement summary sheet** on a one-page PDF.
-- **Help and manual in Japanese**, and PDFs where Japanese can be searched and copied.
+- **Document strip and images linked to steps** (and to the documents of their sheets, up to 60
+  images per project), **reading window** beside the map, optional **Documents** section in the
+  project PDF, and display on request in a presentation.
+- **Detailing a step from the photo of a whiteboard**, taking up the lanes of the map of the
+  step, with a preview before writing and a single Ctrl+Z to undo, with the configured AI or by
+  copy and paste.
+- **Photo quality warning**, measured on the computer before sending, **version 7 reading
+  prompt**, a way to the whiteboard capture from the assistant, and a separate message when the
+  AI provider refuses the account.
 
-Release notes and known limits: [English](docs/notes-version-3.6.en.md),
-[French](docs/notes-version-3.6.fr.md), [Japanese](docs/notes-version-3.6.ja.md).
+Release notes and known limits: [English](docs/notes-version-3.7.en.md),
+[French](docs/notes-version-3.7.fr.md), [Japanese](docs/notes-version-3.7.ja.md).
 
 ### Formats
 
 Three file formats, each with its description and its schemas (JSON Schema 2020-12):
 
-- **`.topogenia` 2.6: a whole project.** A ZIP archive of JSON entries, with the attached images
-  under `attachments/<sha256>`. Its `manifest.json` (`"format": "topogenia-package"`) gives the
+- **`.topogenia` 2.7: a whole project.** A ZIP archive of JSON entries, with the images attached
+  to maps and linked to steps under `attachments/<sha256>`. Its `manifest.json`
+  (`"format": "topogenia-package"`) gives the
   size and the SHA-256 digest of the other entries. It carries the maps, the sheets and their
   validated versions, the documents, the pain points, the rules, the notes, the translations and
   the milestones; the people, only on request. It serves to move a project between computers or
   modes. Description: `docs/format-topogenia.md`; schema:
-  `schemas/topogenia-package-2.6.schema.json`.
+  `schemas/topogenia-package-2.7.schema.json`.
 - **`.pmap` 1.7: a map and the maps below it.** A single text file, JSON in UTF-8
   (`"format": "topogenia"`): lanes, steps, arrows, RACI, value stream, sheets, rules and, in 1.7,
   notes, “To check” marks and translations of the sheets, the notes, the description of the
@@ -196,9 +202,11 @@ Three file formats, each with its description and its schemas (JSON Schema 2020-
   schema: `schemas/topogenia-collection-1.0.schema.json`.
 
 The descriptions and the guide are in French. Samples of the three formats are in `samples/`.
-Version 3.6 reads packages from version 2.0 on, and `.pmap` files from 1.1 on. It writes 2.6 or
-1.7 only if the file carries something specific to 3.6, otherwise a version that 3.5 opens. When
-exporting, the “Compatible with 3.5” option writes a file that 3.5 opens, and the window says
+Version 3.7 reads packages from version 2.0 on, and `.pmap` files from 1.1 on. It writes a 2.7
+package only if an image is linked to a step or to a document, has the “document” kind, if the
+project holds more than 20 images or takes along a 2.7 milestone; otherwise it writes 2.6, which
+3.6 opens. It writes 2.6 or 1.7 only if the file carries something specific to 3.6, otherwise a
+version that 3.5 opens. When exporting, the “Compatible with 3.5” option writes a file that 3.5 opens, and the window says
 what will not be in it.
 
 ### Build and test

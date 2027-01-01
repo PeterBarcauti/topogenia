@@ -152,23 +152,29 @@ body:has(.comparison-panel:not(.is-folded)) .toasts { right: calc(var(--side-pan
 .menu-item--lines .menu-check { margin-top: 1px; }
 .menu-help { font-size: 12px; color: var(--text-muted); }
 .menu-note { margin: 6px 0 0; padding: 6px 8px 4px; border-top: 1px solid var(--lane-separator); line-height: 1.35; }
+/* a writing without spaces between the words (lot F of the 3.7): the menu as wide as its longest entry, from the width of the charter to a
+   bound in the window, an entry on one line, abridged at the bound; an entry of two lines and a note do not widen it, their help folded */
+:root:lang(ja) .menu { width: max-content; min-width: var(--menu-width); max-width: min(calc(var(--menu-width) * 1.5), calc(100vw - 16px)); }
+:root:lang(ja) .menu-item:not(.menu-item--lines) .menu-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+:root:lang(ja) .menu-item--lines .menu-label, :root:lang(ja) .menu-note { contain: inline-size; }
 /* the button of a status: the status alone and its arrow, which opens its list */
 .status-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 .status-button:disabled { opacity: .6; cursor: default; }
 
 /* toolbar (spec 9.5: named groups, 32 px icon buttons) */
-.toolbar { display: flex; align-items: flex-start; gap: 4px; padding: 6px 12px 0; background: var(--surface); border-bottom: 1px solid var(--border); }
-.toolbar-group { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 8px; border-right: 1px solid var(--lane-separator); }
+/* the bar fits a window of 1 280 px (3.7, lot B): from 1 600 px up, the sizes of the charter; under it, the buttons and the room between them shrink with the window, down to 26 px at 1 280 px, never under the 24 px of a target; a name of a zone longer than its buttons is cut by an ellipsis before any button is */
+.toolbar { --toolbar-fit: clamp(26px, calc(2px + 1.875vw), var(--ribbon-button)); display: flex; align-items: flex-start; gap: clamp(2px, calc(.625vw - 6px), 4px); padding: 6px clamp(8px, calc(1.25vw - 8px), 12px) 0; background: var(--surface); border-bottom: 1px solid var(--border); }
+.toolbar-group { display: grid; grid-template-columns: auto; justify-items: center; gap: 2px; padding: 0 clamp(5px, calc(.9375vw - 7px), 8px); border-right: 1px solid var(--lane-separator); }
 .toolbar-group:last-child { border-right: 0; }
-.toolbar-buttons { display: flex; gap: 2px; align-items: center; height: var(--ribbon-button); }
-.toolbar-button { min-width: var(--ribbon-button); height: var(--ribbon-button); display: grid; place-items: center; padding: 0; border: 1px solid transparent;
+.toolbar-buttons { display: flex; gap: clamp(1px, calc(.3125vw - 3px), 2px); align-items: center; height: var(--toolbar-fit); }
+.toolbar-button { min-width: var(--toolbar-fit); height: var(--toolbar-fit); display: grid; place-items: center; padding: 0; border: 1px solid transparent;
   border-radius: var(--radius-ui); background: none; color: var(--text-muted); transition: background var(--duration-fast), color var(--duration-fast); }
 .toolbar-button:hover { background: var(--hover); color: var(--text); }
 .toolbar-button[aria-pressed="true"], .toolbar-button[aria-checked="true"] { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
-.toolbar-choice, .toolbar-slot { display: flex; gap: 2px; align-items: center; }
-.toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+.toolbar-choice, .toolbar-slot { display: flex; gap: clamp(1px, calc(.3125vw - 3px), 2px); align-items: center; }
+.toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 clamp(3px, calc(.3125vw - 1px), 4px); }
 .toolbar-button:disabled { opacity: .4; cursor: default; background: none; }
-.toolbar-caption { font-size: var(--font-size-micro); color: var(--text-muted); padding-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.toolbar-caption { justify-self: stretch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-size: var(--font-size-micro); color: var(--text-muted); padding-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
 
 /* field */
 .field { display: flex; flex-direction: column; gap: 6px; }

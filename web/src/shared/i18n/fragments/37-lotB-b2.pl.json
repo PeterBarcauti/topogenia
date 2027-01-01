@@ -1,0 +1,31 @@
+{
+  "photo_detail": {
+    "button": "Uszczegółów ze zdjęcia",
+    "reason": {
+      "no_step": "Wybierz pojedynczy krok, który można uszczegółowić.",
+      "max_depth": "Osiągnięto maksymalny poziom: tego kroku nie można uszczegółowić.",
+      "frame_open": "Najpierw zakończ otwartą ramkę w tym uszczegółowieniu."
+    },
+    "title": "Uszczegółowienie kroku „{{label}}” ze zdjęcia",
+    "warning": "Odczyt ze zdjęcia może zawierać błędy. Sprawdź podgląd przed zapisaniem.",
+    "target": "Krok: {{code}} · {{label}}",
+    "lanes": "Tory",
+    "lane_matched": "{{name}}: tor „{{matched}}” z mapy",
+    "lane_new": "{{name}}: nowy tor",
+    "lane_review": "do sprawdzenia",
+    "replaced": "Bieżące uszczegółowienie zostanie zastąpione. Kroki: {{steps}} · Mapy: {{maps}} · Notatki: {{notes}} · Obrazy: {{images}}. Ctrl+Z przywraca je z poziomu mapy kroku.",
+    "keep_photo_one": "Zachowaj zdjęcie z uszczegółowieniem",
+    "keep_photo_few": "Zachowaj zdjęcia z uszczegółowieniem",
+    "keep_photo_many": "Zachowaj zdjęcia z uszczegółowieniem",
+    "keep_photo_other": "Zachowaj zdjęcia z uszczegółowieniem",
+    "photo_refused": "Odznacz pole, aby wypełnić uszczegółowienie bez zdjęcia.",
+    "fill": "Wypełnij uszczegółowienie",
+    "replace": "Zastąp uszczegółowienie",
+    "done": "Uszczegółowienie wypełnione. Kroki: {{steps}}. Aby cofnąć: przejdź wyżej do mapy kroku ({{up}}), a następnie {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "uszczegółowienie wypełnione ze zdjęcia"
+    }
+  }
+}

@@ -19,6 +19,9 @@ import './styles/bpmn.css';
 import './styles/comparison.css';
 import './styles/rules.css';
 import './styles/notes.css';
+import './styles/documents.css';
+import './styles/documentReading.css';
+import './styles/photoDetail.css';
 import { App } from './app/App.tsx';
 
 // Read again already: the kind of the navigation, as the browser tells it.

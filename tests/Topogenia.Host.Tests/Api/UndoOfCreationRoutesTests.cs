@@ -1,5 +1,5 @@
 // UndoOfCreationRoutesTests.cs
-// The undo of a step or a detail created, after a document or a summary was written on it out of the undo stack, through the whole host on both databases: the step or the map goes to the trash with what lies on it, the redo brings both back (audit 3.1 V4, A3 refuted).
+// The undo of a step or a detail created, after a document or a summary was written on it out of the undo stack, through the whole host on both databases: the step or the map goes to the trash with what lies on it, the redo brings both back (audit 3.1 V4, A3 refuted); an image joined with its link or shown under another step as well, and its thumbnail (3.7, lot A).
 
 using System.Text.Json;
 using Topogenia.Host.Tests.Infrastructure;
@@ -88,5 +88,41 @@ public sealed class UndoOfCreationRoutesTests(ApiHosts hosts) : IClassFixture<Ap
 
         Assert.Empty(StepsOf(before.GetProperty("map")));
         Assert.Equal((0, 2), Stacks(before.GetProperty("history")));
+    }
+
+    /// <summary>
+    /// An image joined with its link, then shown under another step as well (3.7, lot A), are two creations of the journal;
+    /// the thumbnail written meanwhile is out of the undo stack, as a document or a summary. Each undo takes one header
+    /// away, the thumbnail stays beside the content, and each redo brings a header back with its link and its thumbnail.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task The_undo_of_an_image_joined_with_its_link_or_shown_under_another_step_keeps_its_thumbnail_and_the_redo_brings_the_link_back(EngineKind kind)
+    {
+        var project = await ApiProject.CreateAsync(await hosts.OfAsync(kind));
+        using var facilitator = project.Facilitator;
+        var map = $"/api/maps/{project.RootMapId}";
+        var first = await MapDrawing.StepAsync(facilitator, project.RootMapId, project.FirstLaneId, 0, "Saisir");
+        var second = await MapDrawing.StepAsync(facilitator, project.RootMapId, project.FirstLaneId, 1, "Classer");
+        var joined = (await facilitator.SendAsync(HttpMethod.Post, $"{map}/attachments?kind=photo&step_id={first}", CapturePhotos.Png(40, 30), null, ("X-File-Name", "tableau.png")))
+            .Ok().GetProperty("id").GetGuid();
+        var also = (await facilitator.PostAsync($"/api/attachments/{joined}/also", new { step_id = second })).Ok().GetProperty("id").GetGuid();
+        var written = (await facilitator.PutAsync($"/api/attachments/{also}/thumbnail", CapturePhotos.Webp(CapturePhotos.Lossy(20, 15)))).Ok();
+        Assert.Equal(JsonValueKind.Null, written.GetProperty("history").ValueKind);
+        static IEnumerable<(Guid, Guid, bool)> Shown(JsonElement reply) => reply.GetProperty("map").GetProperty("attachments").EnumerateArray()
+            .Select(image => (image.GetProperty("id").GetGuid(), image.GetProperty("step_id").GetGuid(), image.GetProperty("has_thumbnail").GetBoolean()));
+
+        var undone = (await facilitator.PostAsync($"{map}/undo")).Ok();
+        Assert.Equal("associer_image", undone.GetProperty("code").GetString());
+        Assert.Equal([(joined, first, true)], Shown(undone));
+        var before = (await facilitator.PostAsync($"{map}/undo")).Ok();
+        Assert.Equal("joindre_image", before.GetProperty("code").GetString());
+        Assert.Empty(Shown(before));
+        Assert.Equal((2, 2), Stacks(before.GetProperty("history")));
+
+        Assert.Equal([(joined, first, true)], Shown((await facilitator.PostAsync($"{map}/redo")).Ok()));
+        var redone = (await facilitator.PostAsync($"{map}/redo")).Ok();
+        Assert.Equal([(joined, first, true), (also, second, true)], Shown(redone));
+        Assert.Equal((4, 0), Stacks(redone.GetProperty("history")));
     }
 }

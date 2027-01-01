@@ -14,6 +14,7 @@ namespace Topogenia.Persistence.Tests.Bi;
 /// content is computed apart by <see cref="ReportViewOracle"/>; the views are those of the 1.x (`db/004`, `db/006`),
 /// columns adapted to the 2.0 model (`docs/modele-donnees.md` § 10).
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class ReportViewTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

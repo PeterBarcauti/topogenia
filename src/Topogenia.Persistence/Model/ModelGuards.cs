@@ -8,6 +8,7 @@ using Topogenia.Domain.Sheets;
 using Topogenia.Domain.Translations;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
+using Topogenia.Persistence.Attachments;
 using static Topogenia.Persistence.Model.Guards;
 
 namespace Topogenia.Persistence.Model;
@@ -280,7 +281,9 @@ public static class ModelGuards
 
     /// <summary>
     /// The headers of the attachments (lot 13, cadrage 2.10): what it shows and its media type of their lists, a content of
-    /// 1 byte to 10 MiB, a size in pixels of at least 1 on each side.
+    /// 1 byte to 10 MiB, a size in pixels of at least 1 on each side; never a document without its step (3.7, lot A cadrage
+    /// C1). The thumbnails of their contents (3.7, lot A cadrage R8): a JPEG or a WebP, never a PNG, of 1 byte to 64 KiB,
+    /// each side of 1 to 520 pixels.
     /// </summary>
     private static IEnumerable<CheckGuard> AttachmentChecks()
     {
@@ -291,6 +294,14 @@ public static class ModelGuards
         yield return Check<MapAttachment>(table, "width_px", Counted(nameof(MapAttachment.WidthPx), 1));
         yield return Check<MapAttachment>(table, "height_px", Counted(nameof(MapAttachment.HeightPx), 1));
         yield return Deletion<MapAttachment>(table);
+        yield return Check<MapAttachment>(table, "link", Any(new IsNull(nameof(MapAttachment.DocumentId)), new IsNotNull(nameof(MapAttachment.StepId))));
+        const string thumbnail = TableNames.AttachmentThumbnail;
+        yield return Check<AttachmentThumbnailRow>(thumbnail, "media_type",
+            OneOf(nameof(AttachmentThumbnailRow.MediaType), AttachmentMediaType.Jpeg, AttachmentMediaType.Webp));
+        yield return Check<AttachmentThumbnailRow>(thumbnail, "content_bytes",
+            new Between(nameof(AttachmentThumbnailRow.ContentBytes), 1, AttachmentThumbnailRow.ContentBytesMax));
+        yield return Check<AttachmentThumbnailRow>(thumbnail, "width_px", new Between(nameof(AttachmentThumbnailRow.WidthPx), 1, AttachmentThumbnailRow.SideMax));
+        yield return Check<AttachmentThumbnailRow>(thumbnail, "height_px", new Between(nameof(AttachmentThumbnailRow.HeightPx), 1, AttachmentThumbnailRow.SideMax));
     }
 
     /// <summary>Every modifiable record starts at version 1 and only moves forward (D06).</summary>

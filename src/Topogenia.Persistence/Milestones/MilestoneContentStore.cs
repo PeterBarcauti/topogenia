@@ -1,5 +1,5 @@
 // MilestoneContentStore.cs
-// Adapter of the port of the frozen contents of the milestones (3.5, ADR 127): the rows of a milestone read, added after its header in the unit of a request or of an import, erased before it, never updated; the bytes of the attachments they cite erased, copied to a target state or to a milestone opened, read for a package and added by an import (3.6, lot 13).
+// Adapter of the port of the frozen contents of the milestones (3.5, ADR 127): the rows of a milestone read, added after its header in the unit of a request or of an import, erased before it, never updated; the bytes of the attachments they cite erased, copied to a target state or to a milestone opened, read for a package and added by an import (3.6, lot 13); the thumbnail of a content erased just before it (3.7, lot A).
 
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +19,9 @@ namespace Topogenia.Persistence.Milestones;
 /// and erased only inside a unit of work (all or none with it), never updated: no statement of this store changes a
 /// row. A refusal of the database (the foreign key of a missing header, the key of a document written twice) is the
 /// business refusal of its guard, as for a change set. A row of `attachment_content` (3.6) is erased or copied the same
-/// way, in the unit only, never updated.
+/// way, in the unit only; it is written again in place by <see cref="WriteAttachmentsAsync"/> alone (3.7). A row of
+/// `attachment_thumbnail` (3.7, lot A cadrage R8) refers to its content by a foreign key without cascade: it is erased
+/// just before it, and never copied (a cache, made again by the page).
 /// </summary>
 public sealed class MilestoneContentStore : IMilestoneContentStore
 {
@@ -75,6 +77,8 @@ public sealed class MilestoneContentStore : IMilestoneContentStore
         var context = UnitContext();
         foreach (var chunk in Chunks.Of(marks))
         {
+            await context.Set<AttachmentThumbnailRow>().Where(row => row.ProjectId == projectId && chunk.Contains(row.ContentSha256))
+                .ExecuteDeleteAsync(cancellationToken);
             await context.Set<AttachmentContentRow>().Where(row => row.ProjectId == projectId && chunk.Contains(row.ContentSha256))
                 .ExecuteDeleteAsync(cancellationToken);
         }
@@ -140,6 +144,24 @@ public sealed class MilestoneContentStore : IMilestoneContentStore
         }
         foreach (var (mark, bytes) in contents.Where(pair => !kept.Contains(pair.Key)).OrderBy(pair => pair.Key, StringComparer.Ordinal))
             await AddRowsAsync([new AttachmentContentRow(projectId, mark, bytes)], cancellationToken);
+    }
+
+    /// <summary>
+    /// One content at a time, in the order of the marks: the row the project keeps under the mark is given the bytes
+    /// received, and a content it does not keep is added. No row is erased, so the thumbnail of a content written again
+    /// stays.
+    /// </summary>
+    public async Task WriteAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        var context = UnitContext();
+        foreach (var (mark, bytes) in contents.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            var kept = await context.Set<AttachmentContentRow>().Where(row => row.ProjectId == projectId && row.ContentSha256 == mark)
+                .ExecuteUpdateAsync(row => row.SetProperty(content => content.Content, bytes), cancellationToken);
+            if (kept == 0)
+                await AddRowsAsync([new AttachmentContentRow(projectId, mark, bytes)], cancellationToken);
+        }
     }
 
     /// <summary>The rows added in one save of the unit: all or none, after the headers or the project they name.</summary>

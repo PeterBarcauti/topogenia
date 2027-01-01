@@ -59,7 +59,7 @@ public sealed class SecondFieldTranslationTests
         var written = Written(sample, compatible35: false);
 
         // The format 2.6 carries the translation of every translated field: nothing is left out, and the version says it.
-        Assert.Equal((0, PackageLeftOut.None, PackageFormat.Version), (written.LeftOutTranslations, written.LeftOut, written.FormatVersion));
+        Assert.Equal((0, PackageLeftOut.None, PackageFormat.VersionWithoutLinks), (written.LeftOutTranslations, written.LeftOut, written.FormatVersion));
         var workspace = Rebuilt(sample, written);
         Assert.Equal([TranslationField.Name, TranslationField.Description], FieldsOfTheProject(workspace).Order());
         var description = workspace.All<Translation>().Single(translation => translation.Field == TranslationField.Description);
@@ -114,7 +114,7 @@ public sealed class SecondFieldTranslationTests
 
         var content = Format.Freeze(new FreezeRequest(sample.Workspace(), [], [], []));
 
-        Assert.Equal(PackageFormat.Version, content.FormatVersion);
+        Assert.Equal(PackageFormat.VersionWithoutLinks, content.FormatVersion);
         Assert.Contains("From the need of the employee", content.Documents.Single(document => document.Path == PackageFormat.Translations).Content, StringComparison.Ordinal);
         // The content read as a package, the path of the export of a milestone, is read.
         Assert.Equal("CONGES", Format.Read(content, Format.Mark(content)).ProjectCode);

@@ -1,0 +1,64 @@
+/* documents.css */
+/* The strip of the documents under the canvas of a map (3.7, lot A, decision D1): as high as a row of a lane, its head under the headers of the lanes, a cell per column, the thumbnails in lots per step in the ink of its lane, the pile of a cell too narrow and its tray; in the tokens of the charter. */
+
+/* the canvas, or the view in BPMN 2.0, over the strip: the mini map and the zoom of the canvas stay above it; the strip passes over the headers of the lanes (5) for the tray of a pile, under the side panel (8) */
+.map-stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.document-strip { position: relative; z-index: 7; flex: none; height: var(--row-height); border-top: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-raised); }
+/* the head and the track clip what passes their edges and never scroll: a thumbnail focused out of sight cannot shift the cells from under their steps (the view itself is moved) */
+.document-strip-head { position: absolute; inset: 0 auto 0 0; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 5px; overflow: clip; border-right: 1px solid var(--border);
+  background: var(--surface); }
+.document-strip-head > b { font-size: 13px; font-weight: 600; }
+.document-strip-head > span { font-size: var(--font-size-small); color: var(--text-muted); white-space: nowrap; }
+.document-strip-head.is-narrow { align-items: center; padding-inline: 4px; }
+.document-strip-head.is-narrow > b { display: none; }
+.document-strip-map { display: flex; align-items: flex-end; gap: 6px; margin-top: auto; }
+.document-strip-track { position: absolute; inset: 0 0 0 auto; overflow: clip; }
+
+/* a cell: the images of the steps of one column, at the bottom, right under them */
+.document-cell { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; gap: 6px; padding-bottom: 5px; border-right: 1px dashed var(--border); }
+.document-lot { display: flex; align-items: flex-end; gap: 6px; margin: -5px -4px -2px; padding: 5px 4px 2px; border-radius: var(--radius-ui); }
+.document-lot.is-on { background: var(--hover); box-shadow: 0 0 0 1.5px var(--ink); }
+
+/* a thumbnail and a pile: buttons, 24 px at least to aim at (WCAG 2.5.8) */
+.document-thumb, .document-pile { display: flex; flex: none; flex-direction: column; align-items: center; gap: 3px; min-width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: var(--radius-small); background: none;
+  color: var(--text); font: inherit; cursor: pointer; }
+.document-thumb img, .document-thumb-blank { display: block; border: 1px solid var(--field-border); border-radius: 3px; background: var(--bg-app); box-shadow: var(--shadow-step); object-fit: cover; object-position: top; }
+.document-thumb:hover img { border-color: var(--ink); box-shadow: var(--shadow-raised); }
+.document-thumb small { color: var(--ink); font: 600 10.5px/13px var(--font-mono); }
+.document-thumb[aria-current="true"] img { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.document-thumb:focus-visible, .document-pile:focus-visible, .document-tray-close:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+.document-thumb-name { overflow: hidden; font-size: var(--font-size-small); text-overflow: ellipsis; white-space: nowrap; }
+/* the pile: a sheet over two others, its count on it */
+.document-pile-stack { display: grid; place-items: center; width: 38px; height: 52px; margin: 6px 6px 16px 0; border: 1px solid var(--field-border); border-radius: 3px; background: var(--surface); color: var(--ink);
+  font-size: 15px; box-shadow: 3px -3px 0 -1px var(--surface), 3px -3px 0 0 var(--field-border), 6px -6px 0 -1px var(--surface), 6px -6px 0 0 var(--field-border); }
+.document-pile:hover .document-pile-stack, .document-pile[aria-expanded="true"] .document-pile-stack { border-color: var(--accent); color: var(--accent-strong); }
+.document-strip-map .document-pile-stack { height: 40px; margin-bottom: 0; }
+
+/* the tray of a pile, over the strip */
+.document-tray { position: absolute; bottom: calc(100% + 8px); z-index: 4; display: flex; max-width: calc(100% - 16px); padding: 12px 36px 12px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-large); background: var(--surface); box-shadow: var(--shadow-raised); }
+/* its list alone scrolls when the images are too many: each keeps its width, and the close button stays in its corner */
+.document-tray-list { display: flex; align-items: flex-end; gap: 12px; min-width: 0; overflow-x: auto; }
+.document-tray-close { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-small); background: none;
+  color: var(--text-muted); cursor: pointer; }
+.document-tray-close:hover { background: var(--hover); color: var(--text); }
+
+/* the gestures that link an image to a step (task A.8): the button « + » of a cell, seen when the cell is pointed at or the button focused; the cell and the step a file is held over; the short field of the step */
+.document-add { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px dashed var(--field-border); border-radius: var(--radius-small);
+  background: var(--surface); color: var(--text-muted); cursor: pointer; opacity: 0; }
+.document-cell:hover .document-add, .document-add:focus-visible { opacity: 1; }
+.document-add:hover { border-color: var(--accent); color: var(--accent-strong); }
+.document-add:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+@media (hover: none) { .document-add { opacity: 1; } }
+.document-cell[data-image-drop] { background: var(--hover); box-shadow: inset 0 0 0 2px var(--accent); }
+.react-flow__node-step[data-image-drop] { border-radius: var(--radius-ui); outline: 3px dashed var(--accent); outline-offset: 3px; }
+.link-step-row { display: flex; gap: 6px; }
+.link-step-hint { min-height: 17px; margin: 5px 0 0; max-width: 270px; overflow: hidden; font-size: 12px; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.link-step-hint.is-refused { color: var(--danger); }
+
+/* forced colours of the system: shadows and backgrounds are gone, the thumbnail read and the lot of its step are ringed in the colour of a choice, the focus further out */
+@media (forced-colors: active) {
+  .document-thumb[aria-current="true"] img { outline: 2px solid Highlight; outline-offset: 2px; }
+  .document-thumb:focus-visible { outline-offset: 5px; }
+  .document-lot.is-on { outline: 1px solid Highlight; }
+}

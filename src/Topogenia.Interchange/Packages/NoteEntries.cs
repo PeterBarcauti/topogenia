@@ -1,5 +1,5 @@
 // NoteEntries.cs
-// notes.json and attachments.json of the package 2.6 (lot 13, cadrage 5.2): the live notes of the exported maps and the headers of their attachments, each entry absent without its content.
+// notes.json and attachments.json of the packages 2.6 and 2.7 (lot 13, cadrage 5.2; ADR 165): the live notes of the exported maps and the headers of their attachments with their link, each entry absent without its content.
 
 using System.Text.Json.Nodes;
 using Topogenia.Domain.Errors;
@@ -18,7 +18,10 @@ internal sealed record CitedContent(string Sha256, long Bytes, AttachmentMediaTy
 /// code) or a flow (by its two ends). A header of attachment names its map the same way and cites its content by its
 /// mark: the bytes are a binary entry of the package, written once whatever the number of headers that cite them, and
 /// never part of the frozen content of a milestone. An export the version 3.5 reads writes neither entry and counts
-/// what it leaves out.
+/// what it leaves out. Since the format 2.7 (ADR 165) a header may be linked: to a step of its map, named by its code
+/// (<c>step</c>), and with it to a document that step holds, named by its identifier local to the package
+/// (<c>document</c>). A header linked, of the kind <c>document</c>, or beyond the twentieth makes the entry one of the
+/// format 2.7; without any, the entry is the one the 3.6 wrote, byte for byte.
 /// </summary>
 internal static class NoteEntries
 {
@@ -75,7 +78,10 @@ internal static class NoteEntries
             scope.Leave(left => left with { Attachments = left.Attachments + scope.Attachments.Count });
             return null;
         }
-        scope.Mark26();
+        if (scope.Attachments.Count > PackageFormat.AttachmentsOf26Max || scope.Attachments.Any(IsOf27))
+            scope.Mark27();
+        else
+            scope.Mark26();
         var headers = scope.Attachments.Select(attachment => (Rank: MapRank(scope, attachment.MapId), Node: Attachment(scope, people, attachment)))
             .OrderBy(item => item.Rank)
             .ThenBy(item => (string?)item.Node["createdAt"], StringComparer.Ordinal)
@@ -85,6 +91,10 @@ internal static class NoteEntries
             scope.CitedContents[attachment.ContentSha256] = Math.Max(scope.CitedContents.GetValueOrDefault(attachment.ContentSha256), attachment.ContentBytes);
         return new JsonObject { ["attachments"] = new JsonArray([.. headers]) };
     }
+
+    /// <summary>What only a header of the format 2.7 says: a link to a step, to a document, or the kind <c>document</c>.</summary>
+    private static bool IsOf27(MapAttachment attachment) =>
+        attachment.StepId is not null || attachment.DocumentId is not null || attachment.Kind == AttachmentKind.Document;
 
     private static JsonObject Attachment(ExportScope scope, People people, MapAttachment attachment)
     {
@@ -99,6 +109,11 @@ internal static class NoteEntries
             ["widthPx"] = attachment.WidthPx,
             ["heightPx"] = attachment.HeightPx,
         };
+        // The link (format 2.7): the step by its code, as the anchor of a note; the document by its local identifier.
+        if (attachment.StepId is { } stepId)
+            node["step"] = scope.StepCode(stepId) ?? throw new InvalidOperationException($"The step of the attachment {attachment.Id} is not in the package.");
+        if (attachment.DocumentId is { } documentId)
+            node["document"] = scope.LocalId(documentId);
         people.WriteAudit(node, attachment.CreatedAt, attachment.CreatedBy, attachment.UpdatedAt, attachment.UpdatedBy);
         return node;
     }

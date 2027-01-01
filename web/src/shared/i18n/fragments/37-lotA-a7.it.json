@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Documento precedente della fase",
+      "next": "Documento successivo della fase",
+      "fit": "Pagina intera",
+      "side": "Cambiare lato (frecce: spostare)",
+      "size": "Ridimensionare (frecce)",
+      "full": "Schermo intero",
+      "close": "Chiudere (Esc)",
+      "view": "Immagine (frecce: spostare)",
+      "empty": "Nessun documento per questa fase.",
+      "add": "Associare un’immagine…",
+      "failed": "Impossibile leggere l’immagine.",
+      "of_map": "immagine della mappa",
+      "held": "documento da sistemare"
+    }
+  }
+}

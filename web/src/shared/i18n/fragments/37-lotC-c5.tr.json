@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "Okuma daha az doğru olabilir. Yine de gönderebilirsiniz.",
+      "small": "Fotoğraf {{number}} küçük: tahtaya yaklaşın.",
+      "dark": "Fotoğraf {{number}} karanlık: tahtayı aydınlatın.",
+      "blurred": "Fotoğraf {{number}} bulanık: cihazı sabit tutun."
+    }
+  }
+}

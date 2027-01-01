@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "With the documents",
+    "documents": "Documents",
+    "documents_of": "Documents · {{map}}",
+    "fact_step": "Step",
+    "fact_image": "Image",
+    "fact_document": "Document",
+    "map_image": "Image of the map",
+    "held_image": "Image of a document to file",
+    "image_unreadable": "Unreadable image: it could not be written in this PDF.",
+    "reading_image": "Image {{index}} of {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Step document"
+    },
+    "document": {
+      "none": "This step has no document.",
+      "region": "Documents of step {{code}} {{label}}",
+      "previous": "Previous document",
+      "next": "Next document",
+      "close": "Close the document",
+      "position": "{{current}} of {{total}}",
+      "loading": "Reading the image…",
+      "failed": "The image could not be read."
+    }
+  }
+}

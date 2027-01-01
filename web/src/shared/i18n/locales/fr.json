@@ -190,7 +190,17 @@
     "progress": "Avancement",
     "too_many_maps_below": "Plus de {{max}} cartes : ouvrez une carte détaillée plus bas, puis choisissez « {{scope}} ».",
     "too_many_pages_top": "Plus de {{max}} pages : décochez les fiches.",
-    "rules_annex": "Annexe : règles citées"
+    "rules_annex": "Annexe : règles citées",
+    "with_documents": "Avec les documents",
+    "documents": "Documents",
+    "documents_of": "Documents · {{map}}",
+    "fact_step": "Étape",
+    "fact_image": "Image",
+    "fact_document": "Document",
+    "map_image": "Image de la carte",
+    "held_image": "Image d’un document à ranger",
+    "image_unreadable": "Image illisible : elle n’a pas pu être écrite dans ce PDF.",
+    "reading_image": "Image {{index}} sur {{total}}"
   },
   "files": {
     "open": "Ouvrir un fichier…",
@@ -709,7 +719,11 @@
     "ime_typing": "Saisie par conversion",
     "ime_typing_help": "Quand « Saisie par conversion » est allumé, une lettre tapée dans l’étape choisie commence son nom par la conversion. Ce réglage n’allume ni n’éteint la méthode de saisie du système.",
     "notes": "Notes ({{count}})",
-    "notes_help": "Affiche ou masque les notes sur cet appareil. Rien n’est supprimé."
+    "notes_help": "Affiche ou masque les notes sur cet appareil. Rien n’est supprimé.",
+    "workshop": "Atelier",
+    "documents": "Documents",
+    "documents_help": "Affiche ou masque le bandeau des documents sur cet appareil. Rien n’est supprimé.",
+    "notes_none": "Aucune note sur cette carte."
   },
   "menu": {
     "step": "Menu de l’étape",
@@ -865,7 +879,10 @@
       "lever_marque": "retrait de la marque « à vérifier »",
       "joindre_image": "ajout d’image",
       "retirer_image": "retrait d’image",
-      "remplacer_image": "remplacement d’image"
+      "remplacer_image": "remplacement d’image",
+      "lier_image": "lien d’une image à une étape",
+      "associer_image": "image associée à une autre étape",
+      "detailler_photo": "détail rempli depuis une photo"
     }
   },
   "command": {
@@ -1217,6 +1234,18 @@
       "correct": "Corriger la traduction : {{text}}",
       "confirm": "Confirmer la traduction : {{text}}",
       "follows_lane": "Suit le nom du couloir, qui se traduit sur la carte."
+    },
+    "images": {
+      "title": "Images de l’étape",
+      "of": "Images de « {{name}} »",
+      "open": "Ouvrir l’image « {{image}} »",
+      "link": "Lier une image",
+      "link_to": "Lier une image à « {{name}} »",
+      "link_this": "Lier « {{image}} » à « {{name}} »",
+      "choice": "Images de l’étape sans document",
+      "unlink": "Délier « {{image}} » de « {{name}} »",
+      "add": "Ajouter une image",
+      "add_to": "Ajouter une image à « {{name}} »"
     }
   },
   "translations": {
@@ -1505,7 +1534,8 @@
       "other": "Le fournisseur a refusé la demande.",
       "ceiling_refused": "Le fournisseur refuse ce plafond de réponse : le baisser.",
       "invalid_reply": "Le service a répondu, mais pas comme un modèle : vérifier le connecteur, le port et le modèle.",
-      "declined": "Le modèle a refusé de répondre à l’essai."
+      "declined": "Le modèle a refusé de répondre à l’essai.",
+      "account_refused": "Le fournisseur refuse l’accès de ce compte au modèle : cela se règle auprès du fournisseur, pas dans les paramètres de l’IA."
     },
     "save": "Enregistrer",
     "saved": "Paramètres de l’IA enregistrés.",
@@ -1672,7 +1702,8 @@
         "other": "L’échange a échoué : réessayer.",
         "ceiling_refused": "Le fournisseur refuse le plafond de réponse des paramètres de l’IA : l’administrateur doit le baisser.",
         "sheet_unsaved": "Une saisie de fiche n’est pas enregistrée : rien n’est envoyé.",
-        "sheet_lost": "Des notes de cette fiche n’ont pas été enregistrées. Rouvrez la fiche pour les vérifier."
+        "sheet_lost": "Des notes de cette fiche n’ont pas été enregistrées. Rouvrez la fiche pour les vérifier.",
+        "account_refused": "Le fournisseur refuse l’accès de ce compte au modèle : cela se règle auprès du fournisseur, pas dans les paramètres de l’IA."
       },
       "retry": "Réessayer",
       "copy_paste_done_one": "Consigne copiée ({{count}} caractère). Collez-la dans votre IA, puis collez sa réponse ci-dessous.",
@@ -1725,7 +1756,8 @@
         "share": "part des dossiers",
         "headcount": "effectif",
         "value_class": "valeur pour le client",
-        "needs_review": "à vérifier"
+        "needs_review": "à vérifier",
+        "attachment": "images"
       },
       "warnings": {
         "step_kept": "{{code}} est détaillée : elle reste, avec sa carte.",
@@ -1761,7 +1793,9 @@
         "detailed": "étape détaillée",
         "detailed_sheet": "étape détaillée, sa fiche n’est pas reprise",
         "carried": "Les étapes reprises gardent leur fiche et leurs traductions, reportées depuis la carte d’origine.",
-        "ask_admin": "Seul un administrateur crée un projet : téléchargez le .pmap et transmettez-le-lui."
+        "ask_admin": "Seul un administrateur crée un projet : téléchargez le .pmap et transmettez-le-lui.",
+        "images_one": "{{count}} image",
+        "images_other": "{{count}} images"
       },
       "translation": {
         "summary_one": "{{count}} texte traduit en {{language}}, affiché sur la carte.",
@@ -1781,7 +1815,11 @@
       },
       "open_pain_point": "Ouvrir la fiche où figure « {{label}} »",
       "switched_to_copy": "Plus aucune IA n’est appelée : cette demande passe en copier-coller.",
-      "file_read_encoding": "« {{name}} » lu dans le champ ({{encoding}})."
+      "file_read_encoding": "« {{name}} » lu dans le champ ({{encoding}}).",
+      "capture_offer": {
+        "text": "Photo d’un tableau ? La capture d’un tableau garde aussi les notes écrites hors des cases, sur la carte d’un nouveau projet.",
+        "open": "Ouvrir la capture d’un tableau"
+      }
     },
     "report": {
       "request": "Rédige le rapport de la carte.",
@@ -2236,7 +2274,8 @@
       "detail": "Voir le détail",
       "surface": "Revenir à la carte parente",
       "comment": "Commentaire de l’étape",
-      "comment_flow": "Commentaire du relais"
+      "comment_flow": "Commentaire du relais",
+      "document": "Document de l’étape"
     },
     "comment": {
       "label": "Commentaire de présentation : {{step}}",
@@ -2361,6 +2400,16 @@
       "silent_other": "{{count}} phrases ne seront pas lues.",
       "detail": "Certaines phrases ne seront pas lues : leur texte mêle deux langues, un commentaire n’a pas de ligne dans la langue montrée, ou ce poste n’a pas de voix pour leur langue. Le sous-titre restera affiché.",
       "mark": "Cette phrase n’est pas lue."
+    },
+    "document": {
+      "none": "Cette étape n’a pas de document.",
+      "region": "Documents de l’étape {{code}} {{label}}",
+      "previous": "Document précédent",
+      "next": "Document suivant",
+      "close": "Refermer le document",
+      "position": "{{current}} sur {{total}}",
+      "loading": "Lecture de l’image…",
+      "failed": "L’image n’a pas pu être lue."
     }
   },
   "bpmn": {
@@ -2444,7 +2493,9 @@
     "alone_note": "Sans étape seule choisie (sinon, la touche commence son nom)",
     "type_key": "une lettre",
     "search_keys": "Dans la recherche : suivant ; avec Maj, précédent ; Échap ferme",
-    "saved_shared": "Enregistrer un projet relié dans son fichier ; sinon, rappeler que tout est enregistré"
+    "saved_shared": "Enregistrer un projet relié dans son fichier ; sinon, rappeler que tout est enregistré",
+    "notes": "Afficher ou masquer les notes",
+    "documents": "Afficher ou masquer les documents"
   },
   "search": {
     "command_help": "Rechercher dans le projet",
@@ -3077,6 +3128,22 @@
         "model_no_images": "Le modèle configuré ne lit pas les images : en choisir un autre dans les paramètres de l’IA.",
         "next": "Rien n’est créé : réessayez, ou utilisez le copier-coller ci-dessous."
       }
+    },
+    "quality": {
+      "title": "La lecture risque d’être moins bonne. Vous pouvez envoyer quand même.",
+      "small": "Photo {{number}} petite : rapprochez-vous du tableau.",
+      "dark": "Photo {{number}} sombre : éclairez le tableau.",
+      "blurred": "Photo {{number}} floue : tenez l’appareil immobile."
+    },
+    "brief": {
+      "help": "Jusqu’à {{max}} photos du même tableau (JPEG, PNG ou WebP), réduites sur ce poste. Rien ne part avant « Envoyer ».",
+      "details": "Ce qui part d’une photo",
+      "closed": {
+        "no_provider": "Aucun fournisseur d’IA n’est configuré (paramètres de l’IA).",
+        "no_images": "Le fournisseur d’IA configuré ne lit pas les images.",
+        "classification_refused": "Les paramètres de l’IA n’autorisent pas l’envoi d’un projet « {{classification}} »."
+      },
+      "paste_help": "Copiez la consigne, donnez-la avec la photo à l’IA de votre choix, puis collez sa réponse. La photo part chez cette IA ; $t(app.name) n’envoie rien."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "Aucune image jointe à cette carte.",
     "kinds": {
       "photo": "Photo",
-      "diagram": "Schéma"
+      "diagram": "Schéma",
+      "document": "Document"
     },
     "join": {
       "photo": "Joindre une photo…",
@@ -3186,5 +3254,97 @@
     "menu_map": "Enregistrer la carte ouverte (.pmap)…",
     "short_project": "Télécharger (.pmap)…",
     "short_map": "Enregistrer en .pmap…"
+  },
+  "documents": {
+    "strip": "Documents des étapes",
+    "title": "Documents",
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "thumb": "{{name}}, étape {{code}} {{label}}",
+    "thumb_map": "{{name}}, image de la carte",
+    "thumb_held": "{{name}}, document à ranger",
+    "pile_one": "Voir l’image de la colonne",
+    "pile_other": "Voir les {{count}} images de la colonne",
+    "map_lot": "Images de la carte",
+    "tray": "Images de la colonne",
+    "reading": {
+      "previous": "Document précédent de l’étape",
+      "next": "Document suivant de l’étape",
+      "fit": "Page entière",
+      "side": "Changer de côté (flèches : déplacer)",
+      "size": "Redimensionner (flèches)",
+      "full": "Plein écran",
+      "close": "Fermer (Échap)",
+      "view": "Image (flèches : déplacer)",
+      "empty": "Aucun document pour cette étape.",
+      "add": "Associer une image…",
+      "failed": "L’image n’a pas pu être lue.",
+      "of_map": "image de la carte",
+      "held": "document à ranger"
+    },
+    "link": {
+      "associate": "Associer une image…",
+      "menu": "Image « {{name}} »",
+      "open": "Ouvrir",
+      "move": "Changer d’étape…",
+      "to_step": "Associer à une étape…",
+      "also": "Aussi à une autre étape…",
+      "document": "Lier au document « {{name}} »",
+      "no_document": "Délier du document",
+      "detach": "Détacher de l’étape",
+      "remove": "Retirer l’image",
+      "add": "Associer une image à {{code}}",
+      "add_column": "Associer une image à une étape de la colonne",
+      "file": "Image à associer",
+      "titles": {
+        "choose": "Associer une image",
+        "files": "Associer l’image déposée",
+        "move": "Changer d’étape",
+        "also": "Associer aussi à une autre étape"
+      },
+      "step": "Étape",
+      "step_hint": "Code ou numéro : 8, E008",
+      "confirm": "Associer",
+      "unknown": "Aucune étape à ce code.",
+      "without_content": "Cette étape ne peut pas porter d’image.",
+      "screenshot": "Capture d’écran",
+      "done": {
+        "associated_one": "Image associée à {{code}}.",
+        "associated_other": "{{count}} images associées à {{code}}.",
+        "moved": "Image placée sous {{code}}.",
+        "also": "Image associée aussi à {{code}}.",
+        "document": "Image liée au document.",
+        "no_document": "Image déliée du document.",
+        "detached": "Image détachée de son étape.",
+        "removed": "Image retirée."
+      },
+      "stale": "La carte a changé entre-temps et vient d’être relue. Refaites le geste.",
+      "gone": "Cette étape n’est plus sur la carte.",
+      "already": "Cette étape montre déjà cette image."
+    },
+    "map_pile_one": "Voir l’image de la carte",
+    "map_pile_other": "Voir les {{count}} images de la carte"
+  },
+  "photo_detail": {
+    "button": "Détailler depuis une photo",
+    "reason": {
+      "no_step": "Choisissez une seule étape détaillable.",
+      "max_depth": "Niveau maximal atteint : cette étape ne peut pas être détaillée.",
+      "frame_open": "Terminez d’abord le cadre ouvert sur ce détail."
+    },
+    "title": "Détail de « {{label}} » depuis une photo",
+    "warning": "La lecture d’une photo peut se tromper. Relisez l’aperçu avant d’écrire.",
+    "target": "Étape : {{code}} · {{label}}",
+    "lanes": "Couloirs",
+    "lane_matched": "{{name}} : couloir « {{matched}} » de la carte",
+    "lane_new": "{{name}} : nouveau couloir",
+    "lane_review": "à vérifier",
+    "replaced": "Le détail actuel sera remplacé. Étapes : {{steps}} · Cartes : {{maps}} · Notes : {{notes}} · Images : {{images}}. Ctrl+Z le rétablit, depuis la carte de l’étape.",
+    "keep_photo_one": "Garder la photo avec le détail",
+    "keep_photo_other": "Garder les photos avec le détail",
+    "photo_refused": "Décochez la case pour remplir le détail sans la photo.",
+    "fill": "Remplir le détail",
+    "replace": "Remplacer le détail",
+    "done": "Détail rempli. Étapes : {{steps}}. Pour annuler : remontez sur la carte de l’étape ({{up}}), puis {{undo}}."
   }
 }

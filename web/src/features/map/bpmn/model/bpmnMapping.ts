@@ -173,7 +173,7 @@ export class BpmnMapper {
   /** A sequence flow: its label and share as its name, a condition out of a decision or an inclusive gateway. */
   private flow(flow: PmapFlow, id: string, nodeIds: ReadonlyMap<string, string>, steps: readonly PmapStep[]): BpmnFlow {
     const source = steps.find((step) => step.id === flow.source);
-    const name = flowName(flow.label === undefined ? '' : this.text(flow.label, flow.translations).text, flow.share, this.options.t);
+    const name = flowName(flow.label === undefined ? '' : this.text(flow.label, flow.translations).text, flow.share, this.options.t, this.options.language);
     const branching = source?.type === 'decision' || source?.type === 'inclusive';
     const comment = flow.comment === undefined ? '' : this.comment(flow.comment);
     const documentation = comment === '' ? '' : this.options.t('bpmn.doc.field', { label: this.options.t('translations.types.flow_presentation_comment'), value: comment });

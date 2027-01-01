@@ -90,6 +90,19 @@ public sealed partial class SharedLimitRulesTests
     public void The_host_takes_the_translations_of_every_workbook_that_the_page_opens() =>
         Assert.InRange(ProjectTranslationApi.BodyLimit, PmapApi.OpeningLimit, long.MaxValue);
 
+    /// <summary>
+    /// The filling of a detail from a photo sends the answer with the photos it was read on (3.7, lot B): its body takes
+    /// what a capture (the photos) and an opening (the file) take together, 42 MiB, else photos that passed the reading
+    /// would be refused with their answer at the last click.
+    /// </summary>
+    [Fact]
+    public void The_filling_of_a_detail_from_a_photo_takes_the_photos_of_a_capture_and_the_file_of_an_opening_together()
+    {
+        Assert.Equal(AssistantCaptureApi.BodyLimit + PmapApi.OpeningLimit, PhotoDetailApi.BodyLimit);
+        Assert.Equal(42L * 1024 * 1024, PhotoDetailApi.BodyLimit);
+        Assert.Equal((32L * 1024 * 1024, 10L * 1024 * 1024), (AssistantCaptureApi.BodyLimit, PmapApi.OpeningLimit));
+    }
+
     [Fact]
     public void The_quota_of_the_images_of_a_project_is_not_repeated_in_the_page()
     {

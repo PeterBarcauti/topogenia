@@ -67,11 +67,18 @@ export interface Writing extends PhotoSize {
   readonly onPaper: boolean;
 }
 
+/** The pixels of a picture drawn: red, green, blue and alpha of each, row by row. */
+export interface Pixels extends PhotoSize {
+  readonly data: Uint8ClampedArray | Uint8Array;
+}
+
 /** What the browser does for an image: decode it upright, and write it again. A test gives its own. */
 export interface ImageEnv {
   readonly decode: (file: Blob) => Promise<Bitmap>;
   /** The picture drawn and written as asked, or null when the browser writes none; a browser without the format asked writes a PNG, which its type says. */
   readonly encode: (bitmap: Bitmap, writing: Writing) => Promise<Blob | null>;
+  /** The pixels of a picture written, drawn at its own size, for the measures of its quality; null when the browser gives none. A browser without it measures nothing. */
+  readonly pixels?: (blob: Blob, size: PhotoSize) => Promise<Pixels | null>;
 }
 
 const ascii = (bytes: Uint8Array, start: number, length: number): string =>
@@ -171,6 +178,20 @@ export const browserImages: ImageEnv = {
     context.imageSmoothingQuality = 'high';
     context.drawImage(bitmap, 0, 0, writing.width, writing.height);
     return new Promise((resolve) => { canvas.toBlob(resolve, `image/${writing.kind}`, writing.quality); });
+  },
+  pixels: async (blob, size) => {
+    const bitmap = await createImageBitmap(blob);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (context === null) return null;
+      context.drawImage(bitmap, 0, 0, size.width, size.height);
+      return { data: context.getImageData(0, 0, size.width, size.height).data, ...size };
+    } finally {
+      bitmap.close();
+    }
   },
 };
 

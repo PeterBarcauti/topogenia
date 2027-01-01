@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Bilder des Schritts",
+      "of": "Bilder von „{{name}}“",
+      "open": "Bild „{{image}}“ öffnen",
+      "link": "Bild verknüpfen",
+      "link_to": "Bild mit „{{name}}“ verknüpfen",
+      "link_this": "„{{image}}“ mit „{{name}}“ verknüpfen",
+      "choice": "Bilder des Schritts ohne Dokument",
+      "unlink": "Verknüpfung von „{{image}}“ mit „{{name}}“ aufheben",
+      "add": "Bild hinzufügen",
+      "add_to": "Bild zu „{{name}}“ hinzufügen"
+    }
+  }
+}

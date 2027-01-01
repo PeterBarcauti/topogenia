@@ -1,5 +1,5 @@
 // captures.ts
-// The captures of the user manual, in the language MANUEL_LANG names (the interface, its sample and the texts of its file in texts/): the home page, a new project and a proposal of the assistant on its empty map, the sample project (map, menus, sheet, RACI, the route of a flow, detailed map, value stream, the layer Analyse of the Makigami), the dialogs of the header and of the File menu, a collection of the gallery; the screens of the 3.5 (ends of a flow, guided tour, BPMN documents, before and after, milestones and comparison, rules, shared file); those of the 3.6 (translations, notes, images joined, exports of an annotated map, whiteboard); a capture that fails is noted and the run goes on.
+// The captures of the user manual, in the language MANUEL_LANG names (the interface, its sample and the texts of its file in texts/): the home page, a new project and a proposal of the assistant on its empty map, the sample project (map, menus, sheet, RACI, the route of a flow, detailed map, value stream, the layer Analyse of the Makigami), the dialogs of the header and of the File menu, a collection of the gallery; the screens of the 3.5 (ends of a flow, guided tour, BPMN documents, before and after, milestones and comparison, rules, shared file); those of the 3.6 (translations, notes, images joined, exports of an annotated map, whiteboard); those of the 3.7 (strip of the documents, reading window, menu of a thumbnail, detail from a photo, images in a sheet); a capture that fails is noted and the run goes on.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -7,14 +7,16 @@ import type { Locator, Page } from '@playwright/test';
 import type { Api } from '../../e2e/support/api.ts';
 import { fileEntry } from '../../e2e/support/file-menu.ts';
 import { expect, stepOf, test } from '../../e2e/support/journey.ts';
+import { middleOfFlow } from '../../e2e/support/map-editing.ts';
 import { improvementSheet, scenes36 } from './scenes-36.ts';
+import { scenes37 } from './scenes-37.ts';
 import { flowEnds, mapScreens } from './scenes-map.ts';
 import { beforeAfter, milestonesOfSample, projectOf } from './scenes-milestones.ts';
 import { rules } from './scenes-rules.ts';
 import { sharedFile } from './scenes-sharing.ts';
 import { capture, failures, FOLDER, mapIdOf, restPointer, settled, shot, wholeDialog, zoomIn, zoomOut } from './shots.ts';
 import type { Zone } from './shots.ts';
-import { ANALYSIS, code, compliantFlow, label, LANGUAGE, PROPOSAL, PURCHASE_NAME, SAMPLE, TARGET, TEXTS } from './texts.ts';
+import { ANALYSIS, code, compliantFlow, flowOf, label, LANGUAGE, PROPOSAL, PURCHASE_NAME, SAMPLE, TARGET, TEXTS } from './texts.ts';
 
 /** The code of the small project of purchases: the one the form proposed from its name (capture 02). */
 let purchase = '';
@@ -148,7 +150,8 @@ async function sampleMap(page: Page): Promise<void> {
   await capture(page, '15-raci', async () => {
     await page.getByTestId('ribbon-raci').click();
     await shot(page, '15-raci-calque');
-    await stepOf(page, code(2)).click();
+    // The step the manual names: its lane in R, the letters of the other lanes, the S of the sample on the one lane that bears it.
+    await stepOf(page, code(4)).click();
     await expect(page.getByTestId('raci-panel')).toBeVisible();
     await shot(page, '16-raci-panneau');
     await page.keyboard.press('Escape');
@@ -161,22 +164,11 @@ async function sampleMap(page: Page): Promise<void> {
   });
 }
 
-/** The middle of the third flow drawn, on the screen: where a click chooses it. */
-async function middleOfFlow(page: Page): Promise<{ x: number; y: number }> {
-  return page.locator('[data-testid^="rf__edge-"] path.react-flow__edge-path').nth(2).evaluate((path) => {
-    const line = path as SVGPathElement;
-    const point = line.getPointAtLength(line.getTotalLength() / 2);
-    const matrix = line.getScreenCTM();
-    if (matrix === null) throw new Error('The flow is not drawn');
-    return { x: point.x * matrix.a + matrix.e, y: point.y * matrix.d + matrix.f };
-  });
-}
-
 /**
  * The handles of the flow from the first step to the second, its departure dragged onto the top of its step, the flow
  * drawn as it would be, framed around the two steps; then the menu of an exit of the decision (captures 31 and 32, ADR 091).
  */
-async function flowRoute(page: Page): Promise<void> {
+async function flowRoute(page: Page, api: Api): Promise<void> {
   await capture(page, '31-trace-poignees', async () => {
     // Closer, then the view taken back to the top left of the map, where the first two steps are.
     await zoomIn(page, 2);
@@ -209,7 +201,8 @@ async function flowRoute(page: Page): Promise<void> {
   });
 
   await capture(page, '32-menu-fleche', async () => {
-    const middle = await middleOfFlow(page);
+    // The exit « no » of the decision, found by its two ends (E003 to E008): the order the flows are drawn in follows the cells of their steps.
+    const middle = await middleOfFlow(page, flowOf(await api.map(mapIdOf(page)), code(3), code(8)).id);
     await page.mouse.click(middle.x, middle.y, { button: 'right' });
     await expect(page.getByRole('menu').first()).toBeVisible();
     await shot(page, '32-menu-fleche', undefined, true);
@@ -280,7 +273,8 @@ async function analysis(page: Page): Promise<void> {
     await page.getByTestId('sheet-fold-outputs').click(); // a sheet opens folded (essai J10): the click waits for it, then unfolds its outputs
     await page.getByTestId('sheet-outputs').locator('[data-testid$="-edit"]').first().click();
     await expect(page.getByTestId('document-form-medium')).toBeVisible();
-    await page.getByTestId('document-form-medium').scrollIntoViewIfNeeded();
+    await aboveFoot(page.getByTestId('document-form-save'));
+    await expect.poll(() => clearOfFoot(page.getByTestId('document-form-medium'))).toBe(true);
     await shot(page, '40-document-support');
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
@@ -395,6 +389,32 @@ async function settingsAndAccount(page: Page): Promise<void> {
     await expect(page.getByTestId('account-menu-quit')).toBeVisible();
     await shot(page, '29-menu-compte', undefined, true);
     await page.keyboard.press('Escape');
+  });
+}
+
+/**
+ * Places the bottom of an element of a side panel a little above the foot of that panel, which stays over its last
+ * lines: an element the browser holds for visible at the very bottom of the panel would be hidden behind the foot.
+ */
+async function aboveFoot(target: Locator): Promise<void> {
+  await target.evaluate((element) => {
+    let scroller: HTMLElement | null = element.parentElement;
+    while (scroller !== null && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    if (scroller === null) return;
+    const foot = element.closest('.side-panel')?.querySelector('.side-panel-foot');
+    const edge = foot?.getBoundingClientRect().top ?? scroller.getBoundingClientRect().bottom;
+    scroller.scrollTop += Math.ceil(element.getBoundingClientRect().bottom - edge + 16);
+  });
+}
+
+/** Whether an element of a side panel is whole between the head and the foot of that panel. */
+async function clearOfFoot(target: Locator): Promise<boolean> {
+  return target.evaluate((element) => {
+    const panel = element.closest('.side-panel');
+    const box = element.getBoundingClientRect();
+    const top = panel?.querySelector('.side-panel-head')?.getBoundingClientRect().bottom ?? 0;
+    const bottom = panel?.querySelector('.side-panel-foot')?.getBoundingClientRect().top ?? window.innerHeight;
+    return box.height > 0 && box.top >= top && box.bottom <= bottom;
   });
 }
 
@@ -523,7 +543,7 @@ test('the captures of the manual', async ({ page, api, context }) => {
 
   await firstProject(page);
   await sampleMap(page);
-  await flowRoute(page);
+  await flowRoute(page, api);
   await flowEnds(page, api);
   await detailAndStream(page);
   await analysis(page);
@@ -532,7 +552,7 @@ test('the captures of the manual', async ({ page, api, context }) => {
   await menusAndSettings(page);
   await settingsAndAccount(page);
   await homeDialogs(page);
-  // The scenarios that change the projects come last: the target state, its milestones, those of the sample, the rules, the shared file; then those of the 3.6, on a fresh sample.
+  // The scenarios that change the projects come last: the target state, its milestones, those of the sample, the rules, the shared file; then those of the 3.6, on a fresh sample, and those of the 3.7, on another.
   await targetState(page, api);
   await beforeAfter(page, api);
   await improvementSheet(page);
@@ -540,6 +560,7 @@ test('the captures of the manual', async ({ page, api, context }) => {
   await rules(page);
   await sharedFile(page, api, purchase);
   await scenes36(page, api);
+  await scenes37(page, api);
 
   writeFileSync(join(FOLDER, 'echecs.txt'), failures.length === 0 ? 'aucun\n' : `${failures.join('\n')}\n`, 'utf8');
   // A capture missing makes the run red: the folders of the manual are then not replaced (harnais, series F).

@@ -217,6 +217,12 @@ describe('the fields a change touches, as the language of the interface lists th
     expect(await fieldsShown()).toBe('libellé, couloir, fiche');
   });
 
+  it('the images of a step, a field of the 3.7 (lot A), are named as the others', async () => {
+    await proposed(true, { ...touching, changes: touching.changes.map((change) => ({ ...change, fields: ['label', 'attachment'] })) });
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    expect((await screen.findByTestId('assistant-changes')).querySelector('.change-fields')?.textContent).toBe('libellé, images');
+  });
+
   it('in Japanese by the ideographic comma alone', async () => {
     await loadLanguage('ja');
     await i18next.changeLanguage('ja');
@@ -240,6 +246,15 @@ describe('a proposal that changes the level of steps', () => {
     expect(card).toHaveTextContent('1 étape de la carte et de ses niveaux ne sera pas dans le nouveau projet');
     expect(screen.queryByTestId('assistant-apply')).not.toBeInTheDocument();
     expect(card).toHaveTextContent('Seul un administrateur crée un projet');
+  });
+
+  it('says the images a step left out takes with it (3.7, lot A), and nothing for a step without image', async () => {
+    // The count the host gives since the 3.7, beside what the contract of this tree names.
+    const withImages = { code: 'VIS-E007', label: 'Contrôler', detailed: false, has_sheet: false, attachments: 2 };
+    await proposed(true, { ...flat, missing: [...flat.missing, withImages] });
+    await userEvent.click(screen.getByTestId('assistant-preview'));
+    const lost = within(await screen.findByTestId('assistant-new-project-missing')).getAllByTestId('assistant-new-project-images');
+    expect(lost.map((line) => [line.parentElement?.textContent, line.textContent])).toEqual([['VIS-E007Contrôler2 images', '2 images']]);
   });
 
   it('opens as a new project for an administrator, with its map of origin', async () => {

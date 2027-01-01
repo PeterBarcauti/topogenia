@@ -56,7 +56,7 @@ test('the departure dragged onto the top of its step is kept after a reload, und
   await page.reload();
   await expect(stepOf(page, 'TRC-E001')).toBeVisible();
   await expect.poll(top).toBe(true);
-  await page.locator('.react-flow__pane').click({ position: { x: 900, y: 500 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 900, y: 350 } });
   await page.keyboard.press('Control+z');
   await expect.poll(async () => (await flowOf(api, mapId, flowId)).route ?? null).toBeNull();
   await expect.poll(top).toBe(false);

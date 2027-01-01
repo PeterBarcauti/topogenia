@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "capture_offer": {
+        "text": "¿Foto de una pizarra? La captura de una pizarra conserva también las notas escritas fuera de las casillas, en el mapa de un proyecto nuevo.",
+        "open": "Abrir la captura de una pizarra"
+      }
+    }
+  }
+}

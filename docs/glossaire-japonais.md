@@ -279,6 +279,20 @@ Liste close : une forme refusée trouvée hors de ces clés, ou une clé qui ne 
 | 写真 | ui:capture.direct.file.heic | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
 | 写真 | ui:capture.direct.file.too_heavy | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
 | 写真 | ui:capture.direct.file.too_many | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:capture.quality.small | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:capture.quality.dark | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:capture.quality.blurred | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:assistant.panel.capture_offer.text | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:assistant.panel.capture_offer.open | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:photo_detail.button | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:photo_detail.title | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:photo_detail.warning | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:photo_detail.keep_photo_other | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:photo_detail.photo_refused | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:history.actions.detailler_photo | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:capture.brief.help | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:capture.brief.details | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
+| 写真 | ui:capture.brief.paste_help | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |
 | 写真 | ui:attachments.kinds.photo | la photographie jointe à une carte, pas un instantané figé (ligne 49) |
 | 写真 | ui:attachments.join.photo | la photographie jointe à une carte, pas un instantané figé (ligne 49) |
 | 写真 | err:IA_PHOTO_TROP_GRANDE | la photographie d'un tableau blanc, pas un instantané figé (ligne 49) |

@@ -114,8 +114,8 @@ export interface PlayingSound {
   readonly stop: () => void;
 }
 
-/** Plays a WAV and tells when it ended or failed: the browser, a fake in the tests. */
-export type SoundPlayer = (wav: ArrayBuffer, ended: (failed: boolean) => void) => PlayingSound;
+/** Plays a WAV and tells when it ended or failed, and when it starts, how many seconds it lasts: the browser, a fake in the tests. */
+export type SoundPlayer = (wav: ArrayBuffer, ended: (failed: boolean) => void, started?: (seconds: number) => void) => PlayingSound;
 
 /** The one audio context of the page, made at the first sound: a browser bounds how many a page may open. */
 let context: AudioContext | null = null;
@@ -125,7 +125,7 @@ let context: AudioContext | null = null;
  * address: the content security policy of the product allows no media but its own files (`default-src 'self'`), and
  * such an element stays silent (3.6, lot 12, found at the first trial by ear).
  */
-export const browserPlayer: SoundPlayer = (wav, ended) => {
+export const browserPlayer: SoundPlayer = (wav, ended, started) => {
   let over = false;
   let source: AudioBufferSourceNode | null = null;
   const finish = (failed: boolean, tell: boolean) => {
@@ -156,6 +156,7 @@ export const browserPlayer: SoundPlayer = (wav, ended) => {
       finish(false, true);
     };
     source.start();
+    started?.(sound.duration);
   };
   play().catch(() => {
     finish(true, true);
@@ -182,7 +183,7 @@ export interface SentenceReading {
    * nothing. `ahead`, the sentence that follows, is asked once the sentence said is obtained, never before: the host makes
    * one sentence at a time and bounds each from the moment it is asked, the wait included.
    */
-  readonly say: (asked: SentenceAsked, ended: (failed: boolean) => void, ahead?: SentenceAsked) => () => void;
+  readonly say: (asked: SentenceAsked, ended: (failed: boolean) => void, ahead?: SentenceAsked, started?: (seconds: number) => void) => () => void;
   /** How many sentences in a row could not be said; none once a sentence is said. */
   readonly failures: () => number;
   /** Asks a sentence ahead; a failure is kept silent and asked again when the sentence is said. */
@@ -246,7 +247,7 @@ export function createSentenceReading(mapId: string, source: SentenceSource, pla
   let failures = 0;
   return {
     failures: () => failures,
-    say(asked, told, ahead) {
+    say(asked, told, ahead, started) {
       const ended = (failed: boolean) => {
         failures = failed ? failures + 1 : 0;
         told(failed);
@@ -263,6 +264,8 @@ export function createSentenceReading(mapId: string, source: SentenceSource, pla
         // The bytes are copied: the player may consume them, and the sentence may be said again.
         playing = play(wav.slice(0), (failed) => {
           if (live) ended(failed);
+        }, (seconds) => {
+          if (live) started?.(seconds);
         });
         if (ahead !== undefined) obtain(ahead).sound.catch(() => undefined);
       };

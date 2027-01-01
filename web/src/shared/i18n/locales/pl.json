@@ -696,7 +696,11 @@
     "ime_typing": "Wprowadzanie z konwersją",
     "ime_typing_help": "Gdy „Wprowadzanie z konwersją” jest włączone, litera wpisana w wybranym kroku zaczyna jego nazwę przez konwersję. To ustawienie nie włącza ani nie wyłącza metody wprowadzania systemu.",
     "notes": "Notatki ({{count}})",
-    "notes_help": "Pokazuje lub ukrywa notatki na tym urządzeniu. Nic nie jest usuwane."
+    "notes_help": "Pokazuje lub ukrywa notatki na tym urządzeniu. Nic nie jest usuwane.",
+    "workshop": "Warsztat",
+    "documents": "Dokumenty",
+    "documents_help": "Pokazuje lub ukrywa pasek dokumentów na tym urządzeniu. Nic nie jest usuwane.",
+    "notes_none": "Brak notatek na tej mapie."
   },
   "menu": {
     "step": "Menu kroku",
@@ -856,7 +860,10 @@
       "lever_marque": "usunięcie oznaczenia „do sprawdzenia”",
       "joindre_image": "dodanie obrazu",
       "retirer_image": "usunięcie obrazu",
-      "remplacer_image": "zastąpienie obrazu"
+      "remplacer_image": "zastąpienie obrazu",
+      "lier_image": "powiązanie obrazu z krokiem",
+      "associer_image": "obraz pokazany także przy innym kroku",
+      "detailler_photo": "uszczegółowienie wypełnione ze zdjęcia"
     }
   },
   "command": {
@@ -1234,6 +1241,18 @@
       "correct": "Popraw tłumaczenie: {{text}}",
       "confirm": "Potwierdź tłumaczenie: {{text}}",
       "follows_lane": "Podąża za nazwą toru, którą tłumaczy się na mapie."
+    },
+    "images": {
+      "title": "Obrazy kroku",
+      "of": "Obrazy dokumentu „{{name}}”",
+      "open": "Otwórz obraz „{{image}}”",
+      "link": "Powiąż obraz",
+      "link_to": "Powiąż obraz z dokumentem „{{name}}”",
+      "link_this": "Powiąż „{{image}}” z dokumentem „{{name}}”",
+      "choice": "Obrazy kroku bez dokumentu",
+      "unlink": "Usuń powiązanie „{{image}}” z dokumentem „{{name}}”",
+      "add": "Dodaj obraz",
+      "add_to": "Dodaj obraz do dokumentu „{{name}}”"
     }
   },
   "translations": {
@@ -1558,7 +1577,8 @@
       "other": "Dostawca odrzucił żądanie.",
       "ceiling_refused": "Dostawca odrzuca ten limit odpowiedzi: zmniejsz go.",
       "invalid_reply": "Usługa odpowiedziała, ale nie tak jak model: sprawdź łącznik, port i model.",
-      "declined": "Model odmówił odpowiedzi na test."
+      "declined": "Model odmówił odpowiedzi na test.",
+      "account_refused": "Dostawca odmawia temu kontu dostępu do modelu: tę sprawę załatwia się u dostawcy, nie w ustawieniach AI."
     },
     "save": "Zapisz",
     "saved": "Ustawienia AI zapisane.",
@@ -1747,7 +1767,8 @@
         "other": "Wymiana nie powiodła się: spróbuj ponownie.",
         "ceiling_refused": "Dostawca odrzuca limit odpowiedzi z ustawień AI: administrator musi go zmniejszyć.",
         "sheet_unsaved": "Wpis w karcie nie jest zapisany: nic nie zostaje wysłane.",
-        "sheet_lost": "Część notatek tej karty nie została zapisana. Otwórz kartę ponownie, aby je sprawdzić."
+        "sheet_lost": "Część notatek tej karty nie została zapisana. Otwórz kartę ponownie, aby je sprawdzić.",
+        "account_refused": "Dostawca odmawia temu kontu dostępu do modelu: tę sprawę załatwia się u dostawcy, nie w ustawieniach AI."
       },
       "retry": "Spróbuj ponownie",
       "copy_paste_done_one": "Prompt skopiowany ({{count}} znak). Wklej go do swojej AI, a potem wklej jej odpowiedź poniżej.",
@@ -1804,7 +1825,8 @@
         "share": "udział spraw",
         "headcount": "obsada",
         "value_class": "wartość dla klienta",
-        "needs_review": "do sprawdzenia"
+        "needs_review": "do sprawdzenia",
+        "attachment": "obrazy"
       },
       "warnings": {
         "step_kept": "{{code}} jest uszczegółowiony: pozostaje razem ze swoją mapą.",
@@ -1842,7 +1864,11 @@
         "detailed": "krok uszczegółowiony",
         "detailed_sheet": "krok uszczegółowiony, jego karta nie zostaje zachowana",
         "carried": "Przeniesione kroki zachowują swoje karty i tłumaczenia z mapy źródłowej.",
-        "ask_admin": "Tylko administrator tworzy projekty: pobierz plik .pmap i przekaż go administratorowi."
+        "ask_admin": "Tylko administrator tworzy projekty: pobierz plik .pmap i przekaż go administratorowi.",
+        "images_one": "{{count}} obraz",
+        "images_few": "{{count}} obrazy",
+        "images_many": "{{count}} obrazów",
+        "images_other": "{{count}} obrazu"
       },
       "translation": {
         "summary_one": "{{count}} tekst przetłumaczony ({{language}}), widoczny na mapie.",
@@ -1868,7 +1894,11 @@
       },
       "open_pain_point": "Otwórz kartę, na której jest „{{label}}”",
       "switched_to_copy": "Żadna AI nie jest już wywoływana: ta prośba przechodzi na kopiuj-wklej.",
-      "file_read_encoding": "Wczytano „{{name}}” do pola ({{encoding}})."
+      "file_read_encoding": "Wczytano „{{name}}” do pola ({{encoding}}).",
+      "capture_offer": {
+        "text": "Zdjęcie tablicy? Przechwytywanie tablicy zachowuje też notatki zapisane poza polami, na mapie nowego projektu.",
+        "open": "Otwórz przechwytywanie tablicy"
+      }
     },
     "report": {
       "request": "Napisz raport tej mapy.",
@@ -2331,7 +2361,8 @@
       "detail": "Pokaż mapę szczegółową",
       "surface": "Wróć do mapy nadrzędnej",
       "comment": "Komentarz do kroku",
-      "comment_flow": "Komentarz do przekazania"
+      "comment_flow": "Komentarz do przekazania",
+      "document": "Dokument kroku"
     },
     "comment": {
       "label": "Komentarz do prezentacji: {{step}}",
@@ -2476,6 +2507,16 @@
       "silent_other": "{{count}} zdania nie zostanie przeczytane na głos.",
       "detail": "Niektóre zdania nie zostaną przeczytane na głos: ich tekst łączy dwa języki, komentarz nie ma wiersza w wyświetlanym języku albo ten komputer nie ma głosu dla ich języka. Napisy pozostaną widoczne na ekranie.",
       "mark": "To zdanie nie jest czytane na głos."
+    },
+    "document": {
+      "none": "Ten krok nie ma dokumentu.",
+      "region": "Dokumenty kroku {{code}} {{label}}",
+      "previous": "Poprzedni dokument",
+      "next": "Następny dokument",
+      "close": "Zamknij dokument",
+      "position": "{{current}} z {{total}}",
+      "loading": "Wczytywanie obrazu…",
+      "failed": "Nie udało się odczytać obrazu."
     }
   },
   "bpmn": {
@@ -2559,7 +2600,9 @@
     "alone_note": "Bez pojedynczo wybranego kroku (inaczej klawisz zaczyna jego nazwę)",
     "type_key": "litera",
     "search_keys": "W wyszukiwaniu: następny; z Shift poprzedni; Esc zamyka",
-    "saved_shared": "Zapisz połączony projekt w jego pliku; w przeciwnym razie przypomnij, że wszystko jest zapisane"
+    "saved_shared": "Zapisz połączony projekt w jego pliku; w przeciwnym razie przypomnij, że wszystko jest zapisane",
+    "notes": "Pokaż lub ukryj notatki",
+    "documents": "Pokaż lub ukryj dokumenty"
   },
   "search": {
     "command_help": "Szukaj w projekcie",
@@ -2660,7 +2703,17 @@
     "progress": "Postęp",
     "too_many_maps_below": "Więcej niż {{max}} map: otwórz mapę szczegółową niższego poziomu, a następnie wybierz „{{scope}}”.",
     "too_many_pages_top": "Więcej niż {{max}} stron: odznacz karty.",
-    "rules_annex": "Załącznik: przywołane reguły"
+    "rules_annex": "Załącznik: przywołane reguły",
+    "with_documents": "Z dokumentami",
+    "documents": "Dokumenty",
+    "documents_of": "Dokumenty · {{map}}",
+    "fact_step": "Krok",
+    "fact_image": "Obraz",
+    "fact_document": "Dokument",
+    "map_image": "Obraz mapy",
+    "held_image": "Obraz dokumentu do przypisania",
+    "image_unreadable": "Obraz nieczytelny: nie udało się zapisać go w tym pliku PDF.",
+    "reading_image": "Obraz {{index}} z {{total}}"
   },
   "rules": {
     "status": {
@@ -2953,7 +3006,7 @@
     "webm_fallback": "Kodowanie MP4 (H.264) jest niedostępne na tym komputerze: wideo zostanie zapisane jako WebM (.webm).",
     "unsupported": "Ta przeglądarka nie ma zgodnego kodera wideo.",
     "failed": "Generowanie wideo przerwał błąd kodera.",
-    "progress": "Generowanie w toku: {{percent}} % ({{current}} / {{total}} obrazów)",
+    "progress": "Generowanie w toku: {{percent}}% ({{current}} / {{total}} obrazów)",
     "voice": {
       "label": "Z głosem",
       "hint": "Głos systemu Windows wybrany do prezentacji: {{name}}.",
@@ -3241,6 +3294,22 @@
         "model_no_images": "Skonfigurowany model nie odczytuje obrazów: wybierz inny w ustawieniach AI.",
         "next": "Nic nie zostało utworzone: spróbuj ponownie lub użyj opcji kopiuj-wklej poniżej."
       }
+    },
+    "quality": {
+      "title": "Odczyt może być mniej dokładny. Mimo to można wysłać.",
+      "small": "Zdjęcie {{number}} jest małe: podejdź bliżej tablicy.",
+      "dark": "Zdjęcie {{number}} jest ciemne: oświetl tablicę.",
+      "blurred": "Zdjęcie {{number}} jest nieostre: trzymaj urządzenie nieruchomo."
+    },
+    "brief": {
+      "help": "Do {{max}} zdjęć tej samej tablicy (JPEG, PNG lub WebP), zmniejszanych na tym komputerze. Nic nie jest wysyłane przed kliknięciem „Wyślij”.",
+      "details": "Co jest wysyłane ze zdjęcia",
+      "closed": {
+        "no_provider": "Nie skonfigurowano dostawcy AI (ustawienia AI).",
+        "no_images": "Skonfigurowany dostawca AI nie odczytuje obrazów.",
+        "classification_refused": "Ustawienia AI nie zezwalają na wysłanie projektu o klasyfikacji „{{classification}}”."
+      },
+      "paste_help": "Skopiuj prompt, przekaż go ze zdjęciem wybranej AI, a następnie wklej jej odpowiedź. Zdjęcie trafia do tej AI; aplikacja $t(app.name) niczego nie wysyła."
     }
   },
   "note_export": {
@@ -3320,7 +3389,8 @@
     "none": "Do tej mapy nie dołączono żadnego obrazu.",
     "kinds": {
       "photo": "Zdjęcie",
-      "diagram": "Schemat"
+      "diagram": "Schemat",
+      "document": "Dokument"
     },
     "join": {
       "photo": "Dołącz zdjęcie…",
@@ -3382,5 +3452,107 @@
     "menu_map": "Zapisz otwartą mapę (.pmap)…",
     "short_project": "Pobierz (.pmap)…",
     "short_map": "Zapisz jako .pmap…"
+  },
+  "documents": {
+    "strip": "Dokumenty kroków",
+    "title": "Dokumenty",
+    "count_one": "{{count}} obraz",
+    "count_few": "{{count}} obrazy",
+    "count_many": "{{count}} obrazów",
+    "count_other": "{{count}} obrazu",
+    "thumb": "{{name}}, krok {{code}} {{label}}",
+    "thumb_map": "{{name}}, obraz mapy",
+    "thumb_held": "{{name}}, dokument do przypisania",
+    "pile_one": "Zobacz obraz kolumny",
+    "pile_few": "Zobacz {{count}} obrazy kolumny",
+    "pile_many": "Zobacz {{count}} obrazów kolumny",
+    "pile_other": "Zobacz {{count}} obrazu kolumny",
+    "map_lot": "Obrazy mapy",
+    "tray": "Obrazy kolumny",
+    "reading": {
+      "previous": "Poprzedni dokument kroku",
+      "next": "Następny dokument kroku",
+      "fit": "Cała strona",
+      "side": "Przenieś na drugą stronę (strzałki: przesuwanie)",
+      "size": "Zmień rozmiar (strzałki)",
+      "full": "Pełny ekran",
+      "close": "Zamknij (Esc)",
+      "view": "Obraz (strzałki: przesuwanie)",
+      "empty": "Brak dokumentu dla tego kroku.",
+      "add": "Przypisz obraz…",
+      "failed": "Nie udało się odczytać obrazu.",
+      "of_map": "obraz mapy",
+      "held": "dokument do przypisania"
+    },
+    "link": {
+      "associate": "Przypisz obraz…",
+      "menu": "Obraz „{{name}}”",
+      "open": "Otwórz",
+      "move": "Zmień krok…",
+      "to_step": "Przypisz do kroku…",
+      "also": "Także do innego kroku…",
+      "document": "Powiąż z dokumentem „{{name}}”",
+      "no_document": "Usuń powiązanie z dokumentem",
+      "detach": "Odłącz od kroku",
+      "remove": "Usuń obraz",
+      "add": "Przypisz obraz do kroku {{code}}",
+      "add_column": "Przypisz obraz do kroku w kolumnie",
+      "file": "Obraz do przypisania",
+      "titles": {
+        "choose": "Przypisz obraz",
+        "files": "Przypisz upuszczony obraz",
+        "move": "Zmień krok",
+        "also": "Przypisz także do innego kroku"
+      },
+      "step": "Krok",
+      "step_hint": "Kod lub numer: 8, E008",
+      "confirm": "Przypisz",
+      "unknown": "Brak kroku o tym kodzie.",
+      "without_content": "Ten krok nie może zawierać obrazu.",
+      "screenshot": "Zrzut ekranu",
+      "done": {
+        "associated_one": "Przypisano obraz do kroku {{code}}.",
+        "associated_few": "Przypisano {{count}} obrazy do kroku {{code}}.",
+        "associated_many": "Przypisano {{count}} obrazów do kroku {{code}}.",
+        "associated_other": "Przypisano {{count}} obrazu do kroku {{code}}.",
+        "moved": "Przeniesiono obraz do kroku {{code}}.",
+        "also": "Przypisano obraz także do kroku {{code}}.",
+        "document": "Powiązano obraz z dokumentem.",
+        "no_document": "Usunięto powiązanie obrazu z dokumentem.",
+        "detached": "Odłączono obraz od kroku.",
+        "removed": "Usunięto obraz."
+      },
+      "stale": "Mapa zmieniła się w międzyczasie i została właśnie odczytana ponownie. Powtórz działanie.",
+      "gone": "Tego kroku nie ma już na mapie.",
+      "already": "Ten krok już pokazuje ten obraz."
+    },
+    "map_pile_one": "Zobacz obraz mapy",
+    "map_pile_few": "Zobacz {{count}} obrazy mapy",
+    "map_pile_many": "Zobacz {{count}} obrazów mapy",
+    "map_pile_other": "Zobacz {{count}} obrazu mapy"
+  },
+  "photo_detail": {
+    "button": "Uszczegółów ze zdjęcia",
+    "reason": {
+      "no_step": "Wybierz pojedynczy krok, który można uszczegółowić.",
+      "max_depth": "Osiągnięto maksymalny poziom: tego kroku nie można uszczegółowić.",
+      "frame_open": "Najpierw zakończ otwartą ramkę w tym uszczegółowieniu."
+    },
+    "title": "Uszczegółowienie kroku „{{label}}” ze zdjęcia",
+    "warning": "Odczyt ze zdjęcia może zawierać błędy. Sprawdź podgląd przed zapisaniem.",
+    "target": "Krok: {{code}} · {{label}}",
+    "lanes": "Tory",
+    "lane_matched": "{{name}}: tor „{{matched}}” z mapy",
+    "lane_new": "{{name}}: nowy tor",
+    "lane_review": "do sprawdzenia",
+    "replaced": "Bieżące uszczegółowienie zostanie zastąpione. Kroki: {{steps}} · Mapy: {{maps}} · Notatki: {{notes}} · Obrazy: {{images}}. Ctrl+Z przywraca je z poziomu mapy kroku.",
+    "keep_photo_one": "Zachowaj zdjęcie z uszczegółowieniem",
+    "keep_photo_few": "Zachowaj zdjęcia z uszczegółowieniem",
+    "keep_photo_many": "Zachowaj zdjęcia z uszczegółowieniem",
+    "keep_photo_other": "Zachowaj zdjęcia z uszczegółowieniem",
+    "photo_refused": "Odznacz pole, aby wypełnić uszczegółowienie bez zdjęcia.",
+    "fill": "Wypełnij uszczegółowienie",
+    "replace": "Zastąp uszczegółowienie",
+    "done": "Uszczegółowienie wypełnione. Kroki: {{steps}}. Aby cofnąć: przejdź wyżej do mapy kroku ({{up}}), a następnie {{undo}}."
   }
 }

@@ -21,6 +21,7 @@ namespace Topogenia.Host.Tests.Server;
 /// SQL Server only: the roles exist in the server mode alone (ADR 032). Without this proof, the journeys played as the
 /// role would stay green the day the host opens its connections as the owner again.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class ApplicationRoleRefusalTests
 {
     private const int PermissionDenied = 229;

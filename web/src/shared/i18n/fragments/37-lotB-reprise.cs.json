@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Až {{max}} fotografií téže tabule (JPEG, PNG nebo WebP), zmenšených na tomto počítači. Před kliknutím na „Odeslat“ nic neodchází.",
+      "details": "Co z fotografie odchází",
+      "closed": {
+        "no_provider": "Není nastaven žádný poskytovatel AI (nastavení AI).",
+        "no_images": "Nastavený poskytovatel AI nečte obrázky.",
+        "classification_refused": "Nastavení AI neumožňuje odeslat projekt s klasifikací „{{classification}}“."
+      },
+      "paste_help": "Zkopírujte zadání, předejte je s fotografií zvolené AI a poté vložte její odpověď. Fotografie odchází této AI; $t(app.name) nic neodesílá."
+    }
+  }
+}

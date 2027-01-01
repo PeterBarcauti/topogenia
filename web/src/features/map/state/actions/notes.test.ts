@@ -160,7 +160,7 @@ describe('the images joined (cadrage 2.10)', () => {
       'GET /api/attachments/i1/content': [{ text: 'octets' }, { refused: 409, code: 'PIECE_JOINTE_ILLISIBLE', message: 'L’image i1.png est illisible.' }],
     });
     const { editor } = await editorOf();
-    expect(await attachImage(editor, picture, 'photo')).toEqual({ refusal: '20 images au plus.' });
+    expect(await attachImage(editor, picture, 'photo')).toEqual({ refusal: '20 images au plus.', code: 'PIECES_LIMITE' });
     expect(await (await attachmentContent('i1', new AbortController().signal)).text()).toBe('octets');
     await expect(attachmentContent('i1', new AbortController().signal)).rejects.toMatchObject({ code: 'PIECE_JOINTE_ILLISIBLE' });
   });

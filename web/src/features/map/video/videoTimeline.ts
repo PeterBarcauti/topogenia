@@ -30,6 +30,7 @@ import {
   type VideoExportSettings,
 } from './videoTypes.ts';
 import { facts } from '../../../shared/i18n/assembly.ts';
+import { chainFrom, turnsOf } from '../presenter/sentenceChain.ts';
 import { soundKeyOf } from './videoSpeech.ts';
 
 type MapView = Schema<'MapView'>;
@@ -289,13 +290,23 @@ export interface TimelineBuildInput {
 
 /** Where each sentence of a scene ends with the voice: its reading time, or the time it is said plus the pause when that is longer. */
 function voicedLineEnds(segments: readonly ScriptSegment[], shown: string, voiceMs: ReadonlyMap<string, number>, speed: number): number[] {
+  const ends: number[] = [];
   let end = 0;
-  return segments.map((segment) => {
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index];
+    if (segment === undefined) break;
     const read = Math.round(lineMs(segment.text) / speed);
-    const said = voiceMs.get(soundKeyOf(segment.text, segment.actualLanguage, shown));
-    end += said === undefined ? read : Math.max(read, Math.ceil(said + VIDEO_VOICE_PAUSE_MS));
-    return end;
-  });
+    const said = voiceMs.get(soundKeyOf(segment.onward ?? segment.text, segment.actualLanguage, shown));
+    const { last, counts } = chainFrom(segments, index);
+    if (said !== undefined && last > index) {
+      // A sentence said in one go over several subtitles (3.7): each next subtitle is shown when the voice reaches it, the pause after the last.
+      for (const turn of turnsOf(said / 1000, counts)) ends.push(end + turn);
+      end += Math.ceil(said + VIDEO_VOICE_PAUSE_MS);
+      index = last;
+    } else end += said === undefined ? read : Math.max(read, Math.ceil(said + VIDEO_VOICE_PAUSE_MS));
+    ends.push(end);
+  }
+  return ends;
 }
 
 /** The sentence shown at a real time of a scene with the voice: the one whose time it is, the last one until the scene ends; -1 without sentences. */

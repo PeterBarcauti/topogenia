@@ -1,7 +1,7 @@
 // CaptureDirectPane.tsx
-// The direct way of the capture of a whiteboard, in its dialog: whether the AI provider of the settings reads a photo, and why not otherwise; the photos chosen, shown as they will leave (brought down, without the name of their file nor their metadata); the sentence that says what leaves and where to, in server mode through the server of the organisation, before the button that sends; the sending under way with the button that stops it; a file refused or a failure told with what to do next. Nothing leaves before « Envoyer » (capture directe, lot 13).
+// The direct way of the capture of a whiteboard, in its dialog: whether the AI provider of the settings reads a photo, and why not otherwise; the photos chosen, shown as they will leave (brought down, without the name of their file nor their metadata); the sentence that says what leaves and where to, in server mode through the server of the organisation, before the button that sends; the sending under way with the button that stops it; a file refused or a failure told with what to do next. Nothing leaves before « Envoyer » (capture directe, lot 13). A dialog may ask for its short texts (3.7, lot B): one line before the choice, the whole of what leaves folded under it, a closed way said in one sentence, an answer received said to a screen reader alone; where the photos go and what leaves stays whole above « Envoyer ».
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ImagePlus, Send, Square, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { aside, facts, sentences } from '../../../shared/i18n/assembly.ts';
@@ -9,7 +9,8 @@ import { Button } from '../../../shared/ui/Button.tsx';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import { destinationOf } from '../../assistant/assistantSettings.ts';
 import { PHOTO_ACCEPT, PHOTO_BYTES_MAX, PHOTO_PIXELS_MAX, PHOTO_SIDE_MAX, type ImageEnv } from './captureImage.ts';
-import { useCaptureDirect, type Direct, type DirectFailure, type DirectProgress, type DirectStatus, type FileRefusal } from './captureDirect.ts';
+import { CaptureQuality } from './CaptureQuality.tsx';
+import { useCaptureDirect, type Direct, type DirectFailure, type DirectPlace, type DirectProgress, type DirectStatus, type FileRefusal, type Photo } from './captureDirect.ts';
 import type { Sending } from './useSending.ts';
 
 /** The ceiling of the reply under which a large board may be cut short, in tokens. */
@@ -70,14 +71,20 @@ function Photos({ direct, held }: { direct: Direct; held: boolean }) {
 }
 
 /** The way open: the choice of the photos, what will leave and where to, the sending and its end. */
-function Open({ direct, status, sending }: { direct: Direct; status: DirectStatus; sending: boolean }) {
+function Open({ direct, status, sending, brief }: { direct: Direct; status: DirectStatus; sending: boolean; brief: boolean }) {
   const { t } = useTranslation();
   const chooser = useRef<HTMLInputElement>(null);
   const where = whereOf(status, t);
   const count = direct.photos.length;
   return (
     <>
-      <p className="muted">{t('capture.direct.help', { max: status.max_images })}</p>
+      <p className="muted" data-testid="capture-direct-help">{t(brief ? 'capture.brief.help' : 'capture.direct.help', { max: status.max_images })}</p>
+      {brief && (
+        <details className="capture-more" data-testid="capture-direct-more">
+          <summary>{t('capture.brief.details')}</summary>
+          <p className="muted">{t('capture.direct.help', { max: status.max_images })}</p>
+        </details>
+      )}
       {status.max_output_tokens < LOW_CEILING && <p className="message-warning" data-testid="capture-direct-ceiling">{t('capture.direct.low_ceiling')}</p>}
       <div className="file-choice">
         <Button testId="capture-direct-choose" icon={ImagePlus} variant="secondary" disabled={sending || count >= status.max_images}
@@ -92,6 +99,7 @@ function Open({ direct, status, sending }: { direct: Direct; status: DirectStatu
       </div>
       {direct.refusal !== null && <p className="message-error" role="alert" data-testid="capture-direct-refusal">{refusalText(direct.refusal, status, t)}</p>}
       {count > 0 && <Photos direct={direct} held={sending} />}
+      <CaptureQuality photos={direct.photos} />
       {count > 0 && direct.progress === null && (
         <>
           <p data-testid="capture-direct-confirm">{t(status.via_server ? 'capture.direct.confirm_server' : 'capture.direct.confirm', { count, destination: where })}</p>
@@ -112,29 +120,55 @@ function Open({ direct, status, sending }: { direct: Direct; status: DirectStatu
           {direct.failure.detail !== null && <p className="muted">{direct.failure.detail}</p>}
         </div>
       )}
-      {direct.received && <p role="status" data-testid="capture-direct-received">{t('capture.direct.received')}</p>}
+      {direct.received && <p role="status" className={brief ? 'said-apart' : undefined} data-testid="capture-direct-received">{t('capture.direct.received')}</p>}
     </>
   );
 }
 
 /**
- * The pane. `sending` is the sending of the dialog, shared with « Créer le projet »: while the photos are sent the whole
- * dialog is held, and only « Annuler l'envoi » acts. `onReply` receives the text of the model, read as an answer pasted.
+ * The photos the dialog was opened with (those joined to a request of the assistant, 3.7 lot D): taken once, when the
+ * direct way is known open, as if the person had chosen them here; nothing leaves before « Envoyer ».
  */
-export function CaptureDirectPane({ sending, onReply, images }: { sending: Sending; onReply: (answer: string) => void; images?: ImageEnv }) {
+function useOffered(direct: Direct, offered: readonly File[] | undefined): void {
+  const waiting = useRef(offered ?? []);
+  const { status, choose } = direct;
+  useEffect(() => {
+    if (status?.available !== true || waiting.current.length === 0) return;
+    const files = waiting.current;
+    waiting.current = [];
+    void choose(files);
+  }, [status, choose]);
+}
+
+/**
+ * The pane. `sending` is the sending of the dialog, shared with « Créer le projet »: while the photos are sent the whole
+ * dialog is held, and only « Annuler l'envoi » acts. `onReply` receives the text of the model, read as an answer pasted,
+ * and the photos it was read from. `place` is the map and the step of a reading asked from a map (3.7, lot B). `brief`
+ * asks for the short texts; `onKnown` is told once whether the way is open, so that a dialog folds its other way.
+ */
+export function CaptureDirectPane({ sending, onReply, images, photos, place, brief = false, onKnown }: {
+  sending: Sending; onReply: (answer: string, read: readonly Photo[]) => void; images?: ImageEnv | undefined; photos?: readonly File[] | undefined; place?: DirectPlace | undefined;
+  brief?: boolean | undefined; onKnown?: ((open: boolean) => void) | undefined;
+}) {
   const { t } = useTranslation();
-  const direct = useCaptureDirect(sending, onReply, images);
+  const direct = useCaptureDirect(sending, onReply, images, place);
+  useOffered(direct, photos);
   const { status } = direct;
+  const known = status !== null ? status.available : direct.closed !== null ? false : null;
+  useEffect(() => {
+    if (known !== null) onKnown?.(known);
+  }, [known, onKnown]);
+  const closedKey = brief ? 'capture.brief.closed' : 'capture.direct.closed';
   return (
     <section data-testid="capture-direct">
       <p className="dialog-subtitle">{t('capture.direct.title')}</p>
       {direct.closed !== null && <p className="muted" data-testid="capture-direct-closed">{sentences([direct.closed, t('capture.direct.closed.next')], t)}</p>}
       {status !== null && !status.available && (
         <p className="muted" data-testid="capture-direct-closed">
-          {t(`capture.direct.closed.${status.reason ?? 'no_provider'}`, { classification: t('classification.internal'), defaultValue: t('capture.direct.closed.no_provider') })}
+          {t(`${closedKey}.${status.reason ?? 'no_provider'}`, { classification: t(`classification.${status.classification ?? 'internal'}`, { defaultValue: t('classification.internal') }), defaultValue: t(`${closedKey}.no_provider`) })}
         </p>
       )}
-      {status?.available === true && <Open direct={direct} status={status} sending={sending.sending} />}
+      {status?.available === true && <Open direct={direct} status={status} sending={sending.sending} brief={brief} />}
     </section>
   );
 }

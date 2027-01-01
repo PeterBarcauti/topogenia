@@ -108,7 +108,7 @@ async function darkPixels(page: Page, boxes: Share[]): Promise<number[]> {
  * chosen to be dragged), so after a copy of E001 and E002 a click on E001 would still hold E002.
  */
 async function selectionMenu(page: Page, first: string, second: string): Promise<void> {
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
   await expect(page.locator('.react-flow__node-step.selected')).toHaveCount(0);
   await stepOf(page, first).click();
   await stepOf(page, second).click({ modifiers: ['Shift'] });
@@ -160,7 +160,7 @@ test('Show all and Shift+1 frame the whole map, the opening view unchanged', asy
   const again = await boxOf(stepOf(page, codeOf('TVO', 1)));
   expect([Math.round(again.x), Math.round(again.y), Math.round(again.width)]).toEqual([Math.round(opening.x), Math.round(opening.y), Math.round(opening.width)]);
   await expect(stepOf(page, codeOf('TVO', count))).not.toBeInViewport();
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
   await page.keyboard.press('Shift+1');
   await expect(stepOf(page, codeOf('TVO', count))).toBeInViewport();
   await expectAllShown(page, 'TVO', count);
@@ -178,7 +178,7 @@ test('the map copied as an image, read back from the clipboard, has the size of 
   expect([copied.width, copied.height]).toEqual([png.width, png.height]);
 
   // The menu of the background copies the same map; a selection gives a smaller image.
-  await page.locator('.react-flow__pane').click({ button: 'right', position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ button: 'right', position: { x: 700, y: 350 } });
   const again = await copiedImage(page, () => page.getByTestId('menu-pane-pane.copy-image').click());
   expect([again.width, again.height]).toEqual([png.width, png.height]);
 
@@ -203,7 +203,7 @@ test('the map copied as an image, read back from the clipboard, has the size of 
 test('? and the Help menu open the shortcuts', async ({ page, api }) => {
   const { mapId } = await layOut(api, 'TKY', 3);
   await openMap(page, mapId, codeOf('TKY', 1));
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
 
   // ? with no step chosen opens the panel, Échap closes it.
   await page.keyboard.press('?');
@@ -258,7 +258,7 @@ test('a reader does the four gestures', async ({ page, context, api }) => {
   await page.getByTestId('map-fit').click();
   await expectAllShown(page, 'TRD', count);
   await openMap(page, mapId, codeOf('TRD', 1));
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
   await page.keyboard.press('Shift+1');
   await expectAllShown(page, 'TRD', count);
 
@@ -275,7 +275,7 @@ test('a reader does the four gestures', async ({ page, context, api }) => {
   expect(part.width).toBeLessThan(whole.width);
 
   // The shortcuts, and the presentation from a step.
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
   await page.keyboard.press('?');
   await expectSheet(page);
   await page.keyboard.press('Escape');

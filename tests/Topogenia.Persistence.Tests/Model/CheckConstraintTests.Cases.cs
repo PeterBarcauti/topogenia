@@ -18,7 +18,8 @@ public sealed partial class CheckConstraintTests
     /// projects and the structure, then the contents, the translations, the log and the settings.
     /// </summary>
     private static readonly Dictionary<string, Func<ProjectGraph, object[]>> Violations =
-        new(StructureViolations().Concat(ContentViolations()).Concat(RuleViolations()).Concat(MilestoneViolations()).Concat(ReopeningViolations()));
+        new(StructureViolations().Concat(ContentViolations()).Concat(RuleViolations()).Concat(MilestoneViolations()).Concat(ReopeningViolations())
+            .Concat(LinkViolations()));
 
     private static Dictionary<string, Func<ProjectGraph, object[]>> StructureViolations() => new()
     {

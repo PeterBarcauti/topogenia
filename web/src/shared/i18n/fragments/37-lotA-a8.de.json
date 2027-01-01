@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Bild zuordnen…",
+      "menu": "Bild „{{name}}“",
+      "open": "Öffnen",
+      "move": "Schritt ändern…",
+      "to_step": "Einem Schritt zuordnen…",
+      "also": "Auch bei einem weiteren Schritt…",
+      "document": "Mit dem Dokument „{{name}}“ verknüpfen",
+      "no_document": "Verknüpfung mit dem Dokument aufheben",
+      "detach": "Vom Schritt lösen",
+      "remove": "Bild entfernen",
+      "add": "Bild dem Schritt {{code}} zuordnen",
+      "add_column": "Bild einem Schritt der Spalte zuordnen",
+      "file": "Zuzuordnendes Bild",
+      "titles": {
+        "choose": "Bild zuordnen",
+        "files": "Abgelegtes Bild zuordnen",
+        "move": "Schritt ändern",
+        "also": "Auch einem weiteren Schritt zuordnen"
+      },
+      "step": "Schritt",
+      "step_hint": "Code oder Nummer: 8, E008",
+      "confirm": "Zuordnen",
+      "unknown": "Kein Schritt mit diesem Code.",
+      "without_content": "Dieser Schritt kann kein Bild tragen.",
+      "screenshot": "Bildschirmfoto",
+      "done": {
+        "associated_one": "Bild dem Schritt {{code}} zugeordnet.",
+        "associated_other": "{{count}} Bilder dem Schritt {{code}} zugeordnet.",
+        "moved": "Bild zum Schritt {{code}} verschoben.",
+        "also": "Bild auch dem Schritt {{code}} zugeordnet.",
+        "document": "Bild mit dem Dokument verknüpft.",
+        "no_document": "Verknüpfung des Bildes mit dem Dokument aufgehoben.",
+        "detached": "Bild von seinem Schritt gelöst.",
+        "removed": "Bild entfernt."
+      },
+      "stale": "Die Karte hat sich zwischenzeitlich geändert und wurde soeben neu gelesen. Wiederholen Sie die Aktion.",
+      "gone": "Dieser Schritt ist nicht mehr auf der Karte."
+    }
+  }
+}

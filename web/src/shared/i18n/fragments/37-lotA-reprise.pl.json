@@ -1,0 +1,11 @@
+{
+  "documents": {
+    "map_pile_one": "Zobacz obraz mapy",
+    "map_pile_few": "Zobacz {{count}} obrazy mapy",
+    "map_pile_many": "Zobacz {{count}} obrazów mapy",
+    "map_pile_other": "Zobacz {{count}} obrazu mapy",
+    "link": {
+      "already": "Ten krok już pokazuje ten obraz."
+    }
+  }
+}

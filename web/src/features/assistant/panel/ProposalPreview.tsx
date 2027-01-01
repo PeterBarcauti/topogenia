@@ -38,6 +38,9 @@ const COMMENT_MARKS: Readonly<Record<string, string>> = {
  */
 const FIELD_WORDS: Readonly<Record<string, string>> = { raci: 'comparison.field.raci', note: 'assistant.panel.change_kinds.note', ...COMMENT_MARKS };
 
+/** The images a step left out of a new project takes with it (3.7, lot A); none said by a host of before. */
+const imagesLost = (loss: { readonly code: string; readonly attachments?: number }): number => loss.attachments ?? 0;
+
 const fieldWord = (field: string) => FIELD_WORDS[field] ?? `assistant.panel.change_fields.${field}`;
 
 /** The comments of presentation a preview says it writes. */
@@ -163,6 +166,7 @@ function NewProjectOnly({ preview, pmap, context }: { preview: Preview; pmap: st
                 <code>{loss.code}</code>
                 <span className="change-text">{loss.label}</span>
                 {loss.detailed && <span className="change-fields">{t(loss.has_sheet ? 'assistant.panel.new_project.detailed_sheet' : 'assistant.panel.new_project.detailed')}</span>}
+                {imagesLost(loss) > 0 && <span className="change-fields" data-testid="assistant-new-project-images">{t('assistant.panel.new_project.images', { count: imagesLost(loss) })}</span>}
               </li>
             ))}
           </ul>

@@ -58,7 +58,7 @@ const CODE_PROPOSED = '名前から提案されました。';
  */
 const OFFER_WATCH_MS = TOAST_DELAYS.info;
 /** An empty place of the background of the map, as the Japanese journeys click it. */
-const BACKGROUND = { x: 700, y: 520 } as const;
+const BACKGROUND = { x: 700, y: 350 } as const;
 
 /** A .pmap without code, named in Japanese (precision 4): the minimal sample of the repository under another name. */
 const MINIMAL = JSON.parse(readFileSync(new URL('../../samples/minimal.pmap', import.meta.url), 'utf-8')) as Record<string, unknown>;

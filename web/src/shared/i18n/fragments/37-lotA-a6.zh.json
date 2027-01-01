@@ -1,0 +1,44 @@
+{
+  "ribbon": {
+    "workshop": "研讨",
+    "documents": "文档",
+    "documents_help": "在此设备上显示或隐藏文档栏。不会删除任何内容。",
+    "notes_none": "此流程图上没有笔记。"
+  },
+  "documents": {
+    "strip": "步骤的文档",
+    "title": "文档",
+    "count_other": "{{count}} 张图片",
+    "thumb": "{{name}}，步骤 {{code}} {{label}}",
+    "thumb_map": "{{name}}，流程图的图片",
+    "thumb_held": "{{name}}，待整理的文档",
+    "pile_other": "查看本列的 {{count}} 张图片",
+    "map_lot": "流程图的图片",
+    "tray": "本列的图片"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "文档"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "图片与步骤的关联",
+      "associer_image": "图片也显示在另一个步骤下"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "图片"
+      },
+      "new_project": {
+        "images_other": "{{count}} 张图片"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "显示或隐藏笔记",
+    "documents": "显示或隐藏文档"
+  }
+}

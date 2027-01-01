@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Detailleren vanaf een foto",
+    "reason": {
+      "no_step": "Selecteer één enkele stap die kan worden gedetailleerd.",
+      "max_depth": "Maximaal niveau bereikt: deze stap kan niet worden gedetailleerd.",
+      "frame_open": "Rond eerst het geopende kader op dit detail af."
+    },
+    "title": "Detail van “{{label}}” vanaf een foto",
+    "warning": "Het lezen van een foto kan fouten bevatten. Controleer het voorbeeld voordat u schrijft.",
+    "target": "Stap: {{code}} · {{label}}",
+    "lanes": "Banen",
+    "lane_matched": "{{name}}: baan “{{matched}}” van de kaart",
+    "lane_new": "{{name}}: nieuwe baan",
+    "lane_review": "te controleren",
+    "replaced": "Het huidige detail wordt vervangen. Stappen: {{steps}} · Kaarten: {{maps}} · Notities: {{notes}} · Afbeeldingen: {{images}}. Ctrl+Z herstelt het, vanaf de kaart van de stap.",
+    "keep_photo_one": "De foto bij het detail bewaren",
+    "keep_photo_other": "De foto’s bij het detail bewaren",
+    "photo_refused": "Schakel het selectievakje uit om het detail zonder de foto in te vullen.",
+    "fill": "Detail invullen",
+    "replace": "Detail vervangen",
+    "done": "Detail ingevuld. Stappen: {{steps}}. Om ongedaan te maken: ga omhoog naar de kaart van de stap ({{up}}), daarna {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "detail ingevuld vanaf een foto"
+    }
+  }
+}

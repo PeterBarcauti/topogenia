@@ -1,5 +1,5 @@
 // RaciPanel.tsx
-// The RACI panel of a step next to the click: the lane R first, then a button a letter for each other lane, pressed when given; Escape or a click outside closes it; the keyboard goes in and back to the step (annex B 2.11, NF08).
+// The RACI panel of a step next to the click: the lane R first, then a button a letter of the map for each other lane, pressed when given, and one for a letter a lane carries outside them; Escape or a click outside closes it; the keyboard goes in and back to the step (annex B 2.11, NF08).
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { fitInWindow } from '../../../shared/ui/menuPlacement.ts';
 import { focusBackOnStep } from '../canvas/stepFocus.ts';
 import type { Point } from '../model/geometry/grid.ts';
 import { laneName, stepLabel } from '../model/mapLayout.ts';
-import { concernedByRaci, raciLetters, rolesOf } from '../model/raci.ts';
+import { concernedByRaci, raciLettersShown, rolesOf } from '../model/raci.ts';
 import { lanesInOrder } from '../model/readingOrder.ts';
 import { setRaci } from '../state/actions/raci.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
@@ -77,7 +77,6 @@ export function RaciPanel({ map, stepId, at, onClose }: RaciPanelProps) {
   const step = map.steps.find((candidate) => candidate.id === stepId);
   if (step === undefined || !concernedByRaci(step)) return null;
   const roles = rolesOf(map, step);
-  const letters = raciLetters(map);
   const byId = new Map(map.lanes.map((lane) => [lane.id, lane]));
   const lanes = lanesInOrder(map.lanes).map((id) => byId.get(id) as LaneView);
   const own = byId.get(step.lane_id);
@@ -95,6 +94,8 @@ export function RaciPanel({ map, stepId, at, onClose }: RaciPanelProps) {
           )}
           {lanes.filter((lane) => lane.id !== step.lane_id).map((lane) => {
             const name = laneName(lane, language);
+            // The letters of the map, which the host takes, and the one this lane carries without them: pressed, it is taken back here (3.7, review m2).
+            const letters = raciLettersShown(map, [roles.get(lane.id) ?? '']);
             return (
               <tr key={lane.id}>
                 <th scope="row">{name}</th>

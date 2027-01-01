@@ -1,0 +1,9 @@
+{
+  "documents": {
+    "map_pile_one": "Vedere l’immagine della mappa",
+    "map_pile_other": "Vedere le {{count}} immagini della mappa",
+    "link": {
+      "already": "Questa fase mostra già questa immagine."
+    }
+  }
+}

@@ -52,4 +52,19 @@ public sealed class CommandCatalogTests
     [Fact]
     public void Every_command_declares_the_right_of_its_route() =>
         Assert.All(Commands(), type => Assert.Equal(Rights[type], Describe(AccessPolicy.RequirementOf(type))));
+
+    /// <summary>
+    /// One command alone leaves the structure version of the project, the writing of a thumbnail (3.7, lot A): the
+    /// version says to everyone whether a project changed, so that a command that leaves it is named here, on purpose.
+    /// The value is read on an instance that no constructor filled: it is a fact of the type, not of a request.
+    /// </summary>
+    [Fact]
+    public void The_writing_of_a_thumbnail_is_the_only_command_that_leaves_the_structure_version()
+    {
+        var commands = Commands().Where(type => type.GetProperty(nameof(ProjectCommand<bool>.MovesStructureVersion)) is not null).ToList();
+        Assert.True(commands.Count >= 50);
+        Assert.Equal([typeof(Topogenia.Application.Attachments.WriteThumbnailCommand)], commands.Where(type =>
+            !(bool)type.GetProperty(nameof(ProjectCommand<bool>.MovesStructureVersion))!
+                .GetValue(System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type))!));
+    }
 }

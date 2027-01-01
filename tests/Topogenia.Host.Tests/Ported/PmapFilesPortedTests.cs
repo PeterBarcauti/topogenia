@@ -300,7 +300,7 @@ public sealed partial class PmapFilesPortedTests(ApiHosts hosts) : IClassFixture
     private static HttpClient RawClient(ApiHost host, string login)
     {
         var server = (Microsoft.AspNetCore.TestHost.TestServer)host.Services.GetRequiredService<IServer>();
-        var client = server.CreateClient();
+        var client = ApiHost.Patient(server.CreateClient());
         client.BaseAddress = host.Kind == EngineKind.Sqlite ? new Uri($"http://127.0.0.1:{ApiHost.DesktopPort}") : new Uri($"https://{ApiHost.ServerHost}");
         client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
         return client;

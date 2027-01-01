@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "Dostawca odmawia temu kontu dostępu do modelu: tę sprawę załatwia się u dostawcy, nie w ustawieniach AI."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "Dostawca odmawia temu kontu dostępu do modelu: tę sprawę załatwia się u dostawcy, nie w ustawieniach AI."
+      }
+    }
+  }
+}

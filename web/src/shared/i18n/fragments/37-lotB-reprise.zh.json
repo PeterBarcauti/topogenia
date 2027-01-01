@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "同一块白板最多 {{max}} 张照片（JPEG、PNG 或 WebP），在此电脑上缩小。点击“发送”前不会发送任何内容。",
+      "details": "照片会发送哪些内容",
+      "closed": {
+        "no_provider": "未配置 AI 提供商（AI 设置）。",
+        "no_images": "已配置的 AI 提供商无法读取图像。",
+        "classification_refused": "AI 设置不允许发送密级为“{{classification}}”的项目。"
+      },
+      "paste_help": "复制提示词，将其与照片一起交给您选择的 AI，然后粘贴其回复。照片会发送给该 AI；$t(app.name) 不会发送任何内容。"
+    }
+  }
+}

@@ -21,8 +21,8 @@ internal sealed record PackageEntries(JsonObject Manifest, IReadOnlyDictionary<s
     public string? ContentSha256 { get; init; }
 
     /// <summary>
-    /// The bytes of the contents of attachments (format 2.6), by their mark, each one checked against its name, its
-    /// headers and the first bytes of an image: empty for an earlier format and for the frozen content of a milestone.
+    /// The bytes of the contents of attachments (formats 2.6 and 2.7), by their mark, each one checked against its name,
+    /// its headers and the first bytes of an image: empty for an earlier format and for the frozen content of a milestone.
     /// </summary>
     public IReadOnlyDictionary<string, byte[]> Contents { get; init; } = System.Collections.ObjectModel.ReadOnlyDictionary<string, byte[]>.Empty;
 }
@@ -30,9 +30,10 @@ internal sealed record PackageEntries(JsonObject Manifest, IReadOnlyDictionary<s
 /// <summary>
 /// The limits of a received package (spec 5.4, ADR 052): entries, manifest, each entry and the whole, uncompressed. The
 /// application keeps <see cref="Default"/>; a test gives smaller ones to reach a limit without writing hundreds of megabytes.
-/// 632 entries at most, the manifest included, whatever the version: the eleven JSON entries of the 2.6 and one binary
-/// entry per content of attachment, at most the twenty of the live headers and the twenty of each of the thirty
-/// milestones (lot 13, cadrage 5.2). The formats 2.0 to 2.5 hold ten at most, by their own entries.
+/// 1 872 entries at most, the manifest included, whatever the version: the eleven JSON entries of the 2.6 and 2.7 and
+/// one binary entry per content of attachment, at most the sixty of the live headers and the sixty of each of the
+/// thirty milestones (lot 13, cadrage 5.2; sixty since the 3.7, ADR 165). A package 2.6 holds 632 at most, by its own
+/// schema; the formats 2.0 to 2.5 hold ten at most, by their own entries.
 /// </summary>
 public sealed record PackageLimits(int MaxEntries, long Manifest, long Entry, long Total)
 {
@@ -108,7 +109,7 @@ internal static class PackageReader
     }
 
     /// <summary>
-    /// The binary entries (format 2.6), in the ordinal order of their names, each read in a stream bounded by the size its
+    /// The binary entries (formats 2.6 and 2.7), in the ordinal order of their names, each read in a stream bounded by the size its
     /// manifest announces and by 10 MiB, the whole of them by 60 MiB: its name is the SHA-256 the manifest announces and
     /// the SHA-256 of its bytes (reason <c>hash</c>). Never read as JSON. Whether each one is cited, and is the image its
     /// headers say, is checked once the JSON entries are read (<see cref="AttachmentContents26"/>).
@@ -175,7 +176,8 @@ internal static class PackageReader
     /// <summary>
     /// One link of the chain: the converter rewrites the content, then the manifest takes the next version, the entries
     /// are announced again (size and SHA-256 of their canonical writing, in the order of the next format) and everything
-    /// is checked against the schema of the next format, as a package written in it would be.
+    /// is checked against the schema of the next format, as a package written in it would be. The binary entries of a
+    /// package 2.6 are no JSON and are never rewritten: they stay announced as they were, after the JSON entries (ADR 165).
     /// </summary>
     private static void Convert(IPackageConverter link, JsonObject manifest, Dictionary<string, JsonObject> content, PackageDefinition next)
     {
@@ -185,21 +187,24 @@ internal static class PackageReader
         if (content.Keys.FirstOrDefault(path => !next.Entries.Contains(path, StringComparer.Ordinal)) is { } unknown)
             throw Invalid("entries", unknown);
         var written = next.Entries.Where(content.ContainsKey).ToDictionary(path => path, path => CanonicalJson.Write(content[path]), StringComparer.Ordinal);
+        var binary = manifest["entries"]!.AsArray().OfType<JsonObject>()
+            .Where(item => PackageFormat.ContentMarkOf(item["path"]!.GetValue<string>()) is not null).Select(item => item.DeepClone()).ToList();
         manifest["entries"] = new JsonArray([.. written.Select(pair => (JsonNode)new JsonObject
         {
             ["path"] = pair.Key,
             ["size"] = pair.Value.LongLength,
             ["sha256"] = PackageWriter.Sha256(pair.Value),
-        })]);
+        }), .. binary]);
         Validate(next, PackageFormat.Manifest, CanonicalJson.Write(manifest));
-        EnsureSameEntries(written.Keys, written.Keys, manifest, next);
+        var announced = Announced(manifest).Keys;
+        EnsureSameEntries(announced, announced, manifest, next);
         foreach (var (path, bytes) in written)
             Validate(next, path, bytes);
     }
 
     /// <summary>
     /// The documents of a frozen content whose mark is known good (format 2.3), read as the entries of its own version
-    /// (2.5 or 2.6, which its mark has checked): each one strict JSON of a bounded depth, then checked against the
+    /// (2.5, 2.6 or 2.7, which its mark has checked): each one strict JSON of a bounded depth, then checked against the
     /// definition of that version; then brought to the current format by the chain of converters, as a package is, each
     /// output checked against the schema of the next format (lot 13, cadrage 5.2: a milestone set by the version 3.5
     /// stays readable). A fault is on the entry milestones.json. Its code is the one of its project, never the one of a
@@ -288,7 +293,7 @@ internal static class PackageReader
 
     /// <summary>
     /// The entries of a package this reader reads: no more than the limit, each a known name (a JSON entry of the current
-    /// format or of a format of the chain) or the name of a binary entry of the format 2.6, the folder then 64 lowercase
+    /// format or of a format of the chain) or the name of a binary entry of the formats 2.6 and 2.7, the folder then 64 lowercase
     /// hexadecimal digits; any other name is refused, in the order of the archive.
     /// </summary>
     private static void EnsureKnown(IReadOnlyCollection<string> names, int maxEntries, IReadOnlyList<string> known)
@@ -421,8 +426,10 @@ internal static class PackageReader
             if (inArchive.Contains(path) != named.Contains(path) || (required && !named.Contains(path)))
                 throw Invalid("entries", path);
         }
-        // A binary entry (format 2.6) is in the archive exactly when the manifest announces it; an earlier format has none.
-        var binary = definition.Version == PackageFormat.Version;
+        // A binary entry (formats 2.6 and 2.7) is in the archive exactly when the manifest announces it; an earlier
+        // format has none. The version is the one the package says, never the current one alone: a package 2.6 with its
+        // images is still read once the current format is the 2.7 (ADR 165).
+        var binary = PackageFormat.HoldsContents(definition.Version);
         var foreign = inArchive.Concat(named).Except(definition.Entries, StringComparer.Ordinal).Order(StringComparer.Ordinal)
             .FirstOrDefault(path => !binary || PackageFormat.ContentMarkOf(path) is null || inArchive.Contains(path) != named.Contains(path));
         if (foreign is not null)

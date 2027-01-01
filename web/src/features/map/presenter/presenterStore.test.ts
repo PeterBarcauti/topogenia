@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Scene } from './model/script.ts';
+import { lineAt, lineMs } from './model/timing.ts';
 import { createPresenterStore } from './presenterStore.ts';
 
 const SCENES: Scene[] = [{ kind: 'opening' }, { kind: 'step', stop: 0 }, { kind: 'passage', stop: 0 }, { kind: 'step', stop: 1 }, { kind: 'closing' }];
@@ -34,6 +35,30 @@ describe('the state of a presentation', () => {
     expect(store.getState().player).toEqual({ scene: 0, elapsed: 300, playing: false, speed: 1 });
     store.getState().stop();
     expect(store.getState().active).toBe(false);
+  });
+
+  it('carries on to the subtitle after the one the voice has said; nothing while paused, under a screen blanked, for another scene or another subtitle, nor after the last one (3.7)', () => {
+    const lines = ['a'.repeat(30), 'b'.repeat(30)];
+    const first = lineMs(lines[0] ?? '');
+    const store = createPresenterStore();
+    const elapsed = () => store.getState().player.elapsed;
+    store.getState().start(null);
+    store.getState().carryOn(lines, 0, 0);
+    expect(elapsed()).toBe(0);
+    store.getState().toggle();
+    store.getState().tick(300, [10_000, 1000]);
+    store.getState().carryOn([], 0, 0);
+    store.getState().carryOn(lines, 1, 0);
+    store.getState().carryOn(lines, 0, 1);
+    store.getState().blank('black');
+    store.getState().carryOn(lines, 0, 0);
+    store.getState().blank('black');
+    expect([elapsed(), store.getState().screen]).toEqual([300, 'map']);
+    store.getState().carryOn(lines, 0, 0);
+    expect(store.getState().player).toEqual({ scene: 0, elapsed: first, playing: true, speed: 1 });
+    expect(lineAt(lines, elapsed())).toBe(1);
+    store.getState().carryOn(lines, 0, 1);
+    expect(elapsed()).toBe(first);
   });
 
   it('plays again from the opening once the end is reached', () => {

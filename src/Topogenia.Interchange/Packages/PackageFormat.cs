@@ -1,5 +1,5 @@
 // PackageFormat.cs
-// Fixed names of the exchange package (spec 7.2, ADR 051): format, version, extension, entries and their order, the binary entries of the 2.6.
+// Fixed names of the exchange package (spec 7.2, ADR 051): format, versions, extension, entries and their order, the binary entries of the 2.6 and 2.7.
 
 namespace Topogenia.Interchange.Packages;
 
@@ -16,11 +16,22 @@ public static class PackageFormat
     public static string Name { get; } = Root + "-package";
 
     /// <summary>
-    /// The current <c>formatVersion</c> (spec 7.2): 2.6 since the notes of a map, its attachments and their contents, the
-    /// translations of every translated field with their witness, the names of tools and the marks « to check » (3.6,
-    /// lot 13). It is written only when the content carries one of them, and it is the last one read.
+    /// The current <c>formatVersion</c> (spec 7.2): 2.7 since the link of an attachment to a step or to a document of that
+    /// step, the kind <c>document</c> and sixty attachments a project (3.7, lot A, ADR 165). It is written only when the
+    /// content carries one of them, and it is the last one read.
     /// </summary>
-    public const string Version = "2.6";
+    public const string Version = "2.7";
+
+    /// <summary>
+    /// The <c>formatVersion</c> written when the content carries nothing the 3.7 adds but a note of a map, an attachment
+    /// and its content, a translation of a field or a type the 2.5 does not name with its witness, a name of tool
+    /// translated or a mark « to check » (3.6, lot 13): the content is then the one of the format 2.6, which the version
+    /// 3.6 reads (ADR 165).
+    /// </summary>
+    public const string VersionWithoutLinks = "2.6";
+
+    /// <summary>The attachments a content of the format 2.6 holds at most: one more makes it a content of the format 2.7.</summary>
+    public const int AttachmentsOf26Max = 20;
 
     /// <summary>
     /// The <c>formatVersion</c> written when the content carries nothing the 3.6 adds but a rule set, a number of a rule
@@ -81,15 +92,15 @@ public static class PackageFormat
     public const string Attachments = "attachments.json";
 
     /// <summary>
-    /// The folder of the binary entries of the format 2.6: one per content of attachment, named by its SHA-256 in 64
-    /// lowercase hexadecimal digits (<c>attachments/&lt;sha256&gt;</c>), never read as JSON.
+    /// The folder of the binary entries of the formats 2.6 and 2.7: one per content of attachment, named by its SHA-256
+    /// in 64 lowercase hexadecimal digits (<c>attachments/&lt;sha256&gt;</c>), never read as JSON.
     /// </summary>
     public const string ContentFolder = "attachments/";
 
     /// <summary>
-    /// The JSON entries of the format 2.6 in the order of the archive, after the manifest: those of the 2.5, then the two
-    /// of the 2.6 at the end; members.json, rules.json, milestones.json, notes.json and attachments.json are optional.
-    /// The binary entries come after them, in the ordinal order of their names.
+    /// The JSON entries of the formats 2.6 and 2.7 in the order of the archive, after the manifest: those of the 2.5, then
+    /// the two of the 2.6 at the end (the 2.7 adds none); members.json, rules.json, milestones.json, notes.json and
+    /// attachments.json are optional. The binary entries come after them, in the ordinal order of their names.
     /// </summary>
     public static IReadOnlyList<string> Entries { get; } =
         [Project, Members, Maps, Sheets, Documents, PainPoints, Translations, Rules, Milestones, Notes, Attachments];
@@ -100,11 +111,15 @@ public static class PackageFormat
     /// <summary>The content entries of the formats 2.0 to 2.4, in the order of the archive; members.json is the optional one.</summary>
     public static IReadOnlyList<string> EntriesBefore25 { get; } = [Project, Members, Maps, Sheets, Documents, PainPoints, Translations];
 
-    /// <summary>The optional entries of the format 2.6: those of the 2.5, the notes and the headers of the attachments, each absent without its content.</summary>
+    /// <summary>The optional entries of the formats 2.6 and 2.7: those of the 2.5, the notes and the headers of the attachments, each absent without its content.</summary>
     public static IReadOnlyList<string> Optional { get; } = [Members, Rules, Milestones, Notes, Attachments];
 
     /// <summary>The optional entries of the format 2.5: the people, the rule set and the milestones, each absent without its content.</summary>
     public static IReadOnlyList<string> OptionalOf25 { get; } = [Members, Rules, Milestones];
+
+    /// <summary>Whether a package of this version may hold binary entries: the formats 2.6 and later; an earlier one holds none.</summary>
+    public static bool HoldsContents(string version) =>
+        System.Version.TryParse(version, out var parsed) && parsed >= System.Version.Parse(VersionWithoutLinks);
 
     /// <summary>The path of the binary entry of a content of attachment, from its mark.</summary>
     public static string ContentPath(string sha256) => ContentFolder + sha256;

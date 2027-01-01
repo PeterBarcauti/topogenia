@@ -7,6 +7,7 @@ import type { Schema } from '../../../api/client.ts';
 import { formatDate } from '../../../shared/i18n/formatDate.ts';
 import { useTextLanguage } from '../../../shared/i18n/textLanguage.ts';
 import { TextShown } from '../../../shared/ui/TextShown.tsx';
+import { StepImages } from '../documents/DocumentImages.tsx';
 import { InputList } from '../documents/InputList.tsx';
 import { OutputList } from '../documents/OutputList.tsx';
 import { hasStepPainPoints, StepPainPoints } from '../documents/StepPainPoints.tsx';
@@ -158,6 +159,7 @@ export function ReadView({ notice }: { notice?: ReactNode }) {
         </FoldSection>
       )}
       {documents && <ReadDocuments section="outputs" />}
+      <StepImages />
       <StepPainPoints />
       {shown && tools.length > 0 && (
         <div className="sheet-read-tools" data-testid="sheet-read-tools">

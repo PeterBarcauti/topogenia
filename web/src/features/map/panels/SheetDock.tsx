@@ -1,5 +1,5 @@
 // SheetDock.tsx
-// The sheet panel of the step open, given what the map knows: the step and its lane in the language shown, the project read, the sections folded at each opening unless « Tout déplier » was asked since the map opened (the inputs unfolded for this opening when a pain point is asked), the gauge, the person responsible, the map read again, the marks of the sheets whose typing was lost, the notes sorted by the AI, the language the maps are shown in with its corrections (3.6, lot 13); the focus given back to the step (annex B 4, AR-91, ADR 102, ADR 144, NF08).
+// The sheet panel of the step open, given what the map knows: the step and its lane in the language shown, the project read, the images the strip shows under the step with their link (3.7, lot A), the sections folded at each opening unless « Tout déplier » was asked since the map opened (the inputs unfolded for this opening when a pain point is asked), the gauge, the person responsible, the map read again, the marks of the sheets whose typing was lost, the notes sorted by the AI, the language the maps are shown in with its corrections (3.6, lot 13); the focus given back to the step (annex B 4, AR-91, ADR 102, ADR 144, NF08).
 
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useStore } from 'zustand';
@@ -16,6 +16,10 @@ import { sortNotes } from '../state/actions/sheetNotes.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
 import { bpmnView } from '../bpmn/bpmnState.ts';
 import { translatedInto } from '../state/actions/translations.ts';
+import { documentReading } from '../documents/reading.ts';
+import { associateImageToStep } from '../documents/associateImage.ts';
+import { sheetImagesOf } from '../documents/sheetLinks.ts';
+import { linkImage } from '../state/actions/attachments.ts';
 
 /**
  * The project of the map, read once when a sheet first opens (`GET /api/projects/{id}`, open to every member): its
@@ -54,6 +58,8 @@ export function SheetDock({ map, stepId, project, report }: { map: Schema<'MapVi
   const unfolded = useStore(editor.store, (state) => state.sheetsUnfolded);
   // In the view in BPMN 2.0 the sheet is read only: it is changed on the map (ADR 106).
   const bpmnOpen = useStore(bpmnView, (state) => state.open);
+  // The image the reading window shows under this step, marked among those of the sheet (3.7, lot A).
+  const read = useStore(documentReading, (state) => (state.reading !== null && state.reading.mapId === map.id && state.reading.stepId === stepId ? state.reading.imageId : null));
   const [own, setOwn] = useState<Partial<Record<SheetSection, boolean>>>({});
   const [asked, setAsked] = useState<string | null>(null);
   if (report.focus !== asked) {
@@ -100,6 +106,15 @@ export function SheetDock({ map, stepId, project, report }: { map: Schema<'MapVi
       desktop={editor.desktop}
       onReport={report.onReport} painFocus={report.focus} onPainFocused={report.onFocused} readOnly={bpmnOpen} marks={editor.sheetMarks}
       onSortNotes={(save) => sortNotes(editor, step.id, save)}
+      // The images of the step as the strip shows them; linked by who may change the structure, never beside the view in BPMN 2.0 (3.7, lot A).
+      images={{
+        shown: sheetImagesOf(map, step), write: map.rights.structure && !bpmnOpen, read,
+        onRead: (imageId) => { documentReading.getState().read({ mapId: map.id, imageId, stepId: step.id }); },
+        // The step is sent either way: linked to a document or taken back from it, the image stays under it. Refused, the words of the host.
+        onLink: (imageId, documentId) => linkImage(editor, imageId, { stepId: step.id, documentId }).then((outcome) => outcome.refusal ?? null),
+        // In the click itself: the browser opens the choice of a file for a gesture of the person alone.
+        onAdd: (documentId) => { associateImageToStep(editor, { stepId: step.id, documentId }); },
+      }}
       // Read only beside the view in BPMN 2.0: no load of a rules file either, the only write the sheet would offer (R2-6).
       rules={{ projectId: map.project_id, canLoad: map.rights.structure && !bpmnOpen, onLoad: () => { editor.floating.getState().open({ kind: 'rules-load' }); } }} />
   );

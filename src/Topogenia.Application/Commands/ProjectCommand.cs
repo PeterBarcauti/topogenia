@@ -39,6 +39,16 @@ public abstract class ProjectCommand<TResult>
     /// <summary>True for the commands of the trash, which act on a project in the trash (annex A 1, `Droits.cs:20`).</summary>
     public virtual bool TargetsTrash => false;
 
+    /// <summary>
+    /// False for a command that writes only a cache kept beside the core, which no record, no file and no view of the
+    /// structure carries (3.7, lot A: the thumbnail of an image): the template then takes the lock of the project and
+    /// leaves its structure version, so that nobody who reads the version sees a change where there is none (a shared file
+    /// told as modified, a preview out of date). Such a command changes no record, enters no operation log, declares no
+    /// audit event (<see cref="AuditKind"/>) and forgets no operation (<see cref="ForgetsOperations"/>): the template
+    /// refuses it otherwise, as a mistake of its code.
+    /// </summary>
+    public virtual bool MovesStructureVersion => true;
+
     /// <summary>The groups of records the domain needs besides the structure.</summary>
     public virtual WorkspaceContent Content => WorkspaceContent.None;
 

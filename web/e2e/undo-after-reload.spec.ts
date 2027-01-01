@@ -47,7 +47,7 @@ test('a change is undone after the page is loaded again, and done again after an
   await reloaded(page);
   await expect(page.getByTestId('ribbon-undo')).toBeEnabled();
   await expect(page.getByTestId('ribbon-redo')).toBeDisabled();
-  await page.locator('.react-flow__pane').click({ position: { x: 600, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 600, y: 350 } });
   await page.keyboard.press('Control+z');
   await expect(page.getByText(/^Annulé : /)).toBeVisible();
   await expect(stepOf(page, 'UND-E002')).toBeVisible();
@@ -77,7 +77,7 @@ test('the history stays while the map shown goes into a detailed map and comes b
   await expect(stepOf(page, 'UND-E004')).toBeVisible();
   await page.getByTestId('breadcrumb').getByRole('link', { name: 'Annulation' }).click();
   await expect(stepOf(page, 'UND-E001')).toBeVisible();
-  await page.locator('.react-flow__pane').click({ position: { x: 600, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 600, y: 350 } });
   await page.keyboard.press('Control+z');
   await expect(page.getByText(/^Annulé : /)).toBeVisible();
   await expect.poll(() => shapeOf(api, mapId)).toEqual({ steps: ['UND-E001', 'UND-E002', 'UND-E003'], flows: ['UND-E001>UND-E002', 'UND-E002>UND-E003'] });

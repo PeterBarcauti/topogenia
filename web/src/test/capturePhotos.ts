@@ -1,7 +1,7 @@
 // capturePhotos.ts
 // Made-up pictures for the tests of the direct way of the capture: a few bytes of header written here, never a real photo; and a browser of the tests that decodes and writes them without a canvas.
 
-import type { ImageEnv, Writing } from '../features/project/files/captureImage.ts';
+import type { ImageEnv, PhotoSize, Pixels, Writing } from '../features/project/files/captureImage.ts';
 
 const be16 = (value: number): number[] => [(value >> 8) & 0xFF, value & 0xFF];
 const be32 = (value: number): number[] => [...be16(Math.floor(value / 0x10000)), ...be16(value % 0x10000)];
@@ -69,6 +69,34 @@ export function fakeImages(decoded: { readonly width: number; readonly height: n
     encode: (_, writing) => {
       writings.push(writing);
       return Promise.resolve(new Blob([`${WRITTEN} ${String(writing.width)}x${String(writing.height)}`], { type: `image/${writing.kind}` }));
+    },
+  };
+}
+
+/** The pixels of a picture painted in grey levels, each column at the level `levelAt` gives, the same down every row: never those of a real photo. */
+export function painted(size: PhotoSize, levelAt: (x: number) => number): Pixels {
+  const row = new Uint8Array(size.width * 4);
+  for (let x = 0; x < size.width; x += 1) row.set([levelAt(x), levelAt(x), levelAt(x), 255], x * 4);
+  const data = new Uint8Array(size.width * size.height * 4);
+  for (let y = 0; y < size.height; y += 1) data.set(row, y * row.length);
+  return { data, ...size };
+}
+
+/** Sharp strokes: a board at the level `light`, and every eighth column a stroke one pixel wide at the level `dark`. */
+export const strokes = (light = 230, dark = 20) => (x: number): number => (x % 8 === 0 ? dark : light);
+
+/** Strokes spread by a blur: the level goes from `high` down to `low` and back over `period` columns, without any step. */
+export const waves = (high = 255, low = 105, period = 64) => (x: number): number => Math.round(low + (high - low) * Math.abs((x % period) / (period / 2) - 1));
+
+/** The browser of the tests that also gives the pixels of each picture written: those painted by the levels given, one after the other, the last one again past them. */
+export function withPixels<Env extends ImageEnv>(images: Env, ...levels: ((x: number) => number)[]): Env {
+  let given = 0;
+  return {
+    ...images,
+    pixels: (_: Blob, size: PhotoSize) => {
+      const levelAt = levels[Math.min(given, levels.length - 1)] ?? strokes();
+      given += 1;
+      return Promise.resolve(painted(size, levelAt));
     },
   };
 }

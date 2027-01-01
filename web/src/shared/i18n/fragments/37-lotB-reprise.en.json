@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Up to {{max}} photos of the same board (JPEG, PNG or WebP), reduced on this computer. Nothing leaves before “Send”.",
+      "details": "What is sent of a photo",
+      "closed": {
+        "no_provider": "No AI provider is configured (AI settings).",
+        "no_images": "The configured AI provider does not read images.",
+        "classification_refused": "The AI settings do not allow sending a project classified “{{classification}}”."
+      },
+      "paste_help": "Copy the prompt, give it with the photo to the AI of your choice, then paste its reply. The photo goes to that AI; $t(app.name) sends nothing."
+    }
+  }
+}

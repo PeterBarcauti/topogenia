@@ -5,6 +5,7 @@ import { EDGE_LABEL, EDGE_STROKE, HANDOFF_STROKE, LANE_HEADER_WIDTH, LIT_STROKE 
 import type { Rect } from '../model/geometry/grid.ts';
 import { labelWithShare, type FlowFigure, type LaneBand, type MapLayout, type StepFigure } from '../model/mapLayout.ts';
 import type { NoteFigure, NotesLayout } from '../model/noteLayout.ts';
+import { crossedCards } from '../model/streamCard.ts';
 import { wrapLines, type TextFont, type TextMeasure } from '../model/textSize.ts';
 import { officeMeasure } from './arialWidth.ts';
 import { esc, headOf, iconOf, interfaceTag, languageTag, lineOf, num, originTag, rectOf, rootAttributes, rootFamily } from './svgDraw.ts';
@@ -241,9 +242,10 @@ export const withArial = (measure: TextMeasure): TextMeasure => (text, font) => 
 
 /**
  * The image SVG of a map from its layout, painted in the order of the canvas: lanes, cartouches of the value stream, notes,
- * flows and their heads, their labels, steps; the line of the classification under it (omitted on a presentation stage).
+ * flows and their heads, their labels, the cartouches a flow runs across, steps; the line of the classification under it (omitted on a presentation stage).
  * A note hides nothing of the map: it lies under the flows and the steps; one a person put over a step is painted over the
- * steps, so that it stays read, and the flows it meets after it.
+ * steps, so that it stays read, and the flows it meets after it; the cartouche such a flow runs across is painted after
+ * it in its turn, the flow passing under it as on the canvas (3.7, review m3).
  */
 export function mapSvg(layout: MapLayout, options: SvgOptions): string {
   const pen = withOfficeMargin(options);
@@ -264,15 +266,25 @@ export function mapSvg(layout: MapLayout, options: SvgOptions): string {
     ...figures.filter((figure) => !/NaN|Infinity/.test(figure.route.path)).map((figure) => flowOf(pen, figure)),
     ...figures.flatMap((figure) => flowLabelGroupOf(pen, figure, origins.get(figure.route.sourceId) ?? '')),
   ];
+  // The cartouche of a gateway a flow runs across is painted after the flows, which pass under it (3.7, E.2).
+  // The one a flow painted last runs across is painted after it: 'last', the others 'over' the flows painted first.
+  const crossed = pen.stream ? crossedCards(layout) : new Set<string>();
+  const last = pen.stream && late.size > 0 ? crossedCards({ steps: layout.steps, flows: layout.flows.filter((figure) => late.has(figure.route.id)) }) : new Set<string>();
+  const turnOf = (id: string): 'under' | 'over' | 'last' => (last.has(id) ? 'last' : crossed.has(id) ? 'over' : 'under');
+  const cards = (turn: 'under' | 'over' | 'last'): string[] => (pen.stream
+    ? layout.steps.flatMap((figure) => (figure.stream === null || turnOf(figure.step.id) !== turn ? [] : [`<g class="stream"${ui}>${streamOf(pen, figure, figure.stream)}</g>`]))
+    : []);
   const ground = presentation === null ? look.surface : (presentation.background ?? look.surface);
   const body = [
     ...layout.lanes.map((band) => `<g class="lane">${presentation === null ? laneOf(pen, band, layout.width) : stageLaneOf(pen, band, layout.width)}</g>`),
-    ...(pen.stream ? layout.steps.flatMap((figure) => (figure.stream === null ? [] : [`<g class="stream"${ui}>${streamOf(pen, figure, figure.stream)}</g>`])) : []),
+    ...cards('under'),
     ...noted(false),
     ...flowsOf(layout.flows.filter((figure) => !late.has(figure.route.id))),
+    ...cards('over'),
     ...orderedSteps(layout.steps, presentation).map((figure) => stepOf(pen, figure)),
     ...noted(true),
     ...flowsOf(layout.flows.filter((figure) => late.has(figure.route.id))),
+    ...cards('last'),
     ...(presentation === null
       ? [`<g class="caption"${ui}>${lineOf(room.x, room.y + room.height + EXTRA, CAPTION, { font: { size: 12, weight: 600 }, fill: look.text }, esc(pen.caption))}</g>`]
       : []),

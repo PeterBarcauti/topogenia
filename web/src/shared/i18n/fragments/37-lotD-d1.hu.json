@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "capture_offer": {
+        "text": "Fehértábla fényképe? A tábla beolvasása a kereteken kívülre írt jegyzeteket is megőrzi, egy új projekt térképén.",
+        "open": "A tábla beolvasásának megnyitása"
+      }
+    }
+  }
+}

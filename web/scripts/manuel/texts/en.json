@@ -120,5 +120,38 @@
         "arrow": "Arrow e3 to e4: line drawn without an arrowhead."
       }
     }
+  },
+  "v37": {
+    "files": {
+      "blank": "request-form-blank.png",
+      "filled": "request-form-filled.png",
+      "proof": "supporting-document.png",
+      "schedule": "team-schedule.png",
+      "grid": "leave-grid.png",
+      "opinion": "manager-opinion.png",
+      "balance": "balance-statement.png",
+      "board": "workshop-board.png"
+    },
+    "images": {
+      "blank": "request-form-blank.png",
+      "filled": "request-form-filled.png",
+      "proof": "supporting-document.png",
+      "schedule": "team-schedule.png",
+      "grid": "leave-grid.png",
+      "opinion": "manager-opinion.png",
+      "balance": "balance-statement.png",
+      "board": "workshop-board.png"
+    },
+    "photo": {
+      "new_lane": "HR department",
+      "steps": {
+        "open": "Open the request",
+        "schedule": "Check the schedule",
+        "balance": "Confirm the balance",
+        "decide": "Grant or refuse",
+        "sign": "Sign the opinion",
+        "file": "File the opinion"
+      }
+    }
   }
 }

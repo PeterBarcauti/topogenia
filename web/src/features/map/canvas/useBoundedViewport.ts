@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { INITIAL_VIEW } from '../model/geometry/constants.ts';
-import { boundView, fitView, type Extent, type View } from '../model/geometry/viewport.ts';
+import { boundView, fitView, UNCOVERED, type Covered, type Extent, type View } from '../model/geometry/viewport.ts';
 
 export interface BoundedViewport {
   /** The view shown: the one kept, bounded to the map and the screen of now (B-2.2-09). */
@@ -16,18 +16,21 @@ export interface BoundedViewport {
   readonly fit: () => void;
 }
 
-/** The view opens at the start of the map at each opening of the editor, whatever was shown before (B-7-09). */
-export function useBoundedViewport(map: Extent, screen: Extent): BoundedViewport {
+/**
+ * The view opens at the start of the map at each opening of the editor, whatever was shown before (B-7-09). What the
+ * reading window of the documents covers of the screen moves its bounds (3.7, lot A).
+ */
+export function useBoundedViewport(map: Extent, screen: Extent, covered: Covered = UNCOVERED): BoundedViewport {
   const [kept, setKept] = useState<View>(INITIAL_VIEW);
   // A new view at each move, even when the bound gives back the one kept: the canvas, which moved past the bound on its
   // own, must be given the bounded view again to come back to it.
   const take = (next: View) => {
-    setKept(boundView(next, map, screen));
+    setKept(boundView(next, map, screen, covered));
   };
   // The same values give the same view, so that the canvas does not set it again at each drawing.
   const view = useMemo(
-    () => boundView(kept, { width: map.width, height: map.height }, { width: screen.width, height: screen.height }),
-    [kept, map.width, map.height, screen.width, screen.height],
+    () => boundView(kept, { width: map.width, height: map.height }, { width: screen.width, height: screen.height }, { left: covered.left, right: covered.right }),
+    [kept, map.width, map.height, screen.width, screen.height, covered.left, covered.right],
   );
   return {
     view,

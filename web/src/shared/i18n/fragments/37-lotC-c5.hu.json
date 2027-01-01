@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "A beolvasás pontatlanabb lehet. Így is elküldheti.",
+      "small": "A(z) {{number}}. fénykép kicsi: menjen közelebb a táblához.",
+      "dark": "A(z) {{number}}. fénykép sötét: világítsa meg a táblát.",
+      "blurred": "A(z) {{number}}. fénykép életlen: tartsa mozdulatlanul az eszközt."
+    }
+  }
+}

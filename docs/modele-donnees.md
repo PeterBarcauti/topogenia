@@ -1,17 +1,17 @@
 <!-- modele-donnees.md -->
-<!-- Physical data model of Topogenia 3.6 on SQL Server and SQLite: tables, columns, keys, guards, history of the schema, settings of the assistant, roles and report views, deviations from 1.x -->
+<!-- Physical data model of Topogenia 3.7 on SQL Server and SQLite: tables, columns, keys, guards, history of the schema, settings of the assistant, roles and report views, deviations from 1.x -->
 
-# Modèle de données de Topogenia 3.6
+# Modèle de données de Topogenia 3.7
 
-Ce document décrit les tables de la base de Topogenia 3.6 (celles de la 2.0, plus celles des versions suivantes,
-§ 6.25 à 6.40), sur ses deux moteurs (SQL Server en mode
+Ce document décrit les tables de la base de Topogenia 3.7 (celles de la 2.0, plus celles des versions suivantes,
+§ 6.25 à 6.41), sur ses deux moteurs (SQL Server en mode
 Serveur, SQLite en mode Poste), et leur correspondance avec les enregistrements du domaine
 (`src/Topogenia.Domain/Model/*.cs` (non publié)) et avec le schéma 1.x (les scripts de la base 1.x,
 `MODELE_DONNEES.md`, lu sans modification). Il fait foi pour le modèle EF Core
 (`src/Topogenia.Persistence/Model/`) et pour les migrations des deux fournisseurs
-(`src/Topogenia.Persistence.SqlServer/Migrations/`, vingt-neuf, dont celles des rôles et des vues `bi` du § 10 ;
-`src/Topogenia.Persistence.Sqlite/Migrations/`, vingt et une ; liste au § 7.1 ; la dernière de chaque moteur,
-`CoreReopening` de la 3.6, est décrite au § 7.7) ; les tests
+(`src/Topogenia.Persistence.SqlServer/Migrations/`, trente, dont celles des rôles et des vues `bi` du § 10 ;
+`src/Topogenia.Persistence.Sqlite/Migrations/`, vingt-deux ; liste au § 7.1 ; celle de la 3.6, `CoreReopening`, est
+décrite au § 7.7, et la dernière de chaque moteur, `AttachmentLinks` de la 3.7, au § 7.8) ; les tests
 `tests/Topogenia.Persistence.Tests` le vérifient sur les deux bases.
 
 Sources : spécification 4.1 à 4.4, 4.6, 5.5 ; ADR 002, 006, 007, 008, 013, 016, 025, 026 ; arbitrages
@@ -92,15 +92,18 @@ app_user ─┬─< project_member >── project ──< process_map ──< l
           project ──< milestone (3.5) ──< milestone_content (3.5) ; milestone ──< milestone_attachment (3.6)
           project ──< map_note (3.6) >── process_map | step | flow (une ancre exactement)
           project ──< map_attachment (3.6) >── process_map ; project ──< attachment_content (3.6, octets des pièces)
+          map_attachment >── step, document (3.7, lien facultatif) ; attachment_content ──1:0..1── attachment_thumbnail (3.7, vignette)
           project ──< project_tool (3.6) ; step_sheet_version ──< step_sheet_version_translation (3.6, dépôt en ajout seul)
 ```
 
-40 tables (depuis la 3.6, migration `CoreReopening`, § 7.7) : 33 pour les 33 enregistrements du domaine (`IRecord`)
+41 tables (40 depuis la 3.6, migration `CoreReopening`, § 7.7 ; une de plus en 3.7, migration `AttachmentLinks`,
+§ 7.8) : 33 pour les 33 enregistrements du domaine (`IRecord`)
 rangés en base, dont `project_rule_set` et `project_rule` (3.5, ADR 118 et 125, migration `ProjectRules`), `milestone`
 (3.5, ADR 120) et, en 3.6 (lot 13), `map_note`, `map_attachment`, `milestone_attachment`, `project_tool` et
 `step_sheet_version_translation` ; plus `schema_history`, `assistant_settings`, `presentation_comment` et
 `flow_presentation_comment` (3.2, ADR 099), `presentation_voice` (3.2, ADR 103), `milestone_content` (3.5, ADR 127) et
-`attachment_content` (3.6, octets des pièces jointes, hors du cœur). EF Core y
+`attachment_content` (3.6, octets des pièces jointes, hors du cœur) et `attachment_thumbnail` (3.7, vignettes de ces
+contenus, un cache hors du cœur). EF Core y
 ajoute ses deux tables techniques : `__EFMigrationsHistory` (identifiants des migrations appliquées)
 et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Server, le verrou est un
 `sp_getapplock` d'EF Core, aucune table).
@@ -149,6 +152,7 @@ et, en SQLite seulement, `__EFMigrationsLock` (verrou des migrations ; en SQL Se
 | (`PresentationVoice`, application, 3.2) | `presentation_voice` | `project_id`, `language` | oui |
 | (`MilestoneDocument`, application, 3.5) | `milestone_content` | `milestone_id`, `entry` | non |
 | (`AttachmentContentRow`, persistance, 3.6) | `attachment_content` | `project_id`, `content_sha256` | non |
+| (`AttachmentThumbnailRow`, persistance, 3.7) | `attachment_thumbnail` | `project_id`, `content_sha256` | non |
 
 Les clés reprennent celles de `KeyOf` dans le domaine. Les enregistrements immuables sont projetés
 tels quels : EF Core les construit par leur constructeur (paramètres de même nom que les
@@ -1158,10 +1162,13 @@ Les paramètres de l'assistant de l'installation (3.0, spec 3.0 section 4, ADR 0
 | SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261129014608_ProjectMilestones.cs` | Vingtième migration, les mêmes tables (créées, aucune table reconstruite) ; `Down` : de même |
 | SQL Server | `src/Topogenia.Persistence.SqlServer/Migrations/20261223013148_CoreReopening.cs` | Vingt-neuvième migration (3.6, lot 13, tâche 13.19), la seule de la réouverture du cœur (§ 7.7) ; générée par `dotnet ef` puis complétée à la main, dans l'ordre : journal des opérations vidé (Q13) ; traductions des objets purgés supprimées ; `translation` élargie (clé supprimée puis recréée autour du changement de ses colonnes, statistiques de ces colonnes supprimées, garde des couples ouverte) et son témoin `stale` ; `step_sheet_version.source_language` remplie depuis la fiche ; `step_operation.id` neuf par ligne (`NEWID()`) devenu la clé, la position sous un index simple ; `needs_review` sur `step`, `lane`, `flow` ; les six tables nouvelles (§ 6.35 à 6.40) ; `DENY UPDATE` du dépôt à `topogenia_app` ; `project_tool` remplie des noms d'outils que les fiches citent (§ 6.39) ; les acteurs qui portent le nom de leur couloir reçoivent ses traductions (`translation`) ; vues `bi` rafraîchies. Chaque colonne obligatoire nouvelle est ajoutée nullable, remplie, puis rendue obligatoire. `Down` : tout l'inverse, traductions que l'ancien schéma ne peut tenir supprimées, ligne d'historique retirée |
 | SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261223013224_CoreReopening.cs` | Vingt et unième migration, la même : les données d'abord écrites en place (journal vidé, traductions orphelines supprimées, colonnes nouvelles remplies, identifiants par `randomblob`), puis les tables reconstruites d'après le modèle cible dans la transaction de la migration (`AtomicRebuildSqlGenerator`) ; `project_tool` remplie de même, les noms comparés par la collation `TOOL_NAME_INVARIANT` de la connexion (§ 6.39) ; en dernier, après les reconstructions, les acteurs qui portent le nom de leur couloir reçoivent ses traductions : la garde d'avant de `translation` les refuserait (annotation `AtomicRebuildSqlGenerator.AfterRebuild`) ; `Down` : de même, traductions incompatibles supprimées avant les reconstructions, ligne d'historique retirée |
+| SQL Server | `src/Topogenia.Persistence.SqlServer/Migrations/20261229202221_AttachmentLinks.cs` | Trentième migration (3.7, lot A, tâche A.2 ; § 7.8), générée par `dotnet ef` après `CoreReopening` : sur `map_attachment` (§ 6.36), les colonnes `step_id` et `document_id`, nulles, leurs index, leurs clés étrangères sans cascade vers `step` et `document`, la garde `CK_map_attachment_link` et la garde du genre refaite pour admettre `document` ; la table `attachment_thumbnail` (§ 6.41), sa clé, ses CHECK et sa clé étrangère sans cascade vers `attachment_content` ; aucune donnée n'est écrite, aucun droit n'est ajouté (ceux de `topogenia_app` portent sur le schéma) ; `Down`, complété à la main : les pièces de genre `document` deviennent des photos, puis les colonnes, la garde et la table sont supprimées et la ligne d'historique retirée |
+| SQLite | `src/Topogenia.Persistence.Sqlite/Migrations/20261229202209_AttachmentLinks.cs` | Vingt-deuxième migration, la même : `attachment_thumbnail` créée, `map_attachment` reconstruite d'après le modèle cible dans la transaction de la migration (`AtomicRebuildSqlGenerator`), ses lignes reportées telles quelles ; `Down`, écrit à la main en entier : `map_attachment` n'est pas reconstruite par EF Core, qui écrirait ses colonnes dans un autre ordre que `CoreReopening` ; elle est recréée par les instructions de `CoreReopening` (`SqliteTableRebuild.BackTo`, comme le `Down` de `SnapshotWaits`), ses lignes gardées, pour que le schéma soit celui que contrôle un poste de la 3.6 (§ 7.8) |
 
-SQL Server a donc vingt-neuf migrations, SQLite vingt et une (avec `ProjectRules` et `ProjectMilestones`, 3.5, puis `CoreReopening`, 3.6). Une base passée par `FlowRoute` n'est plus ouverte par la 3.0
+SQL Server a donc trente migrations, SQLite vingt-deux (avec `ProjectRules` et `ProjectMilestones`, 3.5, `CoreReopening`, 3.6, puis `AttachmentLinks`, 3.7). Une base passée par `FlowRoute` n'est plus ouverte par la 3.0
 (`BASE_PLUS_RECENTE`) ; une base passée par `CoreReopening` n'est plus ouverte par la 3.5 (`BASE_PLUS_RECENTE`,
-`ReleasedDatabaseUpgradeTests` et `CoreReopeningMigrationTests`).
+`ReleasedDatabaseUpgradeTests` et `CoreReopeningMigrationTests`) ; une base passée par `AttachmentLinks` n'est plus
+ouverte par la 3.6, de la même façon.
 
 Les migrations sont générées par l'outil `dotnet-ef` 10.0.13, outil local au dépôt
 (`.config/dotnet-tools.json`), puis relues ; elles ne sont plus jamais modifiées une fois publiées
@@ -1422,6 +1429,45 @@ la sauvegarde d'avant migration, ADR 029) ou par `--migrate` (mode Serveur, § 1
 pas la migration de la 3.6 (`CoreReopeningMigrationTests`, et sur données réelles `ReleasedDatabaseUpgradeTests`). Le
 retour en arrière d'un poste est la restauration de la sauvegarde d'avant migration ; celui d'un serveur, la
 restauration par le plan de SQL Server (§ 7.1).
+
+### 7.8 La migration de la 3.7 : `AttachmentLinks` (lot A, tâche A.2)
+
+**La notion.** En 3.7, une image d'une carte peut être rangée sous une étape, et montrer un document de cette étape
+(cadrage du lot A, C1 et C2) ; elle peut être du genre `document` ; chaque contenu peut avoir une vignette, un cache que
+l'application sait refaire (C8, R8). Une seule migration par moteur porte ces trois ajouts, `AttachmentLinks` (SQL
+Server `20261229202221`, SQLite `20261229202209`). Elle n'écrit aucune donnée : les images d'une base de la 3.6 restent
+là, sans lien, et aucune vignette n'existe avant que l'application en fabrique une.
+
+**Ce qu'elle change.** `map_attachment` reçoit `step_id` et `document_id`, nulles, avec leurs index et leurs clés
+étrangères sans cascade, la garde `CK_map_attachment_link` (un document sans étape est refusé) et la garde du genre qui
+admet `document` (§ 6.36). La table `attachment_thumbnail` est créée (§ 6.41). En mode Serveur, aucun droit n'est
+ajouté : `topogenia_app` tient ses droits sur le schéma `topogenia` (§ 10.1), et les vues `bi` ne lisent pas les pièces.
+
+**Le retour.** `Down` rend une base de la 3.6 : une pièce de genre `document`, que la 3.6 ne sait pas porter, devient
+une photo ; les liens et les vignettes partent avec leurs colonnes et leur table ; la ligne d'historique est retirée.
+Sur SQLite, le contrôle du schéma compare l'instruction de création de chaque table, donc l'ordre de ses colonnes. Une
+table reconstruite par EF Core a ses colonnes dans l'ordre alphabétique après la clé ; `map_attachment`, créée par
+`CoreReopening`, les a dans l'ordre de l'enregistrement. Le retour recrée donc la table par les instructions de
+`CoreReopening` (`SqliteTableRebuild.BackTo`) : sans cela, la base rendue serait refusée (`SCHEMA_MODIFIE`), par la 3.6 comme par une nouvelle montée
+(`MigrationDescentTests`, `AttachmentLinksMigrationTests`). Les `Down` SQLite de `TextGuardsAndIntegerBounds`
+et de `SnapshotWaits` font de même (§ 7.1) ; la règle vaut pour toute table créée par une migration et jamais
+reconstruite depuis.
+
+**Son empreinte.** La migration est scellée : son empreinte est figée pour chaque moteur dans `SchemaMigrationTests`
+(`SealedAttachmentLinks`), comme celle de `CoreReopening` l'a été pour la 3.6 (§ 7.7), depuis que les deux moteurs
+l'ont passée (SQLite, puis le premier tir de la 3.7 sur SQL Server). Ses deux sources ne changent plus, pas même un
+commentaire : l'essai des empreintes tombe au premier octet, et une base déjà migrée refuserait la source retouchée
+(`MIGRATION_MODIFIEE`). Une base d'essai migrée par une version de travail d'avant le gel reste lisible : les sources
+n'ont pas changé entre leur validation et le gel. Le filet contre un oubli était la version des sources : tant qu'elles
+portaient celle de la 3.6, l'essai admettait la migration ouverte. Elles portent la 3.7.0 : l'essai exige l'empreinte
+figée de chaque moteur, sans condition.
+
+**Ce qui la vérifie.** Sur les deux moteurs : `AttachmentLinksMigrationTests` (une base pleine de la 3.6 migrée sans
+perdre une ligne, ses images sans lien, le genre `document` et une vignette acceptés ensuite ; le retour),
+`SchemaMigrationTests`, `MigrationDescentTests`, `RoundTripTests`, `ColumnTests`, `CheckConstraintTests`,
+`AttachmentLinkForeignKeyTests`, `AttachmentLinkRoundTripTests` (le lien écrit et relu par le magasin, la purge dans l'ordre des clés
+étrangères) et `AttachmentThumbnailErasureTests` ; sur SQL Server, `RoleTests`. Les essais qui partent d'une base de la
+3.5 (`CoreReopeningMigrationTests` et ceux du § 7.7) visent `CoreReopening` par son nom, non par son rang.
 
 ## 8. Écarts décidés par rapport au schéma 1.x (ADR 028)
 
@@ -2050,14 +2096,22 @@ ancre, traduit comme les autres textes (type `note`, champ `text`).
 
 ### 6.36 `map_attachment` (3.6)
 
-En-tête d'une pièce jointe d'une carte (lot 13, cadrage 2.10) : un schéma ou une photo, son nom de fichier nettoyé, la
-marque de son contenu ; les octets sont à part, dans `attachment_content`.
+En-tête d'une pièce jointe d'une carte (lot 13, cadrage 2.10) : un schéma, une photo ou, depuis la 3.7, l'image d'un
+document, son nom de fichier nettoyé, la marque de son contenu ; les octets sont à part, dans `attachment_content`.
 
 - Domaine : `MapAttachment` (`Model/AttachmentRecords.cs`, version, corbeille par lot).
 - 1.x : aucune.
-- Bornes du cœur : 20 pièces vivantes par projet (`PIECES_LIMITE`), 60 Mio de contenus distincts par projet, jalons
+- Bornes du cœur : 60 pièces vivantes par projet (`PIECES_LIMITE` ; 20 jusqu'à la 3.6), 60 Mio de contenus distincts par projet, jalons
   compris (`PIECES_VOLUME`), 10 Mio par contenu (`PIECE_TROP_GROSSE`, gardé aussi en base), PNG, JPEG ou WebP
   (`PIECE_FORMAT`) (`AttachmentRules`).
+- 3.7 (lot A, cadrage C1 et C2, migration `AttachmentLinks`, § 7.8) : le lien d'une image. `step_id` la range sous une
+  étape de sa carte ; `document_id` dit en plus quel document de cette étape elle montre. Les deux sont facultatives :
+  une image sans lien reste une image de la carte, comme en 3.6. La base garde ce qu'elle sait garder seule : l'étape et
+  le document existent (clés étrangères), et un document n'est jamais donné sans son étape (`CK_map_attachment_link`).
+  Que l'étape soit de la carte de l'image, et le document de cette étape, est la règle du cœur
+  (`AttachmentOperations`), non une garde en base. Le genre `document` s'ajoute aux deux autres ; il ne dépend pas du
+  lien. Sans cascade : la purge retire une image avant son étape et avant son document, et un document supprimé rend
+  d'abord ses images à leur étape, dans la même écriture.
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
 |---|---|---|---|---|
@@ -2078,16 +2132,30 @@ marque de son contenu ; les octets sont à part, dans `attachment_content`.
 | `deleted_at` | `DeletedAt` | `datetime2` | `TEXT` | oui |
 | `deletion_batch_id` | `DeletionBatchId` | `uniqueidentifier` | `TEXT` | oui |
 | `version` | `Version` | `int` | `INTEGER` | non |
+| `step_id` (3.7) | `StepId` | `uniqueidentifier` | `TEXT` | oui |
+| `document_id` (3.7) | `DocumentId` | `uniqueidentifier` | `TEXT` | oui |
+
+Le tableau donne les deux colonnes de la 3.7 dans l'ordre du lien (l'étape, puis son document), non dans leur ordre
+physique. Sur SQL Server, `AttachmentLinks` les ajoute en fin de table, `document_id` avant `step_id` ; sur SQLite, la
+table est reconstruite par la migration (§ 7.8). Le modèle ne lit aucune colonne par son rang.
 
 - Clé : `PK_map_attachment` (id)
 - FK `FK_map_attachment_project`, `FK_map_attachment_map` (-> `process_map`), `FK_map_attachment_deletion_batch`,
   `FK_map_attachment_created_by` et `FK_map_attachment_updated_by` (-> `app_user`), sans cascade
-- Index `IX_map_attachment_project_id`, `IX_map_attachment_map_id`, `IX_map_attachment_deletion_batch_id`
-- CHECK `CK_map_attachment_kind` : `[kind] IN ('diagram', 'photo')` ; `CK_map_attachment_media_type` : `[media_type] IN ('png', 'jpeg', 'webp')`
+- FK (3.7) `FK_map_attachment_step` : (step_id) -> `step` (id) ; `FK_map_attachment_document` : (document_id) ->
+  `document` (id) ; sans cascade
+- Index `IX_map_attachment_project_id`, `IX_map_attachment_map_id`, `IX_map_attachment_deletion_batch_id` ; en 3.7,
+  `IX_map_attachment_step_id` et `IX_map_attachment_document_id`
+- CHECK `CK_map_attachment_kind` : `[kind] IN ('diagram', 'photo', 'document')` (`document` depuis la 3.7) ;
+  `CK_map_attachment_link` (3.7) : `[document_id] IS NULL OR [step_id] IS NOT NULL`
+- CHECK `CK_map_attachment_media_type` : `[media_type] IN ('png', 'jpeg', 'webp')`
 - CHECK `CK_map_attachment_content_bytes` : `[content_bytes] BETWEEN 1 AND 10485760` (10 Mio, borne du cœur)
 - CHECK `CK_map_attachment_width_px`, `CK_map_attachment_height_px` : `BETWEEN 1 AND 2147483647`
 - CHECK `CK_map_attachment_deletion`, `CK_map_attachment_version`
-- Tests : `RoundTripTests`, `CheckConstraintTests` (1 octet et 10 Mio acceptés, un de plus refusé), `ReopeningRecordsTests`
+- Tests : `RoundTripTests`, `CheckConstraintTests` (1 octet et 10 Mio acceptés, un de plus refusé ; chaque genre avec et
+  sans lien accepté, un document sans étape refusé), `ReopeningRecordsTests`, `AttachmentLinkForeignKeyTests` (étape ou document
+  absent refusé, étape ou document encore cité non supprimable), `AttachmentLinkRoundTripTests`,
+  `AttachmentLinksMigrationTests`
 
 ### 6.37 `attachment_content` (3.6)
 
@@ -2095,7 +2163,8 @@ Octets d'un contenu de pièce jointe, une fois par marque et par projet, à côt
 cadrage 2.10). Première colonne binaire du schéma.
 
 - Persistance : `AttachmentContentRow` (`src/Topogenia.Persistence/Attachments/`), pas un enregistrement du domaine ;
-  écrite et effacée par le magasin des pièces, effacée avec son projet par la purge (`TrashPurge`).
+  écrite et effacée par le magasin des pièces, effacée avec son projet par la purge (`TrashPurge`). Depuis la 3.7, sa
+  vignette (`attachment_thumbnail`, § 6.41) est effacée juste avant elle, aux trois mêmes endroits.
 - 1.x : aucune.
 
 | Colonne | Propriété | SQL Server | SQLite | Null |
@@ -2107,7 +2176,7 @@ cadrage 2.10). Première colonne binaire du schéma.
 - Clé : `PK_attachment_content` (project_id, content_sha256)
 - FK `FK_attachment_content_project` : (project_id) -> `project` (id), sans cascade
 - Aucun plafond en base sur `content` : 10 Mio au plus par la borne du cœur (`AttachmentRules.ContentBytesMax`)
-- Tests : `RoundTripTests`, `ColumnTests` (la seule colonne `byte[]` admise), `ReopeningRecordsTests` (octets du plus gros
+- Tests : `RoundTripTests`, `ColumnTests` (l'une des deux colonnes `byte[]` admises), `ReopeningRecordsTests` (octets du plus gros
   contenu relus identiques)
 
 ### 6.38 `milestone_attachment` (3.6)
@@ -2196,3 +2265,44 @@ traduits tels qu'ils étaient à la validation. Table en ajout seul.
 - CHECK `CK_step_sheet_version_translation_source` : `[source] IN ('auto', 'manual')`
 - Tests : `RoundTripTests`, `CheckConstraintTests` (rangs -1, 0 et 49 acceptés, 50 refusé, champ hors liste refusé),
   `ReopeningRecordsTests` (témoin gardé), `RoleTests` (modification refusée, ajout et purge permis)
+
+### 6.41 `attachment_thumbnail` (3.7)
+
+Vignette d'un contenu de pièce jointe (lot A, cadrage C8 et R8) : une petite image que la page affiche à la place du
+contenu entier, qui peut peser 10 Mio. C'est un **cache** : elle se refait à partir du contenu, n'entre dans aucun
+paquet ni aucun jalon, et le cœur ne la connaît pas. Une au plus par contenu, donc par marque et par projet.
+
+- Persistance : `AttachmentThumbnailRow` (`src/Topogenia.Persistence/Attachments/`), pas un enregistrement du domaine.
+  La table ne garde que la forme d'une vignette ; qui la fabrique, quand, et à quelle taille, est l'affaire de
+  l'application.
+- 1.x : aucune.
+- Effacement : sans cascade, la base refuserait d'effacer un contenu qui a encore sa vignette. Les trois endroits qui
+  effacent un contenu effacent donc sa vignette juste avant, dans la même transaction : l'effacement par marques
+  (`MilestoneContentStore.EraseAttachmentsAsync`), la purge d'un projet entier
+  (`TrashPurge.DeleteAttachmentContentsAsync`) et la purge des lots expirés d'un projet vivant, pour les contenus que
+  plus rien ne cite (`TrashPurge.DeleteContentsNoLongerCitedAsync`). Une vignette ne survit jamais à son contenu.
+- Limite connue : `content_bytes` est gardé, non la longueur réelle de `content` (les deux moteurs ne la lisent pas par
+  la même fonction, et une garde s'écrit de la même façon sur les deux) ; c'est à l'application d'écrire les deux en
+  accord.
+
+| Colonne | Propriété | SQL Server | SQLite | Null |
+|---|---|---|---|---|
+| `project_id` | `ProjectId` | `uniqueidentifier` | `TEXT` | non |
+| `content_sha256` | `ContentSha256` | `char(64)` | `TEXT` | non |
+| `media_type` | `MediaType` | `varchar(4)` | `TEXT` | non |
+| `content_bytes` | `ContentBytes` | `int` | `INTEGER` | non |
+| `width_px` | `WidthPx` | `int` | `INTEGER` | non |
+| `height_px` | `HeightPx` | `int` | `INTEGER` | non |
+| `content` | `Content` | `varbinary(max)` | `BLOB` | non |
+
+- Clé : `PK_attachment_thumbnail` (project_id, content_sha256)
+- FK `FK_attachment_thumbnail_content` : (project_id, content_sha256) -> `attachment_content` (project_id,
+  content_sha256), sans cascade
+- CHECK `CK_attachment_thumbnail_media_type` : `[media_type] IN ('jpeg', 'webp')` (jamais de PNG)
+- CHECK `CK_attachment_thumbnail_content_bytes` : `[content_bytes] BETWEEN 1 AND 65536` (64 Kio)
+- CHECK `CK_attachment_thumbnail_width_px`, `CK_attachment_thumbnail_height_px` : `BETWEEN 1 AND 520`
+- Droits (mode Serveur) : ceux du schéma `topogenia` pour `topogenia_app` (§ 10.1), aucun refus particulier : la table
+  est écrite, réécrite et effacée ; aucune vue `bi` ne la lit.
+- Tests : `RoundTripTests`, `ColumnTests` (l'autre colonne `byte[]` admise), `CheckConstraintTests` (bornes acceptées,
+  un octet ou un pixel de plus refusé, PNG refusé), `AttachmentLinkForeignKeyTests` (vignette sans contenu refusée, contenu qui a sa
+  vignette non effaçable), `AttachmentThumbnailErasureTests`, `AttachmentLinksMigrationTests`

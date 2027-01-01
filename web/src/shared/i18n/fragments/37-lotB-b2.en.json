@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Detail from a photo",
+    "reason": {
+      "no_step": "Select a single step that can be detailed.",
+      "max_depth": "Maximum level reached: this step cannot be detailed.",
+      "frame_open": "Finish the frame open on this detail first."
+    },
+    "title": "Detail of “{{label}}” from a photo",
+    "warning": "Reading a photo can be wrong. Check the preview before writing.",
+    "target": "Step: {{code}} · {{label}}",
+    "lanes": "Lanes",
+    "lane_matched": "{{name}}: lane “{{matched}}” of the map",
+    "lane_new": "{{name}}: new lane",
+    "lane_review": "to check",
+    "replaced": "The current detail will be replaced. Steps: {{steps}} · Maps: {{maps}} · Notes: {{notes}} · Images: {{images}}. Ctrl+Z restores it, from the map of the step.",
+    "keep_photo_one": "Keep the photo with the detail",
+    "keep_photo_other": "Keep the photos with the detail",
+    "photo_refused": "Untick the box to fill the detail without the photo.",
+    "fill": "Fill the detail",
+    "replace": "Replace the detail",
+    "done": "Detail filled. Steps: {{steps}}. To undo: go up to the map of the step ({{up}}), then {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "detail filled from a photo"
+    }
+  }
+}

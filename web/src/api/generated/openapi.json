@@ -2527,6 +2527,74 @@
         }
       }
     },
+    "/api/maps/{id}/assistant/capture": {
+      "get": {
+        "tags": [
+          "Assistant"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantCaptureStatusView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapCaptureBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/{id}/assistant/translations": {
       "post": {
         "tags": [
@@ -3455,6 +3523,93 @@
         }
       }
     },
+    "/api/steps/{id}/photo-detail/preview": {
+      "post": {
+        "tags": [
+          "Steps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoDetailPreviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoDetailPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/steps/{id}/photo-detail": {
+      "post": {
+        "tags": [
+          "Steps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoDetailBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsertionReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steps/{id}/raci": {
       "put": {
         "tags": [
@@ -4278,6 +4433,22 @@
             }
           },
           {
+            "name": "step_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "X-File-Name",
             "in": "header",
             "schema": {
@@ -4431,6 +4602,166 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attachments/{id}/link": {
+      "put": {
+        "tags": [
+          "Attachments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkAttachmentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attachments/{id}/also": {
+      "post": {
+        "tags": [
+          "Attachments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachAlsoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attachments/{id}/thumbnail": {
+      "get": {
+        "tags": [
+          "Attachments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Attachments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -6786,6 +7117,17 @@
           "via_server": {
             "type": "boolean",
             "description": "The host runs in server mode: the photos leave the browser for it, then go from it to the provider."
+          },
+          "classification": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The classification the way was judged on, for a map: the one of its project (3.7, lot B), which the page names when\r\nthe way is closed for it. Null for a project yet to create, judged Internal.",
+                "$ref": "#/components/schemas/Classification"
+              }
+            ]
           }
         },
         "description": "The state of the direct way (`GET /api/assistant/capture`): open or not, and why not; where the photos would go (the\r\nconnector, its model and region); the bounds of the photos (how many, the largest, all together, in bytes); the\r\nceiling of the reply of the settings; whether the photos go through a server of the organisation first (said by the host)."
@@ -8277,13 +8619,38 @@
         },
         "description": "A former turn of the panel, kept by the page: the request of the person, the JSON the model replied, the files joined to the request."
       },
+      "AttachAlsoBody": {
+        "required": [
+          "step_id",
+          "document_id"
+        ],
+        "type": "object",
+        "properties": {
+          "step_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "document_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "description": "`POST /api/attachments/{id}/also`: the other step of its map the image is shown under as well, required\r\n(CHAMP_OBLIGATOIRE on `step_id` when null or left out), and the document of that step if it is the picture of one."
+      },
       "AttachmentKind": {
         "enum": [
           "diagram",
-          "photo"
+          "photo",
+          "document"
         ],
         "type": "string",
-        "description": "What an attachment of a map shows (3.6, lot 13 cadrage 2.10): a diagram that is not a process, or the cleaned photo."
+        "description": "What an attachment of a map shows (3.6, lot 13 cadrage 2.10): a diagram that is not a process, the cleaned photo, or\r\nthe image of a form or of a screen added from the band of the documents (3.7, lot A cadrage C2). The link of an image\r\nto a step does not depend on its kind."
       },
       "AttachmentView": {
         "required": [
@@ -8341,6 +8708,26 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "step_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The live step the image is shown under (3.7, lot A, cadrage C1), null for an image of the map. Null too while the\r\nstep cited lies in the trash, which only happens to the image of a document of the remainder of an open frame\r\n(cadrage P2): it is shown under no step until its document is filed, and Guid? AttachmentView.DocumentId still names it.",
+            "format": "uuid"
+          },
+          "document_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The document of the sheet the image is the picture of, null for the image of a screen or of a form.",
+            "format": "uuid"
+          },
+          "has_thumbnail": {
+            "type": "boolean",
+            "description": "True when the content of the image has a thumbnail (cadrage C8), read by its own route; false, the page shows the\r\nwhole image reduced, and the page of a facilitator makes the thumbnail."
           }
         },
         "description": "A live attachment of a map: its content is read by its own route, one image at a time."
@@ -11659,6 +12046,30 @@
         ],
         "type": "string"
       },
+      "LinkAttachmentBody": {
+        "required": [
+          "step_id",
+          "document_id"
+        ],
+        "type": "object",
+        "properties": {
+          "step_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "document_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "description": "`PUT /api/attachments/{id}/link`: the step of its map the image is shown under, and the document of that step it is the\r\npicture of; both null or left out unlink it. A document without a step is refused by the core (CHAMP_OBLIGATOIRE)."
+      },
       "ListOfAssistantTurnBody": {
         "type": "array",
         "items": {
@@ -11768,6 +12179,28 @@
           }
         },
         "description": "The main path (spec 14.3, 12): its steps from an entry to an end, the segments of its steps with content, and its totals,\r\ncomplete when no segment lacks its value. The ratio is the work over the lead time, both in working hours."
+      },
+      "MapCaptureBody": {
+        "required": [
+          "step_id"
+        ],
+        "type": "object",
+        "properties": {
+          "step_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantFileBody"
+            }
+          }
+        },
+        "description": "`POST /api/maps/{id}/assistant/capture` (3.7, lot B): the step whose detail the photos are read for, on the map or the\r\none the map details, and one to four photos as those of AssistantCaptureBody."
       },
       "MapHandoffs": {
         "required": [
@@ -13345,6 +13778,212 @@
         },
         "description": "A step of the main path with its lead time and its work by case, null when unknown."
       },
+      "PhotoDetailBody": {
+        "required": [
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoDetailPhotoBody"
+            }
+          }
+        },
+        "description": "`POST /api/steps/{id}/photo-detail`: the answer of the model and the photos it was read on, in the order of the\r\nreading; `photos` missing, null or empty when nothing is to join."
+      },
+      "PhotoDetailPhotoBody": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A photo to join to the new detail: its content in base64. No name: the host names it by its bytes."
+      },
+      "PhotoDetailPreview": {
+        "required": [
+          "project_code",
+          "project_name",
+          "language",
+          "maps",
+          "lanes",
+          "steps",
+          "flows",
+          "sheets",
+          "depth",
+          "room",
+          "uncertainties",
+          "remote_locations",
+          "dropped_languages",
+          "label",
+          "structure_version",
+          "shared_tools",
+          "step",
+          "lane_matches",
+          "replaced"
+        ],
+        "type": "object",
+        "properties": {
+          "project_code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "maps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lanes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "steps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "flows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sheets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "depth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "room": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uncertainties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "remote_locations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dropped_languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "structure_version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shared_tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedToolName"
+            }
+          },
+          "step": {
+            "$ref": "#/components/schemas/PhotoDetailStep"
+          },
+          "lane_matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PmapLaneMatch"
+            },
+            "description": "One entry by lane of the root map of the file, in the order of the file."
+          },
+          "replaced": {
+            "$ref": "#/components/schemas/PhotoDetailReplaced"
+          }
+        },
+        "description": "What filling a detail from a photo shows before anything is written: every field of the preview of an insertion\r\n(PmapInsertionPreview), under the same names, and three more: the step, each lane of the root of the\r\nfile with the lane of the map of the step it will be the copy of, and what the former detail holds."
+      },
+      "PhotoDetailPreviewBody": {
+        "required": [
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "`POST /api/steps/{id}/photo-detail/preview`: the answer of the model, the text of a `.pmap` file."
+      },
+      "PhotoDetailReplaced": {
+        "required": [
+          "maps",
+          "steps",
+          "notes",
+          "images"
+        ],
+        "type": "object",
+        "properties": {
+          "maps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "steps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "images": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "What the former detail of the step holds, on every level below it: its live steps, notes and images, and its maps.\r\nint PhotoDetailReplaced.Maps is 0 as soon as it holds no step, no note and no image: all at zero says exactly « no detail, or an\r\nempty one », so that a detail made by « Detail » and left empty, which is a map of the base, is not told as full."
+      },
+      "PhotoDetailStep": {
+        "required": [
+          "id",
+          "code",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "description": "The step a detail is filled for, said again by the preview: no doubt on what will be filled."
+      },
       "PmapCounts": {
         "required": [
           "maps",
@@ -13471,6 +14110,37 @@
           }
         },
         "description": "What an insertion shows before anything is written: the project of the file, its language, what it holds, its levels and\r\nhow many the map leaves room for, the points its author asks to check, how many addresses of its documents reach\r\nanother machine (pre-audit 68, P3-02), the languages of its translations left out (not\r\nconfigured), the label proposed for the new step, and the structure version of the project read."
+      },
+      "PmapLaneMatch": {
+        "required": [
+          "name",
+          "lane_id",
+          "matched_name",
+          "needs_review"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "lane_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "matched_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "needs_review": {
+            "type": "boolean"
+          }
+        },
+        "description": "A lane read on a photo and the lane of the map of the step it will be the copy of (3.7, decision 168): the name read,\r\nthe identifier and the name of origin of that lane (both null for a lane made as read), and the mark « to check » the\r\nlane of the detail will bear."
       },
       "PmapLeftOutView": {
         "required": [
@@ -14241,7 +14911,7 @@
             }
           }
         },
-        "description": "A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed; for an object\r\nremoved, what goes with it (`raci`, `sheet`, `note`, `presentation_comment`, `flow_presentation_comment`); `kept` with the\r\nfield `sheet` for a step that keeps its sheet in the place of the one proposed (ProposalTrial)."
+        "description": "A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed; for an object\r\nremoved, what goes with it (`raci`, `sheet`, `note`, `attachment`, `presentation_comment`, `flow_presentation_comment`); `kept` with the\r\nfield `sheet` for a step that keeps its sheet in the place of the one proposed (ProposalTrial)."
       },
       "ProposalCommentBody": {
         "required": [
@@ -14323,6 +14993,11 @@
           },
           "has_sheet": {
             "type": "boolean"
+          },
+          "attachments": {
+            "type": "integer",
+            "description": "The number of images linked to the step (3.7, lot A, cadrage R7), which the new project would not carry either.",
+            "format": "int32"
           }
         },
         "description": "A step of the scope that a new project would not carry: its code, label, whether it is detailed and has a sheet."

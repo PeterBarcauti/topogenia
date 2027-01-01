@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Con los documentos",
+    "documents": "Documentos",
+    "documents_of": "Documentos · {{map}}",
+    "fact_step": "Paso",
+    "fact_image": "Imagen",
+    "fact_document": "Documento",
+    "map_image": "Imagen del mapa",
+    "held_image": "Imagen de un documento por clasificar",
+    "image_unreadable": "Imagen ilegible: no se ha podido escribir en este PDF.",
+    "reading_image": "Imagen {{index}} de {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Documento del paso"
+    },
+    "document": {
+      "none": "Este paso no tiene documento.",
+      "region": "Documentos del paso {{code}} {{label}}",
+      "previous": "Documento anterior",
+      "next": "Documento siguiente",
+      "close": "Cerrar el documento",
+      "position": "{{current}} de {{total}}",
+      "loading": "Leyendo la imagen…",
+      "failed": "No se ha podido leer la imagen."
+    }
+  }
+}

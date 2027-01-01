@@ -4,6 +4,7 @@
 import { streamTexts } from '../pdf.ts';
 import type { RunFace, ScannedText } from '../pdfRuns.ts';
 import { streamPdfOf } from '../streamPdf.ts';
+import { documentTexts } from './documentPages.ts';
 import { flowSheets, wrapText, type FlowSheet, type Measure } from './pageFlow.ts';
 import type { ProjectPdfContent, ProjectPdfMap, ProjectPdfTools } from './projectPdf.ts';
 import {
@@ -56,7 +57,7 @@ function mapPartTexts(map: ProjectPdfMap, content: ProjectPdfContent, tools: Pro
 
 /**
  * Every text the PDF of the project writes, before it is written (ADR 154, point 4): the title page, the contents, each
- * map and its pages, the action plan, the annex of the rules, the classification, the footer and the number of every
+ * map and its pages, the action plan, the annex of the rules, the pages « Documents » when asked, the classification, the footer and the number of every
  * page; each with its weight and its language, a text without one taking the interface's, as the writing gives it.
  */
 export function projectTexts(content: ProjectPdfContent, tools: ProjectPdfTools): ScannedText[] {
@@ -74,6 +75,7 @@ export function projectTexts(content: ProjectPdfContent, tools: ProjectPdfTools)
     ...placed.flatMap(({ map }) => mapPartTexts(map, content, tools)),
     ...(table === null ? [] : [...head(t('export.sheet_action_plan'), ''), ...cells(table, tools.language)]),
     ...(annex === null ? [] : [...head(annex.title, ''), ...flowed([annex])]),
+    ...(content.choice.documents === true ? documentTexts(content.maps, t, tools.shown) : []),
     text(facts.classification, 'bold'), text(footerOf(facts, t), 'regular'), text(t('project_pdf.page', { page: 0, total: 0 }), 'regular'),
   ];
   return texts.filter((scanned) => scanned.text !== '').map((scanned) => ({ ...scanned, language: scanned.language ?? tools.language }));

@@ -20,7 +20,8 @@ public sealed class BatchTranslationLimitsRoutesTests(ApiHosts hosts) : IClassFi
     /// <summary>The most exchanges one batch may take, its texts asked again included.</summary>
     private const int CallsPerBatch = 24;
 
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+    /// <summary>How long the run is given to reach the provider that holds it: the wait of a test on the host (<see cref="ReadRace.Patience"/>).</summary>
+    private static readonly TimeSpan Patience = ReadRace.Patience;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

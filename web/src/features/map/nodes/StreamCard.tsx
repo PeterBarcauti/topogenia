@@ -7,6 +7,7 @@ import { Clock3, Hourglass, Layers, LogIn, LogOut, UserRound, type LucideIcon } 
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../../shared/ui/Icon.tsx';
 import type { CardNode } from '../canvas/flowElements.ts';
+import { CARD_HALF } from '../model/streamCard.ts';
 import type { CaseKind, Quantity, StreamCase } from '../model/valueStream.ts';
 
 /** The icon of each case, as the validated mockup draws them: cases, clock, hourglass, person. */
@@ -40,7 +41,7 @@ function Case({ item, text }: { item: StreamCase; text: string }) {
 export const StreamCardView = memo(function StreamCardView({ data }: NodeProps<CardNode>) {
   const { t } = useTranslation();
   const textOf = useCaseText();
-  const { figure, code } = data;
+  const { figure, code, columns } = data;
   if (figure.kind !== 'card') {
     const text = [t(figure.kind === 'entry' ? 'stream.entry' : 'stream.exit'), ...figure.formula].join('\n');
     const missing = figure.quantity === null;
@@ -53,9 +54,11 @@ export const StreamCardView = memo(function StreamCardView({ data }: NodeProps<C
     );
   }
   const texts = figure.cases.map(textOf);
+  // The columns of the mockup are those of the style sheet; others are written on the cartouche (3.7, E.5).
+  const style = columns.first === CARD_HALF ? undefined : { gridTemplateColumns: `${String(columns.first)}px 1fr` };
   return (
     // One stop of the keyboard a cartouche: its focus shows the four formulas, as the hover of each case shows its own.
-    <div className="stream-card" role="group" tabIndex={0} aria-label={t('stream.card', { code })} data-testid={`stream-card-${code}`}>
+    <div className={columns.tight ? 'stream-card is-tight' : 'stream-card'} style={style} role="group" tabIndex={0} aria-label={t('stream.card', { code })} data-testid={`stream-card-${code}`}>
       {figure.cases.map((item, index) => <Case key={item.kind} item={item} text={texts[index] ?? ''} />)}
       <div className="stream-card-detail" aria-hidden="true">
         {texts.map((text, index) => <p key={figure.cases[index]?.kind}>{text}</p>)}

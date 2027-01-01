@@ -11,7 +11,7 @@ import { LEFT_OUT_CLASS } from '../canvas/flowElements.ts';
 import { capturing } from '../canvas/useExport.ts';
 import type { Point, Rect } from '../model/geometry/grid.ts';
 import type { MapLayout } from '../model/mapLayout.ts';
-import { flowMark, linkOf, placedNotes, type PlacedNote } from '../model/notes.ts';
+import { flowMark, linkOf, placedNotes, stepMark, type PlacedNote } from '../model/notes.ts';
 import { useEditor, useMapState } from '../state/EditorContext.tsx';
 import { NoteCard } from './NoteCard.tsx';
 import { ReviewBadge } from './ReviewBadge.tsx';
@@ -57,13 +57,13 @@ function CanvasNote({ map, layout, placed }: LayerProps & { readonly placed: Pla
   );
 }
 
-/** Where the marks « to check » stand: at the corner of the steps, at the middle of the flows, over their label when they have one; those of the lanes are in their headers. */
+/** Where the marks « to check » stand: at the upper right corner of the steps (on the upper right side of a gateway), the warning of the layout on their left, at the middle of the flows, over their label when they have one; those of the lanes are in their headers. */
 function markedPoints({ map, layout }: LayerProps): readonly { readonly id: string; readonly point: Point }[] {
   const steps = new Set(map.steps.filter((step) => step.needs_review).map((step) => step.id));
   const flows = new Set(map.flows.filter((flow) => flow.needs_review).map((flow) => flow.id));
   if (steps.size + flows.size === 0) return [];
   return [
-    ...layout.steps.filter((figure) => steps.has(figure.step.id)).map(({ step, box }) => ({ id: step.id, point: { x: box.x, y: box.y } })),
+    ...layout.steps.filter((figure) => steps.has(figure.step.id)).map(({ step, box }) => ({ id: step.id, point: stepMark(step.type, box) })),
     ...layout.flows.filter(({ route }) => flows.has(route.id)).map(({ route }) => ({ id: route.id, point: flowMark(route) })),
   ];
 }

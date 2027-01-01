@@ -1,0 +1,50 @@
+{
+  "ribbon": {
+    "workshop": "Atelier",
+    "documents": "Documente",
+    "documents_help": "Afișează sau ascunde banda documentelor pe acest dispozitiv. Nimic nu este șters.",
+    "notes_none": "Nicio notiță pe această hartă."
+  },
+  "documents": {
+    "strip": "Documentele pașilor",
+    "title": "Documente",
+    "count_one": "{{count}} imagine",
+    "count_few": "{{count}} imagini",
+    "count_other": "{{count}} de imagini",
+    "thumb": "{{name}}, pasul {{code}} {{label}}",
+    "thumb_map": "{{name}}, imagine a hărții",
+    "thumb_held": "{{name}}, document de așezat",
+    "pile_one": "Afișarea imaginii coloanei",
+    "pile_few": "Afișarea celor {{count}} imagini ale coloanei",
+    "pile_other": "Afișarea celor {{count}} de imagini ale coloanei",
+    "map_lot": "Imaginile hărții",
+    "tray": "Imaginile coloanei"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Document"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "legarea unei imagini de un pas",
+      "associer_image": "imagine afișată și la alt pas"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "imagini"
+      },
+      "new_project": {
+        "images_one": "{{count}} imagine",
+        "images_few": "{{count}} imagini",
+        "images_other": "{{count}} de imagini"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Afișare sau ascundere notițe",
+    "documents": "Afișare sau ascundere documente"
+  }
+}

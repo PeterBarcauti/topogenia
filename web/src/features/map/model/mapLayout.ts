@@ -16,6 +16,7 @@ import { remainderSize } from './remainder.ts';
 import { gridOfMap, type LaneRows } from './gridShape.ts';
 import { gaugeOf, isMacro, tintNumber, warningsByStep, type Gauge } from './stepFacts.ts';
 import { edgeLabelSize, gatewayLabelSize, type TextMeasure } from './textSize.ts';
+import { cardColumns, EVEN_COLUMNS, type CardColumns } from './streamCard.ts';
 import { flowShareOf, laneStreamOf, streamFigureOf, type FlowShareText, type LaneStreamText, type StreamFigure, type StreamWriting } from './valueStream.ts';
 import { facts } from '../../../shared/i18n/assembly.ts';
 
@@ -74,6 +75,8 @@ export interface StepFigure {
   readonly stream: StreamFigure | null;
   /** How far under its box the cartouche of the layer hangs: under the label of a gateway. */
   readonly streamTop: number;
+  /** The columns of its cartouche, by what its cases write (3.7, E.5). */
+  readonly streamColumns: CardColumns;
 }
 
 /** The frame of the dissolution open on the map, round its steps, with the size of its remainder (B-2.9-17, B-2.9-21). */
@@ -206,14 +209,16 @@ export function layoutMap(map: MapView, language: string, measure: TextMeasure, 
     steps: steps.map((step): StepFigure => {
       const band = bands.get(step.lane_id) as LaneBand;
       const macro = isMacro(step);
+      const card = stream === null ? null : streamFigureOf(map, step, stream);
       return {
         step, box: boxes.get(step.id) as Rect, label: labels.get(step.id) ?? step.label, untranslated: !isWrittenIn(stepNamed(step), language),
         tint: band.tint, parity: band.parity, warnings: warnings.get(step.id) ?? [], gauge: gaugeOf(step.sheet), macro,
         under: under.get(step.id) ?? 'centre', outside: frame?.outside.has(step.id) ?? false,
         raci: concernedByRaci(step) ? { badges: raciBadges(map, step, (lane) => laneName(lane, language)), missingApprover: missingApprover(map, step) } : null,
         raciTop: raciTopOf(macro && step.sheet.frequency !== null, labelBelow.get(step.id)),
-        stream: stream === null ? null : streamFigureOf(map, step, stream),
+        stream: card,
         streamTop: streamCardTop(isGateway(step) ? (labelBelow.get(step.id)?.height ?? null) : null),
+        streamColumns: card?.kind === 'card' ? cardColumns(card.cases, measure) : EVEN_COLUMNS,
       };
     }),
     flows: routes.map((route) => ({

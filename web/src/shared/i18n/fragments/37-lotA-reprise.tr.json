@@ -1,0 +1,9 @@
+{
+  "documents": {
+    "map_pile_one": "Haritanın görselini gör",
+    "map_pile_other": "Haritanın {{count}} görselini gör",
+    "link": {
+      "already": "Bu adım bu görseli zaten gösteriyor."
+    }
+  }
+}

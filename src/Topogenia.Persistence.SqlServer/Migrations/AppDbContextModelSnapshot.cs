@@ -1043,6 +1043,10 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("deletion_batch_id");
 
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("document_id");
+
                     b.Property<int>("HeightPx")
                         .HasColumnType("int")
                         .HasColumnName("height_px");
@@ -1078,6 +1082,10 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("project_id");
 
+                    b.Property<Guid?>("StepId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("step_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("updated_at");
@@ -1101,11 +1109,17 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                     b.HasIndex("DeletionBatchId")
                         .HasDatabaseName("IX_map_attachment_deletion_batch_id");
 
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("IX_map_attachment_document_id");
+
                     b.HasIndex("MapId")
                         .HasDatabaseName("IX_map_attachment_map_id");
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_map_attachment_project_id");
+
+                    b.HasIndex("StepId")
+                        .HasDatabaseName("IX_map_attachment_step_id");
 
                     b.ToTable("map_attachment", "topogenia", t =>
                         {
@@ -1117,9 +1131,11 @@ namespace Topogenia.Persistence.SqlServer.Migrations
 
                             t.HasCheckConstraint("CK_map_attachment_height_px", "[height_px] BETWEEN 1 AND 2147483647");
 
-                            t.HasCheckConstraint("CK_map_attachment_kind", "[kind] IN ('diagram', 'photo')");
+                            t.HasCheckConstraint("CK_map_attachment_kind", "[kind] IN ('diagram', 'photo', 'document')");
 
                             t.HasCheckConstraint("CK_map_attachment_kind_text", "(DATALENGTH([kind]) = DATALENGTH(RTRIM([kind])) AND LEN([kind]) <= 8 AND [kind] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_map_attachment_link", "([document_id] IS NULL OR [step_id] IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_map_attachment_media_type", "[media_type] IN ('png', 'jpeg', 'webp')");
 
@@ -3238,6 +3254,64 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Topogenia.Persistence.Attachments.AttachmentThumbnailRow", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("ContentSha256")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .HasColumnName("content_sha256")
+                        .IsFixedLength()
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)")
+                        .HasColumnName("content");
+
+                    b.Property<int>("ContentBytes")
+                        .HasColumnType("int")
+                        .HasColumnName("content_bytes");
+
+                    b.Property<int>("HeightPx")
+                        .HasColumnType("int")
+                        .HasColumnName("height_px");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)")
+                        .HasColumnName("media_type")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<int>("WidthPx")
+                        .HasColumnType("int")
+                        .HasColumnName("width_px");
+
+                    b.HasKey("ProjectId", "ContentSha256")
+                        .HasName("PK_attachment_thumbnail");
+
+                    b.ToTable("attachment_thumbnail", "topogenia", t =>
+                        {
+                            t.HasCheckConstraint("CK_attachment_thumbnail_content_bytes", "[content_bytes] BETWEEN 1 AND 65536");
+
+                            t.HasCheckConstraint("CK_attachment_thumbnail_content_sha256_text", "(DATALENGTH([content_sha256]) = DATALENGTH(RTRIM([content_sha256])) AND LEN([content_sha256]) = 64 AND [content_sha256] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_attachment_thumbnail_height_px", "[height_px] BETWEEN 1 AND 520");
+
+                            t.HasCheckConstraint("CK_attachment_thumbnail_media_type", "[media_type] IN ('jpeg', 'webp')");
+
+                            t.HasCheckConstraint("CK_attachment_thumbnail_media_type_text", "(DATALENGTH([media_type]) = DATALENGTH(RTRIM([media_type])) AND LEN([media_type]) <= 4 AND [media_type] NOT LIKE '%[^ -~]%')");
+
+                            t.HasCheckConstraint("CK_attachment_thumbnail_width_px", "[width_px] BETWEEN 1 AND 520");
+                        });
+                });
+
             modelBuilder.Entity("Topogenia.Persistence.Schema.SchemaHistoryEntry", b =>
                 {
                     b.Property<string>("MigrationId")
@@ -3615,6 +3689,12 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_map_attachment_deletion_batch");
 
+                    b.HasOne("Topogenia.Domain.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_map_attachment_document");
+
                     b.HasOne("Topogenia.Domain.Model.ProcessMap", null)
                         .WithMany()
                         .HasForeignKey("MapId")
@@ -3628,6 +3708,12 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_map_attachment_project");
+
+                    b.HasOne("Topogenia.Domain.Model.Step", null)
+                        .WithMany()
+                        .HasForeignKey("StepId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_map_attachment_step");
 
                     b.HasOne("Topogenia.Domain.Model.AppUser", null)
                         .WithMany()
@@ -4138,6 +4224,16 @@ namespace Topogenia.Persistence.SqlServer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_attachment_content_project");
+                });
+
+            modelBuilder.Entity("Topogenia.Persistence.Attachments.AttachmentThumbnailRow", b =>
+                {
+                    b.HasOne("Topogenia.Persistence.Attachments.AttachmentContentRow", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "ContentSha256")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_attachment_thumbnail_content");
                 });
 #pragma warning restore 612, 618
         }

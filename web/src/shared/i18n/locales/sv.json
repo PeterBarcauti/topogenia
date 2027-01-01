@@ -676,7 +676,11 @@
     "ime_typing": "Inmatning via konvertering",
     "ime_typing_help": "När ”Inmatning via konvertering” är på börjar en bokstav som skrivs i det valda steget dess namn via konverteringen. Inställningen slår varken på eller av systemets inmatningsmetod.",
     "notes": "Anteckningar ({{count}})",
-    "notes_help": "Visar eller döljer anteckningarna på den här enheten. Inget tas bort."
+    "notes_help": "Visar eller döljer anteckningarna på den här enheten. Inget tas bort.",
+    "workshop": "Workshop",
+    "documents": "Dokument",
+    "documents_help": "Visar eller döljer dokumentremsan på den här enheten. Inget tas bort.",
+    "notes_none": "Ingen anteckning på den här kartan."
   },
   "menu": {
     "step": "Stegets meny",
@@ -832,7 +836,10 @@
       "lever_marque": "borttagning av markeringen ”att kontrollera”",
       "joindre_image": "ny bild",
       "retirer_image": "borttagning av bild",
-      "remplacer_image": "ersättning av bild"
+      "remplacer_image": "ersättning av bild",
+      "lier_image": "koppling av en bild till ett steg",
+      "associer_image": "bild som visas även vid ett annat steg",
+      "detailler_photo": "detaljkarta ifylld från ett foto"
     }
   },
   "command": {
@@ -1184,6 +1191,18 @@
       "correct": "Rätta översättningen: {{text}}",
       "confirm": "Bekräfta översättningen: {{text}}",
       "follows_lane": "Följer simbanans namn, som översätts på kartan."
+    },
+    "images": {
+      "title": "Stegets bilder",
+      "of": "Bilder för ”{{name}}”",
+      "open": "Öppna bilden ”{{image}}”",
+      "link": "Koppla en bild",
+      "link_to": "Koppla en bild till ”{{name}}”",
+      "link_this": "Koppla ”{{image}}” till ”{{name}}”",
+      "choice": "Stegets bilder utan dokument",
+      "unlink": "Koppla bort ”{{image}}” från ”{{name}}”",
+      "add": "Lägg till en bild",
+      "add_to": "Lägg till en bild för ”{{name}}”"
     }
   },
   "translations": {
@@ -1472,7 +1491,8 @@
       "other": "Leverantören avvisade förfrågan.",
       "ceiling_refused": "Leverantören avvisar det här taket per svar: sänk det.",
       "invalid_reply": "Tjänsten svarade, men inte som en modell: kontrollera kopplingen, porten och modellen.",
-      "declined": "Modellen avböjde att svara på testet."
+      "declined": "Modellen avböjde att svara på testet.",
+      "account_refused": "Leverantören nekar det här kontot åtkomst till modellen: det löses hos leverantören, inte i AI-inställningarna."
     },
     "save": "Spara",
     "saved": "AI-inställningarna har sparats.",
@@ -1639,7 +1659,8 @@
         "other": "Förfrågan misslyckades: försök igen.",
         "ceiling_refused": "Leverantören avvisar taket per svar i AI-inställningarna: administratören måste sänka det.",
         "sheet_unsaved": "En inmatning i faktabladet är inte sparad: ingenting skickas.",
-        "sheet_lost": "Vissa anteckningar i det här faktabladet sparades inte. Öppna faktabladet igen för att kontrollera dem."
+        "sheet_lost": "Vissa anteckningar i det här faktabladet sparades inte. Öppna faktabladet igen för att kontrollera dem.",
+        "account_refused": "Leverantören nekar det här kontot åtkomst till modellen: det löses hos leverantören, inte i AI-inställningarna."
       },
       "retry": "Försök igen",
       "copy_paste_done_one": "Prompten kopierad ({{count}} tecken). Klistra in den i din AI och klistra sedan in svaret nedan.",
@@ -1692,7 +1713,8 @@
         "share": "andel av ärendena",
         "headcount": "bemanning",
         "value_class": "värde för kunden",
-        "needs_review": "att kontrollera"
+        "needs_review": "att kontrollera",
+        "attachment": "bilder"
       },
       "warnings": {
         "step_kept": "{{code}} är detaljerat: det finns kvar, med sin karta.",
@@ -1728,7 +1750,9 @@
         "detailed": "detaljerat steg",
         "detailed_sheet": "detaljerat steg, dess faktablad tas inte med",
         "carried": "De medtagna stegen behåller sina faktablad och översättningar, överförda från ursprungskartan.",
-        "ask_admin": "Bara en administratör kan skapa ett projekt: ladda ned .pmap-filen och skicka den till en administratör."
+        "ask_admin": "Bara en administratör kan skapa ett projekt: ladda ned .pmap-filen och skicka den till en administratör.",
+        "images_one": "{{count}} bild",
+        "images_other": "{{count}} bilder"
       },
       "translation": {
         "summary_one": "{{count}} text översatt till {{language}}, visas på kartan.",
@@ -1748,7 +1772,11 @@
       },
       "open_pain_point": "Öppna faktabladet där ”{{label}}” finns",
       "switched_to_copy": "Ingen AI anropas längre: den här begäran går via kopiera och klistra in.",
-      "file_read_encoding": "”{{name}}” har lästs in i fältet ({{encoding}})."
+      "file_read_encoding": "”{{name}}” har lästs in i fältet ({{encoding}}).",
+      "capture_offer": {
+        "text": "Foto av en tavla? Tavelavläsningen behåller även anteckningarna utanför rutorna, på kartan i ett nytt projekt.",
+        "open": "Öppna tavelavläsningen"
+      }
     },
     "report": {
       "request": "Skriv rapporten för den här kartan.",
@@ -2203,7 +2231,8 @@
       "detail": "Visa detaljkartan",
       "surface": "Tillbaka till kartan ovanför",
       "comment": "Kommentar till steget",
-      "comment_flow": "Kommentar till överlämningen"
+      "comment_flow": "Kommentar till överlämningen",
+      "document": "Stegets dokument"
     },
     "comment": {
       "label": "Presentationskommentar: {{step}}",
@@ -2328,6 +2357,16 @@
       "silent_other": "{{count}} meningar kommer inte att läsas upp.",
       "detail": "Vissa meningar kommer inte att läsas upp: texten blandar två språk, en kommentar saknar rad på det visade språket eller den här datorn saknar röst för språket. Undertexten visas ändå.",
       "mark": "Den här meningen läses inte upp."
+    },
+    "document": {
+      "none": "Det här steget har inget dokument.",
+      "region": "Dokument för steg {{code}} {{label}}",
+      "previous": "Föregående dokument",
+      "next": "Nästa dokument",
+      "close": "Stäng dokumentet",
+      "position": "{{current}} av {{total}}",
+      "loading": "Läser bilden…",
+      "failed": "Bilden kunde inte läsas."
     }
   },
   "bpmn": {
@@ -2411,7 +2450,9 @@
     "alone_note": "Utan ett enskilt valt steg (annars börjar tangenten skriva dess namn)",
     "type_key": "en bokstav",
     "search_keys": "I sökningen: nästa; med Skift föregående; Esc stänger",
-    "saved_shared": "Spara ett länkat projekt i dess fil; annars påminna om att allt är sparat"
+    "saved_shared": "Spara ett länkat projekt i dess fil; annars påminna om att allt är sparat",
+    "notes": "Visa eller dölja anteckningarna",
+    "documents": "Visa eller dölja dokumenten"
   },
   "search": {
     "command_help": "Sök i projektet",
@@ -2510,7 +2551,17 @@
     "progress": "Förlopp",
     "too_many_maps_below": "Fler än {{max}} kartor: öppna en detaljkarta längre ner och välj ”{{scope}}”.",
     "too_many_pages_top": "Fler än {{max}} sidor: avmarkera faktabladen.",
-    "rules_annex": "Bilaga: hänvisade regler"
+    "rules_annex": "Bilaga: hänvisade regler",
+    "with_documents": "Med dokument",
+    "documents": "Dokument",
+    "documents_of": "Dokument · {{map}}",
+    "fact_step": "Steg",
+    "fact_image": "Bild",
+    "fact_document": "Dokument",
+    "map_image": "Kartans bild",
+    "held_image": "Bild av ett dokument att placera",
+    "image_unreadable": "Oläslig bild: den kunde inte skrivas i denna PDF.",
+    "reading_image": "Bild {{index}} av {{total}}"
   },
   "rules": {
     "status": {
@@ -3077,6 +3128,22 @@
         "model_no_images": "Den konfigurerade modellen läser inte bilder: välj en annan i AI-inställningarna.",
         "next": "Ingenting har skapats: försök igen, eller kopiera och klistra in nedan."
       }
+    },
+    "quality": {
+      "title": "Läsningen kan bli mindre exakt. Du kan skicka ändå.",
+      "small": "Foto {{number}} är litet: gå närmare tavlan.",
+      "dark": "Foto {{number}} är mörkt: lys upp tavlan.",
+      "blurred": "Foto {{number}} är suddigt: håll enheten stilla."
+    },
+    "brief": {
+      "help": "Upp till {{max}} foton av samma tavla (JPEG, PNG eller WebP), förminskade på den här datorn. Ingenting skickas före ”Skicka”.",
+      "details": "Vad som skickas från ett foto",
+      "closed": {
+        "no_provider": "Ingen AI-leverantör är konfigurerad (AI-inställningar).",
+        "no_images": "Den konfigurerade AI-leverantören läser inte bilder.",
+        "classification_refused": "AI-inställningarna tillåter inte att skicka ett projekt med klassificeringen ”{{classification}}”."
+      },
+      "paste_help": "Kopiera prompten, ge den med fotot till den AI du väljer och klistra sedan in svaret. Fotot skickas till den AI:n; $t(app.name) skickar ingenting."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "Ingen bild är bifogad till den här kartan.",
     "kinds": {
       "photo": "Foto",
-      "diagram": "Schema"
+      "diagram": "Schema",
+      "document": "Dokument"
     },
     "join": {
       "photo": "Bifoga ett foto…",
@@ -3186,5 +3254,97 @@
     "menu_map": "Spara den öppna kartan (.pmap)…",
     "short_project": "Ladda ned (.pmap)…",
     "short_map": "Spara som .pmap…"
+  },
+  "documents": {
+    "strip": "Stegens dokument",
+    "title": "Dokument",
+    "count_one": "{{count}} bild",
+    "count_other": "{{count}} bilder",
+    "thumb": "{{name}}, steg {{code}} {{label}}",
+    "thumb_map": "{{name}}, kartans bild",
+    "thumb_held": "{{name}}, dokument att placera",
+    "pile_one": "Visa kolumnens bild",
+    "pile_other": "Visa kolumnens {{count}} bilder",
+    "map_lot": "Kartans bilder",
+    "tray": "Kolumnens bilder",
+    "reading": {
+      "previous": "Stegets föregående dokument",
+      "next": "Stegets nästa dokument",
+      "fit": "Hela sidan",
+      "side": "Byt sida (pilar: flytta)",
+      "size": "Ändra storlek (pilar)",
+      "full": "Helskärm",
+      "close": "Stäng (Esc)",
+      "view": "Bild (pilar: flytta)",
+      "empty": "Inget dokument för det här steget.",
+      "add": "Koppla en bild…",
+      "failed": "Bilden kunde inte läsas.",
+      "of_map": "kartans bild",
+      "held": "dokument att placera"
+    },
+    "link": {
+      "associate": "Koppla en bild…",
+      "menu": "Bild ”{{name}}”",
+      "open": "Öppna",
+      "move": "Byt steg…",
+      "to_step": "Koppla till ett steg…",
+      "also": "Även till ett annat steg…",
+      "document": "Koppla till dokumentet ”{{name}}”",
+      "no_document": "Koppla bort från dokumentet",
+      "detach": "Koppla loss från steget",
+      "remove": "Ta bort bilden",
+      "add": "Koppla en bild till {{code}}",
+      "add_column": "Koppla en bild till ett steg i kolumnen",
+      "file": "Bild att koppla",
+      "titles": {
+        "choose": "Koppla en bild",
+        "files": "Koppla den släppta bilden",
+        "move": "Byt steg",
+        "also": "Koppla även till ett annat steg"
+      },
+      "step": "Steg",
+      "step_hint": "Kod eller nummer: 8, E008",
+      "confirm": "Koppla",
+      "unknown": "Inget steg med den koden.",
+      "without_content": "Det här steget kan inte ha någon bild.",
+      "screenshot": "Skärmbild",
+      "done": {
+        "associated_one": "Bilden är kopplad till {{code}}.",
+        "associated_other": "{{count}} bilder är kopplade till {{code}}.",
+        "moved": "Bilden har flyttats till {{code}}.",
+        "also": "Bilden är även kopplad till {{code}}.",
+        "document": "Bilden är kopplad till dokumentet.",
+        "no_document": "Bilden är bortkopplad från dokumentet.",
+        "detached": "Bilden är frikopplad från sitt steg.",
+        "removed": "Bilden är borttagen."
+      },
+      "stale": "Kartan har ändrats under tiden och har just lästs in igen. Gör om åtgärden.",
+      "gone": "Det här steget finns inte längre på kartan.",
+      "already": "Det här steget visar redan den här bilden."
+    },
+    "map_pile_one": "Visa kartans bild",
+    "map_pile_other": "Visa kartans {{count}} bilder"
+  },
+  "photo_detail": {
+    "button": "Detaljera från ett foto",
+    "reason": {
+      "no_step": "Välj ett enda steg som kan detaljeras.",
+      "max_depth": "Maximal nivå har nåtts: det här steget kan inte detaljeras.",
+      "frame_open": "Slutför först den öppna ramen på den här detaljkartan."
+    },
+    "title": "Detaljkarta för ”{{label}}” från ett foto",
+    "warning": "Avläsningen av ett foto kan bli fel. Granska förhandsgranskningen innan du skriver.",
+    "target": "Steg: {{code}} · {{label}}",
+    "lanes": "Simbanor",
+    "lane_matched": "{{name}}: simbanan ”{{matched}}” på kartan",
+    "lane_new": "{{name}}: ny simbana",
+    "lane_review": "att kontrollera",
+    "replaced": "Den nuvarande detaljkartan ersätts. Steg: {{steps}} · Kartor: {{maps}} · Anteckningar: {{notes}} · Bilder: {{images}}. Ctrl+Z återställer den från stegets karta.",
+    "keep_photo_one": "Behåll fotot med detaljkartan",
+    "keep_photo_other": "Behåll fotona med detaljkartan",
+    "photo_refused": "Avmarkera rutan för att fylla i detaljkartan utan fotot.",
+    "fill": "Fyll i detaljkartan",
+    "replace": "Ersätt detaljkartan",
+    "done": "Detaljkartan har fyllts i. Steg: {{steps}}. För att ångra: gå upp till stegets karta ({{up}}) och sedan {{undo}}."
   }
 }

@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Εργαστήριο",
+    "documents": "Έγγραφα",
+    "documents_help": "Εμφανίζει ή κρύβει τη λωρίδα εγγράφων σε αυτή τη συσκευή. Δεν διαγράφεται τίποτα.",
+    "notes_none": "Καμία σημείωση σε αυτόν τον χάρτη."
+  },
+  "documents": {
+    "strip": "Έγγραφα των βημάτων",
+    "title": "Έγγραφα",
+    "count_one": "{{count}} εικόνα",
+    "count_other": "{{count}} εικόνες",
+    "thumb": "{{name}}, βήμα {{code}} {{label}}",
+    "thumb_map": "{{name}}, εικόνα του χάρτη",
+    "thumb_held": "{{name}}, έγγραφο προς ταξινόμηση",
+    "pile_one": "Προβολή της εικόνας της στήλης",
+    "pile_other": "Προβολή των {{count}} εικόνων της στήλης",
+    "map_lot": "Εικόνες του χάρτη",
+    "tray": "Εικόνες της στήλης"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Έγγραφο"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "σύνδεση εικόνας με βήμα",
+      "associer_image": "εικόνα που εμφανίζεται και σε άλλο βήμα"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "εικόνες"
+      },
+      "new_project": {
+        "images_one": "{{count}} εικόνα",
+        "images_other": "{{count}} εικόνες"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Εμφάνιση ή απόκρυψη των σημειώσεων",
+    "documents": "Εμφάνιση ή απόκρυψη των εγγράφων"
+  }
+}

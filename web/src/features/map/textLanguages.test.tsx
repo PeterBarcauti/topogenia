@@ -229,7 +229,7 @@ describe('the remainder panel', () => {
     await i18next.changeLanguage('fr');
     const shown = await showEditor(framed(languages));
     fireEvent.click(within(shown.canvas).getByTestId('dissolution-label'));
-    return within(shown.canvas.parentElement as HTMLElement).getByTestId('remainder-panel');
+    return within(shown.canvas.closest('.map-workspace') as HTMLElement).getByTestId('remainder-panel');
   };
 
   it('the remainder panel declares the language of its texts', async () => {

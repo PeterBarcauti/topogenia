@@ -34,7 +34,7 @@ function framed(overrides: Partial<Schema<'MapView'>> = {}): Schema<'MapView'> {
 async function openPanel(overrides: Partial<Schema<'MapView'>> = {}) {
   const shown = await showEditor(framed(overrides));
   fireEvent.click(within(shown.canvas).getByTestId('dissolution-label'));
-  return { ...shown, panel: within(shown.canvas.parentElement as HTMLElement).getByTestId('remainder-panel') };
+  return { ...shown, panel: within(shown.canvas.closest('.map-workspace') as HTMLElement).getByTestId('remainder-panel') };
 }
 
 describe('the panel of the remainder (B-2.9-24 to B-2.9-28)', () => {
@@ -236,7 +236,7 @@ describe('the steps offered by « Affecter à… » keep the language of the int
     });
     fireEvent.click(within(shown.canvas).getByTestId('dissolution-label'));
     await settleTexts();
-    const panel = within(shown.canvas.parentElement as HTMLElement).getByTestId('remainder-panel');
+    const panel = within(shown.canvas.closest('.map-workspace') as HTMLElement).getByTestId('remainder-panel');
     expect([...within(panel).getByTestId<HTMLSelectElement>('remainder-assign-o').options].slice(1).map((option) => option.textContent))
       .toEqual(['VIS-E002 · Vérifier la demande', 'VIS-E005 · 見積作成', 'VIS-E003 · Conforme ?']);
   });
@@ -253,7 +253,7 @@ describe('the lines of the remainder keep the language of the interface, whateve
     });
     fireEvent.click(within(opened.canvas).getByTestId('dissolution-label'));
     await settleTexts();
-    return within(opened.canvas.parentElement as HTMLElement).getByTestId('remainder-panel');
+    return within(opened.canvas.closest('.map-workspace') as HTMLElement).getByTestId('remainder-panel');
   }
 
   /** The name of an element of the remainder and what is said of it, as written on its line. */

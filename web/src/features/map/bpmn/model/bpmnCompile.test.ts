@@ -9,9 +9,13 @@ import { geometryFaults, moddleRead, xsdErrors } from '../../../../test/bpmnChec
 import { bpmnOf, type BpmnCompileOptions } from './bpmnCompile.ts';
 import { DATA_NAME } from './bpmnLayout.ts';
 import type { BpmnNode } from './bpmnModel.ts';
+import { flowName } from './bpmnText.ts';
 import { bpmnXml } from './bpmnXml.ts';
 
 const t: Translate = (key, options) => i18next.t(key, options);
+
+/** A text with a plain space for a no-break one. */
+const plain = (text: string | null) => text?.replace(/[\u00a0\u202f]/g, ' ') ?? null;
 
 const options = (overrides: Partial<BpmnCompileOptions> = {}): BpmnCompileOptions => ({
   language: 'fr', withSubProcesses: true, withDetails: true, mapTitle: 'Clôture', classification: 'Interne', summary: null, exporterVersion: '3.3.0', t, ...overrides,
@@ -109,7 +113,9 @@ describe('the BPMN 2.0 diagram of a map', () => {
 
   it('names the flows with their share, gives a condition to the exits of a decision only, and the comment of a flow its documentation', () => {
     const flows = bpmnOf(closing, options()).process.flows;
-    expect(flows.map((flow) => [flow.name, flow.condition])).toEqual([
+    // The share as French writes a percentage: a no-break space before the sign, narrow or not by the data of the browser (3.7, E.6).
+    expect(flows.slice(3, 5).every((flow) => /\d[\u00a0\u202f]%$/.test(flow.name ?? ''))).toBe(true);
+    expect(flows.map((flow) => [plain(flow.name), plain(flow.condition)])).toEqual([
       [null, null], [null, null], [null, null], ['oui · 80 %', 'oui · 80 %'], ['non · 20 %', 'non · 20 %'], [null, null], [null, null], [null, null],
     ]);
     expect(flows[4]?.documentation).toBe('Commentaire de relais : On reprend.');
@@ -130,7 +136,7 @@ describe('the BPMN 2.0 diagram of a map', () => {
     const definitions = bpmnOf(closing, options({ language: 'en' }));
     expect(definitions.process.lanes.map((lane) => lane.name)).toEqual(['Comptable', 'Controller', 'Calc']);
     expect(nodeOf(definitions, 'CLO-E002').translated).toBe(false);
-    expect(definitions.process.flows[3]?.name).toBe('yes · 80 %');
+    expect(definitions.process.flows[3]?.name).toBe('yes · 80%');
     expect(nodeOf(definitions, 'CLO-E005').documentation).toContain('Responsible: Controller; Accountable: Comptable');
   });
 
@@ -272,8 +278,18 @@ describe('the share of a flow after its label in the diagram, by the language of
   }
 
   it('joins the label and its share by the Japanese middle dot without a space in Japanese, in the English form in Chinese', async () => {
-    expect(await exitsOf('ja')).toEqual(['oui・80 %', 'non・20 %']);
-    expect(await exitsOf('zh')).toEqual(['oui · 80 %', 'non · 20 %']);
+    expect(await exitsOf('ja')).toEqual(['oui・80%', 'non・20%']);
+    expect(await exitsOf('zh')).toEqual(['oui · 80%', 'non · 20%']);
+  });
+
+  it('writes the share as the language writes a percentage, as the map does: its sign close or apart, its decimal mark, one decimal at most (3.7, E.6)', async () => {
+    const texts: Translate = (key, values) => i18next.t(key, values);
+    await loadLanguage('de');
+    expect(flowName('non', 12.5, texts, 'fr')).toMatch(/^non · 12,5[\u00a0\u202f]%$/);
+    expect(flowName('', 12.5, texts, 'en')).toBe('12.5%');
+    expect(flowName('', 33.333333, texts, 'ja')).toBe('33.3%');
+    expect(flowName('', 80, texts, 'de')).toMatch(/^80[\u00a0\u202f]%$/);
+    expect([flowName('non', undefined, texts, 'fr'), flowName('', undefined, texts, 'fr')]).toEqual(['non', null]);
   });
 });
 

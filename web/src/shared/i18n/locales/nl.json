@@ -525,7 +525,7 @@
     "received": "ontvangen",
     "pictos_pain_points": "Open knelpunten: {{list}}",
     "pictos_duration": "Duur: {{duration}}",
-    "gauge": "Fiche: {{state}}, {{completeness}} % volledig",
+    "gauge": "Fiche: {{state}}, {{completeness}}% volledig",
     "sheet_states": {
       "empty": "in te vullen",
       "draft": "concept",
@@ -676,7 +676,11 @@
     "ime_typing": "Invoer via conversie",
     "ime_typing_help": "Als ‘Invoer via conversie’ aan staat, begint een letter getypt in de gekozen stap de naam via de conversie. Deze instelling zet de invoermethode van het systeem niet aan of uit.",
     "notes": "Notities ({{count}})",
-    "notes_help": "Toont of verbergt de notities op dit apparaat. Er wordt niets verwijderd."
+    "notes_help": "Toont of verbergt de notities op dit apparaat. Er wordt niets verwijderd.",
+    "workshop": "Workshop",
+    "documents": "Documenten",
+    "documents_help": "Toont of verbergt de documentenstrook op dit apparaat. Er wordt niets verwijderd.",
+    "notes_none": "Geen notitie op deze kaart."
   },
   "menu": {
     "step": "Menu van de stap",
@@ -832,7 +836,10 @@
       "lever_marque": "markering “te controleren” verwijderen",
       "joindre_image": "afbeelding toevoegen",
       "retirer_image": "afbeelding verwijderen",
-      "remplacer_image": "afbeelding vervangen"
+      "remplacer_image": "afbeelding vervangen",
+      "lier_image": "koppeling van een afbeelding aan een stap",
+      "associer_image": "afbeelding ook bij een andere stap getoond",
+      "detailler_photo": "detail ingevuld vanaf een foto"
     }
   },
   "command": {
@@ -1063,14 +1070,14 @@
       "column_document": "Document",
       "column_used": "Gebruikt",
       "used_by": "gebruikt door {{steps}}",
-      "used_by_percent": "{{code}} ({{percent}} % direct bruikbaar)",
+      "used_by_percent": "{{code}} ({{percent}}% direct bruikbaar)",
       "another_map": "een stap van een andere kaart",
       "not_used": "nog niet gebruikt",
       "report_pain": "Knelpunt melden in {{code}}",
       "percent": "Direct bruikbaar (%C&A)",
       "percent_of": "Aandeel van “{{name}}” dat direct bruikbaar is, in %",
       "percent_help": "Hoeveel van de 100 ontvangsten kunnen worden gebruikt zonder aanvullen, corrigeren, navragen of terugsturen (%C&A).",
-      "percent_short": "{{percent}} % direct bruikbaar",
+      "percent_short": "{{percent}}% direct bruikbaar",
       "hours": "u",
       "media": {
         "paper": "Papier",
@@ -1184,6 +1191,18 @@
       "correct": "Vertaling corrigeren: {{text}}",
       "confirm": "Vertaling bevestigen: {{text}}",
       "follows_lane": "Volgt de naam van de baan, die op de kaart wordt vertaald."
+    },
+    "images": {
+      "title": "Afbeeldingen van de stap",
+      "of": "Afbeeldingen van “{{name}}”",
+      "open": "Afbeelding “{{image}}” openen",
+      "link": "Afbeelding koppelen",
+      "link_to": "Afbeelding koppelen aan “{{name}}”",
+      "link_this": "“{{image}}” koppelen aan “{{name}}”",
+      "choice": "Afbeeldingen van de stap zonder document",
+      "unlink": "“{{image}}” ontkoppelen van “{{name}}”",
+      "add": "Afbeelding toevoegen",
+      "add_to": "Afbeelding toevoegen aan “{{name}}”"
     }
   },
   "translations": {
@@ -1472,7 +1491,8 @@
       "other": "De aanbieder heeft het verzoek geweigerd.",
       "ceiling_refused": "De aanbieder weigert dit maximum per antwoord: verlaag het.",
       "invalid_reply": "De dienst heeft geantwoord, maar niet zoals een model: controleer de connector, de poort en het model.",
-      "declined": "Het model heeft geweigerd op de test te antwoorden."
+      "declined": "Het model heeft geweigerd op de test te antwoorden.",
+      "account_refused": "De aanbieder weigert dit account de toegang tot het model: dit wordt bij de aanbieder geregeld, niet in de AI-instellingen."
     },
     "save": "Opslaan",
     "saved": "AI-instellingen opgeslagen.",
@@ -1639,7 +1659,8 @@
         "other": "Het gesprek is mislukt: probeer het opnieuw.",
         "ceiling_refused": "De aanbieder weigert het maximum per antwoord van de AI-instellingen: de beheerder moet het verlagen.",
         "sheet_unsaved": "Een invoer in de fiche is niet opgeslagen: er wordt niets verzonden.",
-        "sheet_lost": "Sommige notities van deze fiche zijn niet opgeslagen. Open de fiche opnieuw om ze te controleren."
+        "sheet_lost": "Sommige notities van deze fiche zijn niet opgeslagen. Open de fiche opnieuw om ze te controleren.",
+        "account_refused": "De aanbieder weigert dit account de toegang tot het model: dit wordt bij de aanbieder geregeld, niet in de AI-instellingen."
       },
       "retry": "Opnieuw proberen",
       "copy_paste_done_one": "Prompt gekopieerd ({{count}} teken). Plak hem in uw AI en plak daarna het antwoord hieronder.",
@@ -1692,7 +1713,8 @@
         "share": "aandeel van de dossiers",
         "headcount": "bezetting",
         "value_class": "waarde voor de klant",
-        "needs_review": "te controleren"
+        "needs_review": "te controleren",
+        "attachment": "afbeeldingen"
       },
       "warnings": {
         "step_kept": "{{code}} is gedetailleerd: de stap blijft, met zijn kaart.",
@@ -1728,7 +1750,9 @@
         "detailed": "gedetailleerde stap",
         "detailed_sheet": "gedetailleerde stap, de fiche wordt niet overgenomen",
         "carried": "De overgenomen stappen behouden hun fiche en vertalingen, overgezet vanaf de oorspronkelijke kaart.",
-        "ask_admin": "Alleen een beheerder kan een project maken: download de .pmap en bezorg die aan een beheerder."
+        "ask_admin": "Alleen een beheerder kan een project maken: download de .pmap en bezorg die aan een beheerder.",
+        "images_one": "{{count}} afbeelding",
+        "images_other": "{{count}} afbeeldingen"
       },
       "translation": {
         "summary_one": "{{count}} tekst vertaald naar {{language}}, weergegeven op de kaart.",
@@ -1748,7 +1772,11 @@
       },
       "open_pain_point": "De fiche openen waarop “{{label}}” staat",
       "switched_to_copy": "Er wordt geen AI meer aangeroepen: dit verzoek gaat via kopiëren en plakken.",
-      "file_read_encoding": "“{{name}}” ingelezen in het veld ({{encoding}})."
+      "file_read_encoding": "“{{name}}” ingelezen in het veld ({{encoding}}).",
+      "capture_offer": {
+        "text": "Foto van een whiteboard? De whiteboardopname bewaart ook de notities buiten de vakken, op de kaart van een nieuw project.",
+        "open": "De whiteboardopname openen"
+      }
     },
     "report": {
       "request": "Schrijf het rapport van deze kaart.",
@@ -2203,7 +2231,8 @@
       "detail": "Detailkaart tonen",
       "surface": "Terug naar de bovenliggende kaart",
       "comment": "Opmerking bij de stap",
-      "comment_flow": "Opmerking bij de overdracht"
+      "comment_flow": "Opmerking bij de overdracht",
+      "document": "Document van de stap"
     },
     "comment": {
       "label": "Presentatieopmerking: {{step}}",
@@ -2328,6 +2357,16 @@
       "silent_other": "{{count}} zinnen worden niet voorgelezen.",
       "detail": "Sommige zinnen worden niet voorgelezen: hun tekst mengt twee talen, een opmerking heeft geen regel in de getoonde taal, of deze computer heeft geen stem voor hun taal. De ondertitel blijft zichtbaar.",
       "mark": "Deze zin wordt niet voorgelezen."
+    },
+    "document": {
+      "none": "Deze stap heeft geen document.",
+      "region": "Documenten van stap {{code}} {{label}}",
+      "previous": "Vorig document",
+      "next": "Volgend document",
+      "close": "Document sluiten",
+      "position": "{{current}} van {{total}}",
+      "loading": "Afbeelding wordt gelezen…",
+      "failed": "De afbeelding kon niet worden gelezen."
     }
   },
   "bpmn": {
@@ -2411,7 +2450,9 @@
     "alone_note": "Zonder één enkele gekozen stap (anders begint de toets zijn naam)",
     "type_key": "een letter",
     "search_keys": "In het zoeken: volgende; met Shift vorige; Esc sluit",
-    "saved_shared": "Een verbonden project in zijn bestand opslaan; anders eraan herinneren dat alles is opgeslagen"
+    "saved_shared": "Een verbonden project in zijn bestand opslaan; anders eraan herinneren dat alles is opgeslagen",
+    "notes": "Notities tonen of verbergen",
+    "documents": "Documenten tonen of verbergen"
   },
   "search": {
     "command_help": "Zoeken in het project",
@@ -2510,7 +2551,17 @@
     "progress": "Voortgang",
     "too_many_maps_below": "Meer dan {{max}} kaarten: open een lager gelegen detailkaart en kies “{{scope}}”.",
     "too_many_pages_top": "Meer dan {{max}} pagina's: schakel de fiches uit.",
-    "rules_annex": "Bijlage: aangehaalde voorschriften"
+    "rules_annex": "Bijlage: aangehaalde voorschriften",
+    "with_documents": "Met de documenten",
+    "documents": "Documenten",
+    "documents_of": "Documenten · {{map}}",
+    "fact_step": "Stap",
+    "fact_image": "Afbeelding",
+    "fact_document": "Document",
+    "map_image": "Afbeelding van de kaart",
+    "held_image": "Afbeelding van een in te delen document",
+    "image_unreadable": "Onleesbare afbeelding: ze kon niet in deze PDF worden geschreven.",
+    "reading_image": "Afbeelding {{index}} van {{total}}"
   },
   "rules": {
     "status": {
@@ -2795,7 +2846,7 @@
     "webm_fallback": "Codering MP4 (H.264) is niet beschikbaar op deze computer: de video wordt opgeslagen als WebM (.webm).",
     "unsupported": "Deze browser biedt geen compatibele video-encoder.",
     "failed": "Het genereren van de video is onderbroken door een fout van de encoder.",
-    "progress": "Bezig met genereren: {{percent}} % ({{current}} / {{total}} beelden)",
+    "progress": "Bezig met genereren: {{percent}}% ({{current}} / {{total}} beelden)",
     "voice": {
       "label": "Met de stem",
       "hint": "Windows-stem gekozen voor de presentatie: {{name}}.",
@@ -3077,6 +3128,22 @@
         "model_no_images": "Het geconfigureerde model leest geen afbeeldingen: kies een ander model in de AI-instellingen.",
         "next": "Er is niets aangemaakt: probeer het opnieuw of gebruik kopiëren en plakken hieronder."
       }
+    },
+    "quality": {
+      "title": "Het lezen kan minder nauwkeurig zijn. U kunt toch versturen.",
+      "small": "Foto {{number}} is klein: ga dichter bij het bord staan.",
+      "dark": "Foto {{number}} is donker: verlicht het bord.",
+      "blurred": "Foto {{number}} is onscherp: houd het toestel stil."
+    },
+    "brief": {
+      "help": "Tot {{max}} foto’s van hetzelfde bord (JPEG, PNG of WebP), verkleind op deze computer. Er wordt niets verstuurd vóór “Versturen”.",
+      "details": "Wat er van een foto wordt verstuurd",
+      "closed": {
+        "no_provider": "Er is geen AI-aanbieder geconfigureerd (AI-instellingen).",
+        "no_images": "De geconfigureerde AI-aanbieder leest geen afbeeldingen.",
+        "classification_refused": "De AI-instellingen staan het versturen van een project met classificatie “{{classification}}” niet toe."
+      },
+      "paste_help": "Kopieer de prompt, geef hem met de foto aan de AI van uw keuze en plak het antwoord. De foto gaat naar die AI; $t(app.name) verstuurt niets."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "Er is geen afbeelding bij deze kaart gevoegd.",
     "kinds": {
       "photo": "Foto",
-      "diagram": "Schema"
+      "diagram": "Schema",
+      "document": "Document"
     },
     "join": {
       "photo": "Foto toevoegen…",
@@ -3186,5 +3254,97 @@
     "menu_map": "Geopende kaart opslaan (.pmap)…",
     "short_project": "Downloaden (.pmap)…",
     "short_map": "Opslaan als .pmap…"
+  },
+  "documents": {
+    "strip": "Documenten van de stappen",
+    "title": "Documenten",
+    "count_one": "{{count}} afbeelding",
+    "count_other": "{{count}} afbeeldingen",
+    "thumb": "{{name}}, stap {{code}} {{label}}",
+    "thumb_map": "{{name}}, afbeelding van de kaart",
+    "thumb_held": "{{name}}, in te delen document",
+    "pile_one": "De afbeelding van de kolom bekijken",
+    "pile_other": "De {{count}} afbeeldingen van de kolom bekijken",
+    "map_lot": "Afbeeldingen van de kaart",
+    "tray": "Afbeeldingen van de kolom",
+    "reading": {
+      "previous": "Vorig document van de stap",
+      "next": "Volgend document van de stap",
+      "fit": "Hele pagina",
+      "side": "Naar de andere kant (pijlen: verplaatsen)",
+      "size": "Formaat wijzigen (pijlen)",
+      "full": "Volledig scherm",
+      "close": "Sluiten (Esc)",
+      "view": "Afbeelding (pijlen: verplaatsen)",
+      "empty": "Geen document voor deze stap.",
+      "add": "Afbeelding koppelen…",
+      "failed": "De afbeelding kon niet worden gelezen.",
+      "of_map": "afbeelding van de kaart",
+      "held": "in te delen document"
+    },
+    "link": {
+      "associate": "Afbeelding koppelen…",
+      "menu": "Afbeelding “{{name}}”",
+      "open": "Openen",
+      "move": "Stap wijzigen…",
+      "to_step": "Aan een stap koppelen…",
+      "also": "Ook aan een andere stap…",
+      "document": "Koppelen aan het document “{{name}}”",
+      "no_document": "Ontkoppelen van het document",
+      "detach": "Loskoppelen van de stap",
+      "remove": "Afbeelding verwijderen",
+      "add": "Afbeelding koppelen aan {{code}}",
+      "add_column": "Afbeelding koppelen aan een stap van de kolom",
+      "file": "Te koppelen afbeelding",
+      "titles": {
+        "choose": "Afbeelding koppelen",
+        "files": "Neergezette afbeelding koppelen",
+        "move": "Stap wijzigen",
+        "also": "Ook aan een andere stap koppelen"
+      },
+      "step": "Stap",
+      "step_hint": "Code of nummer: 8, E008",
+      "confirm": "Koppelen",
+      "unknown": "Geen stap met deze code.",
+      "without_content": "Deze stap kan geen afbeelding bevatten.",
+      "screenshot": "Schermafbeelding",
+      "done": {
+        "associated_one": "Afbeelding gekoppeld aan {{code}}.",
+        "associated_other": "{{count}} afbeeldingen gekoppeld aan {{code}}.",
+        "moved": "Afbeelding onder {{code}} geplaatst.",
+        "also": "Afbeelding ook gekoppeld aan {{code}}.",
+        "document": "Afbeelding gekoppeld aan het document.",
+        "no_document": "Afbeelding ontkoppeld van het document.",
+        "detached": "Afbeelding losgekoppeld van de stap.",
+        "removed": "Afbeelding verwijderd."
+      },
+      "stale": "De kaart is intussen veranderd en is zojuist opnieuw gelezen. Herhaal de actie.",
+      "gone": "Deze stap staat niet meer op de kaart.",
+      "already": "Deze stap toont deze afbeelding al."
+    },
+    "map_pile_one": "De afbeelding van de kaart bekijken",
+    "map_pile_other": "De {{count}} afbeeldingen van de kaart bekijken"
+  },
+  "photo_detail": {
+    "button": "Detailleren vanaf een foto",
+    "reason": {
+      "no_step": "Selecteer één enkele stap die kan worden gedetailleerd.",
+      "max_depth": "Maximaal niveau bereikt: deze stap kan niet worden gedetailleerd.",
+      "frame_open": "Rond eerst het geopende kader op dit detail af."
+    },
+    "title": "Detail van “{{label}}” vanaf een foto",
+    "warning": "Het lezen van een foto kan fouten bevatten. Controleer het voorbeeld voordat u schrijft.",
+    "target": "Stap: {{code}} · {{label}}",
+    "lanes": "Banen",
+    "lane_matched": "{{name}}: baan “{{matched}}” van de kaart",
+    "lane_new": "{{name}}: nieuwe baan",
+    "lane_review": "te controleren",
+    "replaced": "Het huidige detail wordt vervangen. Stappen: {{steps}} · Kaarten: {{maps}} · Notities: {{notes}} · Afbeeldingen: {{images}}. Ctrl+Z herstelt het, vanaf de kaart van de stap.",
+    "keep_photo_one": "De foto bij het detail bewaren",
+    "keep_photo_other": "De foto’s bij het detail bewaren",
+    "photo_refused": "Schakel het selectievakje uit om het detail zonder de foto in te vullen.",
+    "fill": "Detail invullen",
+    "replace": "Detail vervangen",
+    "done": "Detail ingevuld. Stappen: {{steps}}. Om ongedaan te maken: ga omhoog naar de kaart van de stap ({{up}}), daarna {{undo}}."
   }
 }

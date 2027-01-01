@@ -1,5 +1,5 @@
 // captureResponse.test.ts
-// The whiteboard capture prompt, version 6, and the reading of an answer: the prompt kept as written, its own example read without fault; the file found in a pasted text, and two files in one text refused whole; each damage told by its fault with its place; what an answer would create, counted; an answer too long or nested too deep refused by the bounds of the host, without a call too many; every fault has its text in the three languages of its fragment (task 13.30).
+// The whiteboard capture prompt, version 7, and the reading of an answer: the prompt kept as written, its own example read without fault; the file found in a pasted text, and two files in one text refused whole; each damage told by its fault with its place; what an answer would create, counted; an answer too long or nested too deep refused by the bounds of the host, without a call too many; every fault has its text in the three languages of its fragment (task 13.30).
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -23,14 +23,14 @@ function damaged(change: (answer: typeof PROCESS & Record<string, unknown>) => v
   return answer;
 }
 
-describe('the capture prompt, version 6', () => {
+describe('the capture prompt, version 7', () => {
   it('is the text of its file from the title on, kept character for character', () => {
-    const file = readFileSync(join(here, 'PROMPT_capture_tableau_v6.md'), 'utf8').split('\n');
+    const file = readFileSync(join(here, 'PROMPT_capture_tableau_v7.md'), 'utf8').split('\n');
     expect(file.slice(0, 2).every((line) => line.startsWith('<!--') && line.endsWith('-->'))).toBe(true);
     expect(CAPTURE_PROMPT).toBe(file.slice(3).join('\n'));
     expect(CAPTURE_PROMPT.startsWith('# Consigne : d\'une photo de tableau blanc vers un fichier `.pmap` 1.7\n')).toBe(true);
-    // The print of the version 6 as adopted: a change of the prompt is a new version, decided as such.
-    expect(createHash('sha256').update(CAPTURE_PROMPT).digest('hex')).toBe('01a8f49e87c7347667edaaca86cad5742173ab3e79e68ed39514633c541dbdc7');
+    // The print of the version 7 as adopted: a change of the prompt is a new version, decided as such.
+    expect(createHash('sha256').update(CAPTURE_PROMPT).digest('hex')).toBe('36336466122e2deec8c86afdb97f7f39896d374b768bb7a60b4269a2d9a58b7f');
   });
 
   it('carries the schema of the answer, and its own example is read without fault', () => {
@@ -42,11 +42,11 @@ describe('the capture prompt, version 6', () => {
   });
 
   it('is the same prompt and the same schema when a checkout gave its file the ends of line of Windows', async () => {
-    const file = readFileSync(join(here, 'PROMPT_capture_tableau_v6.md'), 'utf8').replaceAll('\n', '\r\n');
+    const file = readFileSync(join(here, 'PROMPT_capture_tableau_v7.md'), 'utf8').replaceAll('\n', '\r\n');
     vi.resetModules();
-    vi.doMock('./PROMPT_capture_tableau_v6.md?raw', () => ({ default: file }));
+    vi.doMock('./PROMPT_capture_tableau_v7.md?raw', () => ({ default: file }));
     const windows = await import('./capturePrompt.ts');
-    vi.doUnmock('./PROMPT_capture_tableau_v6.md?raw');
+    vi.doUnmock('./PROMPT_capture_tableau_v7.md?raw');
     expect(file).toContain('\r\n');
     expect([windows.CAPTURE_PROMPT === CAPTURE_PROMPT, windows.captureSchema()]).toEqual([true, captureSchema()]);
   });
@@ -174,6 +174,15 @@ describe('what an answer would create', () => {
 
   it('a board that is not a process is a valid answer: no step, its texts in notes of the map, its lane to check', () => {
     expect(readCapture(spoken(NOT_PROCESS)).summary).toMatchObject({ code: 'IDE', lanes: 1, steps: 0, flows: 0, notes: 3, review: 1, process: false });
+  });
+
+  it('a sign on an arrow that already carries a condition, kept in the notes of that arrow as the version 7 asks, is read without fault and kept as written', () => {
+    const answer = damaged((file) => { Object.assign(file.map.flows[1] ?? {}, { notes: [{ text: '\u2460', ink_color: 'red' }, { text: 'M', needs_review: true }] }); });
+    const reading = readCapture(spoken(answer));
+    expect([reading.faults, (answer as typeof PROCESS).map.flows[1]?.label]).toEqual([[], 'fiche signée']);
+    expect(reading.summary).toMatchObject({ steps: 4, flows: 3, notes: 5, review: 4 });
+    // The file the dialog sends is the one the model wrote: the sign stays a note of its arrow, never a step.
+    expect(reading.json).toBe(JSON.stringify(answer, null, 2));
   });
 
   it('counts the map of a detailed step with its own notes', () => {

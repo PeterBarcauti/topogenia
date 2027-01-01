@@ -101,6 +101,16 @@ public static class MapEndpoints
         maps.MapPost("/assistant/replies", async (Guid id, HttpRequest request, AssistantPanelApi api, CancellationToken token) =>
             TypedResults.Ok(await api.PastedAsync(id, request, token))).WithMetadata(new RequestSizeLimitAttribute(AssistantPanelApi.PastedLimit))
             .Accepts<AssistantPasteBody>("application/json").WithTags("Assistant");
+        // The photo of a whiteboard read for the detail of a step (3.7, lot B): the state of the way for the project of the map, and the photos
+        // sent to the model of the settings, the facilitator's; the body bounded as the capture of a new project, read once the right is granted.
+        maps.MapGet("/assistant/capture", async (Guid id, AssistantCaptureApi api, CancellationToken token) => TypedResults.Ok(await api.StatusAsync(id, token)))
+            .WithTags("Assistant");
+        maps.MapPost("/assistant/capture", async (Guid id, AssistantCaptureApi api, HttpContext http, CancellationToken token) =>
+        {
+            await api.CaptureAsync(id, http, token);
+            return TypedResults.Empty;
+        }).WithMetadata(new RequestSizeLimitAttribute(AssistantCaptureApi.BodyLimit)).Accepts<MapCaptureBody>("application/json")
+            .Produces<AssistantEvent>(StatusCodes.Status200OK, AssistantPanelApi.StreamType).WithTags("Assistant");
         // A translation of the whole project by batches (3.6, lot 13, cadrage 6.1): the run by a model in a stream of JSON lines; the batches
         // planned, the batch copied and the reply pasted when no model is configured.
         var resumed = new RequestSizeLimitAttribute(AssistantTranslationApi.ResumeLimit);

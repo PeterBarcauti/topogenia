@@ -113,7 +113,7 @@ public sealed class ActorMirrorPackageTests
 
         var written = Write(sample.Workspace(), sample);
 
-        Assert.Equal(PackageFormat.Version, written.FormatVersion);
+        Assert.Equal(PackageFormat.VersionWithoutLinks, written.FormatVersion);
         Assert.Equal([("CONGES-E004", what == "text" ? "Supervisor" : "Line manager")], Written(written));
         Assert.Equal(1, Write(sample.Workspace(), sample, compatible35: true).LeftOut.Translations);
     }
@@ -131,7 +131,7 @@ public sealed class ActorMirrorPackageTests
 
         var written = Write(sample.Workspace(), sample);
 
-        Assert.Equal(PackageFormat.Version, written.FormatVersion);
+        Assert.Equal(PackageFormat.VersionWithoutLinks, written.FormatVersion);
         Assert.Equal([("CONGES-E012", ofLane.Text)], Written(written));
         var again = Imported(written.Content, sample);
         var remainder = again.All<StepSheet>().Single(found => again.Step(found.StepId)!.Code.EndsWith("-E012", StringComparison.Ordinal));

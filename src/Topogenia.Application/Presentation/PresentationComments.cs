@@ -84,9 +84,20 @@ public interface IPresentationCommentStore
 /// The ports of what is kept beside the closed core, given to the templates of the commands and of the queries
 /// (<see cref="CommandRunner"/>, <see cref="Queries.QueryRunner"/>): a command reads through them before its domain runs
 /// and writes through them in its unit of work, after its change set (ADR 099 revised): the comments of presentation of
-/// the steps and those of the flows (lot J10).
+/// the steps and those of the flows (lot J10), and the thumbnails of the images joined (3.7, lot A): a cache, so an
+/// assembly that gives no store of them keeps none and every image is shown whole.
 /// </summary>
-public sealed record BesidePorts(IPresentationCommentStore Comments, IFlowPresentationCommentStore FlowComments);
+public sealed record BesidePorts(IPresentationCommentStore Comments, IFlowPresentationCommentStore FlowComments)
+{
+    public BesidePorts(IPresentationCommentStore comments, IFlowPresentationCommentStore flowComments, Attachments.IAttachmentThumbnailStore thumbnails)
+        : this(comments, flowComments)
+    {
+        Thumbnails = thumbnails;
+    }
+
+    /// <summary>The thumbnails of the contents of attachments (cadrage C8).</summary>
+    public Attachments.IAttachmentThumbnailStore Thumbnails { get; init; } = Attachments.NoAttachmentThumbnails.Instance;
+}
 
 /// <summary>
 /// `GET /api/maps/{id}/presentation-comments` (3.2, ADR 099, reader): every line of the comments of the live steps of a

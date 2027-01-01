@@ -38,7 +38,7 @@ test('the ribbon holds on one line at 1366 px, unfolded by default, folded and u
   await page.getByTestId('ribbon-fold').click();
   await expect(page.getByTestId('ribbon-folded')).toBeVisible();
   await expect(ribbon(page)).toHaveCount(0);
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 500 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
   await page.keyboard.press('Control+F1');
   await expect(ribbon(page)).toBeVisible();
   await expect(page.getByTestId('ribbon-fold')).toHaveAttribute('aria-expanded', 'true');

@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Associar uma imagem…",
+      "menu": "Imagem «{{name}}»",
+      "open": "Abrir",
+      "move": "Mudar de etapa…",
+      "to_step": "Associar a uma etapa…",
+      "also": "Também a outra etapa…",
+      "document": "Ligar ao documento «{{name}}»",
+      "no_document": "Desligar do documento",
+      "detach": "Separar da etapa",
+      "remove": "Remover a imagem",
+      "add": "Associar uma imagem a {{code}}",
+      "add_column": "Associar uma imagem a uma etapa da coluna",
+      "file": "Imagem a associar",
+      "titles": {
+        "choose": "Associar uma imagem",
+        "files": "Associar a imagem largada",
+        "move": "Mudar de etapa",
+        "also": "Associar também a outra etapa"
+      },
+      "step": "Etapa",
+      "step_hint": "Código ou número: 8, E008",
+      "confirm": "Associar",
+      "unknown": "Nenhuma etapa com este código.",
+      "without_content": "Esta etapa não pode conter imagem.",
+      "screenshot": "Captura de ecrã",
+      "done": {
+        "associated_one": "Imagem associada a {{code}}.",
+        "associated_other": "{{count}} imagens associadas a {{code}}.",
+        "moved": "Imagem colocada em {{code}}.",
+        "also": "Imagem associada também a {{code}}.",
+        "document": "Imagem ligada ao documento.",
+        "no_document": "Imagem desligada do documento.",
+        "detached": "Imagem separada da sua etapa.",
+        "removed": "Imagem removida."
+      },
+      "stale": "O mapa mudou entretanto e acaba de ser relido. Repita a ação.",
+      "gone": "Esta etapa já não está no mapa."
+    }
+  }
+}

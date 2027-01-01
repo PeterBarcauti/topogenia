@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "S dokumenty",
+    "documents": "Dokumenty",
+    "documents_of": "Dokumenty · {{map}}",
+    "fact_step": "Krok",
+    "fact_image": "Obrázek",
+    "fact_document": "Dokument",
+    "map_image": "Obrázek mapy",
+    "held_image": "Obrázek dokumentu k zařazení",
+    "image_unreadable": "Nečitelný obrázek: do tohoto PDF jej nebylo možné zapsat.",
+    "reading_image": "Obrázek {{index}} z {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Dokument kroku"
+    },
+    "document": {
+      "none": "Tento krok nemá žádný dokument.",
+      "region": "Dokumenty kroku {{code}} {{label}}",
+      "previous": "Předchozí dokument",
+      "next": "Další dokument",
+      "close": "Zavřít dokument",
+      "position": "{{current}} z {{total}}",
+      "loading": "Načítání obrázku…",
+      "failed": "Obrázek se nepodařilo načíst."
+    }
+  }
+}

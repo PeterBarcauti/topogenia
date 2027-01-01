@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Oficina",
+    "documents": "Documentos",
+    "documents_help": "Mostra ou oculta a faixa de documentos neste dispositivo. Nada é eliminado.",
+    "notes_none": "Nenhuma nota neste mapa."
+  },
+  "documents": {
+    "strip": "Documentos das etapas",
+    "title": "Documentos",
+    "count_one": "{{count}} imagem",
+    "count_other": "{{count}} imagens",
+    "thumb": "{{name}}, etapa {{code}} {{label}}",
+    "thumb_map": "{{name}}, imagem do mapa",
+    "thumb_held": "{{name}}, documento por arrumar",
+    "pile_one": "Ver a imagem da coluna",
+    "pile_other": "Ver as {{count}} imagens da coluna",
+    "map_lot": "Imagens do mapa",
+    "tray": "Imagens da coluna"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Documento"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "ligação de uma imagem a uma etapa",
+      "associer_image": "imagem mostrada também noutra etapa"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "imagens"
+      },
+      "new_project": {
+        "images_one": "{{count}} imagem",
+        "images_other": "{{count}} imagens"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Mostrar ou ocultar as notas",
+    "documents": "Mostrar ou ocultar os documentos"
+  }
+}

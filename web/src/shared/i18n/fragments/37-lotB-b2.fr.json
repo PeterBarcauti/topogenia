@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Détailler depuis une photo",
+    "reason": {
+      "no_step": "Choisissez une seule étape détaillable.",
+      "max_depth": "Niveau maximal atteint : cette étape ne peut pas être détaillée.",
+      "frame_open": "Terminez d’abord le cadre ouvert sur ce détail."
+    },
+    "title": "Détail de « {{label}} » depuis une photo",
+    "warning": "La lecture d’une photo peut se tromper. Relisez l’aperçu avant d’écrire.",
+    "target": "Étape : {{code}} · {{label}}",
+    "lanes": "Couloirs",
+    "lane_matched": "{{name}} : couloir « {{matched}} » de la carte",
+    "lane_new": "{{name}} : nouveau couloir",
+    "lane_review": "à vérifier",
+    "replaced": "Le détail actuel sera remplacé. Étapes : {{steps}} · Cartes : {{maps}} · Notes : {{notes}} · Images : {{images}}. Ctrl+Z le rétablit, depuis la carte de l’étape.",
+    "keep_photo_one": "Garder la photo avec le détail",
+    "keep_photo_other": "Garder les photos avec le détail",
+    "photo_refused": "Décochez la case pour remplir le détail sans la photo.",
+    "fill": "Remplir le détail",
+    "replace": "Remplacer le détail",
+    "done": "Détail rempli. Étapes : {{steps}}. Pour annuler : remontez sur la carte de l’étape ({{up}}), puis {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "détail rempli depuis une photo"
+    }
+  }
+}

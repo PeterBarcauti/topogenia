@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Avec les documents",
+    "documents": "Documents",
+    "documents_of": "Documents · {{map}}",
+    "fact_step": "Étape",
+    "fact_image": "Image",
+    "fact_document": "Document",
+    "map_image": "Image de la carte",
+    "held_image": "Image d’un document à ranger",
+    "image_unreadable": "Image illisible : elle n’a pas pu être écrite dans ce PDF.",
+    "reading_image": "Image {{index}} sur {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Document de l’étape"
+    },
+    "document": {
+      "none": "Cette étape n’a pas de document.",
+      "region": "Documents de l’étape {{code}} {{label}}",
+      "previous": "Document précédent",
+      "next": "Document suivant",
+      "close": "Refermer le document",
+      "position": "{{current}} sur {{total}}",
+      "loading": "Lecture de l’image…",
+      "failed": "L’image n’a pas pu être lue."
+    }
+  }
+}

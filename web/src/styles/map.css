@@ -20,6 +20,10 @@
 .ribbon-fold { margin-left: auto; align-self: center; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid transparent;
   border-radius: var(--radius-ui); background: none; color: var(--text-muted); }
 .ribbon-fold:hover { background: var(--hover); color: var(--text); }
+/* the four buttons of the right margin of the bar are never squeezed, and shrink with the window as its other buttons do (3.7, lot B): 34 px from 1 600 px up, 28 px at 1 280 px */
+.toolbar > .ribbon-photo, .toolbar > .ribbon-present, .toolbar > .ribbon-assistant { flex: none; width: clamp(28px, calc(4px + 1.875vw), 34px); }
+.toolbar > .ribbon-fold { flex: none; width: clamp(26px, calc(18px + .625vw), 28px); }
+.toolbar > .ribbon-photo + .ribbon-present, .toolbar > .ribbon-present + .ribbon-assistant, .toolbar > .ribbon-assistant + .ribbon-fold { margin-left: clamp(4px, calc(1.25vw - 12px), 8px); }
 .ribbon-folded { flex: none; display: flex; justify-content: flex-end; padding: 0 12px; height: var(--ribbon-folded-height); align-items: center;
   background: var(--surface); border-bottom: 1px solid var(--border); }
 .ribbon-folded .ribbon-fold { width: 24px; height: 18px; }
@@ -327,6 +331,8 @@
 .remainder-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .remainder-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 13px; }
 .remainder-name { overflow-wrap: anywhere; }
+/* the images of a document waiting, under its name and over the whole line (3.7, lot A) */
+.remainder-images { grid-column: 1 / -1; grid-row: 2; }
 .remainder-name small { font-size: var(--font-size-small); color: var(--text-muted); }
 .remainder-assign { max-width: 170px; padding: 4px 6px; font: inherit; font-size: var(--font-size-small); color: var(--text); background: var(--surface);
   border: 1px solid var(--field-border); border-radius: var(--radius-small); }
@@ -393,6 +399,8 @@
   font-variant-numeric: tabular-nums; }
 .stream-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .stream-case { display: flex; align-items: center; gap: 3px; min-width: 0; padding: 0 5px; overflow: hidden; white-space: nowrap; }
+/* a cartouche whose two columns do not hold their cases together: tighter cases (TIGHT_SPACES, streamCard.ts) */
+.stream-card.is-tight .stream-case { gap: 2px; padding: 0 3px; }
 .stream-case:nth-of-type(odd) { border-right: 1px solid var(--border); }
 .stream-case:nth-of-type(-n+2) { border-bottom: 1px solid var(--border); }
 .stream-case svg { flex: none; color: var(--text-muted); }
@@ -479,6 +487,11 @@
 .snapshot-table { width: 100%; margin: 6px 0 8px; border-collapse: collapse; font-size: var(--font-size-small); font-variant-numeric: tabular-nums; }
 .snapshot-table th, .snapshot-table td { padding: 3px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 .snapshot-table th:first-child { text-align: left; white-space: normal; font-weight: 400; }
+/* closed in its panel without a scroll: where the engine keeps a phrase whole (base.css), a phrase wider than this column is cut anywhere,
+   so that the column takes the width it had (lot F of the 3.7) */
+@supports (word-break: auto-phrase) {
+  :root:lang(ja) .snapshot-table th:first-child { overflow-wrap: anywhere; }
+}
 .snapshot-table thead th { font-weight: 500; color: var(--text-muted); }
 .snapshot-table tr.is-part th { padding-left: 18px; color: var(--text-muted); }
 .snapshot-table td.is-better { color: var(--success-text); font-weight: 600; }
@@ -493,6 +506,8 @@
 .stream-path { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--font-size-small); }
 .stream-path th { padding: 4px 6px; border-bottom: 1px solid var(--border); font-weight: 500; color: var(--text-muted); text-align: left; }
 .stream-path th:not(:first-child) { width: 76px; text-align: right; }
+/* a header of six wide characters, one word, on one line (lot F of the 3.7) */
+:root:lang(ja) .stream-path th:not(:first-child) { width: 88px; }
 .stream-path td { height: 28px; padding: 0 6px; border-bottom: 1px solid var(--border); }
 .stream-path td:not(:first-child) { text-align: right; white-space: nowrap; }
 .stream-step { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left;

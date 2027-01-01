@@ -73,12 +73,12 @@ public sealed partial class DesktopWindowedTests
         var backups = new ScriptedBackups();
         var logger = new CapturingLogger<DesktopDatabase>();
         var asked = new List<string>();
-        var notices = new MigrationNotices(folder =>
+        var notices = new MigrationNotices(update =>
         {
             // Asked before anything is written: neither a backup nor a migration yet.
             Assert.Empty(backups.Reasons);
             Assert.Equal(0, migrations.Migrations);
-            asked.Add(folder);
+            asked.Add(update.Folder);
             return yes;
         }, null);
         var database = new DesktopDatabase(paths, migrations, backups, Exposed, logger);
@@ -98,6 +98,34 @@ public sealed partial class DesktopWindowedTests
             Assert.DoesNotContain(logger.Lines, line => line.Contains(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase));
         }
         Assert.Equal([Path.GetDirectoryName(paths.DataFile)!], asked);
+    }
+
+    /// <summary>
+    /// The question announces the loss of the undo history only when a migration about to be applied empties it: the
+    /// update of a file of the 3.6 (the links of the images alone) does not, the one of a file of the 3.5, which goes
+    /// through the reopening of the core, does. The identifiers are those of the migrations of the data file.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "20261229202209_AttachmentLinks")]
+    [InlineData(true, "20261223013224_CoreReopening", "20261229202209_AttachmentLinks")]
+    [InlineData(true, "20261129014608_ProjectMilestones", "20261223013224_CoreReopening")]
+    [InlineData(false, "Next")]
+    public async Task The_question_says_the_undo_history_is_emptied_only_when_a_pending_migration_empties_it(bool emptied, params string[] pending)
+    {
+        var paths = PathsOfATest();
+        var window = new RecordedWindow(confirm: true);
+        var console = StartupConsole.Without(Languages, window);
+        var database = new DesktopDatabase(paths, new OlderFile { Pending = pending }, new ScriptedBackups(), Exposed, new CapturingLogger<DesktopDatabase>());
+
+        await database.OpenAsync(StartupService.MigrationNoticesOf(console), Token);
+
+        var question = Assert.Single(Assert.Single(window.Confirmed).Lines);
+        var values = new Dictionary<string, object?> { ["folder"] = Path.GetDirectoryName(paths.DataFile) };
+        Assert.Equal(console.Messages.Format(emptied ? StartupService.MigrationQuestionUndoEmptied : StartupService.MigrationQuestion, console.Language, values), question);
+        Assert.Equal(emptied, question.Contains("Ctrl+Z", StringComparison.Ordinal));
+        Assert.Equal(emptied, question.Contains("historique d'annulation", StringComparison.Ordinal));
+        Assert.Contains("en créer une sauvegarde", question, StringComparison.Ordinal);
+        Assert.EndsWith("ne pourra plus ouvrir ce fichier. Mettre à jour maintenant ?", question, StringComparison.Ordinal);
     }
 
     /// <summary>Nothing is asked when no file of an earlier version is about to change, nor when its folder is the person's own.</summary>
@@ -151,12 +179,16 @@ public sealed partial class DesktopWindowedTests
         var windowed = StartupConsole.Without(Languages, window);
         var notices = StartupService.MigrationNoticesOf(windowed);
         Assert.Null(notices.Slow);
-        Assert.True(notices.Confirm!(@"D:\Commun\data"));
+        Assert.True(notices.Confirm!(new MigrationAsked(@"D:\Commun\data", false)));
         var question = windowed.Messages.Format(StartupService.MigrationQuestion, windowed.Language, new Dictionary<string, object?> { ["folder"] = @"D:\Commun\data" });
         Assert.Equal([question], Assert.Single(window.Confirmed).Lines);
         Assert.Contains(@"(D:\Commun\data)", question, StringComparison.Ordinal);
         Assert.Empty(windowed.TakeKept());
-        Assert.False(StartupService.MigrationNoticesOf(StartupConsole.Without(Languages, new RecordedWindow(confirm: false))).Confirm!("x"));
+        Assert.True(notices.Confirm!(new MigrationAsked(@"D:\Commun\data", true)));
+        var withTheLoss = windowed.Messages.Format(StartupService.MigrationQuestionUndoEmptied, windowed.Language, new Dictionary<string, object?> { ["folder"] = @"D:\Commun\data" });
+        Assert.Equal([withTheLoss], window.Confirmed[1].Lines);
+        Assert.NotEqual(question, withTheLoss);
+        Assert.False(StartupService.MigrationNoticesOf(StartupConsole.Without(Languages, new RecordedWindow(confirm: false))).Confirm!(new MigrationAsked("x", false)));
 
         var output = new StringWriter();
         var console = new StartupConsole(Languages, output, TextReader.Null, interactive: false);
@@ -173,10 +205,19 @@ public sealed partial class DesktopWindowedTests
         Assert.Equal(18, messages.Languages.Count);
         foreach (var language in messages.Languages)
         {
+            // The two questions: the second one alone names the undo, by its keys, and they begin and end alike.
             var question = messages.Format(StartupService.MigrationQuestion, language, new Dictionary<string, object?> { ["folder"] = "DOSSIER" }).TrimEnd();
-            Assert.Contains("DOSSIER", question, StringComparison.Ordinal);
-            Assert.Contains("Ctrl+Z", question.Replace("Strg+Z", "Ctrl+Z", StringComparison.Ordinal), StringComparison.Ordinal);
-            Assert.True(question.EndsWith('?') || question.EndsWith('？') || question.EndsWith(';'), $"{language}: {question}");
+            var withTheLoss = messages.Format(StartupService.MigrationQuestionUndoEmptied, language, new Dictionary<string, object?> { ["folder"] = "DOSSIER" }).TrimEnd();
+            foreach (var asked in new[] { question, withTheLoss })
+            {
+                Assert.Contains("DOSSIER", asked, StringComparison.Ordinal);
+                Assert.True(asked.EndsWith('?') || asked.EndsWith('？') || asked.EndsWith(';'), $"{language}: {asked}");
+            }
+            Assert.Contains("Ctrl+Z", withTheLoss.Replace("Strg+Z", "Ctrl+Z", StringComparison.Ordinal), StringComparison.Ordinal);
+            Assert.DoesNotContain("+Z", question, StringComparison.Ordinal);
+            Assert.True(question.Length < withTheLoss.Length, language);
+            Assert.Equal(withTheLoss[..withTheLoss.IndexOf("DOSSIER", StringComparison.Ordinal)], question[..question.IndexOf("DOSSIER", StringComparison.Ordinal)]);
+            Assert.Equal(withTheLoss[^20..], question[^20..]);
             Assert.Contains("DOSSIER", messages.Format(StartupCodes.MigrationFailed, language, new Dictionary<string, object?> { ["folder"] = "DOSSIER" }), StringComparison.Ordinal);
             Assert.DoesNotContain("{", messages.Format(StartupService.MigrationRunning, language, null), StringComparison.Ordinal);
         }
@@ -204,6 +245,8 @@ public sealed partial class DesktopWindowedTests
             var question = Assert.Single(Assert.Single(window.Confirmed).Lines);
             Assert.Contains($"({Path.Combine(folder.FullName, "data")})", question, StringComparison.Ordinal);
             Assert.StartsWith("Ce fichier de données se trouve dans un dossier lisible par les autres comptes de ce poste", question, StringComparison.Ordinal);
+            // The migration of this file is not one that empties the undo history: the box does not announce it.
+            Assert.DoesNotContain("Ctrl+Z", question, StringComparison.Ordinal);
             Assert.Empty(window.Shown);
             Assert.Empty(window.Asked);
             Assert.Equal(0, migrations.Migrations);
@@ -288,10 +331,12 @@ public sealed partial class DesktopWindowedTests
             });
         };
 
-    /// <summary>A data file of an earlier version by its port: behind, with migrations applied unless told; its migration may last, then fail.</summary>
+    /// <summary>A data file of an earlier version by its port: behind, with migrations applied unless told, and one pending unless told; its migration may last, then fail.</summary>
     private sealed class OlderFile : ISchemaMigrations
     {
         public IReadOnlyList<string> Applied { get; init; } = ["Initial"];
+
+        public IReadOnlyList<string> Pending { get; init; } = ["Next"];
 
         public bool UpToDate { get; init; }
 
@@ -302,7 +347,7 @@ public sealed partial class DesktopWindowedTests
         public int Migrations { get; private set; }
 
         public Task<SchemaState> CheckAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(UpToDate ? new SchemaState(SchemaStatus.UpToDate, Applied, []) : new SchemaState(SchemaStatus.Behind, Applied, ["Next"]));
+            Task.FromResult(UpToDate ? new SchemaState(SchemaStatus.UpToDate, Applied, []) : new SchemaState(SchemaStatus.Behind, Applied, Pending));
 
         public async Task<SchemaState> MigrateAsync(CancellationToken cancellationToken)
         {
@@ -311,7 +356,7 @@ public sealed partial class DesktopWindowedTests
                 await Task.Delay(Lasts, cancellationToken);
             if (Failure is not null)
                 throw Failure;
-            return new SchemaState(SchemaStatus.UpToDate, [.. Applied, "Next"], []);
+            return new SchemaState(SchemaStatus.UpToDate, [.. Applied, .. Pending], []);
         }
     }
 }

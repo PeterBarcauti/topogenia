@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Această hartă a atins deja numărul maxim de notițe: {max}. Ștergeți una pentru a adăuga alta.",
   "NOTES_PROJET_LIMITE": "Acest proiect a atins deja numărul maxim de notițe: {max}. Ștergeți una pentru a adăuga alta.",
   "PIECE_TROP_GROSSE": "Atașamentul depășește 10 MB. Alegeți o imagine mai mică.",
-  "PIECES_LIMITE": "Acest proiect are deja 20 de atașamente. Eliminați unul pentru a atașa altul.",
+  "PIECES_LIMITE": "Acest proiect are deja {max} de atașamente. Eliminați unul pentru a atașa altul.",
   "PIECES_VOLUME": "Atașamentele acestui proiect, inclusiv cele ale jaloanelor, ar depăși 60 MB. Alegeți o imagine mai mică. Un atașament eliminat își păstrează spațiul ocupat până la ștergerea definitivă automată.",
   "PIECE_FORMAT": "Atașamentul trebuie să fie o imagine PNG, JPEG sau WebP. Alegeți un fișier într-unul dintre aceste formate.",
   "JALON_ILLISIBLE": "Conținutul acestui jalon nu poate fi recitit: poate a fost deteriorat. Celelalte jaloane rămân utilizabile.",

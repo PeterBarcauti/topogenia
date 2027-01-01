@@ -49,6 +49,14 @@ public static class StepEndpoints
         steps.MapPost("/replace-pmap", async (Guid id, HttpRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, PmapInsertionApi api,
             CancellationToken token) => TypedResults.Ok(await api.ReplaceAsync(id, request, ifMatch, token)))
             .WithMetadata(new RequestSizeLimitAttribute(PmapApi.OpeningLimit)).Accepts<ReplaceDetailBody>("application/json");
+        // The detail filled from the answer read on a photo of a whiteboard (3.7, lot B): its preview, bounded as a file opened; its writing with the
+        // photos joined, If-Match the structure version of its preview, bounded by the photos and the file together.
+        steps.MapPost("/photo-detail/preview", async (Guid id, HttpRequest request, PhotoDetailApi api, CancellationToken token) =>
+            TypedResults.Ok(await api.PreviewAsync(id, request, token)))
+            .WithMetadata(new RequestSizeLimitAttribute(PmapApi.OpeningLimit)).Accepts<PhotoDetailPreviewBody>("application/json");
+        steps.MapPost("/photo-detail", async (Guid id, HttpRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, PhotoDetailApi api,
+            CancellationToken token) => TypedResults.Ok(await api.FillAsync(id, request, ifMatch, token)))
+            .WithMetadata(new RequestSizeLimitAttribute(PhotoDetailApi.BodyLimit)).Accepts<PhotoDetailBody>("application/json");
         steps.MapPut("/raci", async (Guid id, SetRaciBody body, [FromHeader(Name = "If-Match")] string? ifMatch, RaciApi api, CancellationToken token) =>
             TypedResults.Ok(await api.SetAsync(id, body, ifMatch, token)));
         steps.MapPut("/translations", async (Guid id, StepTranslationsBody body, [FromHeader(Name = "If-Match")] string? ifMatch, StepApi api, CancellationToken token) =>

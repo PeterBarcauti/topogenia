@@ -16,6 +16,7 @@ namespace Topogenia.Persistence.Tests.Bi;
 /// root map and the detailed map of <see cref="ProjectGraph"/>, 105 more levels (107 in all): `bi.process_map` gives the
 /// levels 1 to 101, nor do the views read through it fail (migration `ReportMapDepthOf101`).
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class ReportDepthTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     private const int ExtraLevels = 105;

@@ -1,0 +1,43 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Afbeelding koppelen…",
+      "menu": "Afbeelding “{{name}}”",
+      "open": "Openen",
+      "move": "Stap wijzigen…",
+      "to_step": "Aan een stap koppelen…",
+      "also": "Ook aan een andere stap…",
+      "document": "Koppelen aan het document “{{name}}”",
+      "no_document": "Ontkoppelen van het document",
+      "detach": "Loskoppelen van de stap",
+      "remove": "Afbeelding verwijderen",
+      "add": "Afbeelding koppelen aan {{code}}",
+      "add_column": "Afbeelding koppelen aan een stap van de kolom",
+      "file": "Te koppelen afbeelding",
+      "titles": {
+        "choose": "Afbeelding koppelen",
+        "files": "Neergezette afbeelding koppelen",
+        "move": "Stap wijzigen",
+        "also": "Ook aan een andere stap koppelen"
+      },
+      "step": "Stap",
+      "step_hint": "Code of nummer: 8, E008",
+      "confirm": "Koppelen",
+      "unknown": "Geen stap met deze code.",
+      "without_content": "Deze stap kan geen afbeelding bevatten.",
+      "screenshot": "Schermafbeelding",
+      "done": {
+        "associated_one": "Afbeelding gekoppeld aan {{code}}.",
+        "associated_other": "{{count}} afbeeldingen gekoppeld aan {{code}}.",
+        "moved": "Afbeelding onder {{code}} geplaatst.",
+        "also": "Afbeelding ook gekoppeld aan {{code}}.",
+        "document": "Afbeelding gekoppeld aan het document.",
+        "no_document": "Afbeelding ontkoppeld van het document.",
+        "detached": "Afbeelding losgekoppeld van de stap.",
+        "removed": "Afbeelding verwijderd."
+      },
+      "stale": "De kaart is intussen veranderd en is zojuist opnieuw gelezen. Herhaal de actie.",
+      "gone": "Deze stap staat niet meer op de kaart."
+    }
+  }
+}

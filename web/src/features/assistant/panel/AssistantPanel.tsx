@@ -239,7 +239,7 @@ export function AssistantPanel() {
       <PanelTranslationRun reveal={reveal} />
       <AssistantThread context={context} />
       <footer className="assistant-foot">
-        <Composer store={store} disabled={blocked} onClose={close} describedBy={sends ? people : undefined}
+        <Composer store={store} disabled={blocked} onClose={close} describedBy={sends ? people : undefined} capture={editor.admin} creates={status?.empty_map === true}
           placeholder={t(status?.mode === 'copy_paste' ? 'assistant.panel.placeholder_copy' : 'assistant.panel.placeholder')} />
         <p className="assistant-note">{t('assistant.panel.note')}</p>
       </footer>

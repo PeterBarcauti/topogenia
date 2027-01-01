@@ -97,11 +97,11 @@ public sealed class StructureEntryTests
         var root = Map(null);
         var steps = root["steps"]!.AsArray();
 
-        Assert.Equal(["CONGES-E001", "CONGES-E002", "CONGES-E003", "CONGES-E008", "CONGES-E004", "CONGES-E013", "CONGES-E014", "CONGES-E006", "CONGES-E007"],
+        Assert.Equal(["CONGES-E001", "CONGES-E008", "CONGES-E002", "CONGES-E003", "CONGES-E004", "CONGES-E013", "CONGES-E014", "CONGES-E006", "CONGES-E007"],
             steps.Select(step => (string?)step!["code"]));
         var correct = StepOf(root, "CONGES-E008");
         Assert.Equal("CONGES-C01", (string?)correct["lane"]);
-        Assert.Equal(3, (int)correct["column"]!);
+        Assert.Equal(1, (int)correct["column"]!);
         Assert.Equal(1, (int)correct["row"]!);
         Assert.Equal("decision", (string?)StepOf(root, "CONGES-E003")["stepType"]);
         Assert.Equal("automated", (string?)StepOf(root, "CONGES-E006")["automationStatus"]);
@@ -114,7 +114,7 @@ public sealed class StructureEntryTests
     {
         var flows = Map(null)["flows"]!.AsArray();
 
-        Assert.Equal(["E001>E002", "E002>E003", "E003>E008", "E003>E004", "E008>E002", "E004>E013", "E013>E014", "E014>E006", "E006>E007"],
+        Assert.Equal(["E001>E002", "E008>E002", "E002>E003", "E003>E008", "E003>E004", "E004>E013", "E013>E014", "E014>E006", "E006>E007"],
             flows.Select(flow => ((string)flow!["source"]!)[7..] + ">" + ((string)flow["target"]!)[7..]));
         Assert.Equal(["non", "oui"], flows.Where(flow => flow!["label"] is not null).Select(flow => (string?)flow!["label"]));
     }

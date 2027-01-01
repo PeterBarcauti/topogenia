@@ -292,19 +292,30 @@ public sealed class BedrockConnector(HttpClientFactory? http = null, Func<string
             ? ProviderErrors.Redirection((int)redirected.StatusCode)
             : ConnectionTest.Detail(failure, null);
 
-    /// <summary>The code of a failure of Bedrock or of the credentials of AWS; null for a failure of the code itself.</summary>
+    /// <summary>
+    /// The code of a failure of Bedrock or of the credentials of AWS; null for a failure of the code itself. AWS closes
+    /// Bedrock to an account, or a model to it, under three types of error (an access denied, a validation, a resource not
+    /// found): the message decides, read before the type, so that an account refused is never said as a model unknown nor
+    /// as a key refused (3.7, lot D).
+    /// </summary>
     private static string? Failure(Exception failure) => failure switch
     {
         // A redirection is never followed: Bedrock was not reached at its address.
         AmazonServiceException { StatusCode: >= HttpStatusCode.MultipleChoices and < HttpStatusCode.BadRequest } => AssistantFailures.Unreachable,
-        AccessDeniedException => AssistantFailures.Refused,
-        // A ceiling above what the model writes is a validation refused too: said as such, not as a model unknown.
-        ValidationException validation when ProviderErrors.MentionsCeiling(validation.Message) => ProviderFailures.CeilingRefused,
-        ValidationException or ResourceNotFoundException => AssistantFailures.ModelUnknown,
         ThrottlingException or ServiceQuotaExceededException => AssistantFailures.Limited,
-        AmazonServiceException service when service.ErrorCode is "ExpiredTokenException" or "UnrecognizedClientException" => AssistantFailures.SessionExpired,
         // A quota of the account: the SDK does not know this error for Converse and gives it as a service exception.
         AmazonServiceException { ErrorCode: "ServiceQuotaExceededException" } => AssistantFailures.Limited,
+        AmazonServiceException service when service.ErrorCode is "ExpiredTokenException" or "UnrecognizedClientException" => AssistantFailures.SessionExpired,
+        // A secret key that does not sign as AWS expects, or an access key it does not know: the identity is refused.
+        AmazonServiceException service when service.ErrorCode is "InvalidSignatureException" or "InvalidClientTokenId" => AssistantFailures.Refused,
+        // An access denied says in its message whether it is the identity (a right of IAM too), a limit or the account.
+        AccessDeniedException denied => ProviderErrors.OfIdentityRefused(denied.Message),
+        AmazonServiceException service when service is ValidationException or ResourceNotFoundException && ProviderErrors.RefusesAccount(service.Message)
+            => ProviderFailures.AccountRefused,
+        // A ceiling above what the model writes is a validation refused too: said as such, not as a model unknown.
+        ValidationException validation when ProviderErrors.MentionsCeiling(validation.Message) => ProviderFailures.CeilingRefused,
+        ValidationException validation => ProviderErrors.OfBedrockValidation(validation.Message),
+        ResourceNotFoundException => AssistantFailures.ModelUnknown,
         AmazonServiceException => AssistantFailures.Other,
         // The credentials of a profile that cannot be had: its SSO session expired, or it was never signed in.
         AmazonClientException => AssistantFailures.SessionExpired,

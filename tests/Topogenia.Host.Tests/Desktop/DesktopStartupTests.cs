@@ -349,7 +349,7 @@ public sealed class DesktopStartupTests
                 Assert.True(File.Exists(Path.Combine(folder.FullName, "files", "mine.db")));
                 Assert.False(File.Exists(Path.Combine(folder.FullName, "data", "topogenia.db")));
                 Assert.Equal("en", application.Services.GetRequiredService<Domain.Values.LanguageSettings>().DefaultLanguage);
-                using var client = new HttpClient(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false }) { BaseAddress = AddressOf(application) };
+                using var client = ApiHost.Patient(new HttpClient(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false }) { BaseAddress = AddressOf(application) });
                 var token = application.Services.GetRequiredService<DesktopSession>().LaunchToken;
                 using var launched = await client.GetAsync(new Uri($"{DesktopSession.LaunchPath}?{DesktopSession.TokenParameter}={token}", UriKind.Relative), Token);
                 using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/api/nowhere", UriKind.Relative));

@@ -1,5 +1,5 @@
 // preferences.ts
-// The display preferences of the map, kept in the local storage of the browser, and nothing else there (annex B 7, AR-28, AR-90): switches (the details of the view in BPMN 2.0 among them, ADR 106), the name of the voice of a presentation chosen (audit 3.2, UX-MOY-01), the hourly rate and the currency of the summary sheet (§ 2.9 of the lot 6), and the day the reminder of an old version was closed (ADR 111); the setting « Conversion input » and its witness (decision 135); the workshop notes hidden or not (3.6, lot 13).
+// The display preferences of the map, kept in the local storage of the browser, and nothing else there (annex B 7, AR-28, AR-90): switches (the details of the view in BPMN 2.0 among them, ADR 106), the name of the voice of a presentation chosen (audit 3.2, UX-MOY-01), the hourly rate and the currency of the summary sheet (§ 2.9 of the lot 6), and the day the reminder of an old version was closed (ADR 111); the setting « Conversion input » and its witness (decision 135); the workshop notes hidden or not (3.6, lot 13); the strip of the documents shown or not, and the place and the size of their reading window (3.7, lot A).
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
@@ -38,6 +38,8 @@ export interface DisplayPreferences {
   readonly imeTypingOffered: boolean;
   /** The workshop notes hidden, off by default (3.6, lot 13): what the box « Hide the notes » of each export starts from. */
   readonly hideNotes: boolean;
+  /** The strip of the documents shown under the canvas, on by default (3.7, lot A, decision D1): the images of the steps, each under its step. */
+  readonly showDocuments: boolean;
 }
 
 export type PreferenceName = keyof DisplayPreferences;
@@ -61,13 +63,14 @@ export const PREFERENCE_KEYS: Readonly<Record<PreferenceName, string>> = {
   imeTyping: 'app.imeTyping',
   imeTypingOffered: 'app.imeTypingOffered',
   hideNotes: 'app.hideNotes',
+  showDocuments: 'app.showDocuments',
 };
 
 export const DEFAULT_PREFERENCES: DisplayPreferences = {
   showCodes: true, alwaysShowPictos: true, showRaci: false, showValueStream: false, showAnalysis: false, ribbonCollapsed: false,
   showSummaryOnOpen: true, presenterSubtitles: true, presenterVoice: false,
   presenterOnlineVoices: false, presenterVoiceAsked: false, presenterStepMessages: true, presenterFlowMessages: true, showBpmnDetails: true,
-  imeTyping: false, imeTypingOffered: false, hideNotes: false,
+  imeTyping: false, imeTypingOffered: false, hideNotes: false, showDocuments: true,
 };
 
 /** The layers under the steps, one at a time (spec 14.5), the older first: turning one on turns the others off. */
@@ -160,6 +163,24 @@ export function writeReminderClosed(day: string, storage: PreferenceStorage | nu
   }
 }
 
+/** The reading window of the documents where the person left it (3.7, lot A, decision D2): its corner and its size, in whole pixels of the screen. */
+export interface WindowBox {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** The key of that window, by device: four whole numbers, « x y w h », on the model of the name of the voice. */
+export const READING_WINDOW_KEY = 'app.readingWindow';
+const WINDOW_BOX = /^-?\d{1,5} -?\d{1,5} \d{1,5} \d{1,5}$/;
+
+/** The window stored, null when none is (absent, not four whole numbers, without size, or unreadable). */
+function readWindowBox(storage: PreferenceStorage | null): WindowBox | null {
+  const [x = 0, y = 0, w = 0, h = 0] = (readText(storage, READING_WINDOW_KEY, (text) => WINDOW_BOX.test(text)) ?? '').split(' ').map(Number);
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+
 /** The preferences stored; several layers stored on keep the older one only (the RACI, then the value stream). */
 export function readPreferences(storage: PreferenceStorage | null): DisplayPreferences {
   const names = Object.keys(PREFERENCE_KEYS) as PreferenceName[];
@@ -187,6 +208,10 @@ export interface PreferencesState extends DisplayPreferences {
   readonly improvementCurrency: string | null;
   /** Keeps the rate and the currency of the summary sheet, or forgets them (null, written empty); a storage that refuses leaves them for the session. */
   readonly setImprovement: (rate: string | null, currency: string | null) => void;
+  /** The place and the size of the reading window of the documents; null until the person moves it or sizes it. */
+  readonly readingWindow: WindowBox | null;
+  /** Keeps the window where it was left, in whole pixels, or forgets it (null, written empty); a storage that refuses leaves it for the session. */
+  readonly setReadingWindow: (box: WindowBox | null) => void;
 }
 
 /** The preferences of the browser, read once when the store is made (by the editor of a map, P6-T04). */
@@ -209,6 +234,12 @@ export function createPreferencesStore(storage: PreferenceStorage | null = brows
       setState({ improvementRate: rate, improvementCurrency: currency });
       writeText(storage, IMPROVEMENT_RATE_KEY, rate);
       writeText(storage, IMPROVEMENT_CURRENCY_KEY, currency);
+    },
+    readingWindow: readWindowBox(storage),
+    setReadingWindow(box) {
+      const whole = box === null ? null : { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) };
+      setState({ readingWindow: whole });
+      writeText(storage, READING_WINDOW_KEY, whole === null ? null : `${whole.x} ${whole.y} ${whole.w} ${whole.h}`);
     },
     set(name, value) {
       const others = value && LAYERS.includes(name) ? LAYERS.filter((layer) => layer !== name && getState()[layer]) : [];

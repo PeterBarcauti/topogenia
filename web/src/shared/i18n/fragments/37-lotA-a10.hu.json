@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Dokumentumokkal",
+    "documents": "Dokumentumok",
+    "documents_of": "Dokumentumok · {{map}}",
+    "fact_step": "Lépés",
+    "fact_image": "Kép",
+    "fact_document": "Dokumentum",
+    "map_image": "A térkép képe",
+    "held_image": "Besorolandó dokumentum képe",
+    "image_unreadable": "Olvashatatlan kép: nem lehetett beírni ebbe a PDF-be.",
+    "reading_image": "{{index}}. kép / {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "A lépés dokumentuma"
+    },
+    "document": {
+      "none": "Ennek a lépésnek nincs dokumentuma.",
+      "region": "A(z) {{code}} {{label}} lépés dokumentumai",
+      "previous": "Előző dokumentum",
+      "next": "Következő dokumentum",
+      "close": "Dokumentum bezárása",
+      "position": "{{current}} / {{total}}",
+      "loading": "A kép beolvasása…",
+      "failed": "A képet nem sikerült beolvasni."
+    }
+  }
+}

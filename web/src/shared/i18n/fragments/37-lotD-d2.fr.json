@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "Le fournisseur refuse l’accès de ce compte au modèle : cela se règle auprès du fournisseur, pas dans les paramètres de l’IA."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "Le fournisseur refuse l’accès de ce compte au modèle : cela se règle auprès du fournisseur, pas dans les paramètres de l’IA."
+      }
+    }
+  }
+}

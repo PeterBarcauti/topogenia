@@ -37,6 +37,7 @@ public sealed class TranslatedContentTests
         typeof(SaveSheetCommand),
         typeof(InsertPmapCommand),
         typeof(ReplaceDetailCommand),
+        typeof(PhotoDetailCommand),
         typeof(ImportTranslationsCommand),
         typeof(TranslateTextCommand));
 

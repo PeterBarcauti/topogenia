@@ -216,7 +216,7 @@ const GESTURES: readonly Gesture[] = [
     id: 'command-bar', title: 'command bar "Link by codes": Enter confirms the conversion',
     async play(context) {
       const { page, laid } = context;
-      await page.getByTestId('map-canvas').click({ position: { x: 700, y: 520 } });
+      await page.getByTestId('map-canvas').click({ position: { x: 700, y: 350 } });
       await page.keyboard.press('Control+k');
       const field = page.getByTestId('command-bar-input');
       await field.waitFor();
@@ -234,7 +234,7 @@ const GESTURES: readonly Gesture[] = [
   {
     id: 'command-bar-full-width', title: 'command bar "Link by codes": signs in full width',
     async play({ page, cdp, laid }) {
-      await page.getByTestId('map-canvas').click({ position: { x: 700, y: 520 } });
+      await page.getByTestId('map-canvas').click({ position: { x: 700, y: 350 } });
       await page.keyboard.press('Control+k');
       await page.getByTestId('command-bar-input').waitFor();
       const line = `${fullWidth(short(laid.steps[1].code))} ${fullWidth('>')} ${fullWidth(short(laid.steps[3].code))} ${fullWidth(':')} はい`;

@@ -2420,6 +2420,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/{id}/assistant/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantCaptureStatusView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapCaptureBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/x-ndjson": components["schemas"]["AssistantEvent"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{id}/assistant/translations": {
         parameters: {
             query?: never;
@@ -3294,6 +3356,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/steps/{id}/photo-detail/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PhotoDetailPreviewBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PhotoDetailPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/steps/{id}/photo-detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PhotoDetailBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InsertionReply"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/steps/{id}/raci": {
         parameters: {
             query?: never;
@@ -4026,6 +4172,8 @@ export interface paths {
             parameters: {
                 query?: {
                     kind?: string;
+                    step_id?: string;
+                    document_id?: string;
                 };
                 header?: {
                     "X-File-Name"?: string;
@@ -4161,6 +4309,153 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkAttachmentBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{id}/also": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AttachAlsoBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": components["schemas"]["Stream"];
+                        "image/webp": components["schemas"]["Stream"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": components["schemas"]["Stream"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StructureReply"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6159,6 +6454,7 @@ export interface components {
             max_output_tokens: number;
             /** @description The host runs in server mode: the photos leave the browser for it, then go from it to the provider. */
             via_server?: boolean;
+            classification?: null | components["schemas"]["Classification"];
         };
         /** @description A chapter of the story: its title, its short title for the boxes of fixed size, the codes of its steps, its text. */
         AssistantChapterView: {
@@ -6599,10 +6895,22 @@ export interface components {
             files?: components["schemas"]["AssistantFileBody"][];
         };
         /**
-         * @description What an attachment of a map shows (3.6, lot 13 cadrage 2.10): a diagram that is not a process, or the cleaned photo.
+         * @description `POST /api/attachments/{id}/also`: the other step of its map the image is shown under as well, required
+         *     (CHAMP_OBLIGATOIRE on `step_id` when null or left out), and the document of that step if it is the picture of one.
+         */
+        AttachAlsoBody: {
+            /** Format: uuid */
+            step_id: null | string;
+            /** Format: uuid */
+            document_id: null | string;
+        };
+        /**
+         * @description What an attachment of a map shows (3.6, lot 13 cadrage 2.10): a diagram that is not a process, the cleaned photo, or
+         *     the image of a form or of a screen added from the band of the documents (3.7, lot A cadrage C2). The link of an image
+         *     to a step does not depend on its kind.
          * @enum {string}
          */
-        AttachmentKind: "diagram" | "photo";
+        AttachmentKind: "diagram" | "photo" | "document";
         /** @description A live attachment of a map: its content is read by its own route, one image at a time. */
         AttachmentView: {
             /** Format: uuid */
@@ -6624,6 +6932,23 @@ export interface components {
             created_at: string;
             /** Format: int32 */
             version: number;
+            /**
+             * Format: uuid
+             * @description The live step the image is shown under (3.7, lot A, cadrage C1), null for an image of the map. Null too while the
+             *     step cited lies in the trash, which only happens to the image of a document of the remainder of an open frame
+             *     (cadrage P2): it is shown under no step until its document is filed, and Guid? AttachmentView.DocumentId still names it.
+             */
+            step_id?: null | string;
+            /**
+             * Format: uuid
+             * @description The document of the sheet the image is the picture of, null for the image of a screen or of a form.
+             */
+            document_id?: null | string;
+            /**
+             * @description True when the content of the image has a thumbnail (cadrage C8), read by its own route; false, the page shows the
+             *     whole image reduced, and the page of a facilitator makes the thumbnail.
+             */
+            has_thumbnail?: boolean;
         };
         /** @description One event of the audit trail as an administrator reads it: identifiers, kind, time, details (spec 5.5). */
         AuditEntry: {
@@ -7605,6 +7930,16 @@ export interface components {
         };
         /** @enum {string} */
         LeadTimeUnit: "minute" | "hour" | "day";
+        /**
+         * @description `PUT /api/attachments/{id}/link`: the step of its map the image is shown under, and the document of that step it is the
+         *     picture of; both null or left out unlink it. A document without a step is refused by the core (CHAMP_OBLIGATOIRE).
+         */
+        LinkAttachmentBody: {
+            /** Format: uuid */
+            step_id: null | string;
+            /** Format: uuid */
+            document_id: null | string;
+        };
         ListOfAssistantTurnBody: components["schemas"]["AssistantTurnBody"][];
         ListOfMemberBody: components["schemas"]["MemberBody"][];
         ListOfProcedureLineBody: components["schemas"]["ProcedureLineBody"][];
@@ -7633,6 +7968,15 @@ export interface components {
             work_complete: boolean;
             /** Format: double */
             work_ratio?: null | number;
+        };
+        /**
+         * @description `POST /api/maps/{id}/assistant/capture` (3.7, lot B): the step whose detail the photos are read for, on the map or the
+         *     one the map details, and one to four photos as those of AssistantCaptureBody.
+         */
+        MapCaptureBody: {
+            /** Format: uuid */
+            step_id: null | string;
+            files?: components["schemas"]["AssistantFileBody"][];
         };
         /**
          * @description The handoffs of a map and its detailed maps (Makigami M2, ADR 095): the flows of the map where the case changes hands
@@ -8176,6 +8520,80 @@ export interface components {
             /** Format: double */
             work_minutes: null | number;
         };
+        /**
+         * @description `POST /api/steps/{id}/photo-detail`: the answer of the model and the photos it was read on, in the order of the
+         *     reading; `photos` missing, null or empty when nothing is to join.
+         */
+        PhotoDetailBody: {
+            content: null | string;
+            photos?: components["schemas"]["PhotoDetailPhotoBody"][];
+        };
+        /** @description A photo to join to the new detail: its content in base64. No name: the host names it by its bytes. */
+        PhotoDetailPhotoBody: {
+            data?: null | string;
+        };
+        /**
+         * @description What filling a detail from a photo shows before anything is written: every field of the preview of an insertion
+         *     (PmapInsertionPreview), under the same names, and three more: the step, each lane of the root of the
+         *     file with the lane of the map of the step it will be the copy of, and what the former detail holds.
+         */
+        PhotoDetailPreview: {
+            project_code: null | string;
+            project_name: string;
+            language: string;
+            /** Format: int32 */
+            maps: number;
+            /** Format: int32 */
+            lanes: number;
+            /** Format: int32 */
+            steps: number;
+            /** Format: int32 */
+            flows: number;
+            /** Format: int32 */
+            sheets: number;
+            /** Format: int32 */
+            depth: number;
+            /** Format: int32 */
+            room: number;
+            uncertainties: string[];
+            /** Format: int32 */
+            remote_locations: number;
+            dropped_languages: string[];
+            label: string;
+            /** Format: int32 */
+            structure_version: number;
+            shared_tools: components["schemas"]["SharedToolName"][];
+            step: components["schemas"]["PhotoDetailStep"];
+            /** @description One entry by lane of the root map of the file, in the order of the file. */
+            lane_matches: components["schemas"]["PmapLaneMatch"][];
+            replaced: components["schemas"]["PhotoDetailReplaced"];
+        };
+        /** @description `POST /api/steps/{id}/photo-detail/preview`: the answer of the model, the text of a `.pmap` file. */
+        PhotoDetailPreviewBody: {
+            content: null | string;
+        };
+        /**
+         * @description What the former detail of the step holds, on every level below it: its live steps, notes and images, and its maps.
+         *     int PhotoDetailReplaced.Maps is 0 as soon as it holds no step, no note and no image: all at zero says exactly « no detail, or an
+         *     empty one », so that a detail made by « Detail » and left empty, which is a map of the base, is not told as full.
+         */
+        PhotoDetailReplaced: {
+            /** Format: int32 */
+            maps: number;
+            /** Format: int32 */
+            steps: number;
+            /** Format: int32 */
+            notes: number;
+            /** Format: int32 */
+            images: number;
+        };
+        /** @description The step a detail is filled for, said again by the preview: no doubt on what will be filled. */
+        PhotoDetailStep: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            label: string;
+        };
         /** @description The maps, lanes, steps, flows and sheets of a document. */
         PmapCounts: {
             /** Format: int32 */
@@ -8222,6 +8640,18 @@ export interface components {
             structure_version: number;
             /** @description The names several tools of the sheets of the file would bear in the project (3.6, ADR 163 point 5): those tools will keep their own, if the sheets are taken. */
             shared_tools: components["schemas"]["SharedToolName"][];
+        };
+        /**
+         * @description A lane read on a photo and the lane of the map of the step it will be the copy of (3.7, decision 168): the name read,
+         *     the identifier and the name of origin of that lane (both null for a lane made as read), and the mark « to check » the
+         *     lane of the detail will bear.
+         */
+        PmapLaneMatch: {
+            name: string;
+            /** Format: uuid */
+            lane_id: null | string;
+            matched_name: null | string;
+            needs_review: boolean;
         };
         /**
          * @description What a .pmap does not carry of what it copies, counted by kind (lot 13, Q4, additif point 8): the images and the
@@ -8494,7 +8924,7 @@ export interface components {
         };
         /**
          * @description A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed; for an object
-         *     removed, what goes with it (`raci`, `sheet`, `note`, `presentation_comment`, `flow_presentation_comment`); `kept` with the
+         *     removed, what goes with it (`raci`, `sheet`, `note`, `attachment`, `presentation_comment`, `flow_presentation_comment`); `kept` with the
          *     field `sheet` for a step that keeps its sheet in the place of the one proposed (ProposalTrial).
          */
         ProposalChangeView: {
@@ -8532,6 +8962,11 @@ export interface components {
             label: string;
             detailed: boolean;
             has_sheet: boolean;
+            /**
+             * Format: int32
+             * @description The number of images linked to the step (3.7, lot A, cadrage R7), which the new project would not carry either.
+             */
+            attachments?: number;
         };
         /**
          * @description The preview of a proposal on the map open: its changes, their counts by kind and action, its warnings, and the structure

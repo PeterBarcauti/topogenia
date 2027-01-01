@@ -56,6 +56,19 @@ describe('the input fields (B-2.5-02)', () => {
   });
 });
 
+describe('a panel that holds the key (3.7, lot A)', () => {
+  it('a panel that holds the target of a key is asked before the panels opened after it; elsewhere the last one opened is asked first', () => {
+    const keyboard = attached();
+    const inside = document.body.appendChild(document.createElement('button'));
+    const asked: string[] = [];
+    keyboard.add('panel', () => asked.push('window') > 0, (target) => target === inside);
+    keyboard.add('panel', () => asked.push('later') > 0);
+    press('Escape', { on: inside });
+    press('Escape');
+    expect(asked).toEqual(['window', 'later']);
+  });
+});
+
 describe('the layers (S-3.5-02, B-2.5-01 to B-2.5-04)', () => {
   it('one listener on the window hands a key to the canvas, which stops it there', () => {
     const keyboard = attached();

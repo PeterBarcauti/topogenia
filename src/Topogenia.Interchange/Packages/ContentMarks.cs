@@ -17,8 +17,8 @@ public static class ContentMarks
 {
     /// <summary>
     /// The documents of a frozen content in the order of the format, fixed once and for all: the six required ones, then
-    /// rules.json (2.5), then notes.json and attachments.json (2.6), each of the three absent without its content. A
-    /// document the 2.6 adds is never a document of a content of the format 2.5.
+    /// rules.json (2.5), then notes.json and attachments.json (2.6), each of the three absent without its content; the
+    /// 2.7 adds none. A document the 2.6 adds is never a document of a content of the format 2.5.
     /// </summary>
     public static IReadOnlyList<string> Documents { get; } =
     [
@@ -30,15 +30,16 @@ public static class ContentMarks
     private static readonly string[] Required =
         [PackageFormat.Project, PackageFormat.Maps, PackageFormat.Sheets, PackageFormat.Documents, PackageFormat.PainPoints, PackageFormat.Translations];
 
-    /// <summary>The documents only a content of the format 2.6 may hold.</summary>
+    /// <summary>The documents only a content of the format 2.6 or later may hold.</summary>
     private static readonly string[] Since26 = [PackageFormat.Notes, PackageFormat.Attachments];
 
     /// <summary>
     /// The versions of the format a frozen content may follow: those that write milestones. A content follows the oldest
     /// that holds it, 2.5 without anything the 3.6 adds (a milestone set by the version 3.5 stays readable, and a project
-    /// without novelty still exports a package the 3.5 reads), 2.6 otherwise.
+    /// without novelty still exports a package the 3.5 reads), 2.6 without anything the 3.7 adds (a milestone set by the
+    /// version 3.6 stays readable, ADR 165), 2.7 otherwise.
     /// </summary>
-    public static IReadOnlyList<string> ContentVersions { get; } = [PackageFormat.VersionWithoutNotes, PackageFormat.Version];
+    public static IReadOnlyList<string> ContentVersions { get; } = [PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutLinks, PackageFormat.Version];
 
     private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 

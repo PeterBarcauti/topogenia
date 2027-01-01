@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Documentul anterior al pasului",
+      "next": "Documentul următor al pasului",
+      "fit": "Pagină întreagă",
+      "side": "Mutare pe cealaltă parte (săgeți: deplasare)",
+      "size": "Redimensionare (săgeți)",
+      "full": "Ecran complet",
+      "close": "Închidere (Esc)",
+      "view": "Imagine (săgeți: deplasare)",
+      "empty": "Niciun document pentru acest pas.",
+      "add": "Asociere imagine…",
+      "failed": "Imaginea nu a putut fi citită.",
+      "of_map": "imagine a hărții",
+      "held": "document de așezat"
+    }
+  }
+}

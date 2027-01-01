@@ -342,3 +342,18 @@
 .presenter-rule-card .rule-example p { margin: 0; }
 .presenter-rule-card .rule-address { word-break: break-all; font-family: var(--font-mono); font-size: 12px; }
 .presenter-rule-card .rule-address a { color: var(--accent); text-decoration: underline; }
+
+/* the document of the step presented, on demand (3.7, lot A, D11): over the stage, the bar left free under it; read only */
+.presenter-document {
+  position: absolute; inset: 64px 40px 96px; z-index: 35; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 14px;
+  border-radius: var(--radius-large); background: var(--presenter-glass); color: var(--presenter-glass-text); border: 1px solid var(--presenter-glass-border);
+  box-shadow: var(--presenter-lift); animation: presenter-in var(--duration-caption) ease-out;
+}
+.presenter-document:focus-visible { outline: none; }
+.presenter-document-bar { display: flex; align-items: center; gap: 6px; }
+.presenter-document-caption { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; margin: 0; font-size: 17px; font-weight: 600; }
+.presenter-document-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presenter-document-position { font-size: 14px; font-weight: 500; color: var(--presenter-glass-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.presenter-document-paper { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-small); background: var(--presenter-white); overflow: hidden; }
+.presenter-document-image { max-width: 100%; max-height: 100%; object-fit: contain; }
+.presenter-document-note { margin: 0; font-size: 14px; text-align: center; color: var(--presenter-glass-muted); }

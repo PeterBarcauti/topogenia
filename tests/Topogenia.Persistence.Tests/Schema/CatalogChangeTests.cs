@@ -21,6 +21,7 @@ namespace Topogenia.Persistence.Tests.Schema;
 /// refused when the check runs under the account of the application, as it does at the start of the server mode: that
 /// account holds `VIEW DEFINITION` on the database (migration `ApplicationViewDefinition`, ADR 037 revised).
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class CatalogChangeTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

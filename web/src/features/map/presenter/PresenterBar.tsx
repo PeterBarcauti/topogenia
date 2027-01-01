@@ -1,9 +1,9 @@
 // PresenterBar.tsx
-// The bar of a presentation (ADR 097, F-126, F-162, F-170, IV.J), in the language of the interface: back to the start, the step before, play or pause, the step after; the stops as chapters in the ink of their lane (scrubbable above 18 steps), « Before and after » on target states, the speed, the comment of the step (ADR 099), the subtitles, the full screen, the way out. It hides while it plays and the mouse rests. While a comment is written, its moves keep the text and the field follows the step reached; Play, Surface, the pencil and the way out keep the text first (essai J6 of 3.2, F-162).
+// The bar of a presentation (ADR 097, F-126, F-162, F-170, IV.J), in the language of the interface: back to the start, the step before, play or pause, the step after; the stops as chapters in the ink of their lane (scrubbable above 18 steps), « Before and after » on target states, the speed, the document of the step (3.7, lot A; greyed with its reason on a step without one), the comment of the step (ADR 099), the subtitles, the full screen, the way out. It hides while it plays and the mouse rests. While a comment is written, its moves keep the text and the field follows the step reached; Play, Surface, the pencil and the way out keep the text first (essai J6 of 3.2, F-162).
 
 import { useEffect, useRef, type RefObject } from 'react';
 import {
-  Captions, CaptionsOff, ChevronLeft, ChevronRight, CornerLeftUp, GitCompareArrows, Layers,
+  Captions, CaptionsOff, ChevronLeft, ChevronRight, CornerLeftUp, GitCompareArrows, Images, Layers,
   Maximize, MessageSquare, MessageSquareOff, Pause, Pencil, Play, Route, RouteOff, SkipBack, X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ import { switchMessages } from './messages.ts';
 import { SPEEDS, type Move } from './model/player.ts';
 import { markOf, PresenterChapters, toldUpTo } from './PresenterChapters.tsx';
 import { PresenterVoiceButtons } from './PresenterVoice.tsx';
+import { documentOffered, documentsAt, openDocument, stepDocument, toggleDocument } from './stepDocument.ts';
 import type { Presentation } from './usePresentation.ts';
 import type { PresenterVoice } from './usePresenterVoice.ts';
 
@@ -67,6 +68,17 @@ function BarButtonItem({ button, pencil }: { button: BarButton; pencil: RefObjec
       <Icon icon={button.icon} size={button.id === 'play' ? 22 : 18} />
     </button>
   );
+}
+
+/** The button of the document of the step shown (D11): pressed while it is open; greyed, its name then its reason, on a scene whose step has none; none where it is not offered. */
+function useDocumentButton(editor: MapEditor, presentation: Presentation, afterComment: (action: () => void) => () => void): BarButton[] {
+  const { t } = useTranslation();
+  const scene = useStore(editor.presenter, (state) => state.player.scene);
+  const open = useStore(stepDocument, (state) => openDocument(presentation, scene, state.shown) !== null);
+  if (!documentOffered(presentation)) return [];
+  const none = (documentsAt(presentation, scene)?.images.length ?? 0) === 0;
+  return [{ id: 'document-button', label: t(none ? 'presenter.document.none' : 'presenter.bar.document'), keys: none ? null : 'I', icon: Images, pressed: none ? undefined : open, unavailable: none,
+    run: none ? () => undefined : afterComment(() => { toggleDocument(editor, presentation); }) }];
 }
 
 function useRightButtons(editor: MapEditor, presentation: Presentation, fullscreen: () => void, afterComment: (action: () => void) => () => void): BarButton[] {
@@ -141,6 +153,7 @@ export function PresenterBar({ editor, presentation, fullscreen, voice }: { edit
     ...(canSurface ? [{ id: 'surface', label: t('presenter.bar.surface'), keys: 'U', icon: CornerLeftUp,
       run: afterComment(() => { if (beforeAfter?.active === true) beforeAfter.surfaceStep(); else presenter().surface(); }) }] : []),
     ...(detailed === null ? [] : [{ id: 'detail', label: t('presenter.bar.detail'), keys: 'D', icon: Layers, run: () => { diveInto(editor, presentation, detailed); } }]),
+    ...useDocumentButton(editor, presentation, afterComment),
   ];
   const right = useRightButtons(editor, presentation, fullscreen, afterComment);
   const stop = stopOf(presentation, scene);

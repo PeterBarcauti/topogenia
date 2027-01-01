@@ -17,6 +17,7 @@ namespace Topogenia.Persistence.Tests.Collation;
 /// database has the schema of a new one and all its rows, and reverting the migration gives back the previous schema
 /// (ADR 038). SQL Server only: SQLite has no such migration, nothing changes there.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class CollationMigrationTests
 {
     private const string PreviousMigration = "20261023102021_ReportMapDepthBound";

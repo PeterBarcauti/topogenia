@@ -666,7 +666,11 @@
     "ime_typing": "输入法输入",
     "ime_typing_help": "开启“输入法输入”后，在所选步骤中键入字母会通过输入法转换开始输入其名称。此设置不会开启或关闭系统输入法。",
     "notes": "笔记（{{count}}）",
-    "notes_help": "在此设备上显示或隐藏笔记。不会删除任何内容。"
+    "notes_help": "在此设备上显示或隐藏笔记。不会删除任何内容。",
+    "workshop": "研讨",
+    "documents": "文档",
+    "documents_help": "在此设备上显示或隐藏文档栏。不会删除任何内容。",
+    "notes_none": "此流程图上没有笔记。"
   },
   "menu": {
     "step": "步骤菜单",
@@ -820,7 +824,10 @@
       "lever_marque": "移除“待核实”标记",
       "joindre_image": "添加图片",
       "retirer_image": "移除图片",
-      "remplacer_image": "替换图片"
+      "remplacer_image": "替换图片",
+      "lier_image": "图片与步骤的关联",
+      "associer_image": "图片也显示在另一个步骤下",
+      "detailler_photo": "从照片填写的细化"
     }
   },
   "command": {
@@ -1159,6 +1166,18 @@
       "correct": "更正译文：{{text}}",
       "confirm": "确认译文：{{text}}",
       "follows_lane": "跟随泳道名称，请在流程图上翻译该名称。"
+    },
+    "images": {
+      "title": "步骤的图片",
+      "of": "“{{name}}”的图片",
+      "open": "打开图片“{{image}}”",
+      "link": "关联图片",
+      "link_to": "关联图片到“{{name}}”",
+      "link_this": "将“{{image}}”关联到“{{name}}”",
+      "choice": "步骤中未关联文档的图片",
+      "unlink": "取消“{{image}}”与“{{name}}”的关联",
+      "add": "添加图片",
+      "add_to": "添加图片到“{{name}}”"
     }
   },
   "translations": {
@@ -1429,7 +1448,8 @@
       "other": "提供商拒绝了该请求。",
       "ceiling_refused": "提供商拒绝了此单次回复上限：请调低。",
       "invalid_reply": "服务已响应，但不是模型的响应：请检查连接器、端口和模型。",
-      "declined": "模型拒绝回答此测试。"
+      "declined": "模型拒绝回答此测试。",
+      "account_refused": "提供商拒绝该账户访问此模型：此问题需向提供商解决，而不是在 AI 设置中解决。"
     },
     "save": "保存",
     "saved": "AI 设置已保存。",
@@ -1585,7 +1605,8 @@
         "other": "对话失败：请重试。",
         "ceiling_refused": "提供商拒绝了 AI 设置中的单次回复上限：需由管理员调低。",
         "sheet_unsaved": "说明卡中有一项输入未保存：不会发送任何内容。",
-        "sheet_lost": "此说明卡的部分笔记未保存。请重新打开说明卡进行核对。"
+        "sheet_lost": "此说明卡的部分笔记未保存。请重新打开说明卡进行核对。",
+        "account_refused": "提供商拒绝该账户访问此模型：此问题需向提供商解决，而不是在 AI 设置中解决。"
       },
       "retry": "重试",
       "copy_paste_done_other": "提示词已复制（{{count}} 个字符）。请将其粘贴到您的 AI 中，再将 AI 的回复粘贴到下方。",
@@ -1636,7 +1657,8 @@
         "share": "件数占比",
         "headcount": "人数",
         "value_class": "对客户的价值",
-        "needs_review": "待核实"
+        "needs_review": "待核实",
+        "attachment": "图片"
       },
       "warnings": {
         "step_kept": "{{code}} 已细化：将与其细化流程图一起保留。",
@@ -1671,7 +1693,8 @@
         "detailed": "已细化的步骤",
         "detailed_sheet": "已细化的步骤，其说明卡未保留",
         "carried": "保留的步骤会沿用原流程图中的说明卡和译文。",
-        "ask_admin": "只有管理员才能创建项目：请下载 .pmap 文件并转交给管理员。"
+        "ask_admin": "只有管理员才能创建项目：请下载 .pmap 文件并转交给管理员。",
+        "images_other": "{{count}} 张图片"
       },
       "translation": {
         "summary_other": "已翻译为 {{language}} 的文本 {{count}} 条，已显示在流程图上。",
@@ -1688,7 +1711,11 @@
       },
       "open_pain_point": "打开包含“{{label}}”的说明卡",
       "switched_to_copy": "已不再调用任何 AI：此请求改为复制粘贴。",
-      "file_read_encoding": "已将“{{name}}”读入输入框（{{encoding}}）。"
+      "file_read_encoding": "已将“{{name}}”读入输入框（{{encoding}}）。",
+      "capture_offer": {
+        "text": "是白板照片吗？“从白板照片创建”还会把写在方框外的笔记保留在新项目的流程图上。",
+        "open": "打开“从白板照片创建”"
+      }
     },
     "report": {
       "request": "撰写此流程图的报告。",
@@ -2139,7 +2166,8 @@
       "detail": "查看细化流程图",
       "surface": "返回上一级流程图",
       "comment": "步骤备注",
-      "comment_flow": "交接备注"
+      "comment_flow": "交接备注",
+      "document": "步骤的文档"
     },
     "comment": {
       "label": "演示备注：{{step}}",
@@ -2254,6 +2282,16 @@
       "silent_other": "有 {{count}} 句话不会朗读。",
       "detail": "部分句子不会朗读：句子中混有两种语言、演示备注在当前显示语言下没有对应行，或本机没有该语言的语音。字幕仍会保持显示。",
       "mark": "此句不朗读。"
+    },
+    "document": {
+      "none": "此步骤没有文档。",
+      "region": "步骤 {{code}} {{label}} 的文档",
+      "previous": "上一个文档",
+      "next": "下一个文档",
+      "close": "关闭文档",
+      "position": "{{current}} / {{total}}",
+      "loading": "正在读取图片…",
+      "failed": "无法读取图片。"
     }
   },
   "bpmn": {
@@ -2337,7 +2375,9 @@
     "alone_note": "未单独选中某一步骤时（否则该键会开始输入其名称）",
     "type_key": "一个字符",
     "search_keys": "搜索中：下一个；按 Shift 为上一个；按 Esc 关闭",
-    "saved_shared": "将已连接的项目保存到其文件；否则提示一切均已保存"
+    "saved_shared": "将已连接的项目保存到其文件；否则提示一切均已保存",
+    "notes": "显示或隐藏笔记",
+    "documents": "显示或隐藏文档"
   },
   "search": {
     "command_help": "在项目中搜索",
@@ -2435,7 +2475,17 @@
     "progress": "进度",
     "too_many_maps_below": "流程图超过 {{max}} 个：请打开下层的某个细化流程图，然后选择“{{scope}}”。",
     "too_many_pages_top": "页数超过 {{max}} 页：请取消勾选说明卡。",
-    "rules_annex": "附录：引用的规则"
+    "rules_annex": "附录：引用的规则",
+    "with_documents": "包含文档",
+    "documents": "文档",
+    "documents_of": "文档 · {{map}}",
+    "fact_step": "步骤",
+    "fact_image": "图片",
+    "fact_document": "文档",
+    "map_image": "流程图的图片",
+    "held_image": "待整理文档的图片",
+    "image_unreadable": "图片无法读取：未能写入此 PDF。",
+    "reading_image": "图片 {{index}} / {{total}}"
   },
   "rules": {
     "status": {
@@ -2995,6 +3045,22 @@
         "model_no_images": "已配置的模型无法读取图像：请在 AI 设置中选择其他模型。",
         "next": "未创建任何内容：请重试，或使用下方的复制粘贴。"
       }
+    },
+    "quality": {
+      "title": "读取结果可能不够准确。仍可发送。",
+      "small": "照片 {{number}} 太小：请靠近白板拍摄。",
+      "dark": "照片 {{number}} 太暗：请照亮白板。",
+      "blurred": "照片 {{number}} 模糊：请拿稳设备。"
+    },
+    "brief": {
+      "help": "同一块白板最多 {{max}} 张照片（JPEG、PNG 或 WebP），在此电脑上缩小。点击“发送”前不会发送任何内容。",
+      "details": "照片会发送哪些内容",
+      "closed": {
+        "no_provider": "未配置 AI 提供商（AI 设置）。",
+        "no_images": "已配置的 AI 提供商无法读取图像。",
+        "classification_refused": "AI 设置不允许发送密级为“{{classification}}”的项目。"
+      },
+      "paste_help": "复制提示词，将其与照片一起交给您选择的 AI，然后粘贴其回复。照片会发送给该 AI；$t(app.name) 不会发送任何内容。"
     }
   },
   "note_export": {
@@ -3050,7 +3116,8 @@
     "none": "此流程图没有附加图片。",
     "kinds": {
       "photo": "照片",
-      "diagram": "示意图"
+      "diagram": "示意图",
+      "document": "文档"
     },
     "join": {
       "photo": "附加照片…",
@@ -3088,5 +3155,92 @@
     "menu_map": "保存当前流程图（.pmap）…",
     "short_project": "下载（.pmap）…",
     "short_map": "保存为 .pmap…"
+  },
+  "documents": {
+    "strip": "步骤的文档",
+    "title": "文档",
+    "count_other": "{{count}} 张图片",
+    "thumb": "{{name}}，步骤 {{code}} {{label}}",
+    "thumb_map": "{{name}}，流程图的图片",
+    "thumb_held": "{{name}}，待整理的文档",
+    "pile_other": "查看本列的 {{count}} 张图片",
+    "map_lot": "流程图的图片",
+    "tray": "本列的图片",
+    "reading": {
+      "previous": "此步骤的上一个文档",
+      "next": "此步骤的下一个文档",
+      "fit": "整页",
+      "side": "移到另一侧（方向键：移动）",
+      "size": "调整大小（方向键）",
+      "full": "全屏",
+      "close": "关闭（Esc）",
+      "view": "图片（方向键：移动）",
+      "empty": "此步骤没有文档。",
+      "add": "关联图片…",
+      "failed": "无法读取图片。",
+      "of_map": "流程图的图片",
+      "held": "待整理的文档"
+    },
+    "link": {
+      "associate": "关联图片…",
+      "menu": "图片“{{name}}”",
+      "open": "打开",
+      "move": "更改步骤…",
+      "to_step": "关联到步骤…",
+      "also": "同时关联到另一个步骤…",
+      "document": "关联到文档“{{name}}”",
+      "no_document": "取消与文档的关联",
+      "detach": "取消与步骤的关联",
+      "remove": "移除图片",
+      "add": "将图片关联到 {{code}}",
+      "add_column": "将图片关联到本列的某个步骤",
+      "file": "要关联的图片",
+      "titles": {
+        "choose": "关联图片",
+        "files": "关联拖入的图片",
+        "move": "更改步骤",
+        "also": "同时关联到另一个步骤"
+      },
+      "step": "步骤",
+      "step_hint": "代码或编号：8、E008",
+      "confirm": "关联",
+      "unknown": "没有使用此代码的步骤。",
+      "without_content": "此步骤不能带有图片。",
+      "screenshot": "截图",
+      "done": {
+        "associated_other": "已将 {{count}} 张图片关联到 {{code}}。",
+        "moved": "图片已移至 {{code}} 下。",
+        "also": "图片也已关联到 {{code}}。",
+        "document": "图片已关联到文档。",
+        "no_document": "图片已取消与文档的关联。",
+        "detached": "图片已取消与步骤的关联。",
+        "removed": "图片已移除。"
+      },
+      "stale": "流程图在此期间已更改，并已重新读取。请重新执行操作。",
+      "gone": "此步骤已不在流程图上。",
+      "already": "此步骤已显示此图片。"
+    },
+    "map_pile_other": "查看流程图的 {{count}} 张图片"
+  },
+  "photo_detail": {
+    "button": "从照片细化",
+    "reason": {
+      "no_step": "请选择一个可细化的步骤。",
+      "max_depth": "已达最大层级：此步骤无法细化。",
+      "frame_open": "请先完成此细化上打开的框。"
+    },
+    "title": "从照片生成“{{label}}”的细化",
+    "warning": "照片识别可能有误。写入前请核对预览。",
+    "target": "步骤：{{code}} · {{label}}",
+    "lanes": "泳道",
+    "lane_matched": "{{name}}：流程图中的泳道“{{matched}}”",
+    "lane_new": "{{name}}：新泳道",
+    "lane_review": "待核实",
+    "replaced": "当前细化将被替换。步骤：{{steps}} · 流程图：{{maps}} · 笔记：{{notes}} · 图片：{{images}}。在该步骤所在的流程图上按 Ctrl+Z 可将其恢复。",
+    "keep_photo_other": "将照片保留在细化中",
+    "photo_refused": "取消勾选此框可在不附带照片的情况下填写细化。",
+    "fill": "填写细化",
+    "replace": "替换细化",
+    "done": "细化已填写。步骤：{{steps}}。如需撤销：请返回该步骤所在的流程图（{{up}}），然后按 {{undo}}。"
   }
 }

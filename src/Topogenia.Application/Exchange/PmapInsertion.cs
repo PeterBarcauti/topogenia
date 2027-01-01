@@ -101,13 +101,32 @@ public static class PmapInsertionRules
     {
         ArgumentNullException.ThrowIfNull(file);
         var room = Room(workspace, mapId);
-        if (file.Depth <= room)
-            return;
-        throw new DomainException(ErrorCodes.InvalidFile, RefusalKind.Invalid, new Dictionary<string, object?>
+        if (file.Depth > room)
+            throw TooDeep(room);
+    }
+
+    /// <summary>The refusal of a file deeper than the <paramref name="room"/> a map leaves.</summary>
+    internal static DomainException TooDeep(int room) => new(ErrorCodes.InvalidFile, RefusalKind.Invalid, new Dictionary<string, object?>
+    {
+        ["count"] = 1,
+        [FileError.DetailsKey] = new[] { new FileError("map", FileErrorCodes.TooDeep, new Dictionary<string, object?> { ["max"] = room }) },
+    });
+
+    /// <summary>
+    /// What a file would bring under the map <paramref name="mapId"/>, shown before anything is written: the preview of an
+    /// insertion, and of a detail filled from a photo (3.7, lot B), read alike.
+    /// </summary>
+    public static PmapInsertionPreview Preview(ProjectWorkspace workspace, Guid mapId, PmapInsertionFile file)
+    {
+        var hosted = Hosted(workspace, mapId, file);
+        var document = hosted.Document;
+        var counts = document.Counts;
+        return new PmapInsertionPreview(document.ProjectCode, document.ProjectName, hosted.Language, counts.Maps, counts.Lanes, counts.Steps, counts.Flows,
+            counts.Sheets, hosted.Depth, Room(workspace, mapId), document.Uncertainties, document.RemoteLocations, hosted.DroppedLanguages,
+            Label(workspace, hosted), workspace.Project.StructureVersion)
         {
-            ["count"] = 1,
-            [FileError.DetailsKey] = new[] { new FileError("map", FileErrorCodes.TooDeep, new Dictionary<string, object?> { ["max"] = room }) },
-        });
+            SharedTools = SharedTools(workspace, hosted),
+        };
     }
 
     /// <summary>
@@ -231,15 +250,7 @@ public sealed class PmapInsertionPreviewQuery(Guid mapId, PmapInsertionFile file
         if (stepId is { } id && workspace.LiveStep(id).MapId != mapId)
             throw DomainException.NotFound();
         PmapInsertionRules.CheckLevel(workspace, named ?? throw new InvalidOperationException("The level of the project the file names is read before the projection."));
-        var hosted = PmapInsertionRules.Hosted(workspace, mapId, file);
-        var document = hosted.Document;
-        var counts = document.Counts;
-        return new PmapInsertionPreview(document.ProjectCode, document.ProjectName, hosted.Language, counts.Maps, counts.Lanes, counts.Steps, counts.Flows,
-            counts.Sheets, hosted.Depth, PmapInsertionRules.Room(workspace, mapId), document.Uncertainties, document.RemoteLocations, hosted.DroppedLanguages,
-            PmapInsertionRules.Label(workspace, hosted), workspace.Project.StructureVersion)
-        {
-            SharedTools = PmapInsertionRules.SharedTools(workspace, hosted),
-        };
+        return PmapInsertionRules.Preview(workspace, mapId, file);
     }
 }
 
@@ -247,6 +258,7 @@ public sealed class PmapInsertionPreviewQuery(Guid mapId, PmapInsertionFile file
 /// What the insertion and the replacement share: the detail built from the file under a step by the format, its comments of
 /// presentation written beside the core after it, in the same unit (`CommentLineRules.Imported`, as at the opening); the
 /// level of the project the file names, read before the loading, which refuses a file of a stricter project (lot 14 K7).
+/// The replacement by a file and the detail filled from a photo (3.7, lot B) share the steps of <see cref="Replace"/>.
 /// </summary>
 public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile file, bool withSheets, LanguageSettings languages, IProjectReader projects,
     AccessTarget target) : ProjectCommand<PmapInserted>(target)
@@ -266,8 +278,17 @@ public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile fi
     protected void CheckLevel(ProjectWorkspace workspace) =>
         PmapInsertionRules.CheckLevel(workspace, named ?? throw new InvalidOperationException("The level of the project the file names is read before the domain runs."));
 
-    /// <summary>`insert` or `replace`, as the event of the audit gives it.</summary>
+    /// <summary>`insert`, `replace` or `photo`, as the event of the audit gives it.</summary>
     protected abstract string Mode { get; }
+
+    /// <summary>What the command wrote, once the domain ran; null before, and when it refused.</summary>
+    protected PmapInserted? Inserted => inserted;
+
+    /// <summary>
+    /// True for the detail read on a photo (3.7, lot B, cadrage B6): the lanes of the root of the file are matched by their
+    /// name with those of the map of the step. False for a file, whose lanes are kept as the file writes them.
+    /// </summary>
+    protected virtual bool MatchesLanes => false;
 
     /// <summary>The copy of a file is traced as the opening of a file is (spec 5.5).</summary>
     public override string? AuditKind => AuditKinds.FileInserted;
@@ -291,7 +312,7 @@ public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile fi
     protected PmapInserted Build(ProjectWorkspace workspace, OperationContext context, Step step)
     {
         ArgumentNullException.ThrowIfNull(workspace);
-        var built = format.Detail(context, workspace, file.Document, step.Id, languages, withSheets);
+        var built = format.Detail(context, workspace, file.Document, step.Id, languages, withSheets, MatchesLanes);
         var steps = workspace.All<Step>().Where(item => item.DeletedAt is null).ToDictionary(item => item.Id, item => item.SourceLanguage);
         comments = PresentationCommentRules.Imported(built.Comments, steps, languages);
         flowComments = FlowPresentationCommentRules.Imported(built.FlowComments,
@@ -314,6 +335,27 @@ public abstract class PmapDetailCommand(IPmapFormat format, PmapInsertionFile fi
             {
                 ["object"] = "map", ["updated_by"] = workspace.Project.UpdatedBy, ["updated_at"] = workspace.Project.UpdatedAt,
             });
+    }
+
+    /// <summary>
+    /// The detail of a live step replaced by the file, the steps the replacement by a file and the detail filled from a
+    /// photo share, in this order: the version read, the step (INTROUVABLE), the level of the project the file names, a
+    /// step that takes no detail (ETAPE_NON_DETAILLABLE), the depth judged on the map of the step, then its former detail
+    /// deleted with every level below it, in the batch of the operation, and the file built in its place.
+    /// </summary>
+    protected PmapInserted Replace(ProjectWorkspace workspace, OperationContext context, Guid stepId)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        CheckVersion(workspace);
+        var step = workspace.LiveStep(stepId);
+        CheckLevel(workspace);
+        if (StepTypes.HasNoContent(step.StepType))
+            throw DomainException.Invalid(ErrorCodes.StepNotDetailable);
+        PmapInsertionRules.CheckDepth(workspace, step.MapId, File);
+        workspace.Touch(step);
+        if (workspace.SubMapOf(step.Id) is { } old)
+            SubMapRules.DeleteSubMap(workspace, context, old.Id);
+        return Build(workspace, context, step);
     }
 
     public override async Task WriteBesideAsync(BesidePorts beside, CancellationToken cancellationToken)
@@ -416,18 +458,5 @@ public sealed class ReplaceDetailCommand(IPmapFormat format, Guid stepId, PmapIn
         return workspace.LiveStep(stepId).MapId;
     }
 
-    public override PmapInserted Execute(ProjectWorkspace workspace, OperationContext context)
-    {
-        ArgumentNullException.ThrowIfNull(workspace);
-        CheckVersion(workspace);
-        var step = workspace.LiveStep(stepId);
-        CheckLevel(workspace);
-        if (StepTypes.HasNoContent(step.StepType))
-            throw DomainException.Invalid(ErrorCodes.StepNotDetailable);
-        PmapInsertionRules.CheckDepth(workspace, step.MapId, File);
-        workspace.Touch(step);
-        if (workspace.SubMapOf(step.Id) is { } old)
-            SubMapRules.DeleteSubMap(workspace, context, old.Id);
-        return Build(workspace, context, step);
-    }
+    public override PmapInserted Execute(ProjectWorkspace workspace, OperationContext context) => Replace(workspace, context, stepId);
 }

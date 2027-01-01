@@ -20,6 +20,8 @@ import { TRANSLATE_COMMANDS } from './translateCommands.ts';
 import { ASSISTANT_COMMAND } from './assistantCommand.ts';
 import { PRESENT_COMMANDS } from './presentCommands.ts';
 import { BPMN_COMMANDS } from './bpmnCommands.ts';
+import { DOCUMENT_COMMANDS } from './documentCommands.ts';
+import { PHOTO_COMMANDS } from './photoCommands.ts';
 import { PLAN_COMMAND } from './planCommand.ts';
 import { VIEW_COMMANDS } from './viewCommands.ts';
 import { SHARED_FILE_COMMANDS } from '../../../project/sharing/sharingCommands.ts';
@@ -27,7 +29,7 @@ import { SHARED_FILE_COMMANDS } from '../../../project/sharing/sharingCommands.t
 /** Every command of the map: one definition an action, for the ribbon, the menus and the keyboard. */
 export const MAP_COMMANDS: readonly Command<MapContext>[] = [
   ...TOOL_COMMANDS, ...EDIT_COMMANDS, ...MENU_COMMANDS, ...STREAM_COMMANDS, ...TRANSLATE_COMMANDS, ...NOTE_COMMANDS, ...FILE_COMMANDS, ASSISTANT_COMMAND, ...PRESENT_COMMANDS, ...BPMN_COMMANDS, ...VIEW_COMMANDS, PLAN_COMMAND,
-  ...SHARED_FILE_COMMANDS,
+  ...SHARED_FILE_COMMANDS, ...DOCUMENT_COMMANDS, ...PHOTO_COMMANDS,
 ];
 
 /**
@@ -37,7 +39,7 @@ export const MAP_COMMANDS: readonly Command<MapContext>[] = [
  */
 const KEY_IDS = [
   'level.up', 'tool.select', 'tool.hand', 'ribbon', 'command', 'assistant', 'undo.keys', 'redo.keys', 'cut', 'copy', 'paste.keys', 'duplicate', 'group', 'ungroup', 'selectAll', 'delete', 'rename', 'escape',
-  'move.Left', 'move.Right', 'move.Up', 'move.Down', 'present', 'present.from', 'bpmn', 'fit', 'help.keys', 'find', 'note.add',
+  'move.Left', 'move.Right', 'move.Up', 'move.Down', 'present', 'present.from', 'bpmn', 'fit', 'help.keys', 'find', 'note.add', 'notes', 'documents', 'image.associate',
 ];
 
 export const KEY_COMMANDS: readonly Command<MapContext>[] = KEY_IDS.map((id) => MAP_COMMANDS.find((command) => command.id === id) as Command<MapContext>);
@@ -52,9 +54,9 @@ export function mapKeyHandler(editor: MapEditor, pointer: () => Point | null = (
 
 /**
  * The keys that change nothing, kept in the view in BPMN 2.0, read only (ADR 106; audit of the copy 64, P1-03): up a level,
- * the ribbon folded, the assistant, the presentation, Show all, the shortcuts and the search (ADR 110); Alt+B is the view's own.
+ * the ribbon folded, the assistant, the presentation, Show all, the shortcuts and the search (ADR 110), the notes and the strip of the documents shown or hidden (3.7); Alt+B is the view's own.
  */
-const BPMN_KEY_COMMANDS: readonly Command<MapContext>[] = KEY_COMMANDS.filter((command) => ['level.up', 'ribbon', 'assistant', 'present', 'present.from', 'fit', 'help.keys', 'find'].includes(command.id));
+const BPMN_KEY_COMMANDS: readonly Command<MapContext>[] = KEY_COMMANDS.filter((command) => ['level.up', 'ribbon', 'assistant', 'present', 'present.from', 'fit', 'help.keys', 'find', 'notes', 'documents'].includes(command.id));
 
 /** The handler of the layer of the view in BPMN 2.0: only the keys that change nothing. */
 export function bpmnKeyHandler(editor: MapEditor): KeyHandler {
@@ -76,10 +78,11 @@ export interface RibbonZone {
 }
 
 /**
- * The zones Level, Shapes, Gateways, Links, Edit, Display and Tools (B-2.1-08 to B-2.1-32), « Rechercher » heading Display (ADR 110),
+ * The zones Level, Shapes, Gateways, Links, Edit, Atelier, Display and Tools (B-2.1-08 to B-2.1-32), « Rechercher » heading Display (ADR 110),
  * « Plan d'actions » after « Analyse » (ADR 112): « Remonter d'un niveau » first
  * and the tools last, next to the display, by the choice of the owner of the product (AR-155); Grouper and Dissocier next to
- * Détailler (AR-154).
+ * Détailler (AR-154). « Atelier » holds what a workshop shows or hides at a key: the notes (N) and the strip of the documents (D),
+ * for a reader too (3.7, E.1).
  */
 export const RIBBON: readonly RibbonZone[] = [
   { id: 'level', label: 'ribbon.level', ids: ['level.up'], forEditors: false },
@@ -87,7 +90,8 @@ export const RIBBON: readonly RibbonZone[] = [
   { id: 'gateways', label: 'ribbon.gateways', choice: 'ribbon.gateway_choice', ids: [...GATEWAYS.map((type) => `shape.${type}`), 'branch'], forEditors: true },
   { id: 'links', label: 'ribbon.links', ids: ['link', 'command'], forEditors: true },
   { id: 'edit', label: 'ribbon.edit', ids: ['undo', 'redo', 'cut', 'copy', 'paste', 'detail', 'group', 'ungroup', 'align'], breaks: ['cut', 'detail'], forEditors: true },
-  { id: 'display', label: 'ribbon.display', ids: ['find', 'codes', 'pictos', 'raci', 'stream', 'analysis', 'plan', 'matrix', 'bpmn', 'notes', 'ime-typing'], forEditors: false },
+  { id: 'workshop', label: 'ribbon.workshop', ids: ['notes', 'documents'], forEditors: false },
+  { id: 'display', label: 'ribbon.display', ids: ['find', 'codes', 'pictos', 'raci', 'stream', 'analysis', 'plan', 'matrix', 'bpmn', 'ime-typing'], forEditors: false },
   { id: 'tools', label: 'ribbon.tools', choice: 'ribbon.tool_choice', ids: ['tool.select', 'tool.hand'], forEditors: false },
 ];
 
@@ -98,7 +102,7 @@ const line = (id: string, group: number, when?: (context: MapContext) => boolean
 /** The menu of a step, in the order of annex B 2.4-10 to 2.4-29; its sheet and its RACI roles come after its detailed map (NF08), then « Présenter depuis cette étape » (ADR 097). */
 export const STEP_MENU: readonly MenuLine<MapContext>[] = [
   line('step.open', 1), line('step.sheet', 1), line('step.raci', 1), line('present.from', 1), line('rename', 1, editor), line('step.translate', 1), line('step.volume', 1, editor),
-  line('note.add', 1), line('step.check', 1),
+  line('note.add', 1), line('image.associate', 1, editor), line('step.check', 1),
   line('step.insert-before', 1, editor), line('step.insert-after', 1, editor), line('branch', 1, editor),
   line('step.detail', 1, editor), line('step.dissolve', 1, editor), line('step.delete-detail', 1, editor), line('step.replace-detail', 1, editor),
   line('cut', 2, editor), line('copy', 2, editor), line('duplicate', 2, editor), line('paste.before', 2, editor), line('paste.after', 2, editor),
@@ -190,11 +194,11 @@ export const FILE_MENU: readonly MenuLine<MapContext>[] = [
 
 /**
  * The groups of the ribbon for the context of the moment: a reader sees only Tools and Display (B-2.1-09, B-2.1-14,
- * B-2.1-31). Over the view in BPMN 2.0, read only, only Level and Display: nothing that changes the map nor acts on its
+ * B-2.1-31). Over the view in BPMN 2.0, read only, only Level, Atelier and Display: nothing that changes the map nor acts on its
  * canvas, taken away while the view is shown (ADR 106; audit of the copy 64, P1-03).
  */
 export function ribbonGroups(context: MapContext, bpmn = false): ToolbarGroup[] {
-  return RIBBON.filter((zone) => (bpmn ? zone.id === 'level' || zone.id === 'display' : !zone.forEditors || context.canEdit)).map((zone) => ({
+  return RIBBON.filter((zone) => (bpmn ? zone.id === 'level' || zone.id === 'workshop' || zone.id === 'display' : !zone.forEditors || context.canEdit)).map((zone) => ({
     id: zone.id, label: zone.label, ...(zone.choice === undefined ? {} : { choice: zone.choice }),
     items: itemsOf(MAP_COMMANDS, zone.ids, context).map((item) => (zone.breaks?.includes(item.id) === true ? { ...item, separatorBefore: true } : item)),
   }));

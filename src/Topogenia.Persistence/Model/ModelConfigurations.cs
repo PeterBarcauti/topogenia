@@ -1,5 +1,5 @@
 // ModelConfigurations.cs
-// The list of the configurations of the model, one per record of the domain (the rule set and the rules of a project included) plus the history of the schema, the settings of the assistant, the comments of presentation of the steps and of the flows, the voices of the projects, the frozen contents of the milestones and the contents of the attachments.
+// The list of the configurations of the model, one per record of the domain (the rule set and the rules of a project included) plus the history of the schema, the settings of the assistant, the comments of presentation of the steps and of the flows, the voices of the projects, the frozen contents of the milestones, the contents of the attachments and their thumbnails.
 
 using Microsoft.EntityFrameworkCore;
 
@@ -54,6 +54,7 @@ public static class ModelConfigurations
         modelBuilder.ApplyConfiguration(new MapAttachmentConfiguration());
         modelBuilder.ApplyConfiguration(new MilestoneAttachmentConfiguration());
         modelBuilder.ApplyConfiguration(new AttachmentContentConfiguration());
+        modelBuilder.ApplyConfiguration(new AttachmentThumbnailConfiguration());
         StoredTexts.Apply(modelBuilder);
     }
 }

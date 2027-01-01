@@ -8,6 +8,7 @@ import { createSentenceReading, makingWithin, type SentenceReading } from './loc
 import { SPEEDS } from './model/player.ts';
 import { lineAt } from './model/timing.ts';
 import { readerAmong, type ReaderVoice, type ReadersByLanguage } from './model/voice.ts';
+import { chainFrom, chainSlot, sayOnward, type ChainSlot } from './sentenceChain.ts';
 import type { Presentation } from './usePresentation.ts';
 
 /** The speech of the browser, null where it has none (a test, an old browser). */
@@ -145,6 +146,69 @@ function sayByBrowser(synth: SpeechSynthesis | null, mark: { readonly name: stri
 }
 
 /**
+ * True when the sentence being said in one go goes on under the subtitle now shown: it showed it itself (`moment`), and the same
+ * voice still reads at the same speed (`key`, null when nothing is read now). Otherwise the sentence, if any, is cut.
+ */
+function takenUp(chain: ChainSlot, key: string | null, moment: string): boolean {
+  const one = chain.held();
+  if (one === null) return false;
+  if (key !== null && one.key === key && one.expected === moment) {
+    one.expected = null;
+    return true;
+  }
+  one.cut();
+  chain.hold(null);
+  return false;
+}
+
+/** The subtitle shown is left: the sentence said in one go is cut, unless it has itself shown the next one. */
+function letGo(chain: ChainSlot): void {
+  const one = chain.held();
+  if (one === null || one.expected !== null) return;
+  one.cut();
+  chain.hold(null);
+}
+
+/** What leaves the subtitle shown, for a reading that may be a sentence said in one go. */
+const leaving = (chain: ChainSlot) => (): void => {
+  letGo(chain);
+};
+
+/** What is shown now and what a voice says of it: the moment (scene and subtitle), the words, the voice that reads them, what is asked ahead. */
+function useShown(editor: MapEditor, presentation: Presentation, readers: ReadersByLanguage<ReaderVoice>) {
+  const moment = useStore(editor.presenter, (state) => {
+    const lines = presentation.scripts[state.player.scene]?.lines ?? [];
+    return `${String(state.player.scene)} ${String(lineAt(lines, state.player.elapsed))}`;
+  });
+  // The effect hangs on what is said and by whom, never on the objects of a render: the stage drawn again (a move of the mouse, the voices
+  // told again by the browser, as new objects in Chromium) cut the sentence and said it again from its start (essai J2).
+  const [scene, line] = moment.split(' ').map(Number) as [number, number];
+  const shown = presentation.scripts[scene]?.segments[line];
+  // Said in the words of its own language, by the voice of the language it is really written in.
+  const said = shown?.spoken;
+  const continued = shown?.continued === true;
+  const voice = readerAmong(readers, shown === undefined ? presentation.language : shown.actualLanguage);
+  // What follows the sentence shown, asked ahead of a local voice of the product: the next sentence of the scene, else the
+  // first of the next scene; only when the same voice reads it.
+  const host = voice?.host === true;
+  // A local voice of the product says a sentence cut into several subtitles in one go (3.7): what it says from the subtitle shown, and
+  // the characters each subtitle says, by which the next ones are shown. What follows is then what comes after the whole sentence.
+  const onward = host ? shown?.onward : undefined;
+  const { last, counts } = chainFrom(presentation.scripts[scene]?.segments ?? [], line);
+  const shares = onward === undefined ? '' : String(counts);
+  // A long sentence is cut into several subtitles: once the voice has said one of them, the clock goes on to the next at once (3.7). The
+  // subtitles of the scene as a text, never the objects of a render: a stage drawn again is not a reason to say the sentence again.
+  const shownLines = JSON.stringify(presentation.scripts[scene]?.lines ?? []);
+  const following = presentation.scripts[scene]?.segments[(onward === undefined ? line : last) + 1] ?? presentation.scripts[scene + 1]?.segments[0];
+  const sameVoice = following !== undefined && voice !== null && readerAmong(readers, following.actualLanguage)?.name === voice.name;
+  const next = sameVoice ? (host ? following.onward : undefined) ?? following.spoken : undefined;
+  const name = voice?.name ?? null;
+  // Found again by its name and where it speaks: an online voice that would bear the name of one of the computer is never taken for it.
+  const local = voice?.localService ?? true;
+  return { moment, scene, line, said, continued, onward, shares, shownLines, next, host, name, local };
+}
+
+/**
  * Reads the sentence shown while the voice is on (`on`) and the presentation plays; silent otherwise. `readers`: the
  * voice that reads each language (3.6, lot 13, task 13.29), taken for the language the sentence shown is really
  * written in, not for the language shown: a sentence left in another language is said by the voice of that
@@ -157,34 +221,20 @@ export function useSentenceAloud(editor: MapEditor, presentation: Presentation, 
   setAside: Dispatch<SetStateAction<readonly string[]>>, waiting: boolean): void {
   const playing = useStore(editor.presenter, (state) => state.player.playing && state.screen === 'map');
   const speed = useStore(editor.presenter, (state) => state.player.speed);
-  const moment = useStore(editor.presenter, (state) => {
-    const lines = presentation.scripts[state.player.scene]?.lines ?? [];
-    return `${String(state.player.scene)} ${String(lineAt(lines, state.player.elapsed))}`;
-  });
-  // The effect hangs on what is said and by whom, never on the objects of a render: the stage drawn again (a move of the mouse, the voices
-  // told again by the browser, as new objects in Chromium) cut the sentence and said it again from its start (essai J2).
-  const [scene, line] = moment.split(' ').map(Number) as [number, number];
-  const shown = presentation.scripts[scene]?.segments[line];
-  // Said in the words of its own language, by the voice of the language it is really written in.
-  const said = shown?.spoken;
-  const voice = readerAmong(readers, shown === undefined ? presentation.language : shown.actualLanguage);
-  // What follows the sentence shown, asked ahead of a local voice of the product: the next sentence of the scene, else the
-  // first of the next scene; only when the same voice reads it.
-  const following = presentation.scripts[scene]?.segments[line + 1] ?? presentation.scripts[scene + 1]?.segments[0];
-  const sameVoice = following !== undefined && voice !== null && readerAmong(readers, following.actualLanguage)?.name === voice.name;
-  const next = sameVoice ? following.spoken : undefined;
-  const host = voice?.host === true;
+  const { moment, scene, line, said, continued, onward, shares, shownLines, next, host, name, local } = useShown(editor, presentation, readers);
   const mapId = presentation.map.id;
-  const reading = useMemo(() => createSentenceReading(mapId, editor.sentence, editor.player), [editor, mapId]);
+  // The sentence being said in one go belongs to the reading that says it: no reference of the screen keeps it.
+  const { reading, chain } = useMemo(() => ({ reading: createSentenceReading(mapId, editor.sentence, editor.player), chain: chainSlot() }), [editor, mapId]);
   useEffect(() => () => {
     reading.close();
   }, [reading]);
-  const name = voice?.name ?? null;
-  // Found again by its name and where it speaks: an online voice that would bear the name of one of the computer is never taken for it.
-  const local = voice?.localService ?? true;
   useEffect(() => {
     const synth = speech();
     const presenter = editor.presenter.getState();
+    const rate = rateOf(speed);
+    const lines = JSON.parse(shownLines) as readonly string[];
+    // A sentence said in one go has itself shown this subtitle: it goes on. Any other change cuts it.
+    if (takenUp(chain, on && playing && !waiting && host ? `${name ?? ''}\n${String(rate)}` : null, moment)) return leaving(chain);
     // Only what is being said is cut: nothing is cut before a sentence that follows the end of the last one.
     if (synth !== null && (synth.speaking || synth.pending)) synth.cancel();
     if (on && playing && waiting && said !== undefined) {
@@ -201,7 +251,22 @@ export function useSentenceAloud(editor: MapEditor, presentation: Presentation, 
       presenter.speak(false);
       return undefined;
     }
-    const rate = rateOf(speed);
+    const carryOn = () => {
+      if (continued) editor.presenter.getState().carryOn(lines, scene, line);
+    };
+    const aside = (failed: boolean) => {
+      if (failed && reading.failures() >= FAILURES_ASIDE) setAside((names) => (names.includes(name) ? names : [...names, name]));
+    };
+    if (host && onward !== undefined && onward.trim() !== '') {
+      chain.hold(sayOnward({
+        editor, reading, asked: { text: onward.trim(), voice: name, rate }, ahead: next === undefined || next.trim() === '' ? undefined : { text: next.trim(), voice: name, rate },
+        scene, line, counts: shares.split(',').map(Number), lines: () => lines, within: makingWithin(onward) + spokenWithin(onward, rate), told: aside,
+        over: (one) => {
+          if (chain.held() === one) chain.hold(null);
+        },
+      }));
+      return leaving(chain);
+    }
     if (host) {
       return sayByProduct({
         reading, voice: name, rate, said, next,
@@ -209,7 +274,8 @@ export function useSentenceAloud(editor: MapEditor, presentation: Presentation, 
           editor.presenter.getState().speak(held);
         },
         told: (failed) => {
-          if (failed && reading.failures() >= FAILURES_ASIDE) setAside((names) => (names.includes(name) ? names : [...names, name]));
+          aside(failed);
+          if (!failed) carryOn();
         },
       });
     }
@@ -218,10 +284,13 @@ export function useSentenceAloud(editor: MapEditor, presentation: Presentation, 
     }, (failed) => {
       // A voice of the browser that says nothing is put aside for the session: the next voice of the computer reads, the local one of the product when there is one.
       if (failed) setAside((names) => (names.includes(name) ? names : [...names, name]));
+      else carryOn();
     });
-  }, [editor, moment, said, next, on, playing, name, local, host, speed, reading, setAside, waiting]);
+  }, [editor, moment, said, next, continued, onward, shares, on, playing, name, local, host, speed, reading, setAside, waiting, scene, line, shownLines, chain]);
   useEffect(() => () => {
     speech()?.cancel();
+    chain.held()?.cut();
+    chain.hold(null);
     editor.presenter.getState().speak(false);
-  }, [editor]);
+  }, [editor, chain]);
 }

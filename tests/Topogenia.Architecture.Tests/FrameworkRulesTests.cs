@@ -117,6 +117,9 @@ public sealed class FrameworkRulesTests
         "src/Topogenia.Interchange/Pmap/PmapFiles.cs", "src/Topogenia.Interchange/Pmap/PmapModel.cs", "src/Topogenia.Interchange/Pmap/PmapOutline.cs",
         "src/Topogenia.Interchange/Pmap/PmapReader.Sheets.cs", "src/Topogenia.Interchange/Pmap/PmapWriter.cs", "src/Topogenia.Persistence/Loading/ProjectScope.cs",
         "src/Topogenia.Persistence/Model/ModelGuards.cs", "src/Topogenia.Persistence/Model/SheetConfigurations.cs",
+        // The foreign key of the header of an image to the document it shows (3.7, lot A): the type of the document names the
+        // table the key points to, as the use of a document names it in SheetConfigurations; no member of a document is read.
+        "src/Topogenia.Persistence/Model/AttachmentConfigurations.cs",
     ];
 
     /// <summary>The namespaces every file that reads a document may use: values, collections, texts, the token and the task of a request.</summary>
@@ -146,6 +149,8 @@ public sealed class FrameworkRulesTests
         ["src/Topogenia.Persistence/Model/ModelGuards.cs"] =
             ["Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Metadata", "Microsoft.EntityFrameworkCore.Storage.ValueConversion", "System.Reflection"],
         ["src/Topogenia.Persistence/Model/SheetConfigurations.cs"] =
+            ["Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Metadata.Builders", "System.Linq.Expressions"],
+        ["src/Topogenia.Persistence/Model/AttachmentConfigurations.cs"] =
             ["Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Metadata.Builders", "System.Linq.Expressions"],
     };
 

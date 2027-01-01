@@ -97,6 +97,15 @@ public interface IMilestoneContentStore
     /// project already keeps is left as it is.
     /// </summary>
     Task AddAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// In the unit of work of an image received (joined, put in the place of another, a photo of a detail): its bytes
+    /// written under their mark, whether the project keeps that content already or not. A content it keeps is written
+    /// again in its place, which heals one lost or damaged beside the core, and stays the same content: what is kept by
+    /// its mark beside it, its thumbnail (ADR 167), is left. Erasing the content to add it again would take the thumbnail
+    /// with it, for every image that shows these bytes.
+    /// </summary>
+    Task WriteAttachmentsAsync(Guid projectId, IReadOnlyDictionary<string, byte[]> contents, CancellationToken cancellationToken);
 }
 
 /// <summary>

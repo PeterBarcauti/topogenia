@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Până la {{max}} fotografii ale aceleiași table (JPEG, PNG sau WebP), reduse pe acest calculator. Nimic nu pleacă înainte de „Trimitere”.",
+      "details": "Ce pleacă dintr-o fotografie",
+      "closed": {
+        "no_provider": "Niciun furnizor de IA nu este configurat (setările IA).",
+        "no_images": "Furnizorul de IA configurat nu citește imagini.",
+        "classification_refused": "Setările IA nu permit trimiterea unui proiect „{{classification}}”."
+      },
+      "paste_help": "Copiați instrucțiunea, dați-o cu fotografia către IA aleasă, apoi lipiți răspunsul ei. Fotografia ajunge la această IA; $t(app.name) nu trimite nimic."
+    }
+  }
+}

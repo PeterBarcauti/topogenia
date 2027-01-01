@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Vom Foto detaillieren",
+    "reason": {
+      "no_step": "Wählen Sie einen einzelnen detaillierbaren Schritt aus.",
+      "max_depth": "Maximale Ebene erreicht: Dieser Schritt kann nicht detailliert werden.",
+      "frame_open": "Schließen Sie zuerst den offenen Rahmen auf dieser Detaillierung ab."
+    },
+    "title": "Detaillierung von „{{label}}“ vom Foto",
+    "warning": "Das Auslesen eines Fotos kann fehlerhaft sein. Prüfen Sie die Vorschau vor dem Schreiben.",
+    "target": "Schritt: {{code}} · {{label}}",
+    "lanes": "Bahnen",
+    "lane_matched": "{{name}}: Bahn „{{matched}}“ der Karte",
+    "lane_new": "{{name}}: neue Bahn",
+    "lane_review": "zu prüfen",
+    "replaced": "Die aktuelle Detaillierung wird ersetzt. Schritte: {{steps}} · Karten: {{maps}} · Notizen: {{notes}} · Bilder: {{images}}. Strg+Z stellt sie von der Karte des Schritts aus wieder her.",
+    "keep_photo_one": "Foto bei der Detaillierung behalten",
+    "keep_photo_other": "Fotos bei der Detaillierung behalten",
+    "photo_refused": "Deaktivieren Sie das Kontrollkästchen, um die Detaillierung ohne Foto auszufüllen.",
+    "fill": "Detaillierung ausfüllen",
+    "replace": "Detaillierung ersetzen",
+    "done": "Detaillierung ausgefüllt. Schritte: {{steps}}. Zum Rückgängigmachen: Gehen Sie auf die Karte des Schritts nach oben ({{up}}), dann {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "Detaillierung vom Foto ausgefüllt"
+    }
+  }
+}

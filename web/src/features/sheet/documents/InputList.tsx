@@ -9,6 +9,7 @@ import { Icon } from '../../../shared/ui/Icon.tsx';
 import { currentUse, entryOf, inputGroups, NEW_DOCUMENT, painPointOf, type DocumentEntry } from '../model/documents.ts';
 import { useSheet } from '../SheetContext.tsx';
 import { DocumentForm } from './DocumentForm.tsx';
+import { DocumentImages } from './DocumentImages.tsx';
 import { DocumentLocationButtons } from './DocumentLocationButtons.tsx';
 import { DocumentButtons, DocumentIcon, DocumentName, PainPointLine, useDocumentDetails } from './DocumentParts.tsx';
 import { removeDocument, saveDocument, tickDocument } from './documentWrites.ts';
@@ -62,6 +63,8 @@ function InputLine({ input, onEdit }: { input: ProposedInput; onEdit: (entry: Do
         {details(input.document, producer === null ? t('sheet.document.external') : null, wait !== null && input.used ? t('sheet.document.wait_short', { hours: wait }) : null,
           percent !== null && input.used && !fill ? t('sheet.document.percent_short', { percent }) : null)}
       </small>
+      {/* The images of a document received are read; the step links those of the documents it holds, an input from outside among them (3.7, lot A). A document proposed and not taken shows none: unticked, they leave with its use. */}
+      {(producer === null || input.used) && <DocumentImages document={input.document} name={name} held={producer === null} />}
       {painPoint !== null && !fill && <PainPointLine painPoint={painPoint} />}
       {producer !== null && input.used && fill && <UseEditor input={input} painPoint={painPoint} />}
     </li>

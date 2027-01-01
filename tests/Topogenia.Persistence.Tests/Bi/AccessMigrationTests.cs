@@ -17,6 +17,7 @@ namespace Topogenia.Persistence.Tests.Bi;
 /// Its objects and the rights of the roles are part of the fingerprint of the schema (ADR 032): a right changed by hand
 /// is refused like a column changed by hand, while the users that an administrator adds to the roles change nothing.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class AccessMigrationTests
 {
     private const string InitialMigration = "20261023074436_Initial";

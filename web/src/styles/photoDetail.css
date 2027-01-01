@@ -1,0 +1,36 @@
+/* photoDetail.css */
+/* « Détailler depuis une photo » (3.7, lot B): its button at the right margin of the ribbon, just before « Présenter », greyed without being disabled; in its dialog, the preview of what will be written, the lanes one by one, the mark « à vérifier » and the block that says what is replaced, each with a sign beside its words; the way by copy and paste and the whole of what leaves, folded under their titles; the forced colours of the system kept. */
+
+/* the button takes the free room of the bar on its left, and « Présenter » stays at its right; without it, « Présenter » keeps its own margin */
+.ribbon-photo {
+  margin-left: auto; align-self: center; width: 34px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border: 1px solid var(--edge); border-radius: var(--radius-pill); background: var(--surface); color: var(--text); cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.ribbon-photo + .ribbon-present { margin-left: 8px; }
+.ribbon-photo:hover:not([aria-disabled="true"]) { background: var(--hover); }
+.ribbon-photo[aria-disabled="true"] { border-color: var(--border); color: var(--text-muted); cursor: default; }
+
+/* the two folded parts of the dialog: the way by copy and paste under its title, and, in the pane of the direct way, the whole of what leaves */
+.photo-way[open], .capture-more[open] { display: flex; flex-direction: column; gap: 14px; }
+.photo-way > summary, .capture-more > summary { cursor: pointer; width: fit-content; }
+.capture-more > summary { color: var(--accent-strong); font-size: var(--font-size-small); font-weight: 600; }
+.capture-more[open] { gap: 6px; }
+/* said to a screen reader alone: what the preview under it already shows */
+.said-apart { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the preview: one block, its lines apart */
+.photo-preview { display: flex; flex-direction: column; gap: 8px; }
+.photo-preview p { margin: 0; }
+.photo-lanes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.photo-review { display: inline-flex; align-items: center; gap: 4px; color: var(--warning-text); font-weight: 600; }
+/* what is replaced, and a board that is no process: a sign, words and a frame, never the colour alone */
+.photo-notice { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid var(--warning-graphic); border-radius: var(--radius-small); background: var(--warning-soft); color: var(--warning-text); }
+.photo-notice .i { flex: none; margin-top: 2px; }
+
+@media (forced-colors: active) {
+  .ribbon-photo { border-color: ButtonText; color: ButtonText; background: ButtonFace; }
+  .ribbon-photo[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+  .photo-notice { border-color: CanvasText; background: Canvas; color: CanvasText; }
+  .photo-review { color: CanvasText; }
+}

@@ -1,6 +1,7 @@
 // MapQueries.cs
 // The read of a map with the history of the reader on it (annex A 1 `GET /api/cartes/{id}`, A 2.4, annex B 2.6).
 
+using Topogenia.Application.Attachments;
 using Topogenia.Application.Authorization;
 using Topogenia.Application.OperationLog;
 using Topogenia.Application.Ports;
@@ -19,12 +20,22 @@ public sealed class GetMapQuery(Guid mapId) : ProjectQuery<MapRead>(AccessTarget
 {
     public override bool ReadsMapView => true;
 
+    private IReadOnlySet<string> thumbnails = new HashSet<string>(StringComparer.Ordinal);
+
     public override Guid? HistoryMap => Target.Id;
+
+    /// <summary>The contents of the images of the map that have a thumbnail (3.7, lot A, cadrage C8), kept beside the core.</summary>
+    public override async Task ReadBesideAsync(ProjectWorkspace workspace, Presentation.BesidePorts beside, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(beside);
+        thumbnails = await AttachmentViews.ThumbnailsOfMapAsync(workspace, Target.Id, beside.Thumbnails, cancellationToken);
+    }
 
     public override MapRead Read(ProjectWorkspace workspace, QueryContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return new MapRead(context.Views.Build(workspace, Target.Id, context.Viewer), context.History!);
+        var view = context.Views.Build(workspace, Target.Id, context.Viewer);
+        return new MapRead(view with { Attachments = AttachmentViews.Marked(view.Attachments, workspace, thumbnails) }, context.History!);
     }
 }
 

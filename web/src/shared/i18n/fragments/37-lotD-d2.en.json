@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "The provider refuses this account access to the model: this is settled with the provider, not in the AI settings."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "The provider refuses this account access to the model: this is settled with the provider, not in the AI settings."
+      }
+    }
+  }
+}

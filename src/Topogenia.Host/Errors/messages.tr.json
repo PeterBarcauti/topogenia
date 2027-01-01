@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Bu haritada zaten {max} not var. Yenisini eklemek için birini silin.",
   "NOTES_PROJET_LIMITE": "Bu projede zaten {max} not var. Yenisini eklemek için birini silin.",
   "PIECE_TROP_GROSSE": "Ek dosya 10 MB sınırını aşıyor. Daha küçük bir görsel seçin.",
-  "PIECES_LIMITE": "Bu projede zaten 20 ek dosya var. Yenisini eklemek için birini kaldırın.",
+  "PIECES_LIMITE": "Bu projede zaten {max} ek dosya var. Yenisini eklemek için birini kaldırın.",
   "PIECES_VOLUME": "Bu projenin ek dosyaları, kilometre taşlarındakiler dahil, 60 MB sınırını aşar. Daha küçük bir görsel seçin. Kaldırılan bir ek dosya, otomatik kalıcı silmeye kadar yerini korur.",
   "PIECE_FORMAT": "Ek dosya PNG, JPEG veya WebP biçiminde bir görsel olmalıdır. Bu biçimlerden birinde bir dosya seçin.",
   "JALON_ILLISIBLE": "Bu kilometre taşının içeriği yeniden okunamıyor: bozulmuş olabilir. Diğer kilometre taşları kullanılabilir.",

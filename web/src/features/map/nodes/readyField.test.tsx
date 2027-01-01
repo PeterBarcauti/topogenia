@@ -490,8 +490,10 @@ describe('the blanks and the paste, the field held ready (decision 135, points 9
     const pastes = () => callsTo(sent, 'POST', `/api/maps/${MAP_ID}/paste`);
     await choose(editor, 's2');
     // A text in the clipboard of the system and no step copied: said, and nothing enters the name.
+    // With one step alone chosen the key is let through (3.7, cadrage R10): the paste of the browser is what the map answers.
     const pasted = fireEvent.keyDown(field(), { key: 'v', code: 'KeyV', ctrlKey: true });
-    expect([pasted, notes.map((note) => note.text), readyIn(), field().value, pastes()]).toEqual([false, [i18next.t('map.nothing_to_paste')], 's2', '', []]);
+    await userEvent.paste('請求書');
+    expect([pasted, notes.map((note) => note.text), readyIn(), field().value, pastes()]).toEqual([true, [i18next.t('map.nothing_to_paste')], 's2', '', []]);
     // The step copied from its field held ready, nothing typed (decision 135, point 10), then pasted while the system holds a text.
     await userEvent.keyboard('{Control>}c{/Control}');
     await settle();

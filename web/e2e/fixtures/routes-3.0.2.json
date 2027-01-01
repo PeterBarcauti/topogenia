@@ -168,20 +168,20 @@
     "label": null
   },
   "conges/root#stream:GLA-E001>GLA-E002": {
-    "path": "M 200 60 L 250 60",
+    "path": "M 200 60 L 470 60",
     "label": null
   },
   "conges/root#stream:GLA-E002>GLA-E003": {
-    "path": "M 420 60 L 435 60 Q 445 60 445 70 L 445 362 Q 445 372 455 372 L 470 372",
-    "label": "translate(428px, 206.5px)"
+    "path": "M 555 92 L 555 340",
+    "label": "translate(538px, 206.5px)"
   },
   "conges/root#stream:GLA-E003>GLA-E004": {
     "path": "M 640 372 L 690 372",
     "label": "translate(630.5px, 316.5px)"
   },
   "conges/root#stream:GLA-E003>GLA-E008": {
-    "path": "M 555 340 L 555 226 Q 555 216 565 216 L 690 216",
-    "label": "translate(587.5px, 206.5px)"
+    "path": "M 555 404 L 555 444 Q 555 454 545 454 L 455 454 Q 445 454 445 444 L 445 308 Q 445 298 435 298 L 345 298 Q 335 298 335 288 L 335 248",
+    "label": "translate(355px, 288.5px)"
   },
   "conges/root#stream:GLA-E004>GLA-E013": {
     "path": "M 860 372 L 875 372 Q 885 372 885 382 L 885 518 Q 885 528 895 528 L 910 528",
@@ -192,7 +192,7 @@
     "label": null
   },
   "conges/root#stream:GLA-E008>GLA-E002": {
-    "path": "M 775 248 L 775 288 Q 775 298 765 298 L 675 298 Q 665 298 665 288 L 665 152 Q 665 142 655 142 L 345 142 Q 335 142 335 132 L 335 92",
+    "path": "M 420 216 L 435 216 Q 445 216 445 206 L 445 70 Q 445 60 455 60 L 470 60",
     "label": null
   },
   "conges/root#stream:GLA-E013>GLA-E014": {
@@ -204,20 +204,20 @@
     "label": null
   },
   "conges/root:GLA-E001>GLA-E002": {
-    "path": "M 200 60 L 250 60",
+    "path": "M 200 60 L 470 60",
     "label": null
   },
   "conges/root:GLA-E002>GLA-E003": {
-    "path": "M 420 60 L 435 60 Q 445 60 445 70 L 445 290 Q 445 300 455 300 L 470 300",
-    "label": "translate(428px, 170.5px)"
+    "path": "M 555 92 L 555 268",
+    "label": "translate(538px, 170.5px)"
   },
   "conges/root:GLA-E003>GLA-E004": {
     "path": "M 640 300 L 690 300",
     "label": "translate(649px, 290.5px)"
   },
   "conges/root:GLA-E003>GLA-E008": {
-    "path": "M 555 268 L 555 190 Q 555 180 565 180 L 690 180",
-    "label": "translate(605px, 170.5px)"
+    "path": "M 555 332 L 555 339 Q 555 346 548 346 L 455 346 Q 445 346 445 336 L 445 236 Q 445 226 435 226 L 342 226 Q 335 226 335 219 L 335 212",
+    "label": "translate(482.5px, 336.5px)"
   },
   "conges/root:GLA-E004>GLA-E013": {
     "path": "M 860 300 L 875 300 Q 885 300 885 310 L 885 410 Q 885 420 895 420 L 910 420",
@@ -228,7 +228,7 @@
     "label": null
   },
   "conges/root:GLA-E008>GLA-E002": {
-    "path": "M 775 212 L 775 219 Q 775 226 768 226 L 675 226 Q 665 226 665 216 L 665 116 Q 665 106 655 106 L 342 106 Q 335 106 335 99 L 335 92",
+    "path": "M 420 180 L 435 180 Q 445 180 445 170 L 445 70 Q 445 60 455 60 L 470 60",
     "label": null
   },
   "conges/root:GLA-E013>GLA-E014": {
@@ -328,20 +328,20 @@
     "label": null
   },
   "leave/root#stream:GLB-E001>GLB-E002": {
-    "path": "M 200 60 L 250 60",
+    "path": "M 200 60 L 470 60",
     "label": null
   },
   "leave/root#stream:GLB-E002>GLB-E003": {
-    "path": "M 420 60 L 435 60 Q 445 60 445 70 L 445 362 Q 445 372 455 372 L 470 372",
-    "label": "translate(428px, 206.5px)"
+    "path": "M 555 92 L 555 340",
+    "label": "translate(538px, 206.5px)"
   },
   "leave/root#stream:GLB-E003>GLB-E004": {
     "path": "M 640 372 L 690 372",
     "label": "translate(630.5px, 316.5px)"
   },
   "leave/root#stream:GLB-E003>GLB-E008": {
-    "path": "M 555 340 L 555 226 Q 555 216 565 216 L 690 216",
-    "label": "translate(587.5px, 206.5px)"
+    "path": "M 555 404 L 555 444 Q 555 454 545 454 L 455 454 Q 445 454 445 444 L 445 308 Q 445 298 435 298 L 345 298 Q 335 298 335 288 L 335 248",
+    "label": "translate(355px, 288.5px)"
   },
   "leave/root#stream:GLB-E004>GLB-E013": {
     "path": "M 860 372 L 875 372 Q 885 372 885 382 L 885 518 Q 885 528 895 528 L 910 528",
@@ -352,7 +352,7 @@
     "label": null
   },
   "leave/root#stream:GLB-E008>GLB-E002": {
-    "path": "M 775 248 L 775 288 Q 775 298 765 298 L 675 298 Q 665 298 665 288 L 665 152 Q 665 142 655 142 L 345 142 Q 335 142 335 132 L 335 92",
+    "path": "M 420 216 L 435 216 Q 445 216 445 206 L 445 70 Q 445 60 455 60 L 470 60",
     "label": null
   },
   "leave/root#stream:GLB-E013>GLB-E014": {
@@ -364,20 +364,20 @@
     "label": null
   },
   "leave/root:GLB-E001>GLB-E002": {
-    "path": "M 200 60 L 250 60",
+    "path": "M 200 60 L 470 60",
     "label": null
   },
   "leave/root:GLB-E002>GLB-E003": {
-    "path": "M 420 60 L 435 60 Q 445 60 445 70 L 445 290 Q 445 300 455 300 L 470 300",
-    "label": "translate(428px, 170.5px)"
+    "path": "M 555 92 L 555 268",
+    "label": "translate(538px, 170.5px)"
   },
   "leave/root:GLB-E003>GLB-E004": {
     "path": "M 640 300 L 690 300",
     "label": "translate(649px, 290.5px)"
   },
   "leave/root:GLB-E003>GLB-E008": {
-    "path": "M 555 268 L 555 190 Q 555 180 565 180 L 690 180",
-    "label": "translate(605px, 170.5px)"
+    "path": "M 555 332 L 555 339 Q 555 346 548 346 L 455 346 Q 445 346 445 336 L 445 236 Q 445 226 435 226 L 342 226 Q 335 226 335 219 L 335 212",
+    "label": "translate(482.5px, 336.5px)"
   },
   "leave/root:GLB-E004>GLB-E013": {
     "path": "M 860 300 L 875 300 Q 885 300 885 310 L 885 410 Q 885 420 895 420 L 910 420",
@@ -388,7 +388,7 @@
     "label": null
   },
   "leave/root:GLB-E008>GLB-E002": {
-    "path": "M 775 212 L 775 219 Q 775 226 768 226 L 675 226 Q 665 226 665 216 L 665 116 Q 665 106 655 106 L 342 106 Q 335 106 335 99 L 335 92",
+    "path": "M 420 180 L 435 180 Q 445 180 445 170 L 445 70 Q 445 60 455 60 L 470 60",
     "label": null
   },
   "leave/root:GLB-E013>GLB-E014": {

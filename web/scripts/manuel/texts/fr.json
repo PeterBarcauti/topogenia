@@ -120,5 +120,38 @@
         "arrow": "Flèche e3 vers e4 : trait dessiné sans pointe."
       }
     }
+  },
+  "v37": {
+    "files": {
+      "blank": "formulaire-demande-vierge.png",
+      "filled": "formulaire-demande-rempli.png",
+      "proof": "justificatif.png",
+      "schedule": "planning-equipe.png",
+      "grid": "grille-conges.png",
+      "opinion": "avis-manager.png",
+      "balance": "releve-soldes.png",
+      "board": "tableau-atelier.png"
+    },
+    "images": {
+      "blank": "formulaire-demande-vierge.png",
+      "filled": "formulaire-demande-rempli.png",
+      "proof": "justificatif.png",
+      "schedule": "planning-equipe.png",
+      "grid": "grille-conges.png",
+      "opinion": "avis-manager.png",
+      "balance": "releve-soldes.png",
+      "board": "tableau-atelier.png"
+    },
+    "photo": {
+      "new_lane": "Service RH",
+      "steps": {
+        "open": "Ouvrir la demande",
+        "schedule": "Consulter le planning",
+        "balance": "Confirmer le solde",
+        "decide": "Accorder ou refuser",
+        "sign": "Signer l’avis",
+        "file": "Classer l’avis"
+      }
+    }
   }
 }

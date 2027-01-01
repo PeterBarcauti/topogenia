@@ -19,7 +19,7 @@ const chosen = (context: MapContext) => stepsOf(context).length > 0;
  * Ctrl+V and the Paste of the ribbon (B-2.7-19 to B-2.7-21): after the one step chosen when it is not cut, in the flow;
  * else in the cell under the pointer; else at the end of the map.
  */
-function pasteWhereAimed(context: MapContext): void {
+export function pasteWhereAimed(context: MapContext): void {
   const [only, ...others] = context.state.selection.steps;
   if (only !== undefined && others.length === 0 && !isCut(context, only)) {
     void paste(context.editor, { stepId: only, position: 'after' });
@@ -28,6 +28,13 @@ function pasteWhereAimed(context: MapContext): void {
   const cell = (context.pointer === null ? null : cellAimed(context, context.pointer)) ?? endOfMap(context.map);
   if (cell !== null) void paste(context.editor, { cell });
 }
+
+/**
+ * Ctrl+V with one step alone chosen is not the key's: it is let through to the event `paste` of the browser, which says
+ * what the clipboard of the system holds, an image to show under that step or not (3.7, lot A, cadrage C10 and R10); what
+ * answers that event pastes as before when there is none (`associatePaste.ts`).
+ */
+export const pasteAwaited = (context: MapContext): boolean => context.canEdit && context.state.selection.steps.length === 1;
 
 /** One step that may be detailed: no detail yet, with content (B-2.1-28); several steps are grouped by « Grouper » (AR-154). */
 function detailable(context: MapContext): boolean {
@@ -84,7 +91,7 @@ export const EDIT_COMMANDS: readonly Command<MapContext>[] = [
       takeToClipboard(context.editor, stepsOf(context), 'copy');
     } },
   { id: 'paste', label: 'ribbon.paste', icon: ClipboardPaste, shortcuts: ['Ctrl+V'], enabled: (context) => context.canEdit && context.clipboard !== null, run: pasteWhereAimed },
-  { id: 'paste.keys', label: 'ribbon.paste', shortcuts: ['Ctrl+V'], enabled: (context) => context.canEdit, run: pasteWhereAimed },
+  { id: 'paste.keys', label: 'ribbon.paste', shortcuts: ['Ctrl+V'], enabled: (context) => context.canEdit && !pasteAwaited(context), run: pasteWhereAimed },
   { id: 'duplicate', label: 'menu.duplicate', icon: CopyPlus, shortcuts: ['Ctrl+D'], enabled: (context) => context.canEdit && chosen(context),
     run: (context) => void duplicate(context.editor, stepsOf(context)) },
   { id: 'detail', label: 'ribbon.detail', icon: SquareStack, enabled: (context) => context.canEdit && detailable(context),

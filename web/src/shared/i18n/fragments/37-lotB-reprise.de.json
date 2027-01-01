@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Bis zu {{max}} Fotos derselben Tafel (JPEG, PNG oder WebP), auf diesem Rechner verkleinert. Vor „Senden“ verlässt nichts den Rechner.",
+      "details": "Was von einem Foto gesendet wird",
+      "closed": {
+        "no_provider": "Kein KI-Anbieter ist konfiguriert (KI-Einstellungen).",
+        "no_images": "Der konfigurierte KI-Anbieter liest keine Bilder.",
+        "classification_refused": "Die KI-Einstellungen erlauben das Senden eines Projekts mit der Klassifizierung „{{classification}}“ nicht."
+      },
+      "paste_help": "Kopieren Sie den Prompt, geben Sie ihn mit dem Foto an die KI Ihrer Wahl und fügen Sie deren Antwort ein. Das Foto geht an diese KI; $t(app.name) sendet nichts."
+    }
+  }
+}

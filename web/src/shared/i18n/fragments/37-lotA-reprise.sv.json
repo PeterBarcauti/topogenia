@@ -1,0 +1,9 @@
+{
+  "documents": {
+    "map_pile_one": "Visa kartans bild",
+    "map_pile_other": "Visa kartans {{count}} bilder",
+    "link": {
+      "already": "Det här steget visar redan den här bilden."
+    }
+  }
+}

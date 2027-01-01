@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Afbeeldingen van de stap",
+      "of": "Afbeeldingen van “{{name}}”",
+      "open": "Afbeelding “{{image}}” openen",
+      "link": "Afbeelding koppelen",
+      "link_to": "Afbeelding koppelen aan “{{name}}”",
+      "link_this": "“{{image}}” koppelen aan “{{name}}”",
+      "choice": "Afbeeldingen van de stap zonder document",
+      "unlink": "“{{image}}” ontkoppelen van “{{name}}”",
+      "add": "Afbeelding toevoegen",
+      "add_to": "Afbeelding toevoegen aan “{{name}}”"
+    }
+  }
+}

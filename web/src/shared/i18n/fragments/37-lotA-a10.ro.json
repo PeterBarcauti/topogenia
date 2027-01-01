@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Cu documentele",
+    "documents": "Documente",
+    "documents_of": "Documente · {{map}}",
+    "fact_step": "Pas",
+    "fact_image": "Imagine",
+    "fact_document": "Document",
+    "map_image": "Imagine a hărții",
+    "held_image": "Imagine a unui document de așezat",
+    "image_unreadable": "Imagine ilizibilă: nu a putut fi scrisă în acest PDF.",
+    "reading_image": "Imaginea {{index}} din {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Documentul pasului"
+    },
+    "document": {
+      "none": "Acest pas nu are niciun document.",
+      "region": "Documentele pasului {{code}} {{label}}",
+      "previous": "Documentul anterior",
+      "next": "Documentul următor",
+      "close": "Închidere document",
+      "position": "{{current}} din {{total}}",
+      "loading": "Se citește imaginea…",
+      "failed": "Imaginea nu a putut fi citită."
+    }
+  }
+}

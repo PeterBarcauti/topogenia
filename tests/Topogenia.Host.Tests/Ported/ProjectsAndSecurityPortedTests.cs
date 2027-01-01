@@ -46,7 +46,7 @@ public sealed class ProjectsAndSecurityPortedTests(ApiHosts hosts) : IClassFixtu
     private static HttpClient RawClient(ApiHost host, string login)
     {
         var server = (Microsoft.AspNetCore.TestHost.TestServer)host.Services.GetRequiredService<IServer>();
-        var client = server.CreateClient();
+        var client = ApiHost.Patient(server.CreateClient());
         client.BaseAddress = OriginOf(host);
         client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
         return client;

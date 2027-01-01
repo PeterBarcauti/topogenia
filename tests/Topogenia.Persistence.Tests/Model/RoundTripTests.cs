@@ -115,6 +115,7 @@ public sealed class RoundTripTests(MigratedDatabases databases) : IClassFixture<
         Assert.Equal(domain.Append(typeof(SchemaHistoryEntry)).Append(typeof(AssistantSettingsRow)).Append(typeof(Application.Presentation.PresentationComment))
                 .Append(typeof(Application.Presentation.FlowPresentationComment)).Append(typeof(Application.Presentation.PresentationVoice))
                 .Append(typeof(Application.Milestones.MilestoneDocument)).Append(typeof(Attachments.AttachmentContentRow))
+                .Append(typeof(Attachments.AttachmentThumbnailRow))
                 .Select(type => type.Name).Order(StringComparer.Ordinal),
             context.Model.GetEntityTypes().Select(entity => entity.ClrType.Name).Order(StringComparer.Ordinal));
         Assert.Equal(domain.Select(type => type.Name).Order(StringComparer.Ordinal), Readers.Keys.Select(type => type.Name).Order(StringComparer.Ordinal));

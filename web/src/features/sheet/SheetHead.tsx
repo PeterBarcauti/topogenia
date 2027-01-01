@@ -13,6 +13,7 @@ import type { SheetStep } from './SheetContext.tsx';
 import { ClarificationNote } from './ClarificationNote.tsx';
 import type { AutoSave } from './state/autoSave.ts';
 import { factSeparator } from '../../shared/i18n/assembly.ts';
+import { percentText } from '../map/model/valueStream.ts';
 
 /** « Enregistré », « Modifications en attente… », « Enregistrement… », « Non enregistré » in red (B-4-42). */
 function SaveIndicator({ save }: { save: AutoSave }) {
@@ -27,9 +28,9 @@ function SaveIndicator({ save }: { save: AutoSave }) {
   );
 }
 
-/** The gauge computed by the host and its percentage; no field is required (B-4-10, B-4-11). */
+/** The gauge computed by the host and its percentage, written as the language of the screen writes one (3.7, E.6); no field is required (B-4-10, B-4-11). */
 function Completeness({ view }: { view: Schema<'SheetView'> }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div className="sheet-completeness" title={t('sheet.completeness_help')}>
       <span>{t('sheet.completeness')}</span>
@@ -37,7 +38,7 @@ function Completeness({ view }: { view: Schema<'SheetView'> }) {
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={view.completeness} data-testid="sheet-completeness">
         <span style={{ width: `${String(view.completeness)}%` }} />
       </div>
-      <b>{view.completeness} %</b>
+      <b>{percentText(view.completeness / 100, i18n.language)}</b>
     </div>
   );
 }

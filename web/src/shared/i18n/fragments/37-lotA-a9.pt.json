@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Imagens da etapa",
+      "of": "Imagens de «{{name}}»",
+      "open": "Abrir a imagem «{{image}}»",
+      "link": "Ligar uma imagem",
+      "link_to": "Ligar uma imagem a «{{name}}»",
+      "link_this": "Ligar «{{image}}» a «{{name}}»",
+      "choice": "Imagens da etapa sem documento",
+      "unlink": "Desligar «{{image}}» de «{{name}}»",
+      "add": "Adicionar uma imagem",
+      "add_to": "Adicionar uma imagem a «{{name}}»"
+    }
+  }
+}

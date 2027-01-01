@@ -85,7 +85,7 @@ public sealed class FollowingActorsMigrationTests
     private static async Task DownAsync(TestDatabase database)
     {
         await using var context = database.Context();
-        await CoreReopeningMigrationTests.DownToAsync(database, context.Database.GetMigrations().ToList()[^2]);
+        await CoreReopeningMigrationTests.DownToAsync(database, CoreReopeningMigrationTests.LastOfThe35(context.Database.GetMigrations().ToList()));
     }
 
     private static async Task UpAsync(TestDatabase database) =>

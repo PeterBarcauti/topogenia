@@ -115,7 +115,7 @@ exigence sans objet dit pourquoi.
 | V9 Communications | Mode Serveur : HTTPS seul, HSTS, redirection HTTP vers HTTPS, refus d'une requête en clair non redirigeable (S-5.3) ; mode Poste : écoute sur la seule boucle locale, contrôle de `Host` contre le rebinding DNS (S-5.2). |
 | V10 Code malveillant | Dépendances figées et inventoriées, audits bloquants écrits dans l'intégration continue (S-5.4-16, S-5.4-17, non joués : section 5) ; aucun script à l'exécution (S-5.4-21) ; aucune adresse externe dans le code livré hors de la table des fournisseurs de l'assistant, seule exception de la règle (`Shipped_code_calls_no_external_address`, section 4). |
 | V11 Logique métier | Règles du métier dans le domaine, couvertes par l'annexe A (2 000 lignes de couverture) ; concurrence par versions (`If-Match`, `OPERATION_DEPASSEE`, spec 4.6) ; limites des imports (taille, nombre d'entrées, profondeur). |
-| V12 Fichiers et ressources | Limites de taille appliquées avant la lecture du corps (1 Mio par défaut ; 4 Kio pour une recherche, 4 Mio pour lancer ou reprendre une traduction par lots, 6 Mio pour un référentiel de règles, 10 Mio pour un `.pmap`, 11 Mio pour une image jointe à une carte, 16 Mio pour un lot de traduction collé et pour une proposition de l'assistant, 20 Mio pour une réponse collée dans son volet, 32 Mio pour le classeur des traductions et pour les photos d'un tableau, 40 Mio pour un échange avec l'assistant, 120 Mio pour un paquet ; S-5.4) ; le droit et les options d'un import de paquet ou de `.pmap` sont contrôlés avant la lecture de son corps (audit 3.2.0), et le droit avant celle du corps du classeur des traductions et de chaque route de l'assistant (3.6, `GrantedBody` ; essais `AssistantPanelBodyRoutesTests`, `BatchTranslationGuardRoutesTests`, `TranslationWorkbookBodyRoutesTests`) : l'application ne lit ni ne garde aucun octet du corps d'un utilisateur refusé, et demande la fermeture de sa connexion (`Connection: close` ; le serveur web, ou un proxy placé devant lui, peut en recevoir une partie et la jeter ; essai `BodySizeLimitTests`) ; paquets : taille décompressée, nombre d'entrées, chemins (`..`, absolus), empreintes, schéma, avant toute écriture (S-5.4, S-7) ; fichier de données refusé sur un partage ou un dossier synchronisé (S-5.2) ; l'emplacement saisi d'un document n'est jamais ouvert (S-5.4-13) ; seule exception, en mode Poste et sur un clic, le dossier qui le contient est montré par Windows, le document jamais ouvert (ADR 104, section 4 bis). |
+| V12 Fichiers et ressources | Limites de taille appliquées avant la lecture du corps (1 Mio par défaut ; 4 Kio pour une recherche, 64 Kio pour la vignette d'une image, 4 Mio pour lancer ou reprendre une traduction par lots, 6 Mio pour un référentiel de règles, 10 Mio pour un `.pmap` et pour l'aperçu d'un détail depuis une photo, 11 Mio pour une image jointe à une carte ou à une étape, 16 Mio pour un lot de traduction collé et pour une proposition de l'assistant, 20 Mio pour une réponse collée dans son volet, 32 Mio pour le classeur des traductions et pour les photos d'un tableau, 40 Mio pour un échange avec l'assistant, 42 Mio pour l'écriture d'un détail depuis une photo avec ses clichés, 120 Mio pour un paquet ; S-5.4) ; le droit et les options d'un import de paquet ou de `.pmap` sont contrôlés avant la lecture de son corps (audit 3.2.0), et le droit avant celle du corps des images et vignettes (`DemandAsync`), du classeur des traductions, de chaque route de l'assistant et du détail depuis une photo (3.6 et 3.7, `GrantedBody` ; essais `AssistantPanelBodyRoutesTests`, `BatchTranslationGuardRoutesTests`, `TranslationWorkbookBodyRoutesTests`, `MapCaptureTests`, `PhotoDetailTests`) : l'application ne lit ni ne garde aucun octet du corps d'un utilisateur refusé, et demande la fermeture de sa connexion (`Connection: close` ; le serveur web, ou un proxy placé devant lui, peut en recevoir une partie et la jeter ; essai `BodySizeLimitTests`) ; paquets : taille décompressée, nombre d'entrées, chemins (`..`, absolus), empreintes, schéma, avant toute écriture (S-5.4, S-7) ; fichier de données refusé sur un partage ou un dossier synchronisé (S-5.2) ; l'emplacement saisi d'un document n'est jamais ouvert (S-5.4-13) ; seule exception, en mode Poste et sur un clic, le dossier qui le contient est montré par Windows, le document jamais ouvert (ADR 104, section 4 bis). |
 | V13 API et services web | API JSON seule, contrat OpenAPI figé et comparé (ADR 056) ; méthodes et routes fermées (`RouteTableTests`) ; en-tête anti-CSRF sur les écritures ; types de contenu contrôlés ; erreurs typées. |
 | V14 Configuration | En-têtes de sécurité sur toute réponse (CSP stricte sans `unsafe-inline` ni `eval` pour les scripts, `nosniff`, `no-referrer`, `Permissions-Policy`, isolation de la fenêtre, pas de cadre, S-5.4) ; exports sous la CSP vérifiés de bout en bout ; aucun secret dans le code ni la configuration publiée (S-5.1, détecteurs d'Architecture) ; réglage absent : valeur la plus sûre (S-5.1) ; `web.config` sans en-tête qui nomme le serveur (ADR 072) ; composants à jour et inventoriés (SBOM). |
 
@@ -506,6 +506,30 @@ règles de l'hôte, qui valent avec ou sans fournisseur.
   que soit la langue ; 24 appels au plus par lot, 500 appels et deux heures au plus par exécution : ni un modèle qui
   répond mal, ni une page laissée ouverte ne dépensent sans fin chez le fournisseur (essais `TranslationRunBudgetTests`,
   `BatchTranslationLimitsRoutesTests`).
+
+## 4 septies. La 3.7 : la photo d'un tableau pour le détail d'une étape
+
+Un envoi de plus au fournisseur d'IA configuré, jamais à un autre (ADR 168). Sans fournisseur, rien ne part de l'hôte.
+
+- **Qui envoie.** `POST /api/maps/{id}/assistant/capture` est à l'animateur du projet de la carte. Le droit est jugé
+  avant que le corps soit lu : qui n'a pas le droit ne fait rien décoder à l'hôte. L'ancienne route
+  `/api/assistant/capture` reste à l'administrateur seul.
+- **Sous quelle classification.** Celle du projet de la carte, jamais « Interne » par défaut : la photo d'un projet
+  confidentiel ne part que si l'administrateur a autorisé cette classification pour le fournisseur
+  (`IA_CLASSIFICATION_REFUSEE` sinon). L'état de la voie (`GET`) dit la classification jugée.
+- **Rien de payant pour un refus connu d'avance.** L'étape visée est jugée avant tout envoi : une étape qui ne peut
+  pas recevoir de détail est refusée sans que la photo quitte l'hôte.
+- **Ce qui part.** Les photos, sous les règles de la 3.6 (JPEG, PNG ou WebP, aucune métadonnée d'appareil, de lieu, de
+  date ni de texte, hors un éventuel profil de couleur, nom neutre), la
+  consigne embarquée et une phrase de demande fixe. Aucun texte du projet. L'audit note l'envoi et le projet, sans
+  texte ni image. Le coût n'est rendu qu'à un administrateur.
+- **Ce qui est gardé.** La lecture ne garde rien. L'écriture (`POST /api/steps/{id}/photo-detail`) joint les photos à
+  la carte détaillée seulement si le corps les porte, sous la règle de toute image jointe
+  (`CapturePhotoRules.EnsurePictureAlone` : `PIECE_METADONNEES`, `IA_FICHIER_ILLISIBLE`) et dans les bornes des images
+  d'un projet ; une photo refusée refuse toute l'opération. Son corps est borné à 42 Mio, celui de l'aperçu à 10 Mio.
+
+Essais : `MapCaptureTests`, `PhotoDetailTests`, `BodySizeLimitTests`, `PhotoDetailJunctionTests` (le geste tel que la
+page l'envoie, deux animateurs à la fois).
 
 ## 5. Ce qui reste
 

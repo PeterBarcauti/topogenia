@@ -1,0 +1,30 @@
+{
+  "photo_detail": {
+    "button": "Rozpracovat z fotografie",
+    "reason": {
+      "no_step": "Vyberte jediný krok, který lze rozpracovat.",
+      "max_depth": "Bylo dosaženo maximální úrovně: tento krok nelze rozpracovat.",
+      "frame_open": "Nejprve dokončete rámeček otevřený na této podrobné mapě."
+    },
+    "title": "Podrobná mapa kroku „{{label}}“ z fotografie",
+    "warning": "Čtení fotografie se může mýlit. Před zápisem zkontrolujte náhled.",
+    "target": "Krok: {{code}} · {{label}}",
+    "lanes": "Dráhy",
+    "lane_matched": "{{name}}: dráha „{{matched}}“ z mapy",
+    "lane_new": "{{name}}: nová dráha",
+    "lane_review": "ke kontrole",
+    "replaced": "Stávající podrobná mapa bude nahrazena. Kroky: {{steps}} · Mapy: {{maps}} · Poznámky: {{notes}} · Obrázky: {{images}}. Ctrl+Z ji obnoví z mapy kroku.",
+    "keep_photo_one": "Ponechat fotografii u podrobné mapy",
+    "keep_photo_few": "Ponechat fotografie u podrobné mapy",
+    "keep_photo_other": "Ponechat fotografie u podrobné mapy",
+    "photo_refused": "Zrušte zaškrtnutí políčka, chcete-li podrobnou mapu vyplnit bez fotografie.",
+    "fill": "Vyplnit podrobnou mapu",
+    "replace": "Nahradit podrobnou mapu",
+    "done": "Podrobná mapa vyplněna. Kroky: {{steps}}. Pro vrácení zpět: přejděte o úroveň výš na mapu kroku ({{up}}), poté {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "podrobná mapa vyplněná z fotografie"
+    }
+  }
+}

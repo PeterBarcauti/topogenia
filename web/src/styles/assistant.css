@@ -230,6 +230,8 @@
 .file-pill button { width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .file-pill button:hover { background: var(--surface); }
 .composer-hint { margin: 6px 12px 0; font-size: var(--font-size-micro); color: var(--text-muted); line-height: 1.4; }
+/* the offer of the capture of a whiteboard when an image is joined to « create » (3.7, lot D): its sentence, then its button */
+.composer-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 
 /* the panel of the home page: the same thread and field, in a dialog */
 .describe-dialog .dialog-body { padding: 0; }

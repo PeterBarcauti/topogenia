@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "Sağlayıcı bu hesabın modele erişimini reddediyor: bu, yapay zeka ayarlarında değil, sağlayıcı nezdinde çözülür."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "Sağlayıcı bu hesabın modele erişimini reddediyor: bu, yapay zeka ayarlarında değil, sağlayıcı nezdinde çözülür."
+      }
+    }
+  }
+}

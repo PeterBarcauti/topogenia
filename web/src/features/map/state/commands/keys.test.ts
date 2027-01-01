@@ -8,11 +8,13 @@ import { callsTo, fakeApi } from '../../../../test/fakeApi.ts';
 import { showEditor } from '../../../../test/editor.tsx';
 import { editorOf } from '../../../../test/editorStore.ts';
 import { frameOf, MAP_ID, PROJECT_ID, replyOf, sampleMap } from '../../../../test/maps.ts';
+import { noteOf } from '../../../../test/workshopNotes.ts';
 import { EMPTY_SEARCH, searchStore } from '../../search/searchStore.ts';
 import { closeSearch } from '../../search/useSearch.ts';
 import { clipboard, setClipboard } from '../clipboard.ts';
 import type { MapEditor } from '../editor.ts';
-import { bpmnKeyHandler, mapKeyHandler } from './mapCommands.ts';
+import { bpmnKeyHandler, KEY_COMMANDS, mapKeyHandler } from './mapCommands.ts';
+import { mapPasteHandler } from '../../documents/associatePaste.ts';
 import type { Point } from '../../model/geometry/grid.ts';
 
 beforeEach(async () => {
@@ -28,9 +30,12 @@ afterEach(() => {
 function keysOf(editor: MapEditor, pointer: () => Point | null = () => null) {
   const keyboard = createKeyboard();
   keyboard.add('canvas', mapKeyHandler(editor, pointer));
+  keyboard.addPaste(mapPasteHandler(editor, pointer));
   return (init: KeyboardEventInit) => {
     const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
     keyboard.dispatch(event);
+    // Ctrl+V let through (one step alone chosen, 3.7 cadrage R10): the browser then sends its paste, here of an empty clipboard.
+    if (init.key === 'v' && init.ctrlKey === true && !event.defaultPrevented) keyboard.dispatchPaste(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: null }));
     return event.defaultPrevented;
   };
 }
@@ -51,6 +56,31 @@ describe('the tools and the display (B-2.5-16, AR-90)', () => {
     expect(editor.store.getState().tool).toBe('hand');
     press({ key: 'F1', ctrlKey: true });
     expect(editor.preferences.getState().ribbonCollapsed).toBe(true);
+    expect(KEY_COMMANDS.filter((command) => command.id.includes('photo'))).toEqual([]);  // no key of its own in 3.7 (lot B, B9)
+  });
+});
+
+describe('what a workshop shows or hides at a key (3.7, E.1)', () => {
+  it('D hides the strip of the documents and shows it again; N the notes, only on a map that has some; neither with Ctrl nor Alt', async () => {
+    const { editor } = await editorOf(sampleMap());
+    const press = keysOf(editor);
+    expect(editor.preferences.getState().showDocuments).toBe(true);
+    expect(press({ key: 'd' })).toBe(true);
+    expect(editor.preferences.getState().showDocuments).toBe(false);
+    press({ key: 'D', shiftKey: true });
+    expect(editor.preferences.getState().showDocuments).toBe(true);
+    expect([press({ key: 'd', ctrlKey: true }), press({ key: 'd', altKey: true }), editor.preferences.getState().showDocuments]).toEqual([false, false, true]);
+    // Without a note the key N is left alone: nothing to hide.
+    press({ key: 'n' });
+    expect(editor.preferences.getState().hideNotes).toBe(false);
+  });
+
+  it('a reader has both keys', async () => {
+    const { editor } = await editorOf(sampleMap({ rights: { structure: false, role: 'reader' }, notes: [noteOf('n1')] }));
+    const press = keysOf(editor);
+    press({ key: 'd' });
+    press({ key: 'n' });
+    expect([editor.preferences.getState().showDocuments, editor.preferences.getState().hideNotes]).toEqual([false, true]);
   });
 });
 

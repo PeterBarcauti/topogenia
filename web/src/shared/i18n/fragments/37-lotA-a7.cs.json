@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Předchozí dokument kroku",
+      "next": "Další dokument kroku",
+      "fit": "Celá stránka",
+      "side": "Přesunout na druhou stranu (šipky: posun)",
+      "size": "Změnit velikost (šipky)",
+      "full": "Celá obrazovka",
+      "close": "Zavřít (Esc)",
+      "view": "Obrázek (šipky: posun)",
+      "empty": "Tento krok nemá žádný dokument.",
+      "add": "Přiřadit obrázek…",
+      "failed": "Obrázek se nepodařilo načíst.",
+      "of_map": "obrázek mapy",
+      "held": "dokument k zařazení"
+    }
+  }
+}

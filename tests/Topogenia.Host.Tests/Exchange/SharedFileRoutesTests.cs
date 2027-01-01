@@ -256,9 +256,10 @@ public sealed class SharedFileRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
 
     /// <summary>
     /// `fingerprint_only=true` gives the fingerprint of the whole preview, by the same function of the reader, on a
-    /// package of the current format (the sample) and on one of a format before it (a project without anything the 3.6
-    /// adds), where it is taken on the entries its own manifest announces, before any conversion; for a new project and
-    /// for a replacement.
+    /// package of a format before the 2.6 (a project without anything the 3.6 adds), on one of the format 2.6 (the sample,
+    /// which carries no link of an image and so is not written in 2.7), where it is taken on the entries its own manifest
+    /// announces, before any conversion, and on one of the current format (a project with an image linked to a step); for
+    /// a new project and for a replacement.
     /// </summary>
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
@@ -267,8 +268,17 @@ public sealed class SharedFileRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
         var project = await ProjectAsync(kind);
         using var admin = project.Admin;
         using var facilitator = project.Facilitator;
-        byte[][] packages = [(await ExportAsync(project)).Bytes, File.ReadAllBytes(RepositoryPaths.Of("samples", "conges.topogenia"))];
-        Assert.Equal([false, true], packages.Select(package => FormatOf(package) == PackageFormat.Version));
+        var linked = await ProjectAsync(kind);
+        using (var author = linked.Facilitator)
+        {
+            var step = (await linked.AddStepAsync(0, "Commander")).Id;
+            var address = $"/api/maps/{linked.RootMapId}/attachments?kind=photo&step_id={step}";
+            Assert.Equal(200, (await author.SendAsync(HttpMethod.Post, address, CapturePhotos.Png(40, 30), null, ("X-File-Name", "ecran.png"))).Status);
+        }
+        byte[][] packages = [(await ExportAsync(project)).Bytes, File.ReadAllBytes(RepositoryPaths.Of("samples", "conges.topogenia")), (await ExportAsync(linked)).Bytes];
+        Assert.Equal([false, true, false], packages.Select(package => FormatOf(package) == PackageFormat.VersionWithoutLinks));
+        Assert.Equal([false, false, true], packages.Select(package => FormatOf(package) == PackageFormat.Version));
+        Assert.True(System.Version.Parse(FormatOf(packages[0])!) < System.Version.Parse(PackageFormat.VersionWithoutLinks), FormatOf(packages[0]));
         foreach (var package in packages)
         {
             var whole = (await PreviewNewAsync(project, package)).GetProperty("content_sha256").GetString();

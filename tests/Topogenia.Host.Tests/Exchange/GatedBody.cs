@@ -8,11 +8,16 @@ namespace Topogenia.Host.Tests.Exchange;
 /// request runs: nothing comes out of it until <see cref="Open"/>, and <see cref="Given"/> counts the bytes read. A route
 /// that refuses before it reads its body answers while the gate is shut, and nothing was read. A route that reads first
 /// would wait for the gate: it opens by itself after <see cref="Patience"/>, so that such a route answers late with the
-/// bytes counted and the test fails instead of hanging.
+/// bytes counted and the test fails instead of hanging. A test whose every send is refused before its body gives a longer
+/// patience: a host slow to answer, on a loaded machine, is then never taken for a host that read (a refusal that comes
+/// while the gate is shut costs no wait, however long the patience).
 /// </summary>
-public sealed class GatedBody(byte[] content) : Stream
+public sealed class GatedBody(byte[] content, TimeSpan? patience = null) : Stream
 {
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+
+    /// <summary>How long this body waits before it opens by itself; a send waits half of it for the answer.</summary>
+    public TimeSpan Wait { get; } = patience ?? Patience;
 
     private readonly TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int position;
@@ -39,7 +44,7 @@ public sealed class GatedBody(byte[] content) : Stream
 
     public override int Read(byte[] buffer, int offset, int count)
     {
-        gate.Task.Wait(Patience);
+        gate.Task.Wait(Wait);
         return Take(buffer.AsSpan(offset, count));
     }
 
@@ -48,7 +53,7 @@ public sealed class GatedBody(byte[] content) : Stream
 
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
-        await Task.WhenAny(gate.Task, Task.Delay(Patience, cancellationToken));
+        await Task.WhenAny(gate.Task, Task.Delay(Wait, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         return Take(buffer.Span);
     }

@@ -167,7 +167,7 @@ public sealed partial class Format26RoundTripTests
 
         var written = Write(purged, project.Sample.Logins, options);
 
-        Assert.Equal(PackageFormat.Version, frozen.FormatVersion);
+        Assert.Equal(PackageFormat.VersionWithoutLinks, frozen.FormatVersion);
         var files = new PackageFiles(written.Content);
         Assert.DoesNotContain(PackageFormat.Attachments, files.Paths);
         Assert.Equal(project.Contents.Keys.Order(StringComparer.Ordinal).Select(PackageFormat.ContentPath), files.Paths.Where(path => PackageFormat.ContentMarkOf(path) is not null));

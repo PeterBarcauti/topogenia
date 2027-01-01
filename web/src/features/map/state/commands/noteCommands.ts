@@ -1,5 +1,5 @@
 // noteCommands.ts
-// The commands of the workshop notes and of the marks « to check » (3.6, lot 13, task 13.26): one definition each for the menus, the dialog of a note, the ribbon and Alt+N, offered to who may run them.
+// The commands of the workshop notes and of the marks « to check » (3.6, lot 13, task 13.26): one definition each for the menus, the dialog of a note, the ribbon and Alt+N, offered to who may run them; « Notes » of the zone « Atelier » of the ribbon, by N (3.7, E.1).
 
 import { ArrowDown, ArrowUp, BadgeCheck, FileInput, Languages, Link2, Pencil, StickyNote, Trash2 } from 'lucide-react';
 import type { Command } from '../../../../shared/commands/commands.ts';
@@ -111,9 +111,10 @@ export const NOTE_COMMANDS: readonly Command<MapContext>[] = [
     open(context, { kind: 'note-delete', noteId: note.id });
   }),
   check('step.check'), check('flow.check'), check('lane.check'),
-  // « Notes (N) » in the display: a choice of this browser, nothing is deleted; offered as soon as the map has notes.
-  { id: 'notes', label: 'ribbon.notes', icon: StickyNote, enabled: () => true, title: 'ribbon.notes_help',
-    visible: ({ map }) => notesOf(map).length > 0, checked: ({ preferences }) => !preferences.hideNotes, labelValues: ({ map }) => ({ count: notesOf(map).length }),
+  // « Notes (n) » in the zone « Atelier », by N: a choice of this browser, nothing is deleted. Always there, so that it is found
+  // (3.7, E.1); greyed on a map without note, with the reason in its tooltip.
+  { id: 'notes', label: 'ribbon.notes', icon: StickyNote, shortcuts: ['N', 'Shift+N'], enabled: ({ map }) => notesOf(map).length > 0, title: 'ribbon.notes_help', disabledHint: 'ribbon.notes_none',
+    checked: ({ preferences }) => !preferences.hideNotes, labelValues: ({ map }) => ({ count: notesOf(map).length }),
     run: ({ editor, preferences }) => {
       editor.preferences.getState().set('hideNotes', !preferences.hideNotes);
     } },

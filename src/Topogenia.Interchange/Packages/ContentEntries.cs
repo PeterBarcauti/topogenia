@@ -57,8 +57,15 @@ internal static class ContentEntries
             select (document.Id,
                 "document|" + step + "/" + Codes.Of(document.Direction) + "/" + CanonicalJson.Date(document.CreatedAt) + "/" + TextRules.Clean(document.Name),
                 string.Join('|', Rest(document), scope.Audit(document.CreatedBy, document.UpdatedAt, document.UpdatedBy),
-                    string.Join(';', used[document.Id].Order(StringComparer.Ordinal)), scope.TranslationsMark(TranslationObject.Document, document.Id)));
+                    string.Join(';', used[document.Id].Order(StringComparer.Ordinal)), scope.TranslationsMark(TranslationObject.Document, document.Id))
+                    + ImagesTie(scope, document.Id));
     }
+
+    /// <summary>
+    /// The images that cite a document (format 2.7), at the end of what tells it apart; nothing at all without one, so
+    /// that the identifiers of a project without a link are those the 3.6 wrote.
+    /// </summary>
+    private static string ImagesTie(ExportScope scope, Guid documentId) => scope.ImagesMark(documentId) is { Length: > 0 } images ? "|images:" + images : "";
 
     /// <summary>
     /// What tells apart two documents of the same place: the rest of what is written of each, its audit, its uses, then
@@ -259,7 +266,8 @@ internal static class ContentEntries
     private static JsonObject Document(ExportScope scope, People people, IReadOnlyDictionary<Guid, string> painPoints, Document document)
     {
         var node = new JsonObject();
-        // The identifier of the document, local to the package (format 2.6): only when a translation names it.
+        // The identifier of the document, local to the package (format 2.6): only when a translation names it, or the
+        // header of an attachment cites it (format 2.7).
         if (scope.IsNamed(document.Id))
             node["id"] = scope.LocalId(document.Id);
         node["step"] = scope.StepCode(document.StepId);

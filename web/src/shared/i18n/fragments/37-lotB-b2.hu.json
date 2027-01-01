@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Részletezés fényképből",
+    "reason": {
+      "no_step": "Válasszon ki egyetlen részletezhető lépést.",
+      "max_depth": "Elérte a maximális szintet: ez a lépés nem részletezhető.",
+      "frame_open": "Először fejezze be a részletezésen nyitott keretet."
+    },
+    "title": "A(z) „{{label}}” részletezése fényképből",
+    "warning": "Egy fénykép leolvasása tévedhet. Írás előtt ellenőrizze az előnézetet.",
+    "target": "Lépés: {{code}} · {{label}}",
+    "lanes": "Sávok",
+    "lane_matched": "{{name}}: a térkép „{{matched}}” sávja",
+    "lane_new": "{{name}}: új sáv",
+    "lane_review": "ellenőrizendő",
+    "replaced": "A jelenlegi részletezés le lesz cserélve. Lépések: {{steps}} · Térképek: {{maps}} · Jegyzetek: {{notes}} · Képek: {{images}}. A Ctrl+Z visszaállítja a lépés térképéről.",
+    "keep_photo_one": "A fénykép megtartása a részletezéssel",
+    "keep_photo_other": "A fényképek megtartása a részletezéssel",
+    "photo_refused": "Vegye ki a jelölést a részletezés fénykép nélküli kitöltéséhez.",
+    "fill": "Részletezés kitöltése",
+    "replace": "Részletezés cseréje",
+    "done": "Részletezés kitöltve. Lépések: {{steps}}. A visszavonáshoz: lépjen fel a lépés térképére ({{up}}), majd {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "fényképből kitöltött részletezés"
+    }
+  }
+}

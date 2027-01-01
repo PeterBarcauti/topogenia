@@ -6,6 +6,7 @@ import type { Schema } from '../../../api/client.ts';
 import { ofFlow, type AnyComment, type CommentTyped, type FlowComment, type PresentationComment } from './comments.ts';
 import { advance, PLAYER_START, playerTo, SPEEDS, type Move, type PlayerState } from './model/player.ts';
 import type { Scene } from './model/script.ts';
+import { lineAt, lineEndAt } from './model/timing.ts';
 import type { VoiceMark } from './model/voice.ts';
 import type { ProjectVoice } from './projectVoices.ts';
 
@@ -80,6 +81,11 @@ export interface PresenterState {
   /** A move of the presenter; `lines`, the sentences of each scene, for next and previous to go by them. */
   readonly move: (move: Move, scenes: readonly Scene[], lines?: readonly (readonly string[])[]) => void;
   readonly tick: (ms: number, durations: readonly number[], hold?: number) => void;
+  /**
+   * The voice has said the subtitle `line` of the scene `scene`, whose sentence carries on: the clock goes to the next subtitle, so that
+   * it is said without a silence (3.7). Nothing while paused or under a screen blanked, nothing when another subtitle is shown by now.
+   */
+  readonly carryOn: (lines: readonly string[], scene: number, line: number) => void;
   readonly faster: () => void;
   readonly slower: () => void;
   /** Blanks the screen in black or white, or shows the map again when it is already so. */
@@ -188,7 +194,7 @@ function commentActions(set: Setter, get: Getter): Pick<PresenterState, 'keepCom
   };
 }
 
-type StoryActions = Pick<PresenterState, 'start' | 'jump' | 'stop' | 'restart' | 'toggle' | 'move' | 'tick' | 'faster' | 'slower' | 'blank' | 'choose'>;
+type StoryActions = Pick<PresenterState, 'start' | 'jump' | 'stop' | 'restart' | 'toggle' | 'move' | 'tick' | 'carryOn' | 'faster' | 'slower' | 'blank' | 'choose'>;
 
 /** The story told: started and stopped, played and paused, moved by the presenter or by its clock, sped up, blanked, sent by an exit of a decision. */
 function storyActions(set: Setter, get: Getter): StoryActions {
@@ -223,6 +229,11 @@ function storyActions(set: Setter, get: Getter): StoryActions {
       // The end of the story of a detail: back to the step of the map above (F-120).
       if (levels.length > 0 && player.playing && !next.playing && atEnd(next, durations)) get().surface();
       else set({ player: next });
+    },
+    carryOn(lines, scene, line) {
+      const { player, screen } = get();
+      if (!player.playing || screen !== 'map' || player.scene !== scene || line >= lines.length - 1 || lineAt(lines, player.elapsed) !== line) return;
+      set({ player: { ...player, elapsed: lineEndAt(lines, player.elapsed) } });
     },
     faster() {
       set({ ...QUIET, player: { ...get().player, speed: speedNext(get().player.speed, 1) } });

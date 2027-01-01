@@ -48,7 +48,7 @@ async function layOut(api: Api, code: string): Promise<Project> {
 
 /** The focus on the background of the map, where a shortcut of the map is heard. */
 async function onBackground(page: Page): Promise<void> {
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
 }
 
 /** Ctrl+F from the map, the field of the panel then holding the focus. */

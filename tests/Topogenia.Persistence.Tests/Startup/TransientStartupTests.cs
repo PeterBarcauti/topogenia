@@ -24,6 +24,7 @@ namespace Topogenia.Persistence.Tests.Startup;
 /// server, through the internal factory of the driver), and sent through an interceptor in place of a real command, so
 /// that the path of the check and of the migration is the real one.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class TransientStartupTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

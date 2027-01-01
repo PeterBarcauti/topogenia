@@ -3,6 +3,7 @@
 
 using Topogenia.Application.Ports;
 using Topogenia.Host.Startup;
+using Topogenia.Persistence.Schema;
 using Topogenia.Persistence.Sqlite.Files;
 using Topogenia.Persistence.Sqlite.Startup;
 
@@ -52,7 +53,7 @@ public sealed partial class DesktopDatabase(DesktopPaths paths, ISchemaMigration
         {
             CreateFolder(Path.GetDirectoryName(paths.DataFile)!, DataPlace);
             CreateFolder(paths.BackupsFolder, BackupsPlace);
-            var report = await new DesktopDatabaseStartup(migrations, backups).RunAsync(() => BeforeMigration(notices, running.Token), cancellationToken);
+            var report = await new DesktopDatabaseStartup(migrations, backups).RunAsync(state => BeforeMigration(notices, state, running.Token), cancellationToken);
             if (report.BeforeMigration is { Done: true })
                 LogMigrated(logger, report.Schema.Applied.Count);
             if (!report.Daily.Done && !report.Daily.Skipped)
@@ -91,13 +92,15 @@ public sealed partial class DesktopDatabase(DesktopPaths paths, ISchemaMigration
 
     /// <summary>
     /// Before the backup and the migration of a data file of an earlier version: the person is asked first when the folder
-    /// of the file is readable by the other accounts of the machine, and false leaves the file as it is; then the
-    /// migration is said to be running if it still runs after <see cref="SlowMigration"/>.
+    /// of the file is readable by the other accounts of the machine, and false leaves the file as it is; the question
+    /// says that the undo history is emptied only when a pending migration empties it (<see cref="UndoJournalMigrations"/>).
+    /// Then the migration is said to be running if it still runs after <see cref="SlowMigration"/>.
     /// </summary>
-    private bool BeforeMigration(MigrationNotices? notices, CancellationToken running)
+    private bool BeforeMigration(MigrationNotices? notices, SchemaState state, CancellationToken running)
     {
         var folder = Path.GetDirectoryName(paths.DataFile)!;
-        if (notices?.Confirm is { } confirm && environment.IsReadableByOthers(folder) && !confirm(folder))
+        if (notices?.Confirm is { } confirm && environment.IsReadableByOthers(folder)
+            && !confirm(new MigrationAsked(folder, UndoJournalMigrations.Empties(state.Pending))))
             return false;
         if (notices?.Slow is { } slow)
             _ = SayWhenSlowAsync(slow, running);
@@ -170,8 +173,14 @@ public sealed partial class DesktopDatabase(DesktopPaths paths, ISchemaMigration
 
 /// <summary>
 /// What the start asks and says when a data file of an earlier version is about to be migrated. <paramref name="Confirm"/>
-/// gets the folder of the data file when the other accounts of the machine may read it, before the backup: false leaves
-/// the file as it is; null asks nothing. <paramref name="Slow"/> is called once when the migration still runs after
-/// <see cref="DesktopDatabase.SlowMigration"/>; null says nothing.
+/// gets the update asked when the other accounts of the machine may read the folder of the data file, before the backup:
+/// false leaves the file as it is; null asks nothing. <paramref name="Slow"/> is called once when the migration still
+/// runs after <see cref="DesktopDatabase.SlowMigration"/>; null says nothing.
 /// </summary>
-public sealed record MigrationNotices(Func<string, bool>? Confirm, Action? Slow);
+public sealed record MigrationNotices(Func<MigrationAsked, bool>? Confirm, Action? Slow);
+
+/// <summary>
+/// The update the person is asked about: the folder of the data file, and whether one of the migrations about to be
+/// applied empties the undo history, which the question then says, and only then.
+/// </summary>
+public sealed record MigrationAsked(string Folder, bool EmptiesUndo);

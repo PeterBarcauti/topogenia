@@ -65,7 +65,7 @@ public sealed partial class PmapExchangeTests
         public PmapCollection ReadCollection(string content, LanguageSettings languages, string raciLetters) => throw new NotSupportedException();
 
         public PmapDetailBuild Detail(OperationContext context, ProjectWorkspace workspace, IPmapDocument document, Guid stepId, LanguageSettings languages,
-            bool withSheets) => throw new NotSupportedException();
+            bool withSheets, bool matchLanes = false) => throw new NotSupportedException();
 
         /// <summary>What the last copy, copy of a map or duplication handed besides the structure (1.5).</summary>
         public PmapExtras? ExtrasGiven { get; private set; }

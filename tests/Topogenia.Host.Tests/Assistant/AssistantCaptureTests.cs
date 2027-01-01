@@ -119,7 +119,7 @@ public sealed class AssistantCaptureTests(ApiHosts hosts) : IClassFixture<ApiHos
         Assert.Null(Text(reply, "failure"));
         Assert.Equal(80000, reply.GetProperty("cost").GetProperty("cache_write_tokens").GetInt32());
         var prompt = connector.Prompts[^1];
-        Assert.Equal((CaptureInstructions.PromptV6, AssistantScope.NewProject, (string?)null, (string?)null, 0),
+        Assert.Equal((CaptureInstructions.PromptV7, AssistantScope.NewProject, (string?)null, (string?)null, 0),
             (prompt.RawSystem, prompt.Scope, prompt.Schema, prompt.OpenMap, prompt.History.Count));
         // The names of the files of the person never reach the provider: a place, a name of a person, a folder.
         Assert.Equal(new[] { ("photo-1.jpg", AttachmentKind.Image, "image/jpeg"), ("photo-2.png", AttachmentKind.Image, "image/png") },
@@ -320,15 +320,27 @@ public sealed class AssistantCaptureTests(ApiHosts hosts) : IClassFixture<ApiHos
     [Fact]
     public void The_prompt_embedded_is_the_one_of_the_page_character_for_character()
     {
-        var page = RepositoryPaths.Text("web", "src", "features", "project", "files", "PROMPT_capture_tableau_v6.md").Split('\n');
+        var page = RepositoryPaths.Text("web", "src", "features", "project", "files", "PROMPT_capture_tableau_v7.md").Split('\n');
         Assert.StartsWith("<!--", page[0], StringComparison.Ordinal);
         Assert.StartsWith("<!--", page[1], StringComparison.Ordinal);
-        Assert.Equal(string.Join('\n', page[3..]), CaptureInstructions.PromptV6);
-        Assert.StartsWith("# Consigne : d'une photo de tableau blanc vers un fichier `.pmap` 1.7\n", CaptureInstructions.PromptV6, StringComparison.Ordinal);
-        // The print of the version 6 as adopted, the one the tests of the page hold: a change of the prompt is a new version.
-        Assert.Equal("01a8f49e87c7347667edaaca86cad5742173ab3e79e68ed39514633c541dbdc7",
-            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(CaptureInstructions.PromptV6))));
-        Assert.Equal(CaptureInstructions.PromptV6, new CaptureInstructions().Prompt);
+        Assert.Equal(string.Join('\n', page[3..]), CaptureInstructions.PromptV7);
+        Assert.StartsWith("# Consigne : d'une photo de tableau blanc vers un fichier `.pmap` 1.7\n", CaptureInstructions.PromptV7, StringComparison.Ordinal);
+        // The print of the version 7 as adopted, the one the tests of the page hold: a change of the prompt is a new version.
+        Assert.Equal("36336466122e2deec8c86afdb97f7f39896d374b768bb7a60b4269a2d9a58b7f",
+            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(CaptureInstructions.PromptV7))));
+        Assert.Equal(CaptureInstructions.PromptV7, new CaptureInstructions().Prompt);
+    }
+
+    /// <summary>
+    /// The three names of the single lane of a board without bands are written twice: in the prompt, which the model
+    /// reads, and in the matching of the lanes of a detail read on a photo (3.7, lot B), which the interchange holds and
+    /// which may not reference the prompt. This test sees both: a prompt that names that lane otherwise fails it.
+    /// </summary>
+    [Fact]
+    public void The_provisional_names_of_the_lane_matching_are_written_in_the_prompt_embedded()
+    {
+        Assert.Equal(3, Topogenia.Interchange.Pmap.PmapLaneMatch.ProvisionalNames.Count);
+        Assert.All(Topogenia.Interchange.Pmap.PmapLaneMatch.ProvisionalNames, name => Assert.Contains(name, CaptureInstructions.PromptV7, StringComparison.Ordinal));
     }
 
     /// <summary>The prompt of a capture as the application builds it: the instructions of its own, two photos, the request.</summary>

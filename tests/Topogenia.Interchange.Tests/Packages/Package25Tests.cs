@@ -90,7 +90,7 @@ public sealed class Package25Tests
         // A voice or a comment of presentation is the content of the format 2.4, which a 3.4 reads (constat P0-1).
         Assert.Equal(PackageFormat.VersionWithoutRules, VersionOf(Written(sample, new PackageOptions(false) { Voices = [voice] })));
         Assert.Equal(PackageFormat.VersionWithoutRules, VersionOf(Written(sample, new PackageOptions(false) { Comments = [comment] })));
-        Assert.Equal(("2.6", "2.5", "2.4"), (PackageFormat.Version, PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutRules));
+        Assert.Equal(("2.7", "2.6", "2.5", "2.4"), (PackageFormat.Version, PackageFormat.VersionWithoutLinks, PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutRules));
     }
 
     [Fact]
@@ -177,8 +177,9 @@ public sealed class Package25Tests
         AssertInvalid(Refused(Ten().Raw(PackageFormat.Notes, "{}").Bytes()), "entries", PackageFormat.Notes);
         AssertInvalid(Refused(Ten().Raw(PackageFormat.Notes, "{\"notes\":[]}").Announce(PackageFormat.Notes).Bytes()), "schema", PackageFormat.Manifest);
         AssertInvalid(Refused(Ten().Raw("autre.json", "{}").Bytes()), "entries", "autre.json");
-        // The archive of the 2.6 holds the manifest, eleven JSON entries and 620 contents of attachments at most.
-        Assert.Equal(632, PackageLimits.Default.MaxEntries);
+        // The archive holds the manifest, eleven JSON entries and 1 860 contents of attachments at most: sixty for the
+        // project and sixty for each of its thirty milestones, since the 3.7 (ADR 165); 620 and 632 in 2.6.
+        Assert.Equal(1872, PackageLimits.Default.MaxEntries);
     }
 
     [Fact]
@@ -211,15 +212,16 @@ public sealed class Package25Tests
     [Fact]
     public void Every_earlier_format_still_reaches_2_5()
     {
-        var chain = new IPackageConverter[] { new Package20To21(), new Package21To22(), new Package22To23(), new Package23To24(), new Package24To25(), new Package25To26() };
-        Assert.Equal(["2.1", "2.2", "2.3", "2.4", "2.5", "2.6"], chain.Select(converter => converter.To));
-        Assert.Equal(["2.0", "2.1", "2.2", "2.3", "2.4", "2.5"], chain.Select(converter => converter.From.Version));
+        var chain = new IPackageConverter[] { new Package20To21(), new Package21To22(), new Package22To23(), new Package23To24(), new Package24To25(), new Package25To26(),
+            new Package26To27() };
+        Assert.Equal(["2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7"], chain.Select(converter => converter.To));
+        Assert.Equal(["2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6"], chain.Select(converter => converter.From.Version));
 
         // The content of the sample without the value stream is that of the format 2.1: announced in each later format, it
         // reads and rebuilds the same project.
         var sample = new SampleProject(valueStream: false);
         var expected = Rebuilt(new PackageForge(sample: sample).Bytes(), sample);
-        foreach (var version in new[] { "2.1", "2.2", "2.3", "2.4", "2.5" })
+        foreach (var version in new[] { "2.1", "2.2", "2.3", "2.4", "2.5", "2.6" })
         {
             var forge = new PackageForge(sample: sample).Manifest(manifest =>
             {

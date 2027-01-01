@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Este mapa já tem {max} notas. Elimine uma para adicionar outra.",
   "NOTES_PROJET_LIMITE": "Este projeto já tem {max} notas. Elimine uma para adicionar outra.",
   "PIECE_TROP_GROSSE": "O anexo excede 10 MB. Escolha uma imagem mais pequena.",
-  "PIECES_LIMITE": "Este projeto já tem 20 anexos. Retire um para anexar outro.",
+  "PIECES_LIMITE": "Este projeto já tem {max} anexos. Retire um para anexar outro.",
   "PIECES_VOLUME": "Os anexos deste projeto, marcos incluídos, excederiam 60 MB. Escolha uma imagem mais pequena. Um anexo retirado mantém o seu espaço até ser apagado automaticamente.",
   "PIECE_FORMAT": "O anexo tem de ser uma imagem PNG, JPEG ou WebP. Escolha um ficheiro num destes formatos.",
   "JALON_ILLISIBLE": "O conteúdo deste marco não pode ser lido de novo: pode ter sido danificado. Os outros marcos continuam utilizáveis.",

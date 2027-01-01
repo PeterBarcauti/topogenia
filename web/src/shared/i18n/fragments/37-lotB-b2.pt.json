@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Detalhar a partir de uma foto",
+    "reason": {
+      "no_step": "Selecione uma única etapa que possa ser detalhada.",
+      "max_depth": "Nível máximo atingido: esta etapa não pode ser detalhada.",
+      "frame_open": "Conclua primeiro o quadro aberto neste detalhe."
+    },
+    "title": "Detalhe de «{{label}}» a partir de uma foto",
+    "warning": "A leitura de uma foto pode enganar-se. Reveja a pré-visualização antes de escrever.",
+    "target": "Etapa: {{code}} · {{label}}",
+    "lanes": "Raias",
+    "lane_matched": "{{name}}: raia «{{matched}}» do mapa",
+    "lane_new": "{{name}}: nova raia",
+    "lane_review": "a verificar",
+    "replaced": "O detalhe atual será substituído. Etapas: {{steps}} · Mapas: {{maps}} · Notas: {{notes}} · Imagens: {{images}}. Ctrl+Z repõe-no, a partir do mapa da etapa.",
+    "keep_photo_one": "Manter a foto com o detalhe",
+    "keep_photo_other": "Manter as fotos com o detalhe",
+    "photo_refused": "Desmarque a caixa para preencher o detalhe sem a foto.",
+    "fill": "Preencher o detalhe",
+    "replace": "Substituir o detalhe",
+    "done": "Detalhe preenchido. Etapas: {{steps}}. Para anular: suba ao mapa da etapa ({{up}}) e depois {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "detalhe preenchido a partir de uma foto"
+    }
+  }
+}

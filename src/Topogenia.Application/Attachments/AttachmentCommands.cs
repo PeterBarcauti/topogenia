@@ -1,5 +1,5 @@
 // AttachmentCommands.cs
-// The commands of the images joined to a map (3.6, lot 13, cadrage 2.10, Q14): join one, take one away, put another file in its place, the bytes kept beside the core in the same unit of work.
+// The commands of the images joined to a map (3.6, lot 13, cadrage 2.10, Q14): join one, take one away, put another file in its place, the bytes kept beside the core in the same unit of work; link one to a step or to a document of it, show one under another step as well (3.7, lot A, cadrage C7).
 
 using System.Security.Cryptography;
 using Topogenia.Application.Assistant;
@@ -10,6 +10,7 @@ using Topogenia.Application.Milestones;
 using Topogenia.Application.OperationLog;
 using Topogenia.Application.Ports;
 using Topogenia.Domain.Attachments;
+using Topogenia.Domain.Errors;
 using Topogenia.Domain.Model;
 using Topogenia.Domain.Values;
 using Topogenia.Domain.Workspace;
@@ -59,6 +60,12 @@ public abstract class ReceiveImageCommand(IMilestoneContentStore contents, Recei
 
     protected ReceivedImage Image { get; } = image;
 
+    /// <summary>
+    /// The documents, always: an image joined or put in the place of another may cite one, and the core judges a link to a
+    /// document on the documents it was given (a document it does not see is one the step does not hold).
+    /// </summary>
+    public override WorkspaceContent Content => WorkspaceContent.Documents;
+
     public sealed override Guid Execute(ProjectWorkspace workspace, OperationContext context)
     {
         ArgumentNullException.ThrowIfNull(workspace);
@@ -75,32 +82,42 @@ public abstract class ReceiveImageCommand(IMilestoneContentStore contents, Recei
     /// <summary>
     /// The content written once by mark and by project. The bytes received are those of the mark: a content the project
     /// already keeps under it is written again, so that joining the same image heals one lost or damaged beside the core.
+    /// Written again in its place, never erased first: it is the same content, and the thumbnail it has stays (ADR 167).
     /// </summary>
-    public override async Task WriteBesideAsync(Presentation.BesidePorts beside, CancellationToken cancellationToken)
-    {
-        await contents.EraseAttachmentsAsync(projectId, [Image.Sha256], cancellationToken);
-        await contents.AddAttachmentsAsync(projectId, new Dictionary<string, byte[]> { [Image.Sha256] = Image.Content }, cancellationToken);
-    }
+    public override Task WriteBesideAsync(Presentation.BesidePorts beside, CancellationToken cancellationToken) =>
+        contents.WriteAttachmentsAsync(projectId, new Dictionary<string, byte[]> { [Image.Sha256] = Image.Content }, cancellationToken);
 }
 
-/// <summary>`POST /api/maps/{id}/attachments` (new in 3.6, Facilitator): an image joined to a live map, as a `diagram` or a `photo`.</summary>
+/// <summary>
+/// `POST /api/maps/{id}/attachments` (new in 3.6, Facilitator): an image joined to a live map, as a `diagram`, a `photo` or
+/// a `document`; since the 3.7 (lot A, cadrage C7) linked in the same gesture to a step of the map, with or without a
+/// document of that step: one entry of the operation log, one undo.
+/// </summary>
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class AttachImageCommand(IMilestoneContentStore contents, Guid mapId, string? kind, ReceivedImage image)
     : ReceiveImageCommand(contents, image, AccessTarget.Map(mapId))
 {
+    /// <summary>The step of the map the image is shown under, null for an image of the map.</summary>
+    public Guid? StepId { get; init; }
+
+    /// <summary>The document of <see cref="StepId"/> the image is the picture of, null for the image of a screen or of a form.</summary>
+    public Guid? DocumentId { get; init; }
+
     public override string? LogKind => OperationKinds.Attach;
 
     public override Guid? MapOf(ProjectWorkspace workspace) => Target.Id;
 
     protected override MapAttachment Join(ProjectWorkspace workspace, OperationContext context) =>
-        AttachmentOperations.Attach(workspace, context, Image.JoinedTo(Target.Id, kind, Image.Name));
+        AttachmentOperations.Attach(workspace, context, Image.JoinedTo(Target.Id, kind, Image.Name) with { StepId = StepId, DocumentId = DocumentId });
 }
 
 /// <summary>
 /// `PUT /api/attachments/{id}/content` with If-Match (new in 3.6, Facilitator): another file in the place of an image, on
 /// its map, under its kind unless one is given and under its name unless the request gives one. The header of an image never
 /// changes: the former one goes to the trash and a new one takes its place, one entry of the operation log, so one undo
-/// gives the former image back. It is one of the two gestures the refusal PIECE_JOINTE_ILLISIBLE asks for.
+/// gives the former image back. It is one of the two gestures the refusal PIECE_JOINTE_ILLISIBLE asks for. The new header
+/// keeps the link of the former one, its step and its document (3.7, lot A, cadrage R6), the dissolved step of an open
+/// frame included (P4): the image stays where it was shown.
 /// </summary>
 [RequiresRole(MemberRole.Facilitator)]
 public sealed class ReplaceAttachmentCommand(IMilestoneContentStore contents, Guid attachmentId, string? kind, ReceivedImage image)
@@ -118,7 +135,8 @@ public sealed class ReplaceAttachmentCommand(IMilestoneContentStore contents, Gu
     {
         var former = workspace.LiveAttachment(Target.Id);
         AttachmentOperations.Remove(workspace, context, former.Id);
-        return AttachmentOperations.Attach(workspace, context, Image.JoinedTo(former.MapId, kind ?? Codes.Of(former.Kind), Image.Name ?? former.Name));
+        var request = Image.JoinedTo(former.MapId, kind ?? Codes.Of(former.Kind), Image.Name ?? former.Name);
+        return AttachmentOperations.Attach(workspace, context, request with { StepId = former.StepId, DocumentId = former.DocumentId });
     }
 
     /// <summary>The If-Match of the request on the attachment replaced.</summary>
@@ -146,6 +164,63 @@ public sealed class RemoveAttachmentCommand(Guid attachmentId) : ProjectCommand<
     /// <summary>The If-Match of the request on the attachment.</summary>
     public static RemoveAttachmentCommand WithVersion(Guid attachmentId, int? version) =>
         new(attachmentId) { Versions = AttachmentVersion.Of(attachmentId, version) };
+}
+
+/// <summary>
+/// `PUT /api/attachments/{id}/link` with If-Match (new in 3.7, lot A, cadrage C7, Facilitator): a live image linked to a
+/// step of its map, with or without a document of that step, moved to another one, or unlinked (both null: it is an image
+/// of the map again). The header keeps its identifier and its content; its version moves on, one undo gives the former
+/// link back. The right is the one of the images, a link to a document included: the image is written, not the document.
+/// </summary>
+[RequiresRole(MemberRole.Facilitator)]
+public sealed class LinkAttachmentCommand(Guid attachmentId, Guid? stepId, Guid? documentId) : ProjectCommand<Guid>(AccessTarget.Attachment(attachmentId))
+{
+    public override string? LogKind => OperationKinds.LinkAttachment;
+
+    /// <summary>The documents: the core judges a link to a document on the documents it was given.</summary>
+    public override WorkspaceContent Content => WorkspaceContent.Documents;
+
+    public override Guid? MapOf(ProjectWorkspace workspace)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        return workspace.LiveAttachment(Target.Id).MapId;
+    }
+
+    public override Guid Execute(ProjectWorkspace workspace, OperationContext context) =>
+        AttachmentOperations.Link(workspace, context, Target.Id, stepId, documentId).Id;
+
+    /// <summary>The If-Match of the request on the attachment.</summary>
+    public static LinkAttachmentCommand WithVersion(Guid attachmentId, Guid? stepId, Guid? documentId, int? version) =>
+        new(attachmentId, stepId, documentId) { Versions = AttachmentVersion.Of(attachmentId, version) };
+}
+
+/// <summary>
+/// `POST /api/attachments/{id}/also` (new in 3.7, lot A, cadrage C7, Facilitator, no If-Match): the image of a live
+/// attachment shown under another step of its map as well, with or without a document of that step. A new header on the
+/// content already kept, without a byte: it counts among the 60 of the project and adds nothing to its volume. The image
+/// named is not changed, so no version of it is checked. The step is required (CHAMP_OBLIGATOIRE on `step_id`), told
+/// before the core is asked: an identifier left out is never read as an empty one.
+/// </summary>
+[RequiresRole(MemberRole.Facilitator)]
+public sealed class AttachAlsoCommand(Guid attachmentId, Guid? stepId, Guid? documentId) : ProjectCommand<Guid>(AccessTarget.Attachment(attachmentId))
+{
+    public override string? LogKind => OperationKinds.AttachAlso;
+
+    /// <inheritdoc cref="LinkAttachmentCommand.Content"/>
+    public override WorkspaceContent Content => WorkspaceContent.Documents;
+
+    public override Guid? MapOf(ProjectWorkspace workspace)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        return workspace.LiveAttachment(Target.Id).MapId;
+    }
+
+    public override Guid Execute(ProjectWorkspace workspace, OperationContext context)
+    {
+        if (stepId is not { } step)
+            throw DomainException.Invalid(ErrorCodes.RequiredField, AttachmentRules.StepField);
+        return AttachmentOperations.AttachAlso(workspace, context, Target.Id, step, documentId).Id;
+    }
 }
 
 /// <summary>The version of an attachment the client read.</summary>

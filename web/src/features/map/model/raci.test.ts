@@ -2,7 +2,7 @@
 // The RACI of a map: steps concerned, roles with the implicit R, missing approver, letters, badges, matrix and its two copies (annex B 2.11).
 
 import { laneOf, mapOf, stepOf } from '../../../test/maps.ts';
-import { concernedByRaci, matrixHtml, matrixText, missingApprover, raciBadges, raciLetters, raciMatrix, rolesOf } from './raci.ts';
+import { concernedByRaci, matrixHtml, matrixText, missingApprover, raciBadges, raciLetters, raciLettersShown, raciMatrix, rolesOf } from './raci.ts';
 
 /** Three lanes listed out of their order, a task of the lane l2 approved by l3 and informed by l1, a start, a decision. */
 const map = mapOf({
@@ -32,6 +32,17 @@ describe('the steps and their roles (B-2.11-01 to B-2.11-03, B-2.11-07)', () => 
 
   it('the letters of the map besides the R, in the order of its setting, each once', () => {
     expect([raciLetters({ raci_letters: 'ACI' }), raciLetters({ raci_letters: 'ASCI' }), raciLetters({ raci_letters: 'aRsxAi' })]).toEqual([['A', 'C', 'I'], ['A', 'S', 'C', 'I'], ['A', 'S', 'I']]);
+  });
+
+  it('the letters shown: those of the setting, and a letter the map carries without it, at its place in A, S, C, I (3.7, E.4)', () => {
+    expect(raciLettersShown({ raci_letters: 'ACI' }, [])).toEqual(['A', 'C', 'I']);
+    expect(raciLettersShown({ raci_letters: 'ACI' }, ['R', '', 'A', 'S'])).toEqual(['A', 'S', 'C', 'I']);
+    expect(raciLettersShown({ raci_letters: 'ASCI' }, ['S', 'S'])).toEqual(['A', 'S', 'C', 'I']);
+    // The order of the setting is kept; the letter added goes before the first letter that follows it in A, S, C, I, else last.
+    expect(raciLettersShown({ raci_letters: 'ICA' }, ['S'])).toEqual(['S', 'I', 'C', 'A']);
+    expect(raciLettersShown({ raci_letters: 'CA' }, ['I'])).toEqual(['C', 'A', 'I']);
+    expect(raciLettersShown({ raci_letters: 'A' }, ['I', 'S', 'C'])).toEqual(['A', 'S', 'C', 'I']);
+    expect(raciLettersShown({ raci_letters: '' }, ['C'])).toEqual(['C']);
   });
 });
 

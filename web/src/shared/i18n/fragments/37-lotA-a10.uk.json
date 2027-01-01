@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "З документами",
+    "documents": "Документи",
+    "documents_of": "Документи · {{map}}",
+    "fact_step": "Крок",
+    "fact_image": "Зображення",
+    "fact_document": "Документ",
+    "map_image": "Зображення карти",
+    "held_image": "Зображення документа для розміщення",
+    "image_unreadable": "Зображення не читається: його не вдалося записати в цей PDF.",
+    "reading_image": "Зображення {{index}} з {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Документ кроку"
+    },
+    "document": {
+      "none": "Цей крок не має документа.",
+      "region": "Документи кроку {{code}} {{label}}",
+      "previous": "Попередній документ",
+      "next": "Наступний документ",
+      "close": "Закрити документ",
+      "position": "{{current}} з {{total}}",
+      "loading": "Читання зображення…",
+      "failed": "Не вдалося прочитати зображення."
+    }
+  }
+}

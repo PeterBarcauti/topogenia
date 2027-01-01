@@ -16,6 +16,7 @@ namespace Topogenia.Persistence.Tests.Purge;
 /// purge run as a member of that role succeeds, which proves that it sends no update of a history and needs no other
 /// right; the same purge as a member of `topogenia_bi` is refused by the server, which proves the impersonation.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class PurgeRightsTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     private const int PermissionDenied = 229;

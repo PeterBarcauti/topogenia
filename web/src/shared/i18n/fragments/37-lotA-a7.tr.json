@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Adımın önceki belgesi",
+      "next": "Adımın sonraki belgesi",
+      "fit": "Tüm sayfa",
+      "side": "Diğer tarafa geç (oklar: taşı)",
+      "size": "Yeniden boyutlandır (oklar)",
+      "full": "Tam ekran",
+      "close": "Kapat (Esc)",
+      "view": "Görsel (oklar: taşı)",
+      "empty": "Bu adım için belge yok.",
+      "add": "Görsel ilişkilendir…",
+      "failed": "Görsel okunamadı.",
+      "of_map": "haritanın görseli",
+      "held": "yerleştirilecek belge"
+    }
+  }
+}

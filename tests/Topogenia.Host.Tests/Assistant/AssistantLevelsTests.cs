@@ -133,6 +133,11 @@ public sealed class AssistantLevelsTests(ApiHosts hosts) : IClassFixture<ApiHost
         (await facilitator.PutAsync($"/api/steps/{sent}/sheet", new { fields = new { purpose = new { value = "Prévenir les achats" } } }, 0)).Ok();
         (await facilitator.PutAsync($"/api/steps/{detail.GetProperty("id").GetGuid()}/sheet", new { fields = new { purpose = new { value = "Préparer la demande" } } }, 0)).Ok();
 
+        // Two images under the detailed step (3.7, lot A, cadrage R7): the new project would not carry them either.
+        foreach (var name in new[] { "ecran.png", "formulaire.png" })
+            (await facilitator.SendAsync(HttpMethod.Post, $"/api/maps/{project.RootMapId}/attachments?kind=document&step_id={detail.GetProperty("id").GetGuid()}",
+                CapturePhotos.Png(12, 8), null, ("X-File-Name", name))).Ok();
+
         var flat = Pmap(project.Code, new
         {
             lanes = new object[] { new { id = lane, name = laneName } },
@@ -145,6 +150,7 @@ public sealed class AssistantLevelsTests(ApiHosts hosts) : IClassFixture<ApiHost
         var missing = Assert.Single(preview.GetProperty("missing").EnumerateArray());
         // The detailed step vanishes, and its sheet with it: the preview says so.
         Assert.Equal(("Préparer", true, true), (missing.GetProperty("label").GetString(), missing.GetProperty("detailed").GetBoolean(), missing.GetProperty("has_sheet").GetBoolean()));
+        Assert.Equal(2, missing.GetProperty("attachments").GetInt32());
         (await facilitator.PostAsync($"/api/maps/{project.RootMapId}/assistant/apply", new { pmap = flat }, preview.GetProperty("structure_version").GetInt32()))
             .Refused(409, "PROPOSITION_NOUVEAU_PROJET");
 

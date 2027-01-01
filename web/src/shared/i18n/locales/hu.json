@@ -676,7 +676,11 @@
     "ime_typing": "Bevitel átalakítással",
     "ime_typing_help": "Ha a „Bevitel átalakítással” be van kapcsolva, a kiválasztott lépésben begépelt betű az átalakításon keresztül elkezdi a nevét. Ez a beállítás nem kapcsolja be és ki a rendszer beviteli módját.",
     "notes": "Jegyzetek ({{count}})",
-    "notes_help": "Megjeleníti vagy elrejti a jegyzeteket ezen az eszközön. Semmi sem törlődik."
+    "notes_help": "Megjeleníti vagy elrejti a jegyzeteket ezen az eszközön. Semmi sem törlődik.",
+    "workshop": "Műhely",
+    "documents": "Dokumentumok",
+    "documents_help": "Megjeleníti vagy elrejti a dokumentumsávot ezen az eszközön. Semmi sem törlődik.",
+    "notes_none": "Ezen a térképen nincs jegyzet."
   },
   "menu": {
     "step": "A lépés menüje",
@@ -832,7 +836,10 @@
       "lever_marque": "az „ellenőrizendő” jelölés eltávolítása",
       "joindre_image": "kép hozzáadása",
       "retirer_image": "kép eltávolítása",
-      "remplacer_image": "kép cseréje"
+      "remplacer_image": "kép cseréje",
+      "lier_image": "kép összekapcsolása egy lépéssel",
+      "associer_image": "kép megjelenítése egy másik lépésnél is",
+      "detailler_photo": "fényképből kitöltött részletezés"
     }
   },
   "command": {
@@ -1184,6 +1191,18 @@
       "correct": "Fordítás javítása: {{text}}",
       "confirm": "Fordítás megerősítése: {{text}}",
       "follows_lane": "A sáv nevét követi, amely a térképen fordítható."
+    },
+    "images": {
+      "title": "A lépés képei",
+      "of": "„{{name}}” képei",
+      "open": "„{{image}}” kép megnyitása",
+      "link": "Kép összekapcsolása",
+      "link_to": "Kép összekapcsolása ezzel: „{{name}}”",
+      "link_this": "„{{image}}” összekapcsolása ezzel: „{{name}}”",
+      "choice": "A lépés dokumentum nélküli képei",
+      "unlink": "„{{image}}” leválasztása erről: „{{name}}”",
+      "add": "Kép hozzáadása",
+      "add_to": "Kép hozzáadása ehhez: „{{name}}”"
     }
   },
   "translations": {
@@ -1472,7 +1491,8 @@
       "other": "A szolgáltató elutasította a kérést.",
       "ceiling_refused": "A szolgáltató elutasítja a válasz e felső korlátját: csökkentse.",
       "invalid_reply": "A szolgáltatás válaszolt, de nem úgy, mint egy modell: ellenőrizze az összekötőt, a portot és a modellt.",
-      "declined": "A modell nem volt hajlandó válaszolni a tesztre."
+      "declined": "A modell nem volt hajlandó válaszolni a tesztre.",
+      "account_refused": "A szolgáltató megtagadja ettől a fióktól a modell elérését: ezt a szolgáltatónál kell rendezni, nem az MI-beállításokban."
     },
     "save": "Mentés",
     "saved": "MI-beállítások mentve.",
@@ -1639,7 +1659,8 @@
         "other": "A kérés nem sikerült: próbálja újra.",
         "ceiling_refused": "A szolgáltató elutasítja az MI-beállítások válaszkorlátját: a rendszergazdának csökkentenie kell.",
         "sheet_unsaved": "Az adatlap egy bejegyzése nincs mentve: semmi sem kerül elküldésre.",
-        "sheet_lost": "Az adatlap néhány jegyzete nem lett mentve. Nyissa meg újra az adatlapot, és ellenőrizze őket."
+        "sheet_lost": "Az adatlap néhány jegyzete nem lett mentve. Nyissa meg újra az adatlapot, és ellenőrizze őket.",
+        "account_refused": "A szolgáltató megtagadja ettől a fióktól a modell elérését: ezt a szolgáltatónál kell rendezni, nem az MI-beállításokban."
       },
       "retry": "Újrapróbálás",
       "copy_paste_done_one": "Utasítás másolva ({{count}} karakter). Illessze be az MI-jébe, majd illessze be alább a válaszát.",
@@ -1692,7 +1713,8 @@
         "share": "ügyek aránya",
         "headcount": "létszám",
         "value_class": "érték az ügyfélnek",
-        "needs_review": "ellenőrizendő"
+        "needs_review": "ellenőrizendő",
+        "attachment": "képek"
       },
       "warnings": {
         "step_kept": "{{code}} részletezett lépés: megmarad a térképével együtt.",
@@ -1728,7 +1750,9 @@
         "detailed": "részletezett lépés",
         "detailed_sheet": "részletezett lépés, az adatlapja nem kerül át",
         "carried": "Az átvett lépések megtartják adatlapjukat és fordításaikat, amelyek az eredeti térképről kerülnek át.",
-        "ask_admin": "Projektet csak rendszergazda hozhat létre: töltse le a .pmap fájlt, és adja át neki."
+        "ask_admin": "Projektet csak rendszergazda hozhat létre: töltse le a .pmap fájlt, és adja át neki.",
+        "images_one": "{{count}} kép",
+        "images_other": "{{count}} kép"
       },
       "translation": {
         "summary_one": "{{count}} szöveg lefordítva ({{language}}), a térképen látható.",
@@ -1748,7 +1772,11 @@
       },
       "open_pain_point": "Annak az adatlapnak a megnyitása, amelyen „{{label}}” szerepel",
       "switched_to_copy": "Már nem hívódik meg semmilyen MI: ez a kérés másolás-beillesztésre vált.",
-      "file_read_encoding": "„{{name}}” beolvasva a mezőbe ({{encoding}})."
+      "file_read_encoding": "„{{name}}” beolvasva a mezőbe ({{encoding}}).",
+      "capture_offer": {
+        "text": "Fehértábla fényképe? A tábla beolvasása a kereteken kívülre írt jegyzeteket is megőrzi, egy új projekt térképén.",
+        "open": "A tábla beolvasásának megnyitása"
+      }
     },
     "report": {
       "request": "Írd meg ennek a térképnek a jelentését.",
@@ -2203,7 +2231,8 @@
       "detail": "Részletes térkép megjelenítése",
       "surface": "Vissza a fölötte lévő térképre",
       "comment": "A lépés megjegyzése",
-      "comment_flow": "Az átadás megjegyzése"
+      "comment_flow": "Az átadás megjegyzése",
+      "document": "A lépés dokumentuma"
     },
     "comment": {
       "label": "Bemutatási megjegyzés: {{step}}",
@@ -2328,6 +2357,16 @@
       "silent_other": "{{count}} mondat nem lesz felolvasva.",
       "detail": "Egyes mondatok nem lesznek felolvasva: a szövegük két nyelvet kever, egy megjegyzésnek nincs sora a megjelenített nyelven, vagy ezen a számítógépen nincs hang a nyelvükhöz. A felirat látható marad.",
       "mark": "Ezt a mondatot nem olvassa fel a hang."
+    },
+    "document": {
+      "none": "Ennek a lépésnek nincs dokumentuma.",
+      "region": "A(z) {{code}} {{label}} lépés dokumentumai",
+      "previous": "Előző dokumentum",
+      "next": "Következő dokumentum",
+      "close": "Dokumentum bezárása",
+      "position": "{{current}} / {{total}}",
+      "loading": "A kép beolvasása…",
+      "failed": "A képet nem sikerült beolvasni."
     }
   },
   "bpmn": {
@@ -2411,7 +2450,9 @@
     "alone_note": "Egyetlen kiválasztott lépés nélkül (különben a billentyű megkezdi a nevét)",
     "type_key": "egy betű",
     "search_keys": "A keresésben: következő; Shifttel előző; az Esc bezárja",
-    "saved_shared": "Összekötött projekt mentése a fájljába; különben emlékeztető, hogy minden mentve van"
+    "saved_shared": "Összekötött projekt mentése a fájljába; különben emlékeztető, hogy minden mentve van",
+    "notes": "Jegyzetek megjelenítése vagy elrejtése",
+    "documents": "Dokumentumok megjelenítése vagy elrejtése"
   },
   "search": {
     "command_help": "Keresés a projektben",
@@ -2510,7 +2551,17 @@
     "progress": "Előrehaladás",
     "too_many_maps_below": "Több mint {{max}} térkép: nyisson meg egy lejjebb lévő részletes térképet, majd válassza a(z) „{{scope}}” lehetőséget.",
     "too_many_pages_top": "Több mint {{max}} oldal: törölje az adatlapok jelölését.",
-    "rules_annex": "Melléklet: hivatkozott szabályok"
+    "rules_annex": "Melléklet: hivatkozott szabályok",
+    "with_documents": "Dokumentumokkal",
+    "documents": "Dokumentumok",
+    "documents_of": "Dokumentumok · {{map}}",
+    "fact_step": "Lépés",
+    "fact_image": "Kép",
+    "fact_document": "Dokumentum",
+    "map_image": "A térkép képe",
+    "held_image": "Besorolandó dokumentum képe",
+    "image_unreadable": "Olvashatatlan kép: nem lehetett beírni ebbe a PDF-be.",
+    "reading_image": "{{index}}. kép / {{total}}"
   },
   "rules": {
     "status": {
@@ -3077,6 +3128,22 @@
         "model_no_images": "A beállított modell nem olvas képeket: válasszon másikat az MI-beállításokban.",
         "next": "Semmi sem jött létre: próbálja újra, vagy használja az alábbi másolás-beillesztést."
       }
+    },
+    "quality": {
+      "title": "A beolvasás pontatlanabb lehet. Így is elküldheti.",
+      "small": "A(z) {{number}}. fénykép kicsi: menjen közelebb a táblához.",
+      "dark": "A(z) {{number}}. fénykép sötét: világítsa meg a táblát.",
+      "blurred": "A(z) {{number}}. fénykép életlen: tartsa mozdulatlanul az eszközt."
+    },
+    "brief": {
+      "help": "Legfeljebb {{max}} fénykép ugyanarról a tábláról (JPEG, PNG vagy WebP), ezen a számítógépen lekicsinyítve. A „Küldés” megnyomásáig semmi sem távozik.",
+      "details": "Mi távozik egy fényképből",
+      "closed": {
+        "no_provider": "Nincs beállítva MI-szolgáltató (MI-beállítások).",
+        "no_images": "A beállított MI-szolgáltató nem olvas képeket.",
+        "classification_refused": "Az MI-beállítások nem engedélyezik „{{classification}}” besorolású projekt küldését."
+      },
+      "paste_help": "Másolja ki az utasítást, adja át a fényképpel a választott MI-nek, majd illessze be a válaszát. A fénykép ehhez az MI-hez kerül; a $t(app.name) semmit sem küld."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "Ehhez a térképhez nincs kép csatolva.",
     "kinds": {
       "photo": "Fénykép",
-      "diagram": "Ábra"
+      "diagram": "Ábra",
+      "document": "Dokumentum"
     },
     "join": {
       "photo": "Fénykép csatolása…",
@@ -3186,5 +3254,97 @@
     "menu_map": "A megnyitott térkép mentése (.pmap)…",
     "short_project": "Letöltés (.pmap)…",
     "short_map": "Mentés .pmap fájlként…"
+  },
+  "documents": {
+    "strip": "A lépések dokumentumai",
+    "title": "Dokumentumok",
+    "count_one": "{{count}} kép",
+    "count_other": "{{count}} kép",
+    "thumb": "{{name}}, lépés: {{code}} {{label}}",
+    "thumb_map": "{{name}}, a térkép képe",
+    "thumb_held": "{{name}}, besorolandó dokumentum",
+    "pile_one": "Az oszlop képének megtekintése",
+    "pile_other": "Az oszlop {{count}} képének megtekintése",
+    "map_lot": "A térkép képei",
+    "tray": "Az oszlop képei",
+    "reading": {
+      "previous": "A lépés előző dokumentuma",
+      "next": "A lépés következő dokumentuma",
+      "fit": "Teljes oldal",
+      "side": "Áthelyezés a másik oldalra (nyilak: mozgatás)",
+      "size": "Átméretezés (nyilak)",
+      "full": "Teljes képernyő",
+      "close": "Bezárás (Esc)",
+      "view": "Kép (nyilak: mozgatás)",
+      "empty": "Ehhez a lépéshez nincs dokumentum.",
+      "add": "Kép társítása…",
+      "failed": "A képet nem sikerült beolvasni.",
+      "of_map": "a térkép képe",
+      "held": "besorolandó dokumentum"
+    },
+    "link": {
+      "associate": "Kép társítása…",
+      "menu": "Kép: „{{name}}”",
+      "open": "Megnyitás",
+      "move": "Áthelyezés másik lépéshez…",
+      "to_step": "Társítás egy lépéshez…",
+      "also": "Másik lépéshez is…",
+      "document": "Összekapcsolás a dokumentummal: „{{name}}”",
+      "no_document": "Leválasztás a dokumentumról",
+      "detach": "Leválasztás a lépésről",
+      "remove": "Kép eltávolítása",
+      "add": "Kép társítása a(z) {{code}} lépéshez",
+      "add_column": "Kép társítása az oszlop egyik lépéséhez",
+      "file": "Társítandó kép",
+      "titles": {
+        "choose": "Kép társítása",
+        "files": "A behúzott kép társítása",
+        "move": "Áthelyezés másik lépéshez",
+        "also": "Társítás egy másik lépéshez is"
+      },
+      "step": "Lépés",
+      "step_hint": "Kód vagy szám: 8, E008",
+      "confirm": "Társítás",
+      "unknown": "Ilyen kódú lépés nincs.",
+      "without_content": "Ez a lépés nem hordozhat képet.",
+      "screenshot": "Képernyőkép",
+      "done": {
+        "associated_one": "Kép társítva a(z) {{code}} lépéshez.",
+        "associated_other": "{{count}} kép társítva a(z) {{code}} lépéshez.",
+        "moved": "Kép áthelyezve a(z) {{code}} lépéshez.",
+        "also": "Kép a(z) {{code}} lépéshez is társítva.",
+        "document": "Kép összekapcsolva a dokumentummal.",
+        "no_document": "Kép leválasztva a dokumentumról.",
+        "detached": "Kép leválasztva a lépéséről.",
+        "removed": "Kép eltávolítva."
+      },
+      "stale": "A térkép időközben megváltozott, és újra be lett olvasva. Ismételje meg a műveletet.",
+      "gone": "Ez a lépés már nincs a térképen.",
+      "already": "Ez a lépés már megjeleníti ezt a képet."
+    },
+    "map_pile_one": "A térkép képének megtekintése",
+    "map_pile_other": "A térkép {{count}} képének megtekintése"
+  },
+  "photo_detail": {
+    "button": "Részletezés fényképből",
+    "reason": {
+      "no_step": "Válasszon ki egyetlen részletezhető lépést.",
+      "max_depth": "Elérte a maximális szintet: ez a lépés nem részletezhető.",
+      "frame_open": "Először fejezze be a részletezésen nyitott keretet."
+    },
+    "title": "A(z) „{{label}}” részletezése fényképből",
+    "warning": "Egy fénykép leolvasása tévedhet. Írás előtt ellenőrizze az előnézetet.",
+    "target": "Lépés: {{code}} · {{label}}",
+    "lanes": "Sávok",
+    "lane_matched": "{{name}}: a térkép „{{matched}}” sávja",
+    "lane_new": "{{name}}: új sáv",
+    "lane_review": "ellenőrizendő",
+    "replaced": "A jelenlegi részletezés le lesz cserélve. Lépések: {{steps}} · Térképek: {{maps}} · Jegyzetek: {{notes}} · Képek: {{images}}. A Ctrl+Z visszaállítja a lépés térképéről.",
+    "keep_photo_one": "A fénykép megtartása a részletezéssel",
+    "keep_photo_other": "A fényképek megtartása a részletezéssel",
+    "photo_refused": "Vegye ki a jelölést a részletezés fénykép nélküli kitöltéséhez.",
+    "fill": "Részletezés kitöltése",
+    "replace": "Részletezés cseréje",
+    "done": "Részletezés kitöltve. Lépések: {{steps}}. A visszavonáshoz: lépjen fel a lépés térképére ({{up}}), majd {{undo}}."
   }
 }

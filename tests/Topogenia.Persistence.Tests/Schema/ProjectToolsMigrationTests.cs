@@ -76,7 +76,7 @@ public sealed class ProjectToolsMigrationTests
             await context.SaveChangesAsync(Token);
         }
         await using (var context = database.Context())
-            await CoreReopeningMigrationTests.DownToAsync(database, context.Database.GetMigrations().ToList()[^2]);
+            await CoreReopeningMigrationTests.DownToAsync(database, CoreReopeningMigrationTests.LastOfThe35(context.Database.GetMigrations().ToList()));
         Assert.Equal(SchemaStatus.UpToDate, (await new SchemaMigrations(database.Engine, new FixedClock()).MigrateAsync(Token)).Status);
         return database;
     }

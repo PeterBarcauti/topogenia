@@ -91,7 +91,7 @@ async function movedByMenu(page: Page, api: Api, laid: Laid): Promise<void> {
 
 /** Ctrl+Z from the background: the arrival back on E002, the undo named by the host. */
 async function undone(page: Page, api: Api, laid: Laid): Promise<void> {
-  await page.locator('.react-flow__pane').click({ position: { x: 900, y: 500 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 900, y: 350 } });
   await page.keyboard.press('Control+z');
   await expect.poll(async () => (await flowOf(api, laid.mapId, laid.moved)).target_step_id).toBe(laid.ids.check);
   await expect(toasts(page)).toContainText(text('history.undo_done', { action: text('history.actions.changer_extremite_lien') }));

@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Aynı tahtanın en fazla {{max}} fotoğrafı (JPEG, PNG veya WebP), bu bilgisayarda küçültülür. “Gönder” düğmesine basılmadan hiçbir şey gönderilmez.",
+      "details": "Bir fotoğraftan ne gönderilir",
+      "closed": {
+        "no_provider": "Yapılandırılmış bir yapay zeka sağlayıcısı yok (yapay zeka ayarları).",
+        "no_images": "Yapılandırılmış yapay zeka sağlayıcısı görselleri okumuyor.",
+        "classification_refused": "Yapay zeka ayarları “{{classification}}” sınıflandırmalı bir projenin gönderilmesine izin vermiyor."
+      },
+      "paste_help": "Talimatı kopyalayın, fotoğrafla birlikte seçtiğiniz yapay zekaya verin ve yanıtını yapıştırın. Fotoğraf bu yapay zekaya gider; $t(app.name) hiçbir şey göndermez."
+    }
+  }
+}

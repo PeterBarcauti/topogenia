@@ -686,7 +686,11 @@
     "ime_typing": "Introducere prin conversie",
     "ime_typing_help": "Când „Introducere prin conversie” este activată, o literă tastată în pasul ales îi începe numele prin conversie. Această setare nu activează și nu dezactivează metoda de introducere a sistemului.",
     "notes": "Notițe ({{count}})",
-    "notes_help": "Afișează sau ascunde notițele pe acest dispozitiv. Nimic nu este șters."
+    "notes_help": "Afișează sau ascunde notițele pe acest dispozitiv. Nimic nu este șters.",
+    "workshop": "Atelier",
+    "documents": "Documente",
+    "documents_help": "Afișează sau ascunde banda documentelor pe acest dispozitiv. Nimic nu este șters.",
+    "notes_none": "Nicio notiță pe această hartă."
   },
   "menu": {
     "step": "Meniul pasului",
@@ -844,7 +848,10 @@
       "lever_marque": "eliminarea marcajului „de verificat”",
       "joindre_image": "adăugare imagine",
       "retirer_image": "eliminare imagine",
-      "remplacer_image": "înlocuire imagine"
+      "remplacer_image": "înlocuire imagine",
+      "lier_image": "legarea unei imagini de un pas",
+      "associer_image": "imagine afișată și la alt pas",
+      "detailler_photo": "detaliu completat dintr-o fotografie"
     }
   },
   "command": {
@@ -1209,6 +1216,18 @@
       "correct": "Corectare traducere: {{text}}",
       "confirm": "Confirmare traducere: {{text}}",
       "follows_lane": "Urmează numele culoarului, care se traduce pe hartă."
+    },
+    "images": {
+      "title": "Imaginile pasului",
+      "of": "Imaginile documentului „{{name}}”",
+      "open": "Deschidere imagine „{{image}}”",
+      "link": "Legare imagine",
+      "link_to": "Legare imagine de „{{name}}”",
+      "link_this": "Legare „{{image}}” de „{{name}}”",
+      "choice": "Imaginile pasului fără document",
+      "unlink": "Dezlegare „{{image}}” de „{{name}}”",
+      "add": "Adăugare imagine",
+      "add_to": "Adăugare imagine la „{{name}}”"
     }
   },
   "translations": {
@@ -1515,7 +1534,8 @@
       "other": "Furnizorul a refuzat cererea.",
       "ceiling_refused": "Furnizorul refuză acest plafon al răspunsului: micșorați-l.",
       "invalid_reply": "Serviciul a răspuns, dar nu ca un model: verificați conectorul, portul și modelul.",
-      "declined": "Modelul a refuzat să răspundă la test."
+      "declined": "Modelul a refuzat să răspundă la test.",
+      "account_refused": "Furnizorul refuză acestui cont accesul la model: aceasta se rezolvă la furnizor, nu în setările IA."
     },
     "save": "Salvare",
     "saved": "Setările IA au fost salvate.",
@@ -1693,7 +1713,8 @@
         "other": "Cererea nu a reușit: încercați din nou.",
         "ceiling_refused": "Furnizorul refuză plafonul răspunsului din setările IA: administratorul trebuie să îl micșoreze.",
         "sheet_unsaved": "O intrare din fișă nu este salvată: nu se trimite nimic.",
-        "sheet_lost": "Unele notițe ale acestei fișe nu au fost salvate. Redeschideți fișa pentru a le verifica."
+        "sheet_lost": "Unele notițe ale acestei fișe nu au fost salvate. Redeschideți fișa pentru a le verifica.",
+        "account_refused": "Furnizorul refuză acestui cont accesul la model: aceasta se rezolvă la furnizor, nu în setările IA."
       },
       "retry": "Reîncercare",
       "copy_paste_done_one": "Instrucțiune copiată ({{count}} caracter). Lipiți-o în IA dumneavoastră, apoi lipiți mai jos răspunsul ei.",
@@ -1748,7 +1769,8 @@
         "share": "proporție de cazuri",
         "headcount": "efectiv",
         "value_class": "valoare pentru client",
-        "needs_review": "de verificat"
+        "needs_review": "de verificat",
+        "attachment": "imagini"
       },
       "warnings": {
         "step_kept": "{{code}} este detaliat: rămâne, împreună cu harta lui.",
@@ -1785,7 +1807,10 @@
         "detailed": "pas detaliat",
         "detailed_sheet": "pas detaliat, fișa lui nu este preluată",
         "carried": "Pașii preluați își păstrează fișa și traducerile, aduse din harta de origine.",
-        "ask_admin": "Doar un administrator creează proiecte: descărcați fișierul .pmap și transmiteți-i-l."
+        "ask_admin": "Doar un administrator creează proiecte: descărcați fișierul .pmap și transmiteți-i-l.",
+        "images_one": "{{count}} imagine",
+        "images_few": "{{count}} imagini",
+        "images_other": "{{count}} de imagini"
       },
       "translation": {
         "summary_one": "{{count}} text tradus în {{language}}, afișat pe hartă.",
@@ -1808,7 +1833,11 @@
       },
       "open_pain_point": "Deschidere fișă în care apare „{{label}}”",
       "switched_to_copy": "Nu mai este apelată nicio IA: această solicitare trece la copiere-lipire.",
-      "file_read_encoding": "„{{name}}” a fost citit în câmp ({{encoding}})."
+      "file_read_encoding": "„{{name}}” a fost citit în câmp ({{encoding}}).",
+      "capture_offer": {
+        "text": "Fotografia unei table? Captura unei table păstrează și notițele scrise în afara casetelor, pe harta unui proiect nou.",
+        "open": "Deschidere captură a unei table"
+      }
     },
     "report": {
       "request": "Redactează raportul acestei hărți.",
@@ -2267,7 +2296,8 @@
       "detail": "Afișare hartă detaliată",
       "surface": "Înapoi la harta de deasupra",
       "comment": "Comentariul pasului",
-      "comment_flow": "Comentariul predării"
+      "comment_flow": "Comentariul predării",
+      "document": "Documentul pasului"
     },
     "comment": {
       "label": "Comentariu de prezentare: {{step}}",
@@ -2402,6 +2432,16 @@
       "silent_other": "{{count}} de fraze nu vor fi citite cu voce tare.",
       "detail": "Unele fraze nu vor fi citite cu voce tare: textul lor amestecă două limbi, un comentariu nu are rând în limba afișată sau acest computer nu are voce pentru limba lor. Subtitrarea va rămâne afișată.",
       "mark": "Această frază nu este citită cu voce tare."
+    },
+    "document": {
+      "none": "Acest pas nu are niciun document.",
+      "region": "Documentele pasului {{code}} {{label}}",
+      "previous": "Documentul anterior",
+      "next": "Documentul următor",
+      "close": "Închidere document",
+      "position": "{{current}} din {{total}}",
+      "loading": "Se citește imaginea…",
+      "failed": "Imaginea nu a putut fi citită."
     }
   },
   "bpmn": {
@@ -2485,7 +2525,9 @@
     "alone_note": "Fără un singur pas ales (altfel, tasta începe numele lui)",
     "type_key": "o literă",
     "search_keys": "În căutare: următorul; cu Shift, anteriorul; Esc închide",
-    "saved_shared": "Salvare proiect legat în fișierul său; altfel, reamintire că totul este salvat"
+    "saved_shared": "Salvare proiect legat în fișierul său; altfel, reamintire că totul este salvat",
+    "notes": "Afișare sau ascundere notițe",
+    "documents": "Afișare sau ascundere documente"
   },
   "search": {
     "command_help": "Căutare în proiect",
@@ -2585,7 +2627,17 @@
     "progress": "Progres",
     "too_many_maps_below": "Peste {{max}} hărți: deschideți o hartă detaliată de la un nivel inferior, apoi alegeți „{{scope}}”.",
     "too_many_pages_top": "Peste {{max}} pagini: debifați fișele.",
-    "rules_annex": "Anexă: reguli citate"
+    "rules_annex": "Anexă: reguli citate",
+    "with_documents": "Cu documentele",
+    "documents": "Documente",
+    "documents_of": "Documente · {{map}}",
+    "fact_step": "Pas",
+    "fact_image": "Imagine",
+    "fact_document": "Document",
+    "map_image": "Imagine a hărții",
+    "held_image": "Imagine a unui document de așezat",
+    "image_unreadable": "Imagine ilizibilă: nu a putut fi scrisă în acest PDF.",
+    "reading_image": "Imaginea {{index}} din {{total}}"
   },
   "rules": {
     "status": {
@@ -2874,7 +2926,7 @@
     "webm_fallback": "Codarea MP4 (H.264) nu este disponibilă pe acest computer: videoclipul va fi salvat ca WebM (.webm).",
     "unsupported": "Acest browser nu oferă niciun codificator video compatibil.",
     "failed": "Generarea videoclipului a fost întreruptă de o eroare a codificatorului.",
-    "progress": "Generare în curs: {{percent}} % ({{current}} / {{total}} imagini)",
+    "progress": "Generare în curs: {{percent}}% ({{current}} / {{total}} imagini)",
     "voice": {
       "label": "Cu vocea",
       "hint": "Vocea Windows aleasă pentru prezentare: {{name}}.",
@@ -3159,6 +3211,22 @@
         "model_no_images": "Modelul configurat nu citește imagini: alegeți altul în setările IA.",
         "next": "Nu s-a creat nimic: încercați din nou sau folosiți copiere-lipire mai jos."
       }
+    },
+    "quality": {
+      "title": "Citirea poate fi mai puțin precisă. Puteți trimite oricum.",
+      "small": "Fotografia {{number}} este mică: apropiați-vă de tablă.",
+      "dark": "Fotografia {{number}} este întunecată: luminați tabla.",
+      "blurred": "Fotografia {{number}} este neclară: țineți dispozitivul nemișcat."
+    },
+    "brief": {
+      "help": "Până la {{max}} fotografii ale aceleiași table (JPEG, PNG sau WebP), reduse pe acest calculator. Nimic nu pleacă înainte de „Trimitere”.",
+      "details": "Ce pleacă dintr-o fotografie",
+      "closed": {
+        "no_provider": "Niciun furnizor de IA nu este configurat (setările IA).",
+        "no_images": "Furnizorul de IA configurat nu citește imagini.",
+        "classification_refused": "Setările IA nu permit trimiterea unui proiect „{{classification}}”."
+      },
+      "paste_help": "Copiați instrucțiunea, dați-o cu fotografia către IA aleasă, apoi lipiți răspunsul ei. Fotografia ajunge la această IA; $t(app.name) nu trimite nimic."
     }
   },
   "note_export": {
@@ -3230,7 +3298,8 @@
     "none": "Nicio imagine nu este atașată la această hartă.",
     "kinds": {
       "photo": "Fotografie",
-      "diagram": "Schemă"
+      "diagram": "Schemă",
+      "document": "Document"
     },
     "join": {
       "photo": "Atașare fotografie…",
@@ -3284,5 +3353,102 @@
     "menu_map": "Salvarea hărții deschise (.pmap)…",
     "short_project": "Descărcare (.pmap)…",
     "short_map": "Salvare ca .pmap…"
+  },
+  "documents": {
+    "strip": "Documentele pașilor",
+    "title": "Documente",
+    "count_one": "{{count}} imagine",
+    "count_few": "{{count}} imagini",
+    "count_other": "{{count}} de imagini",
+    "thumb": "{{name}}, pasul {{code}} {{label}}",
+    "thumb_map": "{{name}}, imagine a hărții",
+    "thumb_held": "{{name}}, document de așezat",
+    "pile_one": "Afișarea imaginii coloanei",
+    "pile_few": "Afișarea celor {{count}} imagini ale coloanei",
+    "pile_other": "Afișarea celor {{count}} de imagini ale coloanei",
+    "map_lot": "Imaginile hărții",
+    "tray": "Imaginile coloanei",
+    "reading": {
+      "previous": "Documentul anterior al pasului",
+      "next": "Documentul următor al pasului",
+      "fit": "Pagină întreagă",
+      "side": "Mutare pe cealaltă parte (săgeți: deplasare)",
+      "size": "Redimensionare (săgeți)",
+      "full": "Ecran complet",
+      "close": "Închidere (Esc)",
+      "view": "Imagine (săgeți: deplasare)",
+      "empty": "Niciun document pentru acest pas.",
+      "add": "Asociere imagine…",
+      "failed": "Imaginea nu a putut fi citită.",
+      "of_map": "imagine a hărții",
+      "held": "document de așezat"
+    },
+    "link": {
+      "associate": "Asociere imagine…",
+      "menu": "Imaginea „{{name}}”",
+      "open": "Deschidere",
+      "move": "Schimbare pas…",
+      "to_step": "Asociere cu un pas…",
+      "also": "Și cu alt pas…",
+      "document": "Legare de documentul „{{name}}”",
+      "no_document": "Dezlegare de document",
+      "detach": "Detașare de pas",
+      "remove": "Eliminare imagine",
+      "add": "Asociere imagine cu pasul {{code}}",
+      "add_column": "Asociere imagine cu un pas al coloanei",
+      "file": "Imagine de asociat",
+      "titles": {
+        "choose": "Asociere imagine",
+        "files": "Asocierea imaginii plasate",
+        "move": "Schimbare pas",
+        "also": "Asociere și cu alt pas"
+      },
+      "step": "Pas",
+      "step_hint": "Cod sau număr: 8, E008",
+      "confirm": "Asociere",
+      "unknown": "Niciun pas cu acest cod.",
+      "without_content": "Acest pas nu poate purta o imagine.",
+      "screenshot": "Captură de ecran",
+      "done": {
+        "associated_one": "Imagine asociată cu pasul {{code}}.",
+        "associated_few": "{{count}} imagini asociate cu pasul {{code}}.",
+        "associated_other": "{{count}} de imagini asociate cu pasul {{code}}.",
+        "moved": "Imagine mutată la pasul {{code}}.",
+        "also": "Imagine asociată și cu pasul {{code}}.",
+        "document": "Imagine legată de document.",
+        "no_document": "Imagine dezlegată de document.",
+        "detached": "Imagine detașată de pasul ei.",
+        "removed": "Imagine eliminată."
+      },
+      "stale": "Harta s-a schimbat între timp și tocmai a fost recitită. Reluați acțiunea.",
+      "gone": "Acest pas nu mai este pe hartă.",
+      "already": "Acest pas afișează deja această imagine."
+    },
+    "map_pile_one": "Afișarea imaginii hărții",
+    "map_pile_few": "Afișarea celor {{count}} imagini ale hărții",
+    "map_pile_other": "Afișarea celor {{count}} de imagini ale hărții"
+  },
+  "photo_detail": {
+    "button": "Detaliere dintr-o fotografie",
+    "reason": {
+      "no_step": "Selectați un singur pas care poate fi detaliat.",
+      "max_depth": "Nivel maxim atins: acest pas nu poate fi detaliat.",
+      "frame_open": "Finalizați mai întâi cadrul deschis pe acest detaliu."
+    },
+    "title": "Detaliul pasului „{{label}}” dintr-o fotografie",
+    "warning": "Citirea unei fotografii poate greși. Verificați previzualizarea înainte de scriere.",
+    "target": "Pas: {{code}} · {{label}}",
+    "lanes": "Culoare",
+    "lane_matched": "{{name}}: culoarul „{{matched}}” al hărții",
+    "lane_new": "{{name}}: culoar nou",
+    "lane_review": "de verificat",
+    "replaced": "Detaliul actual va fi înlocuit. Pași: {{steps}} · Hărți: {{maps}} · Notițe: {{notes}} · Imagini: {{images}}. Ctrl+Z îl restabilește, din harta pasului.",
+    "keep_photo_one": "Păstrare fotografie împreună cu detaliul",
+    "keep_photo_few": "Păstrare fotografii împreună cu detaliul",
+    "keep_photo_other": "Păstrare fotografii împreună cu detaliul",
+    "photo_refused": "Debifați caseta pentru a completa detaliul fără fotografie.",
+    "fill": "Completare detaliu",
+    "replace": "Înlocuire detaliu",
+    "done": "Detaliu completat. Pași: {{steps}}. Pentru anulare: urcați pe harta pasului ({{up}}), apoi {{undo}}."
   }
 }

@@ -21,6 +21,14 @@ public sealed class RuleVersionBeforeBodyTests(ApiHosts hosts) : IClassFixture<A
 {
     private static readonly (string Name, string Value)[] Unreadable = [("If-Match", "\"abc\"")];
 
+    /// <summary>
+    /// How long a body held back waits here before it opens by itself: the wait of a test on the host. Every send of this
+    /// class that holds its body is refused before the body is read, so the answer comes while the gate is shut and this
+    /// patience costs nothing; the short one took the first request of a host just started, slow on a loaded machine, for
+    /// a host that had read the file (the bytes then counted are those the client pushes once the gate opens).
+    /// </summary>
+    private static readonly TimeSpan Refusal = ReadRace.Patience;
+
     /// <summary>The three bodies a version refusal must answer first: a good file, a file with faults, a file one byte too long.</summary>
     private static (string Name, byte[] Bytes)[] Bodies() =>
     [
@@ -57,7 +65,7 @@ public sealed class RuleVersionBeforeBodyTests(ApiHosts hosts) : IClassFixture<A
         var url = TestRules.Url(project.Id);
         foreach (var (name, bytes) in Bodies())
         {
-            var (reply, read) = await TestRules.SendGatedAsync(client, HttpMethod.Put, url, bytes, headers: Unreadable);
+            var (reply, read) = await TestRules.SendGatedAsync(client, HttpMethod.Put, url, bytes, patience: Refusal, headers: Unreadable);
             reply.Refused(400, "VERSION_INVALIDE");
             Assert.Equal((name, 0), (name, read));
         }
@@ -66,7 +74,7 @@ public sealed class RuleVersionBeforeBodyTests(ApiHosts hosts) : IClassFixture<A
         chunked.Refused(400, "VERSION_INVALIDE");
         Assert.True(streamed < Chunked.Length, $"{streamed} bytes of {Chunked.Length} read");
         // Announced beyond the limit: the limit of the route refuses first, before anything (ADR 125, point 1).
-        var (announced, unread) = await TestRules.SendGatedAsync(client, HttpMethod.Put, url, new byte[TestRules.BodyMax + 1], headers: Unreadable);
+        var (announced, unread) = await TestRules.SendGatedAsync(client, HttpMethod.Put, url, new byte[TestRules.BodyMax + 1], patience: Refusal, headers: Unreadable);
         Assert.Equal((6, 0), (announced.Refused(413, "REQUETE_TROP_GROSSE").GetProperty("max").GetInt32(), unread));
         await AssertNothingWrittenAsync(project, version);
     }
@@ -88,7 +96,7 @@ public sealed class RuleVersionBeforeBodyTests(ApiHosts hosts) : IClassFixture<A
             using var client = clients(Logins.Facilitator);
             foreach (var (name, bytes) in Bodies())
             {
-                var (reply, read) = await TestRules.SendGatedAsync(client, HttpMethod.Put, url, bytes);
+                var (reply, read) = await TestRules.SendGatedAsync(client, HttpMethod.Put, url, bytes, patience: Refusal);
                 reply.Refused(428, "VERSION_REQUISE");
                 Assert.Equal((name, 0), (name, read));
             }
@@ -97,7 +105,7 @@ public sealed class RuleVersionBeforeBodyTests(ApiHosts hosts) : IClassFixture<A
             Assert.True(streamed < Chunked.Length, $"{streamed} bytes of {Chunked.Length} read");
             // The right still comes first: a reader is refused for his role, not for the version.
             using var reader = clients(Logins.Reader);
-            var (refused, unread) = await TestRules.SendGatedAsync(reader, HttpMethod.Put, url, TestRules.Loans);
+            var (refused, unread) = await TestRules.SendGatedAsync(reader, HttpMethod.Put, url, TestRules.Loans, patience: Refusal);
             refused.Refused(403, "ACCES_REFUSE");
             Assert.Equal(0, unread);
         });

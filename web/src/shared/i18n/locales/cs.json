@@ -686,7 +686,11 @@
     "ime_typing": "Zadávání převodem",
     "ime_typing_help": "Když je „Zadávání převodem“ zapnuto, písmeno napsané ve vybraném kroku zahájí jeho název převodem. Toto nastavení nezapíná ani nevypíná metodu zadávání systému.",
     "notes": "Poznámky ({{count}})",
-    "notes_help": "Zobrazí nebo skryje poznámky na tomto zařízení. Nic se neodstraní."
+    "notes_help": "Zobrazí nebo skryje poznámky na tomto zařízení. Nic se neodstraní.",
+    "workshop": "Workshop",
+    "documents": "Dokumenty",
+    "documents_help": "Zobrazí nebo skryje pás dokumentů na tomto zařízení. Nic se nesmaže.",
+    "notes_none": "Na této mapě není žádná poznámka."
   },
   "menu": {
     "step": "Nabídka kroku",
@@ -844,7 +848,10 @@
       "lever_marque": "odebrání značky „ke kontrole“",
       "joindre_image": "nový obrázek",
       "retirer_image": "odebrání obrázku",
-      "remplacer_image": "nahrazení obrázku"
+      "remplacer_image": "nahrazení obrázku",
+      "lier_image": "propojení obrázku s krokem",
+      "associer_image": "obrázek zobrazený i u dalšího kroku",
+      "detailler_photo": "podrobná mapa vyplněná z fotografie"
     }
   },
   "command": {
@@ -1216,6 +1223,18 @@
       "correct": "Opravit překlad: {{text}}",
       "confirm": "Potvrdit překlad: {{text}}",
       "follows_lane": "Řídí se názvem dráhy, který se překládá na mapě."
+    },
+    "images": {
+      "title": "Obrázky kroku",
+      "of": "Obrázky dokumentu „{{name}}“",
+      "open": "Otevřít obrázek „{{image}}“",
+      "link": "Propojit obrázek",
+      "link_to": "Propojit obrázek s dokumentem „{{name}}“",
+      "link_this": "Propojit „{{image}}“ s dokumentem „{{name}}“",
+      "choice": "Obrázky kroku bez dokumentu",
+      "unlink": "Zrušit propojení „{{image}}“ s dokumentem „{{name}}“",
+      "add": "Přidat obrázek",
+      "add_to": "Přidat obrázek k dokumentu „{{name}}“"
     }
   },
   "translations": {
@@ -1522,7 +1541,8 @@
       "other": "Poskytovatel požadavek odmítl.",
       "ceiling_refused": "Poskytovatel tento limit odpovědi odmítá: snižte jej.",
       "invalid_reply": "Služba odpověděla, ale ne jako model: zkontrolujte konektor, port a model.",
-      "declined": "Model odmítl na zkoušku odpovědět."
+      "declined": "Model odmítl na zkoušku odpovědět.",
+      "account_refused": "Poskytovatel odmítá tomuto účtu přístup k modelu: řeší se to u poskytovatele, ne v nastavení AI."
     },
     "save": "Uložit",
     "saved": "Nastavení AI uloženo.",
@@ -1700,7 +1720,8 @@
         "other": "Požadavek se nezdařil: zkuste to znovu.",
         "ceiling_refused": "Poskytovatel odmítá limit odpovědi z nastavení AI: správce jej musí snížit.",
         "sheet_unsaved": "Zápis v kartě není uložen: nic se neodesílá.",
-        "sheet_lost": "Některé poznámky této karty nebyly uloženy. Otevřete kartu znovu a zkontrolujte je."
+        "sheet_lost": "Některé poznámky této karty nebyly uloženy. Otevřete kartu znovu a zkontrolujte je.",
+        "account_refused": "Poskytovatel odmítá tomuto účtu přístup k modelu: řeší se to u poskytovatele, ne v nastavení AI."
       },
       "retry": "Zkusit znovu",
       "copy_paste_done_one": "Zadání zkopírováno ({{count}} znak). Vložte ho do své AI a pak níže vložte její odpověď.",
@@ -1755,7 +1776,8 @@
         "share": "podíl případů",
         "headcount": "počet osob",
         "value_class": "hodnota pro zákazníka",
-        "needs_review": "ke kontrole"
+        "needs_review": "ke kontrole",
+        "attachment": "obrázky"
       },
       "warnings": {
         "step_kept": "{{code}} má podrobnou mapu: zůstává, i se svou mapou.",
@@ -1792,7 +1814,10 @@
         "detailed": "podrobný krok",
         "detailed_sheet": "podrobný krok, jeho karta se nepřevezme",
         "carried": "Zachované kroky si ponechávají kartu a překlady, převzaté z původní mapy.",
-        "ask_admin": "Projekt může vytvořit jen správce: stáhněte .pmap a předejte mu ho."
+        "ask_admin": "Projekt může vytvořit jen správce: stáhněte .pmap a předejte mu ho.",
+        "images_one": "{{count}} obrázek",
+        "images_few": "{{count}} obrázky",
+        "images_other": "{{count}} obrázků"
       },
       "translation": {
         "summary_one": "{{count}} text přeložený do jazyka {{language}}, zobrazený na mapě.",
@@ -1815,7 +1840,11 @@
       },
       "open_pain_point": "Otevřít kartu, na které je „{{label}}“",
       "switched_to_copy": "Žádná AI už se nevolá: tento požadavek přechází na kopírování a vložení.",
-      "file_read_encoding": "„{{name}}“ načten do pole ({{encoding}})."
+      "file_read_encoding": "„{{name}}“ načten do pole ({{encoding}}).",
+      "capture_offer": {
+        "text": "Fotografie tabule? Zachycení tabule zachová i poznámky napsané mimo rámečky, na mapě nového projektu.",
+        "open": "Otevřít zachycení tabule"
+      }
     },
     "report": {
       "request": "Napiš zprávu o této mapě.",
@@ -2274,7 +2303,8 @@
       "detail": "Zobrazit podrobnou mapu",
       "surface": "Zpět na nadřazenou mapu",
       "comment": "Komentář ke kroku",
-      "comment_flow": "Komentář k předání"
+      "comment_flow": "Komentář k předání",
+      "document": "Dokument kroku"
     },
     "comment": {
       "label": "Komentář k prezentaci: {{step}}",
@@ -2409,6 +2439,16 @@
       "silent_other": "{{count}} vět nebude přečteno nahlas.",
       "detail": "Některé věty nebudou přečteny nahlas: jejich text mísí dva jazyky, komentář nemá řádek v zobrazeném jazyce, nebo tento počítač nemá pro jejich jazyk hlas. Titulky zůstanou zobrazené.",
       "mark": "Tato věta se nečte nahlas."
+    },
+    "document": {
+      "none": "Tento krok nemá žádný dokument.",
+      "region": "Dokumenty kroku {{code}} {{label}}",
+      "previous": "Předchozí dokument",
+      "next": "Další dokument",
+      "close": "Zavřít dokument",
+      "position": "{{current}} z {{total}}",
+      "loading": "Načítání obrázku…",
+      "failed": "Obrázek se nepodařilo načíst."
     }
   },
   "bpmn": {
@@ -2492,7 +2532,9 @@
     "alone_note": "Bez jednotlivě vybraného kroku (jinak klávesa začne jeho název)",
     "type_key": "písmeno",
     "search_keys": "Ve vyhledávání: další; se Shiftem předchozí; Esc zavře",
-    "saved_shared": "Uložit propojený projekt do jeho souboru; jinak připomenout, že je vše uloženo"
+    "saved_shared": "Uložit propojený projekt do jeho souboru; jinak připomenout, že je vše uloženo",
+    "notes": "Zobrazit nebo skrýt poznámky",
+    "documents": "Zobrazit nebo skrýt dokumenty"
   },
   "search": {
     "command_help": "Hledat v projektu",
@@ -2592,7 +2634,17 @@
     "progress": "Průběh",
     "too_many_maps_below": "Více než {{max}} map: otevřete podrobnou mapu na nižší úrovni a zvolte „{{scope}}“.",
     "too_many_pages_top": "Více než {{max}} stran: zrušte výběr karet.",
-    "rules_annex": "Příloha: citovaná pravidla"
+    "rules_annex": "Příloha: citovaná pravidla",
+    "with_documents": "S dokumenty",
+    "documents": "Dokumenty",
+    "documents_of": "Dokumenty · {{map}}",
+    "fact_step": "Krok",
+    "fact_image": "Obrázek",
+    "fact_document": "Dokument",
+    "map_image": "Obrázek mapy",
+    "held_image": "Obrázek dokumentu k zařazení",
+    "image_unreadable": "Nečitelný obrázek: do tohoto PDF jej nebylo možné zapsat.",
+    "reading_image": "Obrázek {{index}} z {{total}}"
   },
   "rules": {
     "status": {
@@ -3166,6 +3218,22 @@
         "model_no_images": "Nastavený model nečte obrázky: zvolte jiný v nastavení AI.",
         "next": "Nic nebylo vytvořeno: zkuste to znovu, nebo použijte kopírování a vložení níže."
       }
+    },
+    "quality": {
+      "title": "Čtení může být méně přesné. Odeslat můžete i tak.",
+      "small": "Fotografie {{number}} je malá: přistupte blíž k tabuli.",
+      "dark": "Fotografie {{number}} je tmavá: osvětlete tabuli.",
+      "blurred": "Fotografie {{number}} je rozmazaná: držte zařízení v klidu."
+    },
+    "brief": {
+      "help": "Až {{max}} fotografií téže tabule (JPEG, PNG nebo WebP), zmenšených na tomto počítači. Před kliknutím na „Odeslat“ nic neodchází.",
+      "details": "Co z fotografie odchází",
+      "closed": {
+        "no_provider": "Není nastaven žádný poskytovatel AI (nastavení AI).",
+        "no_images": "Nastavený poskytovatel AI nečte obrázky.",
+        "classification_refused": "Nastavení AI neumožňuje odeslat projekt s klasifikací „{{classification}}“."
+      },
+      "paste_help": "Zkopírujte zadání, předejte je s fotografií zvolené AI a poté vložte její odpověď. Fotografie odchází této AI; $t(app.name) nic neodesílá."
     }
   },
   "note_export": {
@@ -3237,7 +3305,8 @@
     "none": "K této mapě není připojen žádný obrázek.",
     "kinds": {
       "photo": "Fotografie",
-      "diagram": "Schéma"
+      "diagram": "Schéma",
+      "document": "Dokument"
     },
     "join": {
       "photo": "Připojit fotografii…",
@@ -3291,5 +3360,102 @@
     "menu_map": "Uložit otevřenou mapu (.pmap)…",
     "short_project": "Stáhnout (.pmap)…",
     "short_map": "Uložit jako .pmap…"
+  },
+  "documents": {
+    "strip": "Dokumenty kroků",
+    "title": "Dokumenty",
+    "count_one": "{{count}} obrázek",
+    "count_few": "{{count}} obrázky",
+    "count_other": "{{count}} obrázků",
+    "thumb": "{{name}}, krok {{code}} {{label}}",
+    "thumb_map": "{{name}}, obrázek mapy",
+    "thumb_held": "{{name}}, dokument k zařazení",
+    "pile_one": "Zobrazit obrázek sloupce",
+    "pile_few": "Zobrazit {{count}} obrázky sloupce",
+    "pile_other": "Zobrazit {{count}} obrázků sloupce",
+    "map_lot": "Obrázky mapy",
+    "tray": "Obrázky sloupce",
+    "reading": {
+      "previous": "Předchozí dokument kroku",
+      "next": "Další dokument kroku",
+      "fit": "Celá stránka",
+      "side": "Přesunout na druhou stranu (šipky: posun)",
+      "size": "Změnit velikost (šipky)",
+      "full": "Celá obrazovka",
+      "close": "Zavřít (Esc)",
+      "view": "Obrázek (šipky: posun)",
+      "empty": "Tento krok nemá žádný dokument.",
+      "add": "Přiřadit obrázek…",
+      "failed": "Obrázek se nepodařilo načíst.",
+      "of_map": "obrázek mapy",
+      "held": "dokument k zařazení"
+    },
+    "link": {
+      "associate": "Přiřadit obrázek…",
+      "menu": "Obrázek „{{name}}“",
+      "open": "Otevřít",
+      "move": "Změnit krok…",
+      "to_step": "Přiřadit ke kroku…",
+      "also": "Také k dalšímu kroku…",
+      "document": "Propojit s dokumentem „{{name}}“",
+      "no_document": "Zrušit propojení s dokumentem",
+      "detach": "Odpojit od kroku",
+      "remove": "Odebrat obrázek",
+      "add": "Přiřadit obrázek ke kroku {{code}}",
+      "add_column": "Přiřadit obrázek ke kroku ve sloupci",
+      "file": "Obrázek k přiřazení",
+      "titles": {
+        "choose": "Přiřadit obrázek",
+        "files": "Přiřadit přetažený obrázek",
+        "move": "Změnit krok",
+        "also": "Přiřadit také k dalšímu kroku"
+      },
+      "step": "Krok",
+      "step_hint": "Kód nebo číslo: 8, E008",
+      "confirm": "Přiřadit",
+      "unknown": "Žádný krok s tímto kódem.",
+      "without_content": "Tento krok nemůže nést obrázek.",
+      "screenshot": "Snímek obrazovky",
+      "done": {
+        "associated_one": "Obrázek přiřazen ke kroku {{code}}.",
+        "associated_few": "{{count}} obrázky přiřazeny ke kroku {{code}}.",
+        "associated_other": "{{count}} obrázků přiřazeno ke kroku {{code}}.",
+        "moved": "Obrázek přesunut ke kroku {{code}}.",
+        "also": "Obrázek přiřazen také ke kroku {{code}}.",
+        "document": "Obrázek propojen s dokumentem.",
+        "no_document": "Propojení obrázku s dokumentem zrušeno.",
+        "detached": "Obrázek odpojen od svého kroku.",
+        "removed": "Obrázek odebrán."
+      },
+      "stale": "Mapa se mezitím změnila a byla právě znovu načtena. Proveďte akci znovu.",
+      "gone": "Tento krok už na mapě není.",
+      "already": "Tento krok už tento obrázek zobrazuje."
+    },
+    "map_pile_one": "Zobrazit obrázek mapy",
+    "map_pile_few": "Zobrazit {{count}} obrázky mapy",
+    "map_pile_other": "Zobrazit {{count}} obrázků mapy"
+  },
+  "photo_detail": {
+    "button": "Rozpracovat z fotografie",
+    "reason": {
+      "no_step": "Vyberte jediný krok, který lze rozpracovat.",
+      "max_depth": "Bylo dosaženo maximální úrovně: tento krok nelze rozpracovat.",
+      "frame_open": "Nejprve dokončete rámeček otevřený na této podrobné mapě."
+    },
+    "title": "Podrobná mapa kroku „{{label}}“ z fotografie",
+    "warning": "Čtení fotografie se může mýlit. Před zápisem zkontrolujte náhled.",
+    "target": "Krok: {{code}} · {{label}}",
+    "lanes": "Dráhy",
+    "lane_matched": "{{name}}: dráha „{{matched}}“ z mapy",
+    "lane_new": "{{name}}: nová dráha",
+    "lane_review": "ke kontrole",
+    "replaced": "Stávající podrobná mapa bude nahrazena. Kroky: {{steps}} · Mapy: {{maps}} · Poznámky: {{notes}} · Obrázky: {{images}}. Ctrl+Z ji obnoví z mapy kroku.",
+    "keep_photo_one": "Ponechat fotografii u podrobné mapy",
+    "keep_photo_few": "Ponechat fotografie u podrobné mapy",
+    "keep_photo_other": "Ponechat fotografie u podrobné mapy",
+    "photo_refused": "Zrušte zaškrtnutí políčka, chcete-li podrobnou mapu vyplnit bez fotografie.",
+    "fill": "Vyplnit podrobnou mapu",
+    "replace": "Nahradit podrobnou mapu",
+    "done": "Podrobná mapa vyplněna. Kroky: {{steps}}. Pro vrácení zpět: přejděte o úroveň výš na mapu kroku ({{up}}), poté {{undo}}."
   }
 }

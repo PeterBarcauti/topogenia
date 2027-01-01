@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Detallar desde una foto",
+    "reason": {
+      "no_step": "Selecciona un único paso que se pueda detallar.",
+      "max_depth": "Nivel máximo alcanzado: este paso no se puede detallar.",
+      "frame_open": "Termina primero el marco abierto en este detalle."
+    },
+    "title": "Detalle de «{{label}}» desde una foto",
+    "warning": "La lectura de una foto puede equivocarse. Revisa la vista previa antes de escribir.",
+    "target": "Paso: {{code}} · {{label}}",
+    "lanes": "Carriles",
+    "lane_matched": "{{name}}: carril «{{matched}}» del mapa",
+    "lane_new": "{{name}}: nuevo carril",
+    "lane_review": "por comprobar",
+    "replaced": "El detalle actual se sustituirá. Pasos: {{steps}} · Mapas: {{maps}} · Notas: {{notes}} · Imágenes: {{images}}. Ctrl+Z lo restablece desde el mapa del paso.",
+    "keep_photo_one": "Conservar la foto con el detalle",
+    "keep_photo_other": "Conservar las fotos con el detalle",
+    "photo_refused": "Desmarca la casilla para rellenar el detalle sin la foto.",
+    "fill": "Rellenar el detalle",
+    "replace": "Sustituir el detalle",
+    "done": "Detalle rellenado. Pasos: {{steps}}. Para deshacer: sube al mapa del paso ({{up}}) y pulsa {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "detalle rellenado desde una foto"
+    }
+  }
+}

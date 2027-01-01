@@ -17,7 +17,9 @@ namespace Topogenia.Application.Commands;
 /// <list type="number">
 /// <item>the user must be authenticated (NON_AUTHENTIFIE) and the declared right is applied to the project of the target,
 /// read inside the transaction (INTROUVABLE for a non-member, ACCES_REFUSE for a weaker role);</item>
-/// <item>the unit of work runs the whole request and the project is locked (`structure_version + 1`, spec 4.7);</item>
+/// <item>the unit of work runs the whole request and the project is locked (`structure_version + 1`, spec 4.7; the same
+/// lock without the move for a command that writes only a cache beside the core,
+/// <see cref="ProjectCommand{TResult}.MovesStructureVersion"/>);</item>
 /// <item>the workspace of the project is loaded with what the command needs, and what the view needs for a command that
 /// may render one (<see cref="ProjectCommand{TResult}.ReadsMapView"/>, F-148);</item>
 /// <item>the right to fill a sheet, then the right on the object a command names
@@ -42,7 +44,8 @@ namespace Topogenia.Application.Commands;
 /// the objects it names besides its target (AR-71).
 /// The unit may run the work again after a deadlock or a busy database (ADR 030): the work does nothing outside the
 /// database and builds a new operation context, with new identifiers, on each attempt. A refusal that the command must
-/// still log (AR-05, a refused undo or redo) is logged in a second unit under the lock, after the first is rolled back.
+/// still log (AR-05, a refused undo or redo) is logged in a second unit under the lock, after the first is rolled back;
+/// never for a command that leaves the structure version, which that lock would move.
 /// </summary>
 public sealed class CommandRunner
 {
@@ -92,9 +95,11 @@ public sealed class CommandRunner
                 return await RunUnitAsync(command, user, requirement, role, found.ProjectId, token);
             }, cancellationToken);
         }
-        catch (DomainException refusal) when (lockedProject is { } projectId && command.LogsRefusal(refusal))
+        catch (DomainException refusal) when (lockedProject is { } projectId && command.MovesStructureVersion && command.LogsRefusal(refusal))
         {
-            // AR-05: the refused unit is rolled back; what the log keeps of the refusal is written in a unit of its own.
+            // AR-05: the refused unit is rolled back; what the log keeps of the refusal is written in a unit of its own. That
+            // unit locks the project, which moves its version, and writes the journal: a command that leaves the version
+            // (3.7, lot A) never comes here, whatever it says of its refusals.
             await unitOfWork.RunAsync(async token =>
             {
                 await unitOfWork.LockProjectAsync(projectId, token);
@@ -109,7 +114,9 @@ public sealed class CommandRunner
         AccessRequirementAttribute requirement, MemberRole role, Guid projectId, CancellationToken cancellationToken)
     {
         command.ActAs(role);
-        var structureVersion = await unitOfWork.LockProjectAsync(projectId, cancellationToken);
+        var structureVersion = command.MovesStructureVersion
+            ? await unitOfWork.LockProjectAsync(projectId, cancellationToken)
+            : await unitOfWork.HoldProjectAsync(projectId, cancellationToken);
         await command.PrepareAsync(log, user.Id, cancellationToken);
         var content = command.ReadsMapView ? command.Content | views.Content : command.Content;
         var workspace = await store.LoadAsync(projectId, content, cancellationToken)
@@ -135,6 +142,8 @@ public sealed class CommandRunner
             throw await command.TranslateRefusalAsync(refusal, new RefusalContext(access, user, projectId), cancellationToken);
         }
         var changes = workspace.Commit(context);
+        if (!command.MovesStructureVersion && (!changes.IsEmpty || mapId is not null || command.AuditKind is not null || command.ForgetsOperations))
+            throw new InvalidOperationException($"The command {command.GetType().Name} leaves the structure version yet changes a record, names a map, declares an audit event or forgets the operations.");
         await command.EraseBesideAsync(changes, cancellationToken);
         if (!changes.IsEmpty)
             await store.SaveAsync(changes, cancellationToken);
@@ -149,6 +158,9 @@ public sealed class CommandRunner
         if (mapId is not { } viewed)
             return new CommandOutcome<TResult>(result, operationId, structureVersion, command.WarningsOf(result), null, null);
         var view = views.Build(workspace, viewed, new MapViewer(user.Id, role));
+        // The thumbnails are kept beside the core (3.7, lot A): the view says which images have one, as the read of the map does.
+        var thumbnails = await Attachments.AttachmentViews.ThumbnailsOfMapAsync(workspace, viewed, beside.Thumbnails, cancellationToken);
+        view = view with { Attachments = Attachments.AttachmentViews.Marked(view.Attachments, workspace, thumbnails) };
         var history = OperationStack.History(await log.EntriesAsync(viewed, user.Id, cancellationToken));
         return new CommandOutcome<TResult>(result, operationId, structureVersion, command.WarningsOf(result), view, history);
     }

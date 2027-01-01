@@ -84,17 +84,20 @@ describe('the saving as typed (B-4-39 to B-4-42, B-4-47, B-4-50)', () => {
     expect(record.notes).toEqual([]);
   });
 
+  /** A percentage with a plain space for its no-break one, narrow or not by the data of the browser (3.7, E.6). */
+  const plain = (text: string | null | undefined) => text?.replace(/[\u00a0\u202f]/g, ' ');
+
   it('the gauge of the panel takes the completeness of the reply, under the help that no rubric is required (B-4-10, B-4-11)', async () => {
     await renderSheet(sheetViewOf(), { 'PUT /api/steps/s2/sheet': saved(1) });
     const gauge = () => screen.getByRole('progressbar', { name: 'Complétude de la fiche' });
-    expect([gauge().getAttribute('aria-valuenow'), gauge().parentElement?.querySelector('b')?.textContent]).toEqual(['0', '0 %']);
+    expect([gauge().getAttribute('aria-valuenow'), plain(gauge().parentElement?.querySelector('b')?.textContent)]).toEqual(['0', '0 %']);
     type('sheet-purpose', 'Facturer');
     await wait(1200);
     await vi.waitFor(() => {
       expect(gauge()).toHaveAttribute('aria-valuenow', '20');
     });
     const head = gauge().parentElement;
-    expect([head?.querySelector('b')?.textContent, head?.getAttribute('title')])
+    expect([plain(head?.querySelector('b')?.textContent), head?.getAttribute('title')])
       .toEqual(['20 %', 'Part des rubriques renseignées, calculée par le serveur. Aucune n’est obligatoire.']);
   });
 });

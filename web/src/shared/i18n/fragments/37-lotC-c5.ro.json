@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "Citirea poate fi mai puțin precisă. Puteți trimite oricum.",
+      "small": "Fotografia {{number}} este mică: apropiați-vă de tablă.",
+      "dark": "Fotografia {{number}} este întunecată: luminați tabla.",
+      "blurred": "Fotografia {{number}} este neclară: țineți dispozitivul nemișcat."
+    }
+  }
+}

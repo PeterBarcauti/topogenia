@@ -6,8 +6,8 @@ import type { Api } from './support/api.ts';
 import { expect, openMap, openSheetOf, stepOf, test } from './support/journey.ts';
 import { boxOf, canvas, centreOf, doubleClickCell, edges, labelInput, laneHead, ribbon, shape, stepIn, undoFromBackground, zone } from './support/map-editing.ts';
 
-/** The zones of the ribbon in their order: Niveau first, Outils last (AR-155). */
-const ZONES = ['Niveau', 'Formes', 'Branchements', 'Liens', 'Édition', 'Affichage', 'Outils'];
+/** The zones of the ribbon in their order: Niveau first, Outils last (AR-155); « Atelier » came with the 3.7. */
+const ZONES = ['Niveau', 'Formes', 'Branchements', 'Liens', 'Édition', 'Atelier', 'Affichage', 'Outils'];
 
 /** Lane Billetterie: Extraction (E001) -> Tableau (E002) -> Envoi (E003); lane Logistique empty. */
 async function layOut(page: Page, api: Api): Promise<{ mapId: string; ids: string[] }> {

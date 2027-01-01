@@ -39,8 +39,10 @@ public sealed class FrozenContentFormat : IFrozenContents
         var built = PackageWriter.Built(request.Workspace, new Dictionary<Guid, string>(), options);
         var documents = built.Entries.Select(entry => new PackageText(entry.Path, Encoding.UTF8.GetString(entry.Content))).ToList();
         // The oldest version that holds the content, among those that write milestones (lot 13, cadrage 5.2): 2.5 without
-        // anything the 3.6 adds, so that the project still exports a package the version 3.5 reads; 2.6 otherwise.
-        return new FrozenContent(built.Scope.Carries26 ? PackageFormat.Version : PackageFormat.VersionWithoutNotes, documents);
+        // anything the 3.6 adds, so that the project still exports a package the version 3.5 reads; 2.6 without anything
+        // the 3.7 adds (a link of an attachment, the kind document, more than twenty attachments), which the 3.6 reads;
+        // 2.7 otherwise (ADR 165).
+        return new FrozenContent(PackageWriter.VersionOf(built.Scope) ?? PackageFormat.VersionWithoutNotes, documents);
     }
 
     public ContentMark Mark(FrozenContent content) => ContentMarks.Mark(content);

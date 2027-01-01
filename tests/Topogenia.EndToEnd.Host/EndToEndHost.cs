@@ -92,7 +92,7 @@ public static class EndToEndHost
             settings[$"{section}:Desktop:Port"] = port;
             settings[$"{section}:Desktop:OpenBrowser"] = "false";
         }
-        builder.Host.UseServiceProviderFactory(new JourneyServicesFactory(options.IsServer ? null : options.Account, options.Folder, options.RealAssistant));
+        builder.Host.UseServiceProviderFactory(new JourneyServicesFactory(options.IsServer ? null : options.Account, options.Folder, options.RealAssistant, options.IsServer));
         builder.Configuration.AddInMemoryCollection(settings);
     }
 

@@ -33,6 +33,8 @@ public sealed class SourceChangedMeanwhileRoutesTests(ApiHosts hosts) : IClassFi
 
         public Task<int> LockProjectAsync(Guid projectId, CancellationToken cancellationToken) => inner.LockProjectAsync(projectId, cancellationToken);
 
+        public Task<int> HoldProjectAsync(Guid projectId, CancellationToken cancellationToken) => inner.HoldProjectAsync(projectId, cancellationToken);
+
         public Task CommitAsync(CancellationToken cancellationToken) => inner.CommitAsync(cancellationToken);
 
         public async Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)

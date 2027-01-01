@@ -1,0 +1,9 @@
+{
+  "documents": {
+    "map_pile_one": "Bild der Karte anzeigen",
+    "map_pile_other": "Die {{count}} Bilder der Karte anzeigen",
+    "link": {
+      "already": "Dieser Schritt zeigt dieses Bild bereits."
+    }
+  }
+}

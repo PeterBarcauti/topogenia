@@ -135,7 +135,7 @@ public sealed partial class Format26RoundTripTests
     {
         var (project, milestones, recent) = WithTwoMilestones();
         var sample = project.Sample;
-        Assert.Equal((PackageFormat.VersionWithoutNotes, PackageFormat.Version), (milestones[SampleMilestone.Id].FormatVersion, milestones[recent].FormatVersion));
+        Assert.Equal((PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutLinks), (milestones[SampleMilestone.Id].FormatVersion, milestones[recent].FormatVersion));
 
         var written = Write(sample.Workspace(), sample.Logins, new PackageOptions(false) { AttachmentContents = project.Contents, MilestoneContents = milestones });
         var importer = new PackageImporter();
@@ -146,7 +146,7 @@ public sealed partial class Format26RoundTripTests
         Assert.Equal(2, headers.Count);
         var (older, newer) = (headers[SampleMilestone.Name], headers["Après l'atelier"]);
         // Each content keeps the version it was frozen in, and its mark: an import rewrites none.
-        Assert.Equal((PackageFormat.VersionWithoutNotes, PackageFormat.Version),
+        Assert.Equal((PackageFormat.VersionWithoutNotes, PackageFormat.VersionWithoutLinks),
             (rebuilt.MilestoneContents[older.Id].FormatVersion, rebuilt.MilestoneContents[newer.Id].FormatVersion));
         // Only the milestone of the 2.6 cites contents.
         Assert.Equal([newer.Id], rebuilt.Records.OfType<MilestoneAttachment>().Select(link => link.MilestoneId).Distinct());

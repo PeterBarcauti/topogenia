@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "读取结果可能不够准确。仍可发送。",
+      "small": "照片 {{number}} 太小：请靠近白板拍摄。",
+      "dark": "照片 {{number}} 太暗：请照亮白板。",
+      "blurred": "照片 {{number}} 模糊：请拿稳设备。"
+    }
+  }
+}

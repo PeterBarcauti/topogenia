@@ -1,5 +1,5 @@
 // projectPdf.ts
-// The task of the PDF of the project (ADR 113): the project read, the maps walked from the map the export starts at, then the copy for a pdf (the only source of the sheets, read once), the rule set in the language of the process when a sheet cites a rule, and the action plan; each map drawn from its view when its page is written; the progress said, the abandon heard between two readings, two maps and two pages; the file saved, or nothing; refused while another export runs.
+// The task of the PDF of the project (ADR 113): the project read, the maps walked from the map the export starts at, then the copy for a pdf (the only source of the sheets, read once), the rule set in the language of the process when a sheet cites a rule, and the action plan; each map drawn from its view when its page is written; when the pages « Documents » are asked (3.7, lot A), the bytes of each image read by the route of the images when its page is written, one at a time; the progress said, the abandon heard between two readings, two maps and two pages; the file saved, or nothing; refused while another export runs.
 
 import type { TFunction } from 'i18next';
 import { api, type Schema } from '../../../../api/client.ts';
@@ -11,6 +11,7 @@ import { nameLanguage } from '../../../../shared/i18n/textLanguage.ts';
 import { pmapOf, type PmapDocument } from '../../../../shared/pmap.ts';
 import { exportFailure } from '../../export/exportFailure.ts';
 import { pdfFontSource } from '../../export/pdfFonts.ts';
+import { documentPicture } from '../../export/project/documentPicture.ts';
 import { mapRaster } from '../../export/project/mapRaster.ts';
 import {
   buildProjectPdf, copySheets, PROJECT_PDF_LIMITS, ProjectPdfRefusal,
@@ -20,6 +21,7 @@ import { branchOffered, walkProject } from '../../export/project/projectWalk.ts'
 import type { WrittenText } from '../../export/translatedTexts.ts';
 import { readRules } from '../../../rules/rulesApi.ts';
 import type { MapEditor } from '../editor.ts';
+import { attachmentContent } from './attachments.ts';
 import { classificationText, drawLine, pdfHeader, setupOf, svgLook, svgText, windowPainter, type SvgSetup } from './exports.ts';
 import { projectDescription } from './projectDescription.ts';
 
@@ -29,7 +31,7 @@ type ProjectDetail = Schema<'ProjectDetail'>;
 /** Where the document starts: the main map of the project, or the map shown and its levels. */
 export type ProjectPdfScope = 'project' | 'branch';
 
-/** What the dialog asks: the scope, its four boxes, and the workshop notes hidden or shown (absent, as the person prefers; 3.6, lot 13). */
+/** What the dialog asks: the scope, its boxes, and the workshop notes hidden or shown (absent, as the person prefers; 3.6, lot 13). */
 export interface ProjectPdfAsk {
   readonly scope: ProjectPdfScope;
   readonly choice: ProjectPdfChoice;
@@ -72,12 +74,13 @@ function refusedOf(reason: ProjectPdfReason, t: TFunction, map: MapView, ask: Pr
   return { kind: 'refused', reason, message };
 }
 
-/** The progress of the writing as the dialog says it: the bar follows the maps drawn, the text the last step. */
+/** The progress of the writing as the dialog says it: the bar follows the maps drawn, then the images read, the text the last step. */
 function writingProgress(run: ProjectPdfRun, t: TFunction): (step: ProjectPdfProgress) => void {
   let bar: Pick<ProjectPdfStatus, 'value' | 'max'> = { value: null, max: null };
   return (step) => {
-    if (step.kind === 'drawing') bar = { value: step.index, max: step.total };
-    const text = step.kind === 'drawing' ? t('project_pdf.drawing', { index: step.index, total: step.total }) : t('project_pdf.writing', { page: step.page });
+    if (step.kind !== 'writing') bar = { value: step.index, max: step.total };
+    const text = step.kind === 'writing' ? t('project_pdf.writing', { page: step.page })
+      : t(step.kind === 'drawing' ? 'project_pdf.drawing' : 'project_pdf.reading_image', { index: step.index, total: step.total });
     run.progress({ text, ...bar });
   };
 }
@@ -151,7 +154,9 @@ async function projectFile(editor: MapEditor, map: MapView, ask: ProjectPdfAsk, 
   const scope = ask.scope === 'branch' ? localizedName({ name: first.name, source_language: first.source_language, name_translations: first.translations }, shown) : null;
   const facts = factsOf(project, await projectDescription(project, start, shown, copy?.project ?? null, signal), first, scope, shown, classification);
   const content = { facts, choice: ask.choice, maps: documentMaps(editor, walk.maps, shown, classification, ask), sheets, plan, depthCut: walk.depthCut, rules };
-  const tools = { fonts: await pdfFontSource(), t, language: i18next.language, shown, draw: drawLine, signal, progress: writingProgress(run, t) };
+  // The bytes of an image as they were joined, asked when its page is written: the same route in both modes.
+  const picture = async (image: { readonly id: string }) => documentPicture(await attachmentContent(image.id, signal));
+  const tools = { fonts: await pdfFontSource(), t, language: i18next.language, shown, draw: drawLine, signal, progress: writingProgress(run, t), picture };
   const blob = await buildProjectPdf(content, tools);
   signal.throwIfAborted();
   download(blob, exportFileName(project.code, `${facts.name} - ${t('project_pdf.file')}`, '.pdf'));

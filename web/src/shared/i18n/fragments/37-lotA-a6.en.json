@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Workshop",
+    "documents": "Documents",
+    "documents_help": "Shows or hides the document strip on this device. Nothing is deleted.",
+    "notes_none": "No note on this map."
+  },
+  "documents": {
+    "strip": "Documents of the steps",
+    "title": "Documents",
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "thumb": "{{name}}, step {{code}} {{label}}",
+    "thumb_map": "{{name}}, image of the map",
+    "thumb_held": "{{name}}, document to file",
+    "pile_one": "See the image of the column",
+    "pile_other": "See the {{count}} images of the column",
+    "map_lot": "Images of the map",
+    "tray": "Images of the column"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Document"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "link of an image to a step",
+      "associer_image": "image shown under another step"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "images"
+      },
+      "new_project": {
+        "images_one": "{{count}} image",
+        "images_other": "{{count}} images"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Show or hide the notes",
+    "documents": "Show or hide the documents"
+  }
+}

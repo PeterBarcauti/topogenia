@@ -1,0 +1,45 @@
+{
+  "documents": {
+    "link": {
+      "associate": "Przypisz obraz…",
+      "menu": "Obraz „{{name}}”",
+      "open": "Otwórz",
+      "move": "Zmień krok…",
+      "to_step": "Przypisz do kroku…",
+      "also": "Także do innego kroku…",
+      "document": "Powiąż z dokumentem „{{name}}”",
+      "no_document": "Usuń powiązanie z dokumentem",
+      "detach": "Odłącz od kroku",
+      "remove": "Usuń obraz",
+      "add": "Przypisz obraz do kroku {{code}}",
+      "add_column": "Przypisz obraz do kroku w kolumnie",
+      "file": "Obraz do przypisania",
+      "titles": {
+        "choose": "Przypisz obraz",
+        "files": "Przypisz upuszczony obraz",
+        "move": "Zmień krok",
+        "also": "Przypisz także do innego kroku"
+      },
+      "step": "Krok",
+      "step_hint": "Kod lub numer: 8, E008",
+      "confirm": "Przypisz",
+      "unknown": "Brak kroku o tym kodzie.",
+      "without_content": "Ten krok nie może zawierać obrazu.",
+      "screenshot": "Zrzut ekranu",
+      "done": {
+        "associated_one": "Przypisano obraz do kroku {{code}}.",
+        "associated_few": "Przypisano {{count}} obrazy do kroku {{code}}.",
+        "associated_many": "Przypisano {{count}} obrazów do kroku {{code}}.",
+        "associated_other": "Przypisano {{count}} obrazu do kroku {{code}}.",
+        "moved": "Przeniesiono obraz do kroku {{code}}.",
+        "also": "Przypisano obraz także do kroku {{code}}.",
+        "document": "Powiązano obraz z dokumentem.",
+        "no_document": "Usunięto powiązanie obrazu z dokumentem.",
+        "detached": "Odłączono obraz od kroku.",
+        "removed": "Usunięto obraz."
+      },
+      "stale": "Mapa zmieniła się w międzyczasie i została właśnie odczytana ponownie. Powtórz działanie.",
+      "gone": "Tego kroku nie ma już na mapie."
+    }
+  }
+}

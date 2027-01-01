@@ -10,7 +10,7 @@ import { blocksOf, rowsOf, type MenuGroup, type MenuSubmenu } from './menuBlocks
 import { ENTRIES, move } from './menuKeys.ts';
 import { MenuCascade } from './MenuCascade.tsx';
 import { MenuEntry, MenuGroupView } from './MenuParts.tsx';
-import { fitInWindow, menuPlacement, menuUnder } from './menuPlacement.ts';
+import { fitAcross, fitInWindow, menuPlacement, menuUnder } from './menuPlacement.ts';
 import { useCascade } from './useCascade.ts';
 
 export type { MenuGroup, MenuSubmenu } from './menuBlocks.ts';
@@ -93,10 +93,14 @@ export function Menu({ label, labelValues, testId, items, groups = [], submenus 
     return true;
   });
   // The rows of 34 px place a context menu before it is drawn; drawn, its groups and its long labels may make it higher: it goes up as much.
-  // A menu of the header never goes up on its button: it scrolls.
+  // A menu of the header never goes up on its button: it scrolls. Drawn wider than reckoned (as wide as its longest entry), it goes left as much.
   useLayoutEffect(() => {
-    const top = menu.current === null || underButton ? null : fitInWindow(menu.current.getBoundingClientRect(), window.innerHeight);
-    if (menu.current !== null && top !== null) menu.current.style.top = `${String(top)}px`;
+    if (menu.current === null) return;
+    const drawn = menu.current.getBoundingClientRect();
+    const top = underButton ? null : fitInWindow(drawn, window.innerHeight);
+    const left = fitAcross(drawn, window.innerWidth);
+    if (top !== null) menu.current.style.top = `${String(top)}px`;
+    if (left !== null) menu.current.style.left = `${String(left)}px`;
   }, [items, underButton]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const direction = directionOf(event);

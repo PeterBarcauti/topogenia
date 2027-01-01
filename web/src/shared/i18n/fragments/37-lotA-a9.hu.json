@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "A lépés képei",
+      "of": "„{{name}}” képei",
+      "open": "„{{image}}” kép megnyitása",
+      "link": "Kép összekapcsolása",
+      "link_to": "Kép összekapcsolása ezzel: „{{name}}”",
+      "link_this": "„{{image}}” összekapcsolása ezzel: „{{name}}”",
+      "choice": "A lépés dokumentum nélküli képei",
+      "unlink": "„{{image}}” leválasztása erről: „{{name}}”",
+      "add": "Kép hozzáadása",
+      "add_to": "Kép hozzáadása ehhez: „{{name}}”"
+    }
+  }
+}

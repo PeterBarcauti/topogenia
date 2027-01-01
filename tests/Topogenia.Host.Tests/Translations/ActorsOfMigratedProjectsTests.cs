@@ -33,8 +33,9 @@ public sealed class ActorsOfMigratedProjectsTests(ApiHosts hosts) : IClassFixtur
         await using (var context = host.Services.GetRequiredService<DatabaseEngine>().CreateMigrationContext())
         {
             var known = context.Database.GetMigrations().ToList();
-            Assert.EndsWith("_CoreReopening", known[^1], StringComparison.Ordinal);
-            await context.GetService<IMigrator>().MigrateAsync(known[^2], Token);
+            // Found by its name: the versions after the 3.6 write their migrations after the one of the reopening.
+            var reopening = known.IndexOf(Assert.Single(known, id => id.EndsWith("_CoreReopening", StringComparison.Ordinal)));
+            await context.GetService<IMigrator>().MigrateAsync(known[reopening - 1], Token);
         }
         Assert.Equal(SchemaStatus.UpToDate, (await host.Services.GetRequiredService<ISchemaMigrations>().MigrateAsync(Token)).Status);
     }

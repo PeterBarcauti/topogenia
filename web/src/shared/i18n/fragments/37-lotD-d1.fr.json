@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "capture_offer": {
+        "text": "Photo d’un tableau ? La capture d’un tableau garde aussi les notes écrites hors des cases, sur la carte d’un nouveau projet.",
+        "open": "Ouvrir la capture d’un tableau"
+      }
+    }
+  }
+}

@@ -2,65 +2,24 @@
 // A project from the photo of a whiteboard, by two ways that end at the same preview and the same button. The direct way (CaptureDirectPane): the photos chosen go, once « Envoyer » is pressed, through the host of the product to the AI provider of the settings, and the answer of the model is read here as one pasted. The way by copy and paste, without any call out of the product: the capture prompt copied for the AI the person chooses, its answer pasted and read at once in the page, once per text pasted, what it would create shown, a damaged answer told fault by fault and never sent. Besides the direct way, two calls go to the host of the product itself, none elsewhere: the proposal of a short code from the name of the project alone, once an answer without fault and without code is pasted, before any click (as for a file opened, decision 137); then « Créer le projet », which sends the file found. While it is sent the dialog is held: nothing in it changes and it is not left, so that the project made is the one shown and is always told. The project made is then shown with its points to check (task 13.30).
 
 import { useState } from 'react';
-import { ClipboardCopy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../../api/client.ts';
 import { useConfiguredLanguages } from '../../../app/profile/ProfileProvider.tsx';
-import { listed } from '../../../shared/i18n/assembly.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
 import { Button } from '../../../shared/ui/Button.tsx';
-import { copyText } from '../../../shared/ui/clipboard.ts';
 import { Dialog } from '../../../shared/ui/Dialog.tsx';
 import { Field } from '../../../shared/ui/Field.tsx';
 import { ReportLink } from '../../assistant/panel/ReportLink.tsx';
 import { CaptureDirectPane } from './CaptureDirectPane.tsx';
-import { CAPTURE_PROMPT } from './capturePrompt.ts';
+import { AnswerFaults, PromptCopy, Refused } from './CaptureParts.tsx';
 import type { ImageEnv } from './captureImage.ts';
-import { readCapture, type CaptureFault, type CaptureReading, type CaptureSummary } from './captureResponse.ts';
+import { readCapture, type CaptureReading, type CaptureSummary } from './captureResponse.ts';
 import { faultsOf, type FileFault } from './fileFaults.ts';
 import { Created, type Opened } from './PmapCreated.tsx';
 import { PROJECT_CODE } from './pmapText.ts';
 import { useCodeTyping } from './useCodeTyping.ts';
 import { usePmapCode } from './usePmapCode.ts';
 import { useSending } from './useSending.ts';
-
-/** The faults listed under the sentence of refusal; the others are counted. */
-const FAULTS_SHOWN = 12;
-
-/** The prompt to copy: the button, what became of the copy, and the prompt itself to select when the browser refuses the clipboard. */
-function PromptCopy() {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState<boolean | null>(null);
-  return (
-    <>
-      <div className="file-choice">
-        <Button testId="capture-copy" icon={ClipboardCopy} variant="secondary" onClick={() => { void copyText(CAPTURE_PROMPT).then(setCopied); }}>{t('capture.copy')}</Button>
-        {copied === true && <span role="status" data-testid="capture-copied">{t('capture.copied')}</span>}
-      </div>
-      {copied === false && (
-        <Field label={t('capture.copy_refused')} testId="capture-prompt">
-          {(control) => <textarea {...control} className="field-control file-content" rows={4} readOnly spellCheck={false} value={CAPTURE_PROMPT} onFocus={(event) => { event.target.select(); }} />}
-        </Field>
-      )}
-    </>
-  );
-}
-
-/** A refusal: its sentence, then the faults with their places, those of the reading or those of the host. */
-function Refused({ message, faults }: { message: string; faults: readonly FileFault[] }) {
-  const { t } = useTranslation();
-  return (
-    <div className="message-error" role="alert" data-testid="capture-error">
-      <p>{message}</p>
-      {faults.length > 0 && (
-        <ul className="file-faults">
-          {faults.slice(0, FAULTS_SHOWN).map((fault, index) => <li key={index}>{fault.path !== '' && <code>{fault.path}</code>} {fault.message}</li>)}
-          {faults.length > FAULTS_SHOWN && <li>{t('capture.more_faults', { count: faults.length - FAULTS_SHOWN })}</li>}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 /** What the answer would create, before anything is written: the counts, always the warning that the reading of a photo can be wrong, a board that is not a process said, the points the answer flags. */
 function Preview({ summary, direct }: { summary: CaptureSummary; direct: boolean }) {
@@ -124,13 +83,13 @@ function useCaptureForm() {
 }
 
 /**
- * The dialog. `images` stands for the browser where a test has none to decode a photo. Nothing is written before « Créer le projet », which waits for an answer without fault, a code and a name.
+ * The dialog. `images` stands for the browser where a test has none to decode a photo; `photos` are the images it is opened with (those joined to a request of the assistant, 3.7 lot D), taken by the direct way as if chosen here. Nothing is written before « Créer le projet », which waits for an answer without fault, a code and a name.
  * The project made is always shown before its map: its counts and the points to check the answer flags, the first of
  * which may ask to join the photo to the map. While the file is sent, the answer, the code and the name are held and the
  * dialog is not left: an answer pasted then would not be the project made, and a dialog closed then would let the project
  * be made unseen.
  */
-export function CaptureDialog({ onClose, images }: { onClose: () => void; images?: ImageEnv }) {
+export function CaptureDialog({ onClose, images, photos }: { onClose: () => void; images?: ImageEnv; photos?: readonly File[] }) {
   const { t } = useTranslation();
   const { answer, reading, direct, code, proposed, name, refusal, opened, sending, sent, ready, paste, typeCode, typeName, create } = useCaptureForm();
   const typing = useCodeTyping(code, typeCode);
@@ -139,14 +98,6 @@ export function CaptureDialog({ onClose, images }: { onClose: () => void; images
   const close = () => {
     if (!sending) onClose();
   };
-  // The text of a fault of the reading, in the language of the interface, which joins the values of a list its own way.
-  const told = (fault: CaptureFault): FileFault => {
-    const values = Object.fromEntries(Object.entries(fault.values).map(([name, value]) => [name, typeof value === 'object' ? listed(value, t) : value]));
-    return { path: fault.path, message: t(`capture.fault.${fault.kind}`, values) };
-  };
-  const faults = reading?.faults ?? [];
-  // A fault without a place is about the whole answer: it is the sentence itself.
-  const whole = faults.length === 1 && faults[0]?.path === '' ? faults[0] : undefined;
   const footer = (
     <>
       <Button testId="capture-cancel" variant="secondary" disabled={sending} onClick={close}>{t('app.cancel')}</Button>
@@ -155,7 +106,7 @@ export function CaptureDialog({ onClose, images }: { onClose: () => void; images
   );
   return (
     <Dialog title={t('capture.title')} testId="capture" onClose={close} footer={footer} wide>
-      <CaptureDirectPane sending={sent} onReply={(text) => { paste(text, true); }} images={images} />
+      <CaptureDirectPane sending={sent} onReply={(text) => { paste(text, true); }} images={images} photos={photos} />
       <p className="dialog-subtitle">{t('capture.direct.other_way')}</p>
       <p className="muted">{t('capture.help')}</p>
       <PromptCopy />
@@ -163,10 +114,7 @@ export function CaptureDialog({ onClose, images }: { onClose: () => void; images
         {(control) => <textarea {...control} className="field-control file-content" rows={8} spellCheck={false} value={answer} placeholder={t('capture.area')} disabled={sending}
           onChange={(event) => { paste(event.target.value); }} />}
       </Field>
-      {/* An answer the direct way brought has nothing to copy again: its sentence sends the photo again, or goes by copy and paste. */}
-      {direct && faults.length > 0 && <Refused message={t('capture.direct.refused')} faults={whole === undefined ? faults.map(told) : []} />}
-      {!direct && whole !== undefined && <Refused message={told(whole).message} faults={[]} />}
-      {!direct && whole === undefined && faults.length > 0 && <Refused message={t('capture.refused')} faults={faults.map(told)} />}
+      <AnswerFaults reading={reading} direct={direct} />
       {reading?.summary != null && <Preview summary={reading.summary} direct={direct} />}
       <div className="form-row">
         <Field label={t('project.code')} testId="capture-code" hint={typing.line ?? (proposed ? t('project.code_proposed') : t('project.code_help'))}>

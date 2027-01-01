@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Workshop",
+    "documents": "Documenten",
+    "documents_help": "Toont of verbergt de documentenstrook op dit apparaat. Er wordt niets verwijderd.",
+    "notes_none": "Geen notitie op deze kaart."
+  },
+  "documents": {
+    "strip": "Documenten van de stappen",
+    "title": "Documenten",
+    "count_one": "{{count}} afbeelding",
+    "count_other": "{{count}} afbeeldingen",
+    "thumb": "{{name}}, stap {{code}} {{label}}",
+    "thumb_map": "{{name}}, afbeelding van de kaart",
+    "thumb_held": "{{name}}, in te delen document",
+    "pile_one": "De afbeelding van de kolom bekijken",
+    "pile_other": "De {{count}} afbeeldingen van de kolom bekijken",
+    "map_lot": "Afbeeldingen van de kaart",
+    "tray": "Afbeeldingen van de kolom"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Document"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "koppeling van een afbeelding aan een stap",
+      "associer_image": "afbeelding ook bij een andere stap getoond"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "afbeeldingen"
+      },
+      "new_project": {
+        "images_one": "{{count}} afbeelding",
+        "images_other": "{{count}} afbeeldingen"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Notities tonen of verbergen",
+    "documents": "Documenten tonen of verbergen"
+  }
+}

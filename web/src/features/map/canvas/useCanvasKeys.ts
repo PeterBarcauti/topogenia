@@ -4,11 +4,13 @@
 import { useStoreApi } from '@xyflow/react';
 import { useEffect, useMemo, type RefObject } from 'react';
 import type { KeyHandler } from '../../../shared/keyboard/keyboard.ts';
-import { useKeyLayer } from '../../../shared/keyboard/KeyboardContext.tsx';
+import { useKeyLayer, usePaste } from '../../../shared/keyboard/KeyboardContext.tsx';
 import { noteKeyboard } from '../../../shared/ui/inputModality.ts';
+import { mapPasteHandler } from '../documents/associatePaste.ts';
 import type { Point } from '../model/geometry/grid.ts';
 import { useReadyField } from '../nodes/useReadyField.ts';
 import { activateStep } from '../state/actions/stepActivation.ts';
+import { trustSystemClipboard } from '../state/clipboard.ts';
 import { mapKeyHandler } from '../state/commands/mapCommands.ts';
 import type { MapEditor } from '../state/editor.ts';
 
@@ -114,11 +116,16 @@ export function useCanvasKeys(editor: MapEditor, pointer: RefObject<Point | null
   const enter = useMemo(() => enterHandler(editor), [editor]);
   const type = useMemo(() => typeHandler(editor), [editor]);
   const commands = useMemo(() => mapKeyHandler(editor, () => pointer.current), [editor, pointer]);
+  // Ctrl+V with one step alone chosen is answered from the paste of the browser: an image for that step, or the steps copied (3.7, cadrage R10).
+  const pasted = useMemo(() => mapPasteHandler(editor, () => pointer.current), [editor, pointer]);
+  usePaste(pasted);
   useKeyLayer('canvas', (event, chord) => (chord === 'Space' ? space(event, chord) : chord === 'Enter' ? enter(event, chord) : type(event, chord) || commands(event, chord)));
   useReadyField(editor);
   useEffect(() => {
     const release = () => {
       editor.store.setState({ spaceHand: false });
+      // The window gives the hand: the clipboard of the system may hold something newer when it comes back.
+      trustSystemClipboard();
     };
     window.addEventListener('blur', release);
     return () => {

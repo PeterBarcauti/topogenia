@@ -11,6 +11,7 @@ import type { Point, Rect } from '../model/geometry/grid.ts';
 import type { FlowKind, Side } from '../model/geometry/routing/model.ts';
 import type { FrameFigure, LaneBand, MapLayout, StepFigure } from '../model/mapLayout.ts';
 import type { RowBand } from '../model/moves.ts';
+import { crossedCards, type CardColumns } from '../model/streamCard.ts';
 import type { FlowShareText, StreamFigure } from '../model/valueStream.ts';
 import type { AnalysisFocus, Selection, StepMark } from '../state/mapStore.ts';
 
@@ -84,10 +85,11 @@ export interface FlowEdgeData extends Record<string, unknown> {
   readonly texts?: Translate;
 }
 
-/** What the value stream layer hangs under a step, drawn under the flows (spec 14.5). */
+/** What the value stream layer hangs under a step, drawn under the flows (spec 14.5), its columns by its numbers (3.7, E.5). */
 export interface CardNodeData extends Record<string, unknown> {
   readonly figure: StreamFigure;
   readonly code: string;
+  readonly columns: CardColumns;
 }
 
 /** Rows of a lane a drop or a pull would give it, drawn in the colour of the lane under the steps (ADR 096). */
@@ -219,14 +221,16 @@ function stepNode(figure: StepFigure, states: ElementStates, ranks: { rank: numb
 
 /**
  * What the value stream layer hangs under a step: under the flows as the lanes, so that a flow that passes stays seen;
- * centred on the axis of the step, under the label of a gateway (spec 14.5). Its own cases take the pointer.
+ * centred on the axis of the step, under the label of a gateway (spec 14.5). Its own cases take the pointer. The
+ * cartouche of a gateway a flow runs across is over the flows, as a step: the flow passes under it (3.7, E.2).
  */
-function cardNode(figure: StepFigure, stream: StreamFigure, states: ElementStates): CardNode {
+function cardNode(figure: StepFigure, stream: StreamFigure, states: ElementStates, crossed: boolean): CardNode {
   const height = stream.kind === 'card' ? STREAM_CARD.height : STREAM_LINE_HEIGHT;
   return {
     ...leftOut(states, states.captured?.has(figure.step.id) === true),
     id: cardIdOf(figure.step.id), type: 'card', position: { x: figure.box.x + (STEP_WIDTH - STREAM_CARD.width) / 2, y: figure.box.y + STEP_HEIGHT + figure.streamTop },
-    width: STREAM_CARD.width, height, zIndex: -1, draggable: false, selectable: false, connectable: false, focusable: false, data: { figure: stream, code: figure.step.code },
+    width: STREAM_CARD.width, height, zIndex: crossed ? 0 : -1, draggable: false, selectable: false, connectable: false, focusable: false,
+    data: { figure: stream, code: figure.step.code, columns: figure.streamColumns },
   };
 }
 
@@ -293,10 +297,11 @@ export function rowBandNodes(bands: readonly RowBand[], layout: MapLayout): RowB
 export function flowElements(layout: MapLayout, states: ElementStates = VIEW_ONLY): { nodes: MapNode[]; edges: FlowEdge[] } {
   const rank = new Map(layout.lanes.map((band, index) => [band.lane.id, index]));
   const lit = litSteps(layout, states.analysis, states.focus);
+  const crossed = crossedCards(layout);
   const nodes: MapNode[] = [
     ...layout.lanes.map((band) => laneNode(band, layout.width, states)),
     ...(layout.frame === null ? [] : [frameNode(layout.frame)]),
-    ...layout.steps.flatMap((figure) => (figure.stream === null ? [] : [cardNode(figure, figure.stream, states)])),
+    ...layout.steps.flatMap((figure) => (figure.stream === null ? [] : [cardNode(figure, figure.stream, states, crossed.has(figure.step.id))])),
     ...layout.steps.map((figure) => stepNode(figure, states, { rank: rank.get(figure.step.lane_id) ?? 0, count: layout.lanes.length }, lit)),
   ];
   const codes = new Map(layout.steps.map((figure) => [figure.step.id, figure.step.code]));

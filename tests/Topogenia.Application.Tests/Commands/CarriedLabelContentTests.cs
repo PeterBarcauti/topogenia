@@ -28,7 +28,8 @@ public sealed class CarriedLabelContentTests
         typeof(InsertStepCommand),
         typeof(ApplyProposalCommand),
         typeof(InsertPmapCommand),
-        typeof(ReplaceDetailCommand));
+        typeof(ReplaceDetailCommand),
+        typeof(PhotoDetailCommand));
 
     [Theory]
     [MemberData(nameof(CarryingCommands))]

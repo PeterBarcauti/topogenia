@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Vorheriges Dokument des Schritts",
+      "next": "Nächstes Dokument des Schritts",
+      "fit": "Ganze Seite",
+      "side": "Seite wechseln (Pfeile: verschieben)",
+      "size": "Größe ändern (Pfeile)",
+      "full": "Vollbild",
+      "close": "Schließen (Esc)",
+      "view": "Bild (Pfeile: verschieben)",
+      "empty": "Kein Dokument für diesen Schritt.",
+      "add": "Bild zuordnen…",
+      "failed": "Das Bild konnte nicht gelesen werden.",
+      "of_map": "Bild der Karte",
+      "held": "einzuordnendes Dokument"
+    }
+  }
+}

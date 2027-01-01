@@ -32,6 +32,8 @@ namespace Topogenia.Persistence.Purge;
 ///    attachments its headers and links cited that no header of the project, live or in the trash, nor any link of a
 ///    milestone of the project cites any more (lot 13, review of the migration M1): read in the database under the lock,
 ///    so that a content attached again since the plan stays.
+/// The thumbnail of a content (3.7, lot A cadrage R8) holds it by a foreign key without cascade: wherever a content is
+/// erased here, its thumbnail is erased just before it, by the same condition, in the same transaction.
 /// Every committed prefix of the plan leaves a consistent database. Only deletes are sent: the histories of the data go
 /// with their object and are never updated (ADR 032), the audit has no foreign key and stays (spec 5.5).
 /// </summary>
@@ -170,12 +172,15 @@ public sealed class TrashPurge : ITrashPurge
 
     /// <summary>
     /// The contents of attachments a project purged whole keeps go before it (lot 13, cadrage 2.10), in the transaction that
-    /// removes it: nothing of the project cites them any more.
+    /// removes it: nothing of the project cites them any more. Their thumbnails go first (3.7, lot A cadrage R8).
     /// </summary>
     private static async Task DeleteAttachmentContentsAsync(AppDbContext context, IEnumerable<Guid> projectIds, CancellationToken cancellationToken)
     {
         foreach (var chunk in Chunks.Of(projectIds))
+        {
+            await context.Set<AttachmentThumbnailRow>().Where(thumbnail => chunk.Contains(thumbnail.ProjectId)).ExecuteDeleteAsync(cancellationToken);
             await context.Set<AttachmentContentRow>().Where(content => chunk.Contains(content.ProjectId)).ExecuteDeleteAsync(cancellationToken);
+        }
     }
 
     /// <summary>
@@ -183,12 +188,19 @@ public sealed class TrashPurge : ITrashPurge
     /// trash) and no link of a milestone of the project cites any more, erased in one statement per packet of marks, in
     /// the transaction that removed the records citing them and under the lock of the project: the database, not the
     /// plan read before the lock, says what is still cited (lot 13, review of the migration M1). A content of another
-    /// project under the same mark is never touched.
+    /// project under the same mark is never touched. The thumbnail of each content erased goes just before it, by the same
+    /// condition (3.7, lot A cadrage R8): a thumbnail never outlives its content, and never leaves before it.
     /// </summary>
     private static async Task DeleteContentsNoLongerCitedAsync(AppDbContext context, Guid projectId, IReadOnlyList<string> marks, CancellationToken cancellationToken)
     {
         foreach (var chunk in Chunks.Of(marks))
         {
+            await context.Set<AttachmentThumbnailRow>()
+                .Where(thumbnail => thumbnail.ProjectId == projectId && chunk.Contains(thumbnail.ContentSha256)
+                    && !context.Set<MapAttachment>().Any(attachment => attachment.ProjectId == projectId && attachment.ContentSha256 == thumbnail.ContentSha256)
+                    && !context.Set<MilestoneAttachment>().Any(link => link.ContentSha256 == thumbnail.ContentSha256
+                        && context.Set<Milestone>().Any(milestone => milestone.Id == link.MilestoneId && milestone.ProjectId == projectId)))
+                .ExecuteDeleteAsync(cancellationToken);
             await context.Set<AttachmentContentRow>()
                 .Where(content => content.ProjectId == projectId && chunk.Contains(content.ContentSha256)
                     && !context.Set<MapAttachment>().Any(attachment => attachment.ProjectId == projectId && attachment.ContentSha256 == content.ContentSha256)

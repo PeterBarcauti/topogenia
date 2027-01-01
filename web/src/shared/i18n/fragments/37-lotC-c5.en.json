@@ -1,0 +1,10 @@
+{
+  "capture": {
+    "quality": {
+      "title": "The reading may be less accurate. You can still send.",
+      "small": "Photo {{number}} is small: move closer to the board.",
+      "dark": "Photo {{number}} is dark: light the board.",
+      "blurred": "Photo {{number}} is blurred: hold the device still."
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "С документами",
+    "documents": "Документы",
+    "documents_of": "Документы · {{map}}",
+    "fact_step": "Шаг",
+    "fact_image": "Изображение",
+    "fact_document": "Документ",
+    "map_image": "Изображение карты",
+    "held_image": "Изображение документа для размещения",
+    "image_unreadable": "Изображение не читается: его не удалось записать в этот PDF.",
+    "reading_image": "Изображение {{index}} из {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Документ шага"
+    },
+    "document": {
+      "none": "У этого шага нет документа.",
+      "region": "Документы шага {{code}} {{label}}",
+      "previous": "Предыдущий документ",
+      "next": "Следующий документ",
+      "close": "Закрыть документ",
+      "position": "{{current}} из {{total}}",
+      "loading": "Чтение изображения…",
+      "failed": "Не удалось прочитать изображение."
+    }
+  }
+}

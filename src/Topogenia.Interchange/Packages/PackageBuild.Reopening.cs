@@ -1,5 +1,5 @@
 // PackageBuild.Reopening.cs
-// Rebuilds what the format 2.6 adds to a read package (lot 13, cadrage 5.2): the names of tools, the notes, the headers of the attachments, the translations deposited for a validated version, and the objects a translation names by an identifier local to the package.
+// Rebuilds what the formats 2.6 and 2.7 add to a read package (lot 13, cadrage 5.2; ADR 165): the names of tools, the notes, the headers of the attachments with their link, the translations deposited for a validated version, and the objects a translation or an attachment names by an identifier local to the package.
 
 using System.Text.Json.Nodes;
 using Topogenia.Domain.Model;
@@ -94,9 +94,9 @@ internal sealed partial class PackageBuild
         maps.TryGetValue(json.OptionalText(reference, "parentStep") ?? "", out var map) ? map : throw json.Unresolved(json.OptionalText(reference, "parentStep") ?? "root");
 
     /// <summary>
-    /// The headers of the attachments (attachments.json, format 2.6), each under a new identifier on its map. The content
-    /// each one cites has been checked by the reader of the package against its binary entry; the frozen content of a
-    /// milestone cites it by mark only.
+    /// The headers of the attachments (attachments.json, formats 2.6 and 2.7), each under a new identifier on its map. The
+    /// content each one cites has been checked by the reader of the package against its binary entry; the frozen content
+    /// of a milestone cites it by mark only.
     /// </summary>
     private void Attachments()
     {
@@ -104,10 +104,38 @@ internal sealed partial class PackageBuild
             return;
         var json = new ImportJson(PackageFormat.Attachments);
         foreach (var node in json.Items(content, "attachments"))
-            records.Add(new MapAttachment(context.NewId(), projectId, MapOf(json, json.Object(node, "map")), json.Code<AttachmentKind>(node, "kind"),
+        {
+            var map = MapOf(json, json.Object(node, "map"));
+            var (step, document) = LinkOf(json, node, map);
+            records.Add(new MapAttachment(context.NewId(), projectId, map, json.Code<AttachmentKind>(node, "kind"),
                 json.Text(node, "name"), json.Code<AttachmentMediaType>(node, "mediaType"), json.Text(node, "contentSha256"), json.Long(node, "contentBytes"),
                 json.Integer(node, "widthPx"), json.Integer(node, "heightPx"), json.Date(node, "createdAt"), Author(node, "createdBy"),
-                json.OptionalDate(node, "updatedAt"), Updater(node, "updatedBy"), null, null, 1));
+                json.OptionalDate(node, "updatedAt"), Updater(node, "updatedBy"), null, null, 1)
+            {
+                StepId = step, DocumentId = document,
+            });
+        }
+    }
+
+    /// <summary>
+    /// The link of a header (format 2.7, ADR 165): a step of the map of the header, named by its code, and with it a
+    /// document of the package, named by its local identifier. A document without a step is a fault of the entry; a step
+    /// the package does not carry, a step of another map, a deleted step cited without a document, or a document that
+    /// documents.json does not name refuses the package with the reason <c>reference</c>. The only deleted step of a
+    /// package is the dissolved step of an open frame, whose documents wait in the remainder: an image of one of them
+    /// keeps its link to it (cadrage P2), so the refusal of the notes is not taken there. That the document belongs to
+    /// the step cited, and that the step is live with content or dissolved by an open frame, is the core's to judge
+    /// (<c>ImportedRecords.Violations</c>, <c>ImportedProjects.Violations</c>).
+    /// </summary>
+    private (Guid? Step, Guid? Document) LinkOf(ImportJson json, JsonNode node, Guid map)
+    {
+        var (code, local) = (json.OptionalText(node, "step"), json.OptionalText(node, "document"));
+        if (code is null)
+            return local is null ? (null, null) : throw json.Fault();
+        var step = StepOf(json, code);
+        if (step.MapId != map || (step.DeletedAt is not null && local is null))
+            throw json.Unresolved(code);
+        return (step.Id, local is null ? null : Named(json, documents, local));
     }
 
     /// <summary>

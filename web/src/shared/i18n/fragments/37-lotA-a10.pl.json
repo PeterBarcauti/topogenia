@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Z dokumentami",
+    "documents": "Dokumenty",
+    "documents_of": "Dokumenty · {{map}}",
+    "fact_step": "Krok",
+    "fact_image": "Obraz",
+    "fact_document": "Dokument",
+    "map_image": "Obraz mapy",
+    "held_image": "Obraz dokumentu do przypisania",
+    "image_unreadable": "Obraz nieczytelny: nie udało się zapisać go w tym pliku PDF.",
+    "reading_image": "Obraz {{index}} z {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Dokument kroku"
+    },
+    "document": {
+      "none": "Ten krok nie ma dokumentu.",
+      "region": "Dokumenty kroku {{code}} {{label}}",
+      "previous": "Poprzedni dokument",
+      "next": "Następny dokument",
+      "close": "Zamknij dokument",
+      "position": "{{current}} z {{total}}",
+      "loading": "Wczytywanie obrazu…",
+      "failed": "Nie udało się odczytać obrazu."
+    }
+  }
+}

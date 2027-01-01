@@ -46,6 +46,20 @@ describe('the bounded view (B-2.2-04 to B-2.2-08)', () => {
   it('leaves the view as it is while the screen is not measured', () => {
     expect(boundView({ x: 900, y: 900, zoom: 1.5 }, large, { width: 0, height: 0 })).toEqual({ x: 900, y: 900, zoom: 1.5 });
   });
+
+  it('beside a window that covers the right of the screen, the last column comes up to the window, even on a map the screen holds whole (3.7, lot A)', () => {
+    const covered = { left: 0, right: 500 };
+    expect(boundView({ x: -9000, y: 0, zoom: 1 }, small, screen, covered).x).toBe(screen.width - 500 - small.width - RIGHT_MARGIN);
+    expect(boundView({ x: -9000, y: 0, zoom: 1 }, large, screen, covered).x).toBe(screen.width - 500 - large.width - RIGHT_MARGIN);
+    expect(boundView({ x: 700, y: 0, zoom: 1 }, small, screen, covered).x).toBe(INITIAL_VIEW.x);
+  });
+
+  it('beside a window that covers the left of the screen, the first column goes right up to the window, no further', () => {
+    const covered = { left: 500, right: 0 };
+    expect(boundView({ x: 700, y: 0, zoom: 1 }, large, screen, covered).x).toBe(500);
+    expect(boundView({ x: 120, y: 0, zoom: 1 }, large, screen, covered).x).toBe(120);
+    expect(boundView({ x: 700, y: 0, zoom: 1 }, large, screen, { left: 20, right: 0 }).x).toBe(INITIAL_VIEW.x);
+  });
 });
 
 describe('the view that shows the whole map', () => {

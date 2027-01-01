@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Dettagliare da una foto",
+    "reason": {
+      "no_step": "Selezionare una sola fase dettagliabile.",
+      "max_depth": "Livello massimo raggiunto: questa fase non può essere dettagliata.",
+      "frame_open": "Completare prima il riquadro aperto su questo dettaglio."
+    },
+    "title": "Dettaglio di «{{label}}» da una foto",
+    "warning": "La lettura di una foto può sbagliare. Rileggere l’anteprima prima di scrivere.",
+    "target": "Fase: {{code}} · {{label}}",
+    "lanes": "Corsie",
+    "lane_matched": "{{name}}: corsia «{{matched}}» della mappa",
+    "lane_new": "{{name}}: nuova corsia",
+    "lane_review": "da verificare",
+    "replaced": "Il dettaglio attuale verrà sostituito. Fasi: {{steps}} · Mappe: {{maps}} · Note: {{notes}} · Immagini: {{images}}. Ctrl+Z lo ripristina, dalla mappa della fase.",
+    "keep_photo_one": "Conservare la foto con il dettaglio",
+    "keep_photo_other": "Conservare le foto con il dettaglio",
+    "photo_refused": "Deselezionare la casella per compilare il dettaglio senza la foto.",
+    "fill": "Compilare il dettaglio",
+    "replace": "Sostituire il dettaglio",
+    "done": "Dettaglio compilato. Fasi: {{steps}}. Per annullare: risalire alla mappa della fase ({{up}}), poi {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "dettaglio compilato da una foto"
+    }
+  }
+}

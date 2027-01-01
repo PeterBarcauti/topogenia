@@ -1,11 +1,12 @@
 // paste.ts
-// Copy, cut, paste and duplicate: the block taken to the clipboard, put down in a cell or in the flow, the new steps chosen (annex B 2.7).
+// Copy, cut, paste and duplicate: the block taken to the clipboard, its text written to the one of the system, put down in a cell or in the flow, the new steps chosen (annex B 2.7; 3.7, lot A, cadrage R10).
 
 import { api, type Schema } from '../../../../api/client.ts';
 import { i18next } from '../../../../shared/i18n/i18n.ts';
+import { copyText } from '../../../../shared/ui/clipboard.ts';
 import { cellRightOf, extractBlock, insertionCell, laneSpan, placeBlock, type ClipboardContent, type ClipboardMode, type FlowPosition } from '../../model/clipboard.ts';
 import type { GridCell } from '../../model/geometry/grid.ts';
-import { clipboard, setClipboard } from '../clipboard.ts';
+import { clipboard, clipboardWritten, setClipboard } from '../clipboard.ts';
 import type { MapEditor } from '../editor.ts';
 
 type MapView = Schema<'MapView'>;
@@ -13,12 +14,21 @@ type MapView = Schema<'MapView'>;
 /** Where a paste goes: a cell, or before or after a step in the flow (B-2.7-22). */
 export type PasteTarget = { readonly cell: GridCell } | { readonly stepId: string; readonly position: FlowPosition };
 
-/** Copies or cuts the steps given; a cut stays in place, greyed, until the paste (B-2.7-09); not an operation of the history (B-2.6-46). */
+/**
+ * Copies or cuts the steps given; a cut stays in place, greyed, until the paste (B-2.7-09); not an operation of the history
+ * (B-2.6-46). The codes of the steps, the same in every language, are written to the clipboard of the system as a text, a
+ * line each, which takes an older capture out of it: Ctrl+V then finds there what was copied last (3.7, cadrage C10 and R10). While that
+ * writing is under way, and when it fails, the block says so, and wins over the clipboard of the system while the window keeps the hand.
+ */
 export function takeToClipboard(editor: MapEditor, stepIds: readonly string[], mode: ClipboardMode): void {
   const map = editor.store.getState().map;
   const content = map === null ? null : extractBlock(map, stepIds, mode);
-  if (content === null) return;
-  setClipboard(content);
+  if (map === null || content === null) return;
+  // Until its text is written the block is the newer of the two: a paste made meanwhile must not take the older capture for it.
+  setClipboard(content, true);
+  void copyText(map.steps.filter((step) => stepIds.includes(step.id)).map((step) => step.code).join('\n')).then((written) => {
+    if (written) clipboardWritten(content);
+  });
   editor.notify(i18next.t(mode === 'copy' ? 'map.copied' : 'map.cut', { count: content.steps.length }));
 }
 

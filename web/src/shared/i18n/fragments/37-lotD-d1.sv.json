@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "capture_offer": {
+        "text": "Foto av en tavla? Tavelavläsningen behåller även anteckningarna utanför rutorna, på kartan i ett nytt projekt.",
+        "open": "Öppna tavelavläsningen"
+      }
+    }
+  }
+}

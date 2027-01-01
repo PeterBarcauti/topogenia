@@ -74,8 +74,8 @@ public sealed class AttachmentRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
             Assert.Equal(content, served.Bytes);
             Assert.Contains("object-src 'none'", served.Headers["Content-Security-Policy"], StringComparison.Ordinal);
             Assert.StartsWith("inline", served.Headers["Content-Disposition"], StringComparison.Ordinal);
-            Assert.DoesNotContain("public", served.Headers["Cache-Control"], StringComparison.Ordinal);
-            Assert.Contains("private", served.Headers["Cache-Control"], StringComparison.Ordinal);
+            // The whole rule, to the letter: kept by the browser alone, and asked again before each use (a right taken away is seen at once).
+            Assert.Equal(["no-cache", "private"], served.Headers["Cache-Control"].Split(',', StringSplitOptions.TrimEntries).Order(StringComparer.Ordinal));
             Assert.Equal($"\"{CoreGestures.MarkOf(content)}\"", served.Headers["ETag"]);
         }
         Assert.Contains("filename*=UTF-8''tableau%20relev%C3%A9.jpg", (await reader.GetAsync($"/api/attachments/{png}/content")).Headers["Content-Disposition"], StringComparison.Ordinal);
@@ -190,15 +190,15 @@ public sealed class AttachmentRoutesTests(ApiHosts hosts) : IClassFixture<ApiHos
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
-    public async Task The_twenty_first_image_of_a_project_is_refused_and_one_taken_away_leaves_room(EngineKind kind)
+    public async Task The_image_beyond_the_bound_of_a_project_is_refused_and_one_taken_away_leaves_room(EngineKind kind)
     {
         var project = await ProjectAsync(kind);
         using var facilitator = project.Facilitator;
         Guid last = default;
         for (var rank = 0; rank < AttachmentRules.MaxPerProject; rank++)
             last = (await AttachAsync(facilitator, project.RootMapId, Png, $"tableau {rank}.png")).Ok().GetProperty("id").GetGuid();
-        Assert.Equal(20, (await AttachAsync(facilitator, project.RootMapId, Png, "de trop.png")).Refused(409, "PIECES_LIMITE").GetProperty("max").GetInt32());
-        // Replacing one of the twenty is possible: the one replaced leaves its place first.
+        Assert.Equal(60, (await AttachAsync(facilitator, project.RootMapId, Png, "de trop.png")).Refused(409, "PIECES_LIMITE").GetProperty("max").GetInt32());
+        // Replacing one of them is possible: the one replaced leaves its place first.
         last = (await ReplaceAsync(facilitator, last, Webp, 1)).Ok().GetProperty("id").GetGuid();
         (await facilitator.DeleteAsync($"/api/attachments/{last}", 1)).Ok();
         (await AttachAsync(facilitator, project.RootMapId, Png, "à sa place.png")).Ok();

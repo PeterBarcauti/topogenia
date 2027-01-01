@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Stegets bilder",
+      "of": "Bilder för ”{{name}}”",
+      "open": "Öppna bilden ”{{image}}”",
+      "link": "Koppla en bild",
+      "link_to": "Koppla en bild till ”{{name}}”",
+      "link_this": "Koppla ”{{image}}” till ”{{name}}”",
+      "choice": "Stegets bilder utan dokument",
+      "unlink": "Koppla bort ”{{image}}” från ”{{name}}”",
+      "add": "Lägg till en bild",
+      "add_to": "Lägg till en bild för ”{{name}}”"
+    }
+  }
+}

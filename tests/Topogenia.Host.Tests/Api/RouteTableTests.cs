@@ -44,7 +44,8 @@ public sealed partial class RouteTableTests(ApiHosts hosts) : IClassFixture<ApiH
         "GET /api/maps/{id}/notes", "POST /api/maps/{id}/notes", "PATCH /api/notes/{id}", "DELETE /api/notes/{id}", "PUT /api/notes/{id}/rank",
         "DELETE /api/notes/{id}/review-mark", "POST /api/notes/{id}/file-into-sheet",
         "GET /api/maps/{id}/attachments", "POST /api/maps/{id}/attachments", "GET /api/attachments/{id}/content", "PUT /api/attachments/{id}/content",
-        "DELETE /api/attachments/{id}",
+        "DELETE /api/attachments/{id}", "PUT /api/attachments/{id}/link", "POST /api/attachments/{id}/also",
+        "GET /api/attachments/{id}/thumbnail", "PUT /api/attachments/{id}/thumbnail",
         "DELETE /api/lanes/{id}/review-mark", "DELETE /api/steps/{id}/review-mark", "DELETE /api/flows/{id}/review-mark", "DELETE /api/maps/{id}/review-marks",
         "GET /api/projects/{id}/snapshots", "POST /api/projects/{id}/snapshots", "DELETE /api/projects/{id}/snapshots/{snapshotId}",
         "POST /api/projects/{id}/target", "POST /api/projects/{id}/baseline",
@@ -93,6 +94,8 @@ public sealed partial class RouteTableTests(ApiHosts hosts) : IClassFixture<ApiH
         "POST /api/maps/{id}/assistant/translations/prompt", "POST /api/maps/{id}/assistant/translations/replies",
         // A .pmap file inserted as a detailed step, or replacing the detail of a step (3.3, F-208, ADR 108).
         "POST /api/maps/{id}/insert-pmap/preview", "POST /api/maps/{id}/insert-pmap", "POST /api/steps/{id}/replace-pmap",
+        // The photo of a whiteboard for the detail of a step (3.7, lot B, ADR 168): read for a map, then previewed and written under the step.
+        "GET /api/maps/{id}/assistant/capture", "POST /api/maps/{id}/assistant/capture", "POST /api/steps/{id}/photo-detail/preview", "POST /api/steps/{id}/photo-detail",
     ];
 
     [GeneratedRegex(@":[a-z]+\}")]

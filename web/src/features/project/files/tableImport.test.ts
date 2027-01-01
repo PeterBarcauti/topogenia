@@ -149,6 +149,33 @@ describe('the workbook the application exports, read again (plan 3.1, L5)', () =
   });
 });
 
+describe('the workbook of a map set to ACI whose step carries an S, read again (3.7, E.4, review m2)', () => {
+  /** The sample map with a third lane: the task s2 of l1 is consulted by l2 and supported by l3, the S outside the letters of the map. */
+  const carried = () => {
+    const sample = sampleMap();
+    return sampleMap({ lanes: [...sample.lanes, laneOf('l3', 2, { name: 'Direction' })], raci: [{ step_id: 's2', lane_id: 'l2', role: 'C' }, { step_id: 's2', lane_id: 'l3', role: 'S' }] });
+  };
+  const rolesRead = (letters?: string) => {
+    const map = carried();
+    expect(map.raci_letters).toBe('ACI');
+    const sheets = workbookSheets(map, 'fr', t).map((sheet) => ({ name: sheet.name, rows: [sheet.headers, ...sheet.rows.map((row) => row.map(String))] }));
+    expect(sheets[0]?.rows[0]).toContain('Soutient');
+    const file = JSON.parse(tableToPmap(sheets, 'Visites', t, letters)) as Pmap;
+    expect(validate12(file), JSON.stringify(validate12.errors)).toBe(true);
+    const names = new Map(file.map.lanes.map((lane) => [lane.id, lane.name]));
+    const roles = Object.entries(file.map.steps.find((step) => step.label === 'Vérifier la demande')?.raci ?? {}).map(([lane, role]) => `${role} ${names.get(lane) ?? ''}`);
+    return { roles, uncertainties: file.uncertainties ?? [] };
+  };
+
+  it('keeps its S, at its lane, when the reading takes the four letters: opened from Home', () => {
+    expect(rolesRead()).toEqual({ roles: ['S Direction', 'C Comptabilité'], uncertainties: [] });
+  });
+
+  it('read with the letters of the map, the S is set aside and said, never dropped in silence, the other roles kept: the host refuses a file that carries a letter outside its own', () => {
+    expect(rolesRead('ACI')).toEqual({ roles: ['C Comptabilité'], uncertainties: ['Ligne 3 : le rôle S n’est pas utilisé dans cette installation, il est laissé de côté.'] });
+  });
+});
+
 describe('what the host would refuse, set aside and said (plan 3.1, E11)', () => {
   it('keeps S by default when opened from Home without map letters (F-95), and restricts to ACI when told', () => {
     const rows = [['ID', 'Étape', 'Couloir', 'A', 'S', 'RACI'], ['1', 'Saisir', 'Visites', 'Direction, Finance', 'RH', 'C : Juridique\r\nI : Visites\r\nqui ?']];

@@ -10,8 +10,10 @@ import { memoryComments, memoryVoices, showEditorWith } from '../../../test/edit
 import { callsTo, fakeApi } from '../../../test/fakeApi.ts';
 import { flowOf, laneOf, mapOf, PROJECT_ID, sampleMap, stepOf } from '../../../test/maps.ts';
 import { key } from '../../../test/presenterStage.tsx';
+import { imageOf } from '../../../test/workshopNotes.ts';
 import type { MilestonesView, StateComparisonView, StateMapView } from '../../milestones/api/milestonesApi.ts';
 import type { RulesView } from '../../rules/model/rulesTypes.ts';
+import type { LinkedImage } from '../documents/imageApi.ts';
 import { citedRulesForStep } from './presenterRules.ts';
 
 const ORIGIN_ID = '0193c6d7-e8f9-7a0b-8c1d-2e3f4a5b6c72';
@@ -103,6 +105,28 @@ function sideMapForRules(prefix: string, side: 'milestone' | 'current'): StateMa
     flow_presentation_comments: [],
   };
 }
+
+describe('the rules cited under the document of the step (3.7, lot A, relecture A.10, M1)', () => {
+  it('are taken out of the walk of Tab and of the pointer while the document covers them, and given back when it closes', async () => {
+    const firstTask = sampleMap().steps.find((step) => step.type === 'task');
+    if (firstTask === undefined) throw new Error('Expected a task in sampleMap');
+    const images: LinkedImage[] = [{ ...imageOf('a1', { name: 'Bon.png' }), has_thumbnail: false, step_id: firstTask.id }];
+    const map = sampleMap({ attachments: images });
+    fakeApi({ [`GET /api/projects/${PROJECT_ID}/rules`]: { json: sampleRulesView(firstTask.id, firstTask.code, 'fr') }, 'GET /api/attachments/a1/content': { blob: new Blob(['whole'], { type: 'image/png' }) } });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:fake/1', revokeObjectURL: () => undefined }));
+    const { editor } = await showEditorWith({ comments: memoryComments().source, voices: memoryVoices().source }, map);
+    act(() => { editor.presenter.getState().start(firstTask.id); });
+    key('Space');
+    key('ArrowRight');
+    await screen.findByTestId('presenter-rule-pill-PRET-001');
+    const rules = screen.getByTestId('presenter-rules');
+    expect(rules.hasAttribute('inert')).toBe(false);
+    key('i');
+    expect([screen.queryByTestId('presenter-document') === null, rules.hasAttribute('inert')]).toEqual([false, true]);
+    key('i');
+    expect([screen.queryByTestId('presenter-document'), rules.hasAttribute('inert')]).toEqual([null, false]);
+  });
+});
 
 describe('PresenterRules stage pills, RuleDefinition reuse, and Escape folding', () => {
   it('queries rules via rulesApi in the presentation language, keeps case-distinct pills, unfolds RuleDefinition, and folds on Escape', async () => {

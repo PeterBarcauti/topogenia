@@ -1,0 +1,12 @@
+{
+  "assistant": {
+    "failures": {
+      "account_refused": "Leverantören nekar det här kontot åtkomst till modellen: det löses hos leverantören, inte i AI-inställningarna."
+    },
+    "panel": {
+      "failures": {
+        "account_refused": "Leverantören nekar det här kontot åtkomst till modellen: det löses hos leverantören, inte i AI-inställningarna."
+      }
+    }
+  }
+}

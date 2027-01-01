@@ -1,7 +1,7 @@
 // projectPdfDialog.test.tsx
 // « Exporter le projet en PDF… » of the File menu (lot 5 of the 3.4, ADR 113): its entry for every role and in the BPMN view, the scope, the four boxes and their starting values, the warning on the sheets, the progress and Cancel, the abandon by Escape, the refusals said in the dialog.
 
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Schema } from '../../../api/client.ts';
 import { menuItemsOf } from '../../../shared/commands/commands.ts';
@@ -134,7 +134,28 @@ describe('the four boxes', () => {
     await userEvent.click(box(dialog, 'Avec les fiches'));
     await userEvent.click(box(dialog, 'Avec la matrice RACI'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Créer le PDF' }));
-    expect(pending?.ask).toEqual({ scope: 'project', choice: { sheets: false, raci: true, stream: false, plan: true } });
+    expect(pending?.ask).toEqual({ scope: 'project', choice: { sheets: false, raci: true, stream: false, plan: true, documents: false } });
+  });
+
+  it('a fifth box, « Avec les documents », comes last and starts unticked whatever the display shows; ticked, it is given to the task, and never remembered (3.7, lot A, D10)', async () => {
+    const { editor, dialog } = await projectDialog(sampleMap(), (shown) => {
+      shown.preferences.getState().set('showDocuments', true);
+      shown.preferences.getState().set('showRaci', true);
+    });
+    const boxes = within(dialog).getAllByRole('checkbox').map((input) => input.closest('label')?.textContent);
+    expect(boxes.slice(0, 5)).toEqual([...BOXES, 'Avec les documents']);
+    expect(box(dialog, 'Avec les documents')).not.toBeChecked();
+    await userEvent.click(box(dialog, 'Avec les documents'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Créer le PDF' }));
+    expect(pending?.ask.choice).toEqual({ sheets: true, raci: true, stream: false, plan: true, documents: true });
+    act(() => {
+      pending?.end({ kind: 'done' });
+    });
+    await waitFor(() => { expect(screen.queryByRole('dialog', { name: 'Exporter le projet en PDF' })).toBeNull(); });
+    act(() => {
+      editor.floating.getState().open({ kind: 'project-pdf' });
+    });
+    expect(box(screen.getByRole('dialog', { name: 'Exporter le projet en PDF' }), 'Avec les documents')).not.toBeChecked();
   });
 
   it('show the warning on the sheets under their box, tied to it for a screen reader', async () => {

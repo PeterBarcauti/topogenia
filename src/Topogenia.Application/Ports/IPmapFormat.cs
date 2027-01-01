@@ -128,6 +128,13 @@ public sealed record PmapCollectionItem(int Index, string Content, IPmapDocument
 }
 
 /// <summary>
+/// A lane read on a photo and the lane of the map of the step it will be the copy of (3.7, decision 168): the name read,
+/// the identifier and the name of origin of that lane (both null for a lane made as read), and the mark « to check » the
+/// lane of the detail will bear.
+/// </summary>
+public sealed record PmapLaneMatch(string Name, Guid? LaneId, string? MatchedName, bool NeedsReview);
+
+/// <summary>
 /// The detail of a step built from a file (3.3, F-208): its map, what it holds, and the lines of the comments of
 /// presentation of its new steps and flows (1.5), kept beside the core and written by the application after them.
 /// </summary>
@@ -169,9 +176,18 @@ public interface IPmapFormat
     /// Builds the root map of a document read by <see cref="ReadInsertion"/> as the detail of a live step without one, and
     /// every level below it, by the rules of the opening of a file: RACI, routes, colours, summaries, translations, and the
     /// sheets as drafts when <paramref name="withSheets"/> is true (none otherwise). FICHIER_INVALIDE with its place in the
-    /// file when a rule refuses it.
+    /// file when a rule refuses it. With <paramref name="matchLanes"/> (the detail read on a photo, 3.7, decision 168), the
+    /// lanes of the root map of the document are matched by their name with the lanes of the map of the step, as
+    /// <see cref="LaneMatches"/> says them; without it the lanes are those of the file, as the file writes them.
     /// </summary>
-    PmapDetailBuild Detail(OperationContext context, ProjectWorkspace workspace, IPmapDocument document, Guid stepId, LanguageSettings languages, bool withSheets);
+    PmapDetailBuild Detail(OperationContext context, ProjectWorkspace workspace, IPmapDocument document, Guid stepId, LanguageSettings languages, bool withSheets,
+        bool matchLanes = false);
+
+    /// <summary>
+    /// What the build of a detail with its lanes matched would make of each lane of the root map of the document, in the
+    /// order of the file, read without writing anything (3.7, decision 168): the preview and the build read one rule.
+    /// </summary>
+    IReadOnlyList<PmapLaneMatch> LaneMatches(ProjectWorkspace workspace, IPmapDocument document, Guid stepId) => [];
 
     /// <summary>
     /// The document of a project: its sheets when <paramref name="viewerOf"/> is given, each as that viewer sees it,

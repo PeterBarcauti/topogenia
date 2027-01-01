@@ -55,6 +55,8 @@ export type Floating =
   | { readonly kind: 'export-package' }
   /** A .pmap file inserted as a detailed step, at the cell of the menu of the map if any, or replacing the detail of a step (3.3, F-208). */
   | { readonly kind: 'insert-pmap'; readonly stepId?: string; readonly cell?: GridCell; readonly flowId?: string }
+  /** The detail of a step filled from the photo of a board: the step aimed, kept from the opening (3.7, lot B). */
+  | { readonly kind: 'photo-detail'; readonly stepId: string }
   // The export of the map as an image SVG, its copy on option (plan 3.1, L7).
   | { readonly kind: 'export-svg' }
   // The export of the map as a PNG, a PDF, a workbook or a Markdown, when it has notes to hide or marks left to say (3.6, lot 13).

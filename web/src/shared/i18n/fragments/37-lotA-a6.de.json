@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Workshop",
+    "documents": "Dokumente",
+    "documents_help": "Blendet die Dokumentenleiste auf diesem Gerät ein oder aus. Nichts wird gelöscht.",
+    "notes_none": "Keine Notiz auf dieser Karte."
+  },
+  "documents": {
+    "strip": "Dokumente der Schritte",
+    "title": "Dokumente",
+    "count_one": "{{count}} Bild",
+    "count_other": "{{count}} Bilder",
+    "thumb": "{{name}}, Schritt {{code}} {{label}}",
+    "thumb_map": "{{name}}, Bild der Karte",
+    "thumb_held": "{{name}}, einzuordnendes Dokument",
+    "pile_one": "Bild der Spalte anzeigen",
+    "pile_other": "Die {{count}} Bilder der Spalte anzeigen",
+    "map_lot": "Bilder der Karte",
+    "tray": "Bilder der Spalte"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Dokument"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "Verknüpfung eines Bildes mit einem Schritt",
+      "associer_image": "Bild auch bei einem weiteren Schritt angezeigt"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "Bilder"
+      },
+      "new_project": {
+        "images_one": "{{count}} Bild",
+        "images_other": "{{count}} Bilder"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Notizen ein- oder ausblenden",
+    "documents": "Dokumente ein- oder ausblenden"
+  }
+}

@@ -88,12 +88,13 @@ export interface ContentsLine {
   readonly language?: string;
 }
 
-/** The lines of the contents: a map a line, then the action plan and the annex of the rules when written, then the levels the walk left out under the bound `cut`. */
-export function contentsLines(placed: readonly Placed[], ends: { readonly plan: number | null; readonly annex: number | null }, cut: number | null, t: TFunction): ContentsLine[] {
+/** The lines of the contents: a map a line, then the action plan, the annex of the rules and the pages « Documents » when written, then the levels the walk left out under the bound `cut`. */
+export function contentsLines(placed: readonly Placed[], ends: { readonly plan: number | null; readonly annex: number | null; readonly documents?: number | null }, cut: number | null, t: TFunction): ContentsLine[] {
   return [
     ...placed.map((map) => ({ level: map.level, code: map.parentCode, text: map.map.name, page: map.page, ...languageOn(map.map.language) })),
     ...(ends.plan === null ? [] : [{ level: 0, code: null, text: t('export.sheet_action_plan'), page: ends.plan }]),
     ...(ends.annex === null ? [] : [{ level: 0, code: null, text: t('project_pdf.rules_annex'), page: ends.annex }]),
+    ...(ends.documents == null ? [] : [{ level: 0, code: null, text: t('project_pdf.documents'), page: ends.documents }]),
     ...(cut === null ? [] : [{ level: 0, code: null, text: t('project_pdf.depth_cut', { max: cut }), page: null }]),
   ];
 }

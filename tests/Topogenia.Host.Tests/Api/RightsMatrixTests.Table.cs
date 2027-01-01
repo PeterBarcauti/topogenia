@@ -53,7 +53,7 @@ public sealed partial class RightsMatrixTests
         bool NeedsFrame = false, bool NeedsTrash = false, int Stack = 0, Func<Targets, ApiClient, Task<int>>? Version = null, bool NeedsUse = false,
         SheetState Sheet = SheetState.None, Func<Targets, Task>? Prepare = null, bool NeedsSnapshot = false, bool NeedsTarget = false,
         bool NeedsPainPoint = false, bool NeedsMilestone = false, bool NeedsNote = false, bool NeedsAttachment = false,
-        (string Name, string Value)[]? Headers = null);
+        (string Name, string Value)[]? Headers = null, bool NeedsThumbnail = false);
 
     private enum SheetState
     {
@@ -198,6 +198,12 @@ public sealed partial class RightsMatrixTests
         new("POST /api/maps/{id}/assistant/exchanges", "POST", t => $"/api/maps/{t.Root}/assistant/exchanges", _ => Ask, Right.Reader, Prepare: UseModelAsync),
         new("POST /api/maps/{id}/assistant/prompt", "POST", t => $"/api/maps/{t.Root}/assistant/prompt", _ => Ask, Right.Reader),
         new("POST /api/maps/{id}/assistant/replies", "POST", t => $"/api/maps/{t.Root}/assistant/replies", _ => Pasted, Right.Reader),
+        // The photo of a whiteboard read for the detail of a step (3.7, lot B): the facilitator's, the state of the way included; the photos need a
+        // model that reads them.
+        new("GET /api/maps/{id}/assistant/capture", "GET", t => $"/api/maps/{t.Root}/assistant/capture", _ => null, Right.Facilitator),
+        new("POST /api/maps/{id}/assistant/capture", "POST", t => $"/api/maps/{t.Root}/assistant/capture",
+            t => new { step_id = t.Row.Before, files = new[] { new { name = "tableau.jpg", data = Convert.ToBase64String(CapturePhotos.Jpeg(2048, 1536)) } } },
+            Right.Facilitator, Prepare: UseModelAsync),
         new("POST /api/maps/{id}/assistant/preview", "POST", t => $"/api/maps/{t.Root}/assistant/preview", _ => Proposed, Right.Facilitator),
         new("POST /api/maps/{id}/assistant/apply", "POST", t => $"/api/maps/{t.Root}/assistant/apply", _ => Proposed, Right.Facilitator,
             Version: (t, caller) => PreviewVersionAsync(t, caller)),
@@ -273,6 +279,12 @@ public sealed partial class RightsMatrixTests
         new("POST /api/steps/{id}/insert", "POST", t => $"/api/steps/{t.Row.Before}/insert", _ => new { position = "after", label = "Contrôler" },
             Right.Facilitator),
         new("POST /api/steps/{id}/replace-pmap", "POST", t => $"/api/steps/{t.Row.Macro}/replace-pmap", _ => new { content = TestPmaps.Minimal },
+            Right.Facilitator, Version: (t, caller) => InsertionVersionAsync(t, caller)),
+        // The detail of a step filled from the answer read on a photo (3.7, lot B): the facilitator's, as the replacement by a file.
+        new("POST /api/steps/{id}/photo-detail/preview", "POST", t => $"/api/steps/{t.Row.Macro}/photo-detail/preview", _ => new { content = TestPmaps.Minimal },
+            Right.Facilitator),
+        new("POST /api/steps/{id}/photo-detail", "POST", t => $"/api/steps/{t.Row.Macro}/photo-detail",
+            _ => new { content = TestPmaps.Minimal, photos = new[] { new { data = Convert.ToBase64String(CapturePhotos.Png(40, 30)) } } },
             Right.Facilitator, Version: (t, caller) => InsertionVersionAsync(t, caller)),
         new("POST /api/steps/{id}/dissolve", "POST", t => $"/api/steps/{t.Row.Macro}/dissolve", _ => null, Right.Facilitator,
             Version: (t, _) => t.Row.MacroVersionAsync()),

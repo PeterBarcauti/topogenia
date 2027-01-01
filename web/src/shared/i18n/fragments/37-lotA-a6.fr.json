@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Atelier",
+    "documents": "Documents",
+    "documents_help": "Affiche ou masque le bandeau des documents sur cet appareil. Rien n’est supprimé.",
+    "notes_none": "Aucune note sur cette carte."
+  },
+  "documents": {
+    "strip": "Documents des étapes",
+    "title": "Documents",
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "thumb": "{{name}}, étape {{code}} {{label}}",
+    "thumb_map": "{{name}}, image de la carte",
+    "thumb_held": "{{name}}, document à ranger",
+    "pile_one": "Voir l’image de la colonne",
+    "pile_other": "Voir les {{count}} images de la colonne",
+    "map_lot": "Images de la carte",
+    "tray": "Images de la colonne"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Document"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "lien d’une image à une étape",
+      "associer_image": "image associée à une autre étape"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "images"
+      },
+      "new_project": {
+        "images_one": "{{count}} image",
+        "images_other": "{{count}} images"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Afficher ou masquer les notes",
+    "documents": "Afficher ou masquer les documents"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "assistant": {
+    "panel": {
+      "capture_offer": {
+        "text": "Zdjęcie tablicy? Przechwytywanie tablicy zachowuje też notatki zapisane poza polami, na mapie nowego projektu.",
+        "open": "Otwórz przechwytywanie tablicy"
+      }
+    }
+  }
+}

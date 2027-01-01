@@ -3,11 +3,13 @@
 
 import type { Schema } from '../../../api/client.ts';
 import type { Translate } from '../../../shared/i18n/i18n.ts';
+import { abridge } from '../../../shared/text/lineBreak.ts';
 import type { AnalysisMarks } from '../model/analysis.ts';
 import { GATEWAY_LABEL, PRESENTED_RING, STEP_HEIGHT, STEP_WIDTH, UNDER_STEP } from '../model/geometry/constants.ts';
 import type { StepFigure } from '../model/mapLayout.ts';
 import { readableDuration } from '../model/stepFacts.ts';
 import { wrapLines, type TextFont, type TextMeasure } from '../model/textSize.ts';
+import { cardColumns, spacesOf, type CaseSpaces } from '../model/streamCard.ts';
 import type { StreamCase, StreamFigure } from '../model/valueStream.ts';
 import { hasPictos } from '../nodes/Pictos.tsx';
 import { clamped, esc, iconOf, interfaceTag, lineOf, MONO, num, originTag, rectOf, stripeOf, type SvgLanguages } from './svgDraw.ts';
@@ -368,27 +370,57 @@ export function stepOf(pen: StepPen, figure: StepFigure): string {
   return `<g class="step"${opacity === null ? '' : ` opacity="${num(opacity)}"`}>${out.join('')}</g>`;
 }
 
-/** A case of a cartouche: its icon, its value in the accent when computed and underlined dotted when of a draft, its unit. */
-function caseOf(pen: StepPen, item: StreamCase, x: number, top: number): string {
+/**
+ * What a case writes in the room of its column, from the start of its value to `edge`: its value and its unit whole when
+ * they hold, as always in a cartouche whose columns hold their cases; else its unit cut short with an ellipsis; else, no
+ * room left for that, its value cut short with an ellipsis and no unit. A cut is always said by an ellipsis.
+ */
+function caseTexts(measure: TextMeasure, quantity: { readonly value: string; readonly unit: string }, room: number, gap: number): { value: string; unit: string | null } {
+  const short = (text: string, font: TextFont, width: number): string => (measure(text, font) <= width ? text : abridge(text, width, (part) => measure(part, font)));
+  const left = room - measure(quantity.value, CASE_VALUE) - gap;
+  const unit = short(quantity.unit, CASE_UNIT, left);
+  if (measure(unit, CASE_UNIT) <= left) return { value: quantity.value, unit };
+  return { value: abridge(quantity.value, room, (part) => measure(part, CASE_VALUE)), unit: null };
+}
+
+const CASE_VALUE: TextFont = { size: 11, weight: 600 };
+const CASE_UNIT: TextFont = { size: 10, weight: 400 };
+
+/**
+ * A case of a cartouche: its icon, its value in the accent when computed and underlined dotted when of a draft, its unit,
+ * with the spaces of its cartouche. Nothing is written past `edge`, the end of the room of its column. The canvas hides
+ * what passes a case; the image has no window that every reader of SVG draws, and cuts the text itself (3.7, review M2).
+ */
+function caseOf(pen: StepPen, item: StreamCase, x: number, top: number, spaces: CaseSpaces, edge: number): string {
   const { look, measure, icons } = pen;
-  const out = [iconOf(icons, item.kind, x + 5, top + 3, 11, look.textMuted)];
-  if (item.quantity === null) return out.join('') + lineOf(x + 19, top, 17, { font: { size: 10, weight: 400 }, fill: look.textMuted }, '–');
-  const value: TextFont = { size: 11, weight: 600 };
-  const width = measure(item.quantity.value, value);
-  out.push(lineOf(x + 19, top, 17, { font: value, fill: item.computed ? look.accentStrong : look.text }, esc(item.quantity.value)));
-  if (item.draft) out.push(`<line x1="${num(x + 19)}" y1="${num(top + 15)}" x2="${num(x + 19 + width)}" y2="${num(top + 15)}" stroke="${look.warningGraphic}" stroke-dasharray="1 2"/>`);
-  out.push(lineOf(x + 22 + width, top, 17, { font: { size: 10, weight: 400 }, fill: look.textMuted }, esc(item.quantity.unit)));
+  const out = [iconOf(icons, item.kind, x + spaces.padding, top + 3, spaces.icon, look.textMuted)];
+  const start = x + spaces.padding + spaces.icon + spaces.gap;
+  if (item.quantity === null) return out.join('') + lineOf(start, top, 17, { font: CASE_UNIT, fill: look.textMuted }, '–');
+  const { value, unit } = caseTexts(measure, item.quantity, edge - start, spaces.gap);
+  const width = measure(value, CASE_VALUE);
+  out.push(lineOf(start, top, 17, { font: CASE_VALUE, fill: item.computed ? look.accentStrong : look.text }, esc(value)));
+  if (item.draft) out.push(`<line x1="${num(start)}" y1="${num(top + 15)}" x2="${num(start + width)}" y2="${num(top + 15)}" stroke="${look.warningGraphic}" stroke-dasharray="1 2"/>`);
+  if (unit !== null) out.push(lineOf(start + width + spaces.gap, top, 17, { font: CASE_UNIT, fill: look.textMuted }, esc(unit)));
   return out.join('');
 }
 
-/** What the value stream hangs under a step, under the flows: its cartouche of four cases, or the line of the entry of a start, of the exit of an end. */
+/**
+ * What the value stream hangs under a step, under the flows: its cartouche of four cases, its columns by its numbers
+ * (3.7, E.5), or the line of the entry of a start, of the exit of an end. The columns are counted with the measure the
+ * image is written with, the one its cases are placed by: the file downloaded, wider than the canvas (F-92), has its own.
+ */
 export function streamOf(pen: StepPen, figure: StepFigure, stream: StreamFigure): string {
   const { look, measure, icons, t } = pen;
   const [x, y] = [figure.box.x + 10, figure.box.y + STEP_HEIGHT + figure.streamTop];
   if (stream.kind === 'card') {
+    const columns = cardColumns(stream.cases, measure);
+    const second = x + 1 + columns.first;
     const out = [rectOf(x + 0.5, y + 0.5, 149, 35, 5.5, `fill="${look.surface}" stroke="${look.border}"`)];
-    out.push(`<path d="M${num(x + 75)} ${num(y + 1)}V${num(y + 35)}M${num(x + 1)} ${num(y + 18)}H${num(x + 149)}" stroke="${look.border}"/>`);
-    stream.cases.forEach((item, index) => out.push(caseOf(pen, item, x + 1 + (index % 2) * 74, y + 1 + Math.floor(index / 2) * 17)));
+    out.push(`<path d="M${num(second)} ${num(y + 1)}V${num(y + 35)}M${num(x + 1)} ${num(y + 18)}H${num(x + 149)}" stroke="${look.border}"/>`);
+    // The first column ends before the line between the two, the second one inside the frame.
+    stream.cases.forEach((item, index) => out.push(index % 2 === 0
+      ? caseOf(pen, item, x + 1, y + 1 + Math.floor(index / 2) * 17, spacesOf(columns), second - 1)
+      : caseOf(pen, item, second, y + 1 + Math.floor(index / 2) * 17, spacesOf(columns), x + 149)));
     return out.join('');
   }
   const quantity = stream.quantity;

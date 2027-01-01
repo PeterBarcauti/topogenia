@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Adımın görselleri",
+      "of": "“{{name}}” belgesinin görselleri",
+      "open": "“{{image}}” görselini aç",
+      "link": "Görsel bağla",
+      "link_to": "“{{name}}” belgesine görsel bağla",
+      "link_this": "“{{image}}” görselini “{{name}}” belgesine bağla",
+      "choice": "Adımın belgesiz görselleri",
+      "unlink": "“{{image}}” görselinin “{{name}}” belgesiyle bağını kaldır",
+      "add": "Görsel ekle",
+      "add_to": "“{{name}}” belgesine görsel ekle"
+    }
+  }
+}

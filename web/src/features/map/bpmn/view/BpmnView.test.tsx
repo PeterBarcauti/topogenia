@@ -255,11 +255,11 @@ describe('the view in BPMN 2.0 read only, and by the keyboard (audit of the copy
     }
   });
 
-  it('leaves on the ribbon over the view only the level and the display: nothing that changes the map', async () => {
+  it('leaves on the ribbon over the view only the level, what a workshop shows or hides (3.7, E.1) and the display: nothing that changes the map', async () => {
     arrange();
     await screen.findByTestId('bpmn-drawing', {}, DRAWN);
     const ribbon = screen.getByTestId('ribbon');
-    expect([...ribbon.querySelectorAll('[data-testid^="ribbon-group-"]')].map((group) => group.getAttribute('data-testid'))).toEqual(['ribbon-group-level', 'ribbon-group-display']);
+    expect([...ribbon.querySelectorAll('[data-testid^="ribbon-group-"]')].map((group) => group.getAttribute('data-testid'))).toEqual(['ribbon-group-level', 'ribbon-group-workshop', 'ribbon-group-display']);
     expect(screen.queryByTestId('ribbon-undo')).toBeNull();
     expect(screen.getByTestId('ribbon-bpmn')).toBeInTheDocument();
   });

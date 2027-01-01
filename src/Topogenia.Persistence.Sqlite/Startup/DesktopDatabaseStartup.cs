@@ -27,7 +27,7 @@ public sealed class MigrationBackupFailedException : Exception
 }
 
 /// <summary>
-/// The person asked before a migration said no (<see cref="DesktopDatabaseStartup.RunAsync(Func{bool}?, CancellationToken)"/>):
+/// The person asked before a migration said no (<see cref="DesktopDatabaseStartup.RunAsync(Func{SchemaState, bool}?, CancellationToken)"/>):
 /// nothing was backed up nor migrated, the data file is as it was.
 /// </summary>
 public sealed class MigrationDeclinedException : Exception
@@ -109,10 +109,10 @@ public sealed class DesktopDatabaseStartup
 
     /// <summary>
     /// <paramref name="beforeMigration"/> is called once, when a data file that already holds migrations is about to be
-    /// backed up and migrated, and before anything is written: false leaves the file as it is
-    /// (<see cref="MigrationDeclinedException"/>).
+    /// backed up and migrated, and before anything is written; it gets the state read, whose pending migrations are the
+    /// ones about to be applied: false leaves the file as it is (<see cref="MigrationDeclinedException"/>).
     /// </summary>
-    public async Task<DesktopStartupReport> RunAsync(Func<bool>? beforeMigration, CancellationToken cancellationToken)
+    public async Task<DesktopStartupReport> RunAsync(Func<SchemaState, bool>? beforeMigration, CancellationToken cancellationToken)
     {
         var state = await migrations.CheckAsync(cancellationToken);
         BackupResult? before = null;
@@ -120,7 +120,7 @@ public sealed class DesktopDatabaseStartup
         {
             if (state.Applied.Count > 0)
             {
-                if (beforeMigration is not null && !beforeMigration())
+                if (beforeMigration is not null && !beforeMigration(state))
                     throw new MigrationDeclinedException();
                 before = await backups.BackupAsync(BackupReason.BeforeMigration, cancellationToken);
                 if (!before.Done)

@@ -92,6 +92,13 @@ export interface ScriptSegment {
   readonly spoken: string;
   readonly actualLanguage: string | null;
   readonly source: SegmentSource;
+  /** The subtitle after this one carries on the same sentence: the voice goes on to it as soon as this one is said (3.7). Absent otherwise. */
+  readonly continued?: true;
+  /**
+   * What the voice says from this subtitle to the end of its sentence, as the sentence writes it: a local voice of the product
+   * says it in one go while the subtitles follow (3.7). Present while words of the sentence are still to say after this subtitle.
+   */
+  readonly onward?: string;
 }
 
 /**
@@ -118,11 +125,23 @@ export const scriptFrom = (segments: readonly ScriptSegment[]): Script => ({ lin
 export function segmentsOf(sentence: Sentence): ScriptSegment[] {
   const { actualLanguage, source } = sentence;
   const texts = chunksOf(sentence.text);
-  if (sentence.spoken === undefined) return texts.map((text) => ({ text, spoken: spokenOf(text, sentence.t), actualLanguage, source }));
+  if (sentence.spoken === undefined) {
+    const shown = sentence.text.trim();
+    const places = placesOf(shown, texts);
+    return texts.map((text, index) => ({
+      text, spoken: spokenOf(text, sentence.t), actualLanguage, source,
+      ...(index < texts.length - 1 ? { continued: true as const, onward: spokenOf(shown.slice(places[index]?.start ?? 0), sentence.t) } : {}),
+    }));
+  }
   const whole = sentence.spoken.trim();
   const said = placesOf(whole, chunksOf(whole));
-  const from = (index: number): number => Math.ceil((index * said.length) / texts.length);
-  return texts.map((text, index) => ({ text, spoken: between(whole, said.slice(from(index), from(index + 1))), actualLanguage, source }));
+  // Fewer pieces said than subtitles: the first subtitles are served in a row, none is left empty between two that speak.
+  const from = (index: number): number => (said.length < texts.length ? Math.min(index, said.length) : Math.ceil((index * said.length) / texts.length));
+  return texts.map((text, index) => ({
+    text, spoken: between(whole, said.slice(from(index), from(index + 1))), actualLanguage, source,
+    // The sentence carries on while words of it are still to say after this subtitle.
+    ...(from(index + 1) < said.length ? { continued: true as const, onward: between(whole, said.slice(from(index))) } : {}),
+  }));
 }
 
 /** Where each piece cut from a text stands in it, in their order: its start and its end. */

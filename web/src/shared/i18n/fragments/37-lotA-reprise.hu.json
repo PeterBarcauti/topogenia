@@ -1,0 +1,9 @@
+{
+  "documents": {
+    "map_pile_one": "A térkép képének megtekintése",
+    "map_pile_other": "A térkép {{count}} képének megtekintése",
+    "link": {
+      "already": "Ez a lépés már megjeleníti ezt a képet."
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Previous document of the step",
+      "next": "Next document of the step",
+      "fit": "Whole page",
+      "side": "Switch sides (arrows: move)",
+      "size": "Resize (arrows)",
+      "full": "Full screen",
+      "close": "Close (Esc)",
+      "view": "Image (arrows: move)",
+      "empty": "No document for this step.",
+      "add": "Associate an image…",
+      "failed": "The image could not be read.",
+      "of_map": "image of the map",
+      "held": "document to file"
+    }
+  }
+}

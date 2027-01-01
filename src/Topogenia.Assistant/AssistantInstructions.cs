@@ -126,6 +126,8 @@ public sealed class AssistantInstructions : IAssistantInstructions
             text.Append(practice).Append('\n');
         else
             text.Append("No tile was chosen: choose the form of your reply among the allowed forms.\n");
+        if (ReadsAnImage(prompt))
+            text.Append('\n').Append(Resource("Instructions.create-image.md")).Append('\n');
         if (!prompt.Forms.Contains(AssistantForm.Proposal)
             && prompt.Intent is not (AssistantIntent.Report or AssistantIntent.Summaries or AssistantIntent.Comments or AssistantIntent.Notes))
             text.Append("A proposal is not allowed in this exchange (the person may read the map, not change it): answer, ask or analyse.\n");
@@ -144,6 +146,22 @@ public sealed class AssistantInstructions : IAssistantInstructions
             text.Append(IndicatorsOf(indicators)).Append("\n\n");
         text.Append("<request>\n").Append(prompt.Request).Append("\n</request>");
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Whether the exchange creates a process from an image (3.7, lot D): an image joined to the request or to a former
+    /// request of the conversation, and either the practice « create », or no practice chosen where the person may
+    /// propose and nothing but a creation can be asked: a project yet to create, or a map open without a step. A plain
+    /// rule, the one the page follows to offer the capture of a whiteboard, decided without asking a model; the
+    /// instruction that reads the notes outside the boxes and the signs on the arrows is given then, and only then.
+    /// </summary>
+    public static bool ReadsAnImage(AssistantPrompt prompt)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        static bool Image(AssistantAttachment file) => file.Kind == Application.Assistant.AttachmentKind.Image;
+        var creates = prompt.Intent == AssistantIntent.Create
+            || (prompt.Intent == AssistantIntent.Free && prompt.Forms.Contains(AssistantForm.Proposal) && (prompt.Scope == AssistantScope.NewProject || prompt.EmptyMap));
+        return creates && (prompt.Attachments.Any(Image) || prompt.History.Any(turn => turn.Attachments.Any(Image)));
     }
 
     /// <summary>The line of the languages of an exchange: the language of origin, those configured, the language asked.</summary>

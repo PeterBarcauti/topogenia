@@ -154,6 +154,9 @@ public sealed record AssistantPrompt(
     /// <summary>The files joined to the request (lot 4): a PDF or an image sent as it is, a document as the text the host read.</summary>
     public IReadOnlyList<AssistantAttachment> Attachments { get; init; } = [];
 
+    /// <summary>The map open has no step yet: a request without a practice can only create there, as for a project yet to create (3.7, lot D).</summary>
+    public bool EmptyMap { get; init; }
+
     /// <summary>The language of origin of the project and the languages configured, which a translation takes (ADR 081).</summary>
     public AssistantLanguages? Languages { get; init; }
 

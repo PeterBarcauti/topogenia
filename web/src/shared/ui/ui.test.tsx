@@ -235,6 +235,17 @@ describe('the menu drawn from commands (S-3.5-01, B-2.5-36)', () => {
     expect(menu).toHaveStyle({ left: '40px', top: '60px' });
   });
 
+  it('drawn wider than reckoned, as wide as its longest entry, it goes left as much as its right side leaves the window (lot F of the 3.7)', () => {
+    const drawn = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) {
+      const box = this.getAttribute('role') === 'menu' ? { left: 40, right: window.innerWidth + 26, top: 60, bottom: 200 } : { left: 0, right: 0, top: 0, bottom: 0 };
+      return { ...box, x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top, toJSON: () => ({}) };
+    });
+    open();
+    drawn.mockRestore();
+    // 26 px out on the right: 26 px to the left, its top kept.
+    expect(screen.getByRole('menu', { name: 'Menu de l’étape' })).toHaveStyle({ left: '14px', top: '60px' });
+  });
+
   it('focuses the first item, moves over the disabled ones, runs on Enter and closes', async () => {
     const { onRun, onClose } = open();
     expect(screen.getByRole('menuitem', { name: 'Copier' })).toHaveFocus();

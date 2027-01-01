@@ -12,6 +12,7 @@ using Topogenia.Persistence.Tests.Infrastructure;
 
 namespace Topogenia.Host.Tests.Server;
 
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class ServerStartupTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

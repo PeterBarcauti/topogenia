@@ -120,5 +120,38 @@
         "arrow": "矢印 e3 から e4：矢じりのない線。"
       }
     }
+  },
+  "v37": {
+    "files": {
+      "blank": "shinsei-form-hakushi.png",
+      "filled": "shinsei-form-kinyuzumi.png",
+      "proof": "shomeisho.png",
+      "schedule": "team-yoteihyo.png",
+      "grid": "kyuka-kanrihyo.png",
+      "opinion": "jocho-no-iken.png",
+      "balance": "zannissu-ichiran.png",
+      "board": "workshop-board.png"
+    },
+    "images": {
+      "blank": "申請フォーム（白紙）.png",
+      "filled": "申請フォーム（記入済）.png",
+      "proof": "証明書.png",
+      "schedule": "チーム予定表.png",
+      "grid": "休暇管理表.png",
+      "opinion": "上長の意見.png",
+      "balance": "残日数一覧.png",
+      "board": "ホワイトボード.png"
+    },
+    "photo": {
+      "new_lane": "人事部",
+      "steps": {
+        "open": "申請を開く",
+        "schedule": "予定表を確認する",
+        "balance": "残日数を確認",
+        "decide": "承認または却下",
+        "sign": "意見書に署名",
+        "file": "意見書を保管"
+      }
+    }
   }
 }

@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "步骤的图片",
+      "of": "“{{name}}”的图片",
+      "open": "打开图片“{{image}}”",
+      "link": "关联图片",
+      "link_to": "关联图片到“{{name}}”",
+      "link_this": "将“{{image}}”关联到“{{name}}”",
+      "choice": "步骤中未关联文档的图片",
+      "unlink": "取消“{{image}}”与“{{name}}”的关联",
+      "add": "添加图片",
+      "add_to": "添加图片到“{{name}}”"
+    }
+  }
+}

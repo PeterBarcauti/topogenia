@@ -20,6 +20,7 @@ import { stepLabel } from '../model/mapLayout.ts';
 import { assignCandidates, remainderSize } from '../model/remainder.ts';
 import { assignRemainder, finishFrame, removeRemainder } from '../state/actions/dissolution.ts';
 import { useEditor, useMapLanguage } from '../state/EditorContext.tsx';
+import { RemainderImages } from './RemainderImages.tsx';
 import { RemainderSheet } from './RemainderSheet.tsx';
 
 type MapView = Schema<'MapView'>;
@@ -89,6 +90,7 @@ function RemainderLine({ map, frame, element, onRemove }: { map: MapView; frame:
   return (
     <li className="remainder-line" data-testid={`remainder-${element.kind}-${element.id}`}>
       <span className="remainder-name"><TextShown shown={shown} /><LackMark shown={shown} />{element.detail !== '' && <small>{factSeparator(t)}{element.detail}</small>}</span>
+      {element.kind === 'document' && <RemainderImages map={map} documentId={element.id} />}
       {map.rights.structure && <AssignChoice map={map} frame={frame} element={element} />}
       {map.rights.structure && (
         <button type="button" className="remainder-delete" aria-label={t('frame.delete_named', { name: element.name })} data-testid={`remainder-delete-${element.id}`}

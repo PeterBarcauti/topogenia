@@ -43,6 +43,12 @@ export type CaptureTexts = {
       uncertainties: { word: string; arrow: string };
     };
   };
+  /** What the captures of the 3.7 join and paste: the files of the illustrations of its language (the folder illustrations/), the name each is joined under (the one the strip and the reading window show, written as the language writes a file name), the lane the answer of a photo names and the map does not have, the six steps read on the board. */
+  v37: {
+    files: { blank: string; filled: string; proof: string; schedule: string; grid: string; opinion: string; balance: string; board: string };
+    images: { blank: string; filled: string; proof: string; schedule: string; grid: string; opinion: string; balance: string; board: string };
+    photo: { new_lane: string; steps: { open: string; schedule: string; balance: string; decide: string; sign: string; file: string } };
+  };
   /** The locale of the browser of the captures: the language its dialogs and its date pickers speak. */
   browser_locale: string;
 };

@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Obrázky kroku",
+      "of": "Obrázky dokumentu „{{name}}“",
+      "open": "Otevřít obrázek „{{image}}“",
+      "link": "Propojit obrázek",
+      "link_to": "Propojit obrázek s dokumentem „{{name}}“",
+      "link_this": "Propojit „{{image}}“ s dokumentem „{{name}}“",
+      "choice": "Obrázky kroku bez dokumentu",
+      "unlink": "Zrušit propojení „{{image}}“ s dokumentem „{{name}}“",
+      "add": "Přidat obrázek",
+      "add_to": "Přidat obrázek k dokumentu „{{name}}“"
+    }
+  }
+}

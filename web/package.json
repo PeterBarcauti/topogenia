@@ -1,8 +1,8 @@
 {
   "name": "web",
   "private": true,
-  "version": "3.6.0",
-  "releaseDate": "2026-12-29",
+  "version": "3.7.0",
+  "releaseDate": "2027-01-02",
   "type": "module",
   "scripts": {
     "dev": "vite",

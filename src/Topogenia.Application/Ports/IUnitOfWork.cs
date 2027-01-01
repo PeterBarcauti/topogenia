@@ -21,6 +21,14 @@ public interface IUnitOfWork : IAsyncDisposable
     /// </summary>
     Task<int> LockProjectAsync(Guid projectId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Takes the same lock of the project as <see cref="LockProjectAsync"/> and leaves its structure version where it is,
+    /// which it returns: for a write kept beside the core that changes nothing of the structure (3.7, lot A: the
+    /// thumbnail of an image, a cache no file carries). The unit is serialised with every structure operation of the
+    /// project, and no reader of the version sees a change where there is none.
+    /// </summary>
+    Task<int> HoldProjectAsync(Guid projectId, CancellationToken cancellationToken);
+
     /// <summary>Commits the transaction; the unit cannot be used afterwards.</summary>
     Task CommitAsync(CancellationToken cancellationToken);
 

@@ -1,6 +1,7 @@
 // ApplicationRoleGesturesTests.cs
-// The gestures of the 3.6 one by one with the rights the host holds in operation (3.6, lot 13, E-2): notes, images, sheets, languages, milestones, target states, proposals, the capture of a whiteboard, the settings, the trash, the retention of the audit.
+// The gestures of the 3.6 one by one with the rights the host holds in operation (3.6, lot 13, E-2): notes, images, sheets, languages, milestones, target states, proposals, the capture of a whiteboard, the settings, the trash, the retention of the audit; and the detail of a step filled from a photo (3.7, lot B).
 
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Topogenia.Application.Assistant;
@@ -9,6 +10,7 @@ using Topogenia.Host.Tests.Api;
 using Topogenia.Host.Tests.Exchange;
 using Topogenia.Host.Tests.Infrastructure;
 using Topogenia.Host.Tests.Sheets;
+using Topogenia.Host.Tests.Steps;
 using Topogenia.Persistence.Tests.Infrastructure;
 using static Topogenia.Host.Tests.Milestones.MilestoneCalls;
 
@@ -154,6 +156,50 @@ public sealed class ApplicationRoleGesturesTests(OperationHosts hosts) : IClassF
             var back = (await admin.GetAsync("/api/me")).Ok();
             (await admin.PatchAsync("/api/me", new { language = before }, back.GetProperty("version").GetInt32())).Ok();
             // The settings of a new installation: no connector, which removes the key, and the internal projects alone.
+            (await admin.PutAsync("/api/admin/assistant", new { connector = "none", allowed_classifications = new[] { "internal" } },
+                (await admin.GetAsync("/api/admin/assistant")).Ok().GetProperty("version").GetInt32())).Ok();
+        }
+    }
+
+    /// <summary>
+    /// The four routes of « detail from a photo » and the undo, by the requests the page sends (the record shared with
+    /// the interface): the photo read for a map, the preview, the writing that deletes the former detail, builds the new
+    /// one and keeps the bytes of the photo beside the core, then the undo that brings the former one back.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task A_capture_on_a_map_and_the_filling_of_a_detail_run_under_the_role_of_the_application(EngineKind kind)
+    {
+        var host = await hosts.OfAsync(kind);
+        var project = await ApiProject.CreateAsync(host);
+        using var admin = host.As(Logins.Admin);
+        using var facilitator = project.Facilitator;
+        var step = await StepSheets.StepAsync(project, 0);
+        var (former, _) = await StructureCalls.DetailAsync(project, step);
+        var photo = CapturePhotos.Jpeg(2048, 1536, before: CapturePhotos.Profile());
+        Assert.InRange((await AttachAsync(facilitator, former, CapturePhotos.Png(640, 480))).Status, 200, 201);
+        var gesture = new PhotoDetailGesture(project.RootMapId, step, photo, kind == EngineKind.SqlServer);
+        (await admin.PutAsync("/api/admin/assistant", new { connector = "anthropic", secret = "sk-ant-test-role-0123456789", allowed_classifications = new[] { "internal" } },
+            (await admin.GetAsync("/api/admin/assistant")).Ok().GetProperty("version").GetInt32())).Ok();
+        try
+        {
+            gesture.Served("status", await gesture.SendAsync(facilitator, "status"));
+            host.Services.GetServices<IAssistantConnector>().OfType<TestConnector>().Single(connector => connector.Kind == AssistantConnector.Anthropic).Next(PhotoDetailGesture.Answer);
+            gesture.Stream(await gesture.SendAsync(facilitator, "reading"));
+            // The former detail holds an image: the preview counts it, the writing deletes it with its map.
+            var preview = (await gesture.SendAsync(facilitator, "preview")).Ok();
+            Assert.Equal((1, 1), (preview.GetProperty("replaced").GetProperty("maps").GetInt32(), preview.GetProperty("replaced").GetProperty("images").GetInt32()));
+            gesture["version"] = preview.GetProperty("structure_version").GetInt32().ToString(CultureInfo.InvariantCulture);
+            var detail = Assert.Single((await gesture.SendAsync(facilitator, "writing")).Ok().Ids());
+            var kept = Assert.Single((await facilitator.GetAsync($"/api/maps/{detail}/attachments")).Ok().EnumerateArray());
+            Assert.Equal(photo, (await facilitator.GetAsync($"/api/attachments/{IdOf(kept)}/content")).Bytes);
+
+            gesture.Served("undo", await gesture.SendAsync(facilitator, "undo"));
+            Assert.Single((await facilitator.GetAsync($"/api/maps/{former}/attachments")).Ok().EnumerateArray());
+            (await facilitator.GetAsync($"/api/maps/{detail}")).Refused(404, "INTROUVABLE");
+        }
+        finally
+        {
             (await admin.PutAsync("/api/admin/assistant", new { connector = "none", allowed_classifications = new[] { "internal" } },
                 (await admin.GetAsync("/api/admin/assistant")).Ok().GetProperty("version").GetInt32())).Ok();
         }

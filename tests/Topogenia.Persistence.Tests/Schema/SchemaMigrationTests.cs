@@ -3,6 +3,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Topogenia.Application.Ports;
@@ -67,7 +68,7 @@ public sealed class SchemaMigrationTests
         Assert.All(history, entry => Assert.Equal(SchemaMigrations.ApplicationVersion, entry.ApplicationVersion));
         Assert.All(history, entry => Assert.Equal(FixedClock.Time, entry.AppliedAt));
         Assert.Equal(Fingerprints.OfLines(await DescribeAsync(database)), history[^1].SchemaFingerprint);
-        Assert.Equal("3.6.0", SchemaMigrations.ApplicationVersion);
+        Assert.Equal("3.7.0", SchemaMigrations.ApplicationVersion);
     }
 
     [Theory]
@@ -127,7 +128,13 @@ public sealed class SchemaMigrationTests
 
     /// <summary>
     /// Every embedded migration source is sealed (no provisional marker left in its header or summary) and keeps the exact
-    /// SHA-256 fingerprint published with its release, so that touching a sealed migration fails the suite at once.
+    /// SHA-256 fingerprint published with its release, so that touching a sealed migration fails the suite at once. The
+    /// migrations of the 3.5 and before, then the one of the 3.6, are found by the name of `CoreReopening`, not by their
+    /// rank from the end: the migration written after it (3.7, lot A: `AttachmentLinks`) is sealed once both engines have
+    /// run it, and its fingerprint is frozen here (<see cref="SealedAttachmentLinks"/>). Nothing in the source of a
+    /// migration says that it is still open, so the test would stay green were a seal forgotten: while the sources bore
+    /// the version of the 3.6 the migration was admitted open, and the version was the net (review of A.2, m2). They
+    /// bear the one of the 3.7: the fingerprint of each engine is asked without any condition, a missing one fails.
     /// </summary>
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
@@ -152,9 +159,23 @@ public sealed class SchemaMigrationTests
         var (before36, coreReopening) = kind == EngineKind.SqlServer
             ? ("79f2b0d221016175fca93b5f7660f1584f84a672725ec14fb9909b9ea6d69907", "5b900814db5ccd2011602fc0ec82c78d568322a6b8c6d615af873d92e6902c1a")
             : ("a582ba39b174cfc3e9293d34158bb0769d6f761095285779c944834e71b8cb18", "710daf17174f641480d348888a1e49531d1a808301fbab3d5eb1675cb37bdc32");
-        Assert.Equal(before36, Fingerprints.OfLines(known[..^1].Select(id => $"{id}:{sources.FingerprintOf(id)}")));
-        Assert.Equal(coreReopening, sources.FingerprintOf(known[^1]));
+        var reopening = known.IndexOf(Assert.Single(known, id => id.EndsWith("_CoreReopening", StringComparison.Ordinal)));
+        Assert.Equal(before36, Fingerprints.OfLines(known[..reopening].Select(id => $"{id}:{sources.FingerprintOf(id)}")));
+        Assert.Equal(coreReopening, sources.FingerprintOf(known[reopening]));
+        Assert.Equal(["_AttachmentLinks"], known[(reopening + 1)..].Select(id => id[id.IndexOf('_', StringComparison.Ordinal)..]));
+        Assert.Equal(SealedAttachmentLinks.GetValueOrDefault(kind), sources.FingerprintOf(known[reopening + 1]));
     }
+
+    /// <summary>
+    /// The fingerprint of `AttachmentLinks` on each engine, frozen once both engines have run it (SQLite, then the first
+    /// run on SQL Server of the 3.7): from that day neither source changes any more, not even a comment. An engine that
+    /// were missing here fails the test.
+    /// </summary>
+    private static readonly Dictionary<EngineKind, string> SealedAttachmentLinks = new()
+    {
+        [EngineKind.Sqlite] = "ffd6341ea49081004d4e96f18b567b2921a62e354664003a20e700658e21be19",
+        [EngineKind.SqlServer] = "bf4774749ff21853f0cdcb22b4ff69bd581144294ead1852dec7d6b9d8f74f55",
+    };
 
     [Theory]
     [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
@@ -180,6 +201,37 @@ public sealed class SchemaMigrationTests
                 Assert.Contains(" WHERE ", index, StringComparison.Ordinal);
             }
         }
+    }
+
+    /// <summary>
+    /// Every index of the model, unique or not, filtered or not, exists in the database the migrations make, on its table
+    /// and with its uniqueness (review of A.2, m4): the comparison of the two models and the snapshot say what the model
+    /// declares, the guards above what is unique and filtered; an index of a foreign key that a migration forgot
+    /// (`IX_map_attachment_step_id`, `IX_map_attachment_document_id`, 3.7) would be seen by neither.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines.All), MemberType = typeof(Engines))]
+    public async Task Every_index_of_the_model_exists_in_the_migrated_database(EngineKind kind)
+    {
+        await using var database = await TestDatabase.MigratedAsync(kind);
+        var lines = (await DescribeAsync(database)).Select(line => line.Split('|')).ToList();
+        // SQL Server: I|schema.table|index|type|unique|primary key|unique constraint|filter. SQLite: index|name|table|statement.
+        var found = kind == EngineKind.SqlServer
+            ? lines.Where(line => line[0] == "I").Select(line => (Table: line[1], Name: line[2], Unique: line[4] == "True")).ToList()
+            : lines.Where(line => line[0] == "index")
+                .Select(line => (Table: line[2], Name: line[1], Unique: line[3].Contains(" UNIQUE ", StringComparison.Ordinal))).ToList();
+        await using var context = database.Context();
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var schema = model.GetDefaultSchema();
+        var declared = model.GetEntityTypes().SelectMany(entity => entity.GetIndexes().Select(index =>
+            (Table: schema is null ? entity.GetTableName()! : $"{schema}.{entity.GetTableName()}", Name: index.GetDatabaseName()!, index.IsUnique))).ToList();
+
+        Assert.All(declared, index => Assert.Equal(index, Assert.Single(found, line => line.Name == index.Name)));
+        Assert.Contains((Table: Qualified(TableNames.MapAttachment), Name: "IX_map_attachment_step_id", IsUnique: false), declared);
+        Assert.Contains((Table: Qualified(TableNames.MapAttachment), Name: "IX_map_attachment_document_id", IsUnique: false), declared);
+        Assert.True(declared.Count >= 40, $"{declared.Count} indexes read from the model.");
+
+        string Qualified(string table) => schema is null ? table : $"{schema}.{table}";
     }
 
     [Theory]

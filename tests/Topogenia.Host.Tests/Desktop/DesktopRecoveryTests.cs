@@ -140,7 +140,7 @@ public sealed class DesktopRecoveryTests
         "VERIFICATION_FICHIER_A_MIGRER", "VERIFICATION_FICHIER_OUVERT", "USAGE_EXPORT", "USAGE_IMPORT", "COMMANDE_FICHIER_ABSENT", "COMMANDE_FICHIER_OUVERT",
         "COMMANDE_FICHIER_A_MIGRER", "EXPORT_FICHIER_EXISTANT", "IMPORT_FICHIER_INTROUVABLE", "EXPORT_FAIT", "IMPORT_FAIT",
         StartupCodes.ServerModeWithSqlite, StartupCodes.MigrationWithoutBackup, DesktopSettings.InvalidSettings,
-        StartupCodes.MigrationFailed, StartupService.MigrationRunning, StartupService.MigrationQuestion, "MIGRATION_CONFIRMER", "MIGRATION_ANNULER",
+        StartupCodes.MigrationFailed, StartupService.MigrationRunning, StartupService.MigrationQuestion, StartupService.MigrationQuestionUndoEmptied,
         StartupCodes.InvalidAllowedHosts, StartupCodes.MissingConnectionString, "ERREUR_INTERNE",
         "SERVEUR_BASE_PLUS_RECENTE", "SERVEUR_MIGRATION_MODIFIEE", "SERVEUR_SCHEMA_MODIFIE", "SERVEUR_EMPREINTE_ABSENTE",
         "SERVEUR_DROITS_INSUFFISANTS", "SERVEUR_BASE_INACCESSIBLE", global::Topogenia.Host.Server.ServerDatabase.ConnectionRefusedMessage,

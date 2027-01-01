@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Documento anterior da etapa",
+      "next": "Documento seguinte da etapa",
+      "fit": "Página inteira",
+      "side": "Mudar de lado (setas: mover)",
+      "size": "Redimensionar (setas)",
+      "full": "Ecrã inteiro",
+      "close": "Fechar (Esc)",
+      "view": "Imagem (setas: mover)",
+      "empty": "Nenhum documento para esta etapa.",
+      "add": "Associar uma imagem…",
+      "failed": "Não foi possível ler a imagem.",
+      "of_map": "imagem do mapa",
+      "held": "documento por arrumar"
+    }
+  }
+}

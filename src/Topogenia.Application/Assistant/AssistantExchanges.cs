@@ -243,7 +243,7 @@ public sealed class AssistantExchanges(
         var prompt = new AssistantPrompt(intent, context.Scope, forms, context.Schema, context.SchemaFormat, Joined(history, files), context.MapName,
             context.OpenMap, context.Selection, request, stored.Settings.MaxOutputTokens)
         {
-            Attachments = files.Current, Languages = new AssistantLanguages(context.ProjectLanguage, languages.Languages) { Target = target },
+            Attachments = files.Current, EmptyMap = context.EmptyMap, Languages = new AssistantLanguages(context.ProjectLanguage, languages.Languages) { Target = target },
             PainPoints = intent == AssistantIntent.Report ? context.PainPoints : [],
             SummaryMaps = summaries,
             CommentDrafts = intent == AssistantIntent.Comments ? context.CommentTargets : [],

@@ -14,6 +14,13 @@ public static class ProviderFailures
     /// above what the model writes): to lower in the settings.
     /// </summary>
     public const string CeilingRefused = "ceiling_refused";
+
+    /// <summary>
+    /// The provider refuses the account itself, or closes the model to it (an account not verified, disabled or not
+    /// allowed to use the model): neither the key, which it knows, nor the model, which it has. Only the provider opens
+    /// it again; its own sentence is relayed under the name of this code.
+    /// </summary>
+    public const string AccountRefused = "account_refused";
 }
 
 /// <summary>

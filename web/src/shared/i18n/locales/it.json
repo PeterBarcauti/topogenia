@@ -676,7 +676,11 @@
     "ime_typing": "Inserimento con conversione",
     "ime_typing_help": "Quando «Inserimento con conversione» è attivo, una lettera digitata nella fase scelta ne inizia il nome tramite la conversione. Questa impostazione non attiva né disattiva il metodo di input del sistema.",
     "notes": "Note ({{count}})",
-    "notes_help": "Mostra o nasconde le note su questo dispositivo. Non viene eliminato nulla."
+    "notes_help": "Mostra o nasconde le note su questo dispositivo. Non viene eliminato nulla.",
+    "workshop": "Workshop",
+    "documents": "Documenti",
+    "documents_help": "Mostra o nasconde la fascia dei documenti su questo dispositivo. Nulla viene eliminato.",
+    "notes_none": "Nessuna nota su questa mappa."
   },
   "menu": {
     "step": "Menu della fase",
@@ -832,7 +836,10 @@
       "lever_marque": "rimozione del contrassegno «da verificare»",
       "joindre_image": "aggiunta di immagine",
       "retirer_image": "rimozione di immagine",
-      "remplacer_image": "sostituzione di immagine"
+      "remplacer_image": "sostituzione di immagine",
+      "lier_image": "collegamento di un’immagine a una fase",
+      "associer_image": "immagine mostrata anche in un’altra fase",
+      "detailler_photo": "dettaglio compilato da una foto"
     }
   },
   "command": {
@@ -1184,6 +1191,18 @@
       "correct": "Correggere la traduzione: {{text}}",
       "confirm": "Confermare la traduzione: {{text}}",
       "follows_lane": "Segue il nome della corsia, che si traduce sulla mappa."
+    },
+    "images": {
+      "title": "Immagini della fase",
+      "of": "Immagini di «{{name}}»",
+      "open": "Aprire l’immagine «{{image}}»",
+      "link": "Collegare un’immagine",
+      "link_to": "Collegare un’immagine a «{{name}}»",
+      "link_this": "Collegare «{{image}}» a «{{name}}»",
+      "choice": "Immagini della fase senza documento",
+      "unlink": "Scollegare «{{image}}» da «{{name}}»",
+      "add": "Aggiungere un’immagine",
+      "add_to": "Aggiungere un’immagine a «{{name}}»"
     }
   },
   "translations": {
@@ -1472,7 +1491,8 @@
       "other": "Il fornitore ha rifiutato la richiesta.",
       "ceiling_refused": "Il fornitore rifiuta questo limite massimo di risposta: abbassarlo.",
       "invalid_reply": "Il servizio ha risposto, ma non come un modello: verificare il connettore, la porta e il modello.",
-      "declined": "Il modello ha rifiutato di rispondere alla prova."
+      "declined": "Il modello ha rifiutato di rispondere alla prova.",
+      "account_refused": "Il fornitore nega a questo account l’accesso al modello: la questione si risolve con il fornitore, non nelle impostazioni dell’IA."
     },
     "save": "Salvare",
     "saved": "Impostazioni dell’IA salvate.",
@@ -1639,7 +1659,8 @@
         "other": "Lo scambio non è riuscito: riprovare.",
         "ceiling_refused": "Il fornitore rifiuta il limite massimo di risposta delle impostazioni dell’IA: l’amministratore deve abbassarlo.",
         "sheet_unsaved": "Un inserimento nella scheda non è salvato: non viene inviato nulla.",
-        "sheet_lost": "Alcune note di questa scheda non sono state salvate. Riaprire la scheda per verificarle."
+        "sheet_lost": "Alcune note di questa scheda non sono state salvate. Riaprire la scheda per verificarle.",
+        "account_refused": "Il fornitore nega a questo account l’accesso al modello: la questione si risolve con il fornitore, non nelle impostazioni dell’IA."
       },
       "retry": "Riprovare",
       "copy_paste_done_one": "Istruzioni copiate ({{count}} carattere). Incollarle nell’IA scelta, poi incollare qui sotto la sua risposta.",
@@ -1692,7 +1713,8 @@
         "share": "quota di pratiche",
         "headcount": "organico",
         "value_class": "valore per il cliente",
-        "needs_review": "da verificare"
+        "needs_review": "da verificare",
+        "attachment": "immagini"
       },
       "warnings": {
         "step_kept": "{{code}} è dettagliata: resta, con la sua mappa.",
@@ -1728,7 +1750,9 @@
         "detailed": "fase dettagliata",
         "detailed_sheet": "fase dettagliata, la sua scheda non viene ripresa",
         "carried": "Le fasi riprese mantengono la loro scheda e le loro traduzioni, riportate dalla mappa di origine.",
-        "ask_admin": "Solo un amministratore crea un progetto: scaricare il .pmap e trasmetterglielo."
+        "ask_admin": "Solo un amministratore crea un progetto: scaricare il .pmap e trasmetterglielo.",
+        "images_one": "{{count}} immagine",
+        "images_other": "{{count}} immagini"
       },
       "translation": {
         "summary_one": "{{count}} testo tradotto in {{language}}, mostrato sulla mappa.",
@@ -1748,7 +1772,11 @@
       },
       "open_pain_point": "Aprire la scheda in cui compare «{{label}}»",
       "switched_to_copy": "Nessuna IA viene più chiamata: questa richiesta passa al copia e incolla.",
-      "file_read_encoding": "«{{name}}» letto nel campo ({{encoding}})."
+      "file_read_encoding": "«{{name}}» letto nel campo ({{encoding}}).",
+      "capture_offer": {
+        "text": "Foto di una lavagna? L’acquisizione di una lavagna conserva anche le note scritte fuori dalle caselle, sulla mappa di un nuovo progetto.",
+        "open": "Aprire l’acquisizione di una lavagna"
+      }
     },
     "report": {
       "request": "Redigi il rapporto di questa mappa.",
@@ -2203,7 +2231,8 @@
       "detail": "Vedere la mappa di dettaglio",
       "surface": "Tornare alla mappa superiore",
       "comment": "Commento della fase",
-      "comment_flow": "Commento del passaggio di consegne"
+      "comment_flow": "Commento del passaggio di consegne",
+      "document": "Documento della fase"
     },
     "comment": {
       "label": "Commento di presentazione: {{step}}",
@@ -2328,6 +2357,16 @@
       "silent_other": "{{count}} frasi non saranno lette ad alta voce.",
       "detail": "Alcune frasi non saranno lette ad alta voce: il loro testo mescola due lingue, un commento non ha una riga nella lingua mostrata, oppure questa postazione non ha una voce per la loro lingua. Il sottotitolo resterà visibile.",
       "mark": "Questa frase non viene letta ad alta voce."
+    },
+    "document": {
+      "none": "Questa fase non ha documenti.",
+      "region": "Documenti della fase {{code}} {{label}}",
+      "previous": "Documento precedente",
+      "next": "Documento successivo",
+      "close": "Chiudere il documento",
+      "position": "{{current}} di {{total}}",
+      "loading": "Lettura dell’immagine…",
+      "failed": "Impossibile leggere l’immagine."
     }
   },
   "bpmn": {
@@ -2411,7 +2450,9 @@
     "alone_note": "Senza una sola fase scelta (altrimenti il tasto inizia il suo nome)",
     "type_key": "una lettera",
     "search_keys": "Nella ricerca: successivo; con Maiusc, precedente; Esc chiude",
-    "saved_shared": "Salvare un progetto collegato nel suo file; altrimenti ricordare che tutto è salvato"
+    "saved_shared": "Salvare un progetto collegato nel suo file; altrimenti ricordare che tutto è salvato",
+    "notes": "Mostrare o nascondere le note",
+    "documents": "Mostrare o nascondere i documenti"
   },
   "search": {
     "command_help": "Cercare nel progetto",
@@ -2510,7 +2551,17 @@
     "progress": "Avanzamento",
     "too_many_maps_below": "Più di {{max}} mappe: aprire una mappa di dettaglio più in basso, poi scegliere «{{scope}}».",
     "too_many_pages_top": "Più di {{max}} pagine: deselezionare le schede.",
-    "rules_annex": "Allegato: regole citate"
+    "rules_annex": "Allegato: regole citate",
+    "with_documents": "Con i documenti",
+    "documents": "Documenti",
+    "documents_of": "Documenti · {{map}}",
+    "fact_step": "Fase",
+    "fact_image": "Immagine",
+    "fact_document": "Documento",
+    "map_image": "Immagine della mappa",
+    "held_image": "Immagine di un documento da sistemare",
+    "image_unreadable": "Immagine illeggibile: non è stato possibile scriverla in questo PDF.",
+    "reading_image": "Immagine {{index}} di {{total}}"
   },
   "rules": {
     "status": {
@@ -2795,7 +2846,7 @@
     "webm_fallback": "La codifica MP4 (H.264) non è disponibile su questo computer: il video sarà salvato come WebM (.webm).",
     "unsupported": "Questo browser non offre alcun codificatore video compatibile.",
     "failed": "La generazione del video è stata interrotta da un errore del codificatore.",
-    "progress": "Generazione in corso: {{percent}} % ({{current}} / {{total}} immagini)",
+    "progress": "Generazione in corso: {{percent}}% ({{current}} / {{total}} immagini)",
     "voice": {
       "label": "Con la voce",
       "hint": "Voce di Windows scelta per la presentazione: {{name}}.",
@@ -3077,6 +3128,22 @@
         "model_no_images": "Il modello configurato non legge le immagini: sceglierne un altro nelle impostazioni dell’IA.",
         "next": "Non è stato creato nulla: riprovare oppure usare copia e incolla qui sotto."
       }
+    },
+    "quality": {
+      "title": "La lettura può essere meno precisa. È comunque possibile inviare.",
+      "small": "Foto {{number}} piccola: avvicinarsi alla lavagna.",
+      "dark": "Foto {{number}} scura: illuminare la lavagna.",
+      "blurred": "Foto {{number}} sfocata: tenere fermo il dispositivo."
+    },
+    "brief": {
+      "help": "Fino a {{max}} foto della stessa lavagna (JPEG, PNG o WebP), ridotte su questo computer. Nulla viene inviato prima di «Invia».",
+      "details": "Cosa viene inviato di una foto",
+      "closed": {
+        "no_provider": "Nessun fornitore di IA è configurato (impostazioni dell’IA).",
+        "no_images": "Il fornitore di IA configurato non legge le immagini.",
+        "classification_refused": "Le impostazioni dell’IA non consentono l’invio di un progetto «{{classification}}»."
+      },
+      "paste_help": "Copiare le istruzioni, fornirle con la foto all’IA scelta, quindi incollare la risposta. La foto viene inviata a tale IA; $t(app.name) non invia nulla."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "Nessuna immagine allegata a questa mappa.",
     "kinds": {
       "photo": "Foto",
-      "diagram": "Schema"
+      "diagram": "Schema",
+      "document": "Documento"
     },
     "join": {
       "photo": "Allegare una foto…",
@@ -3186,5 +3254,97 @@
     "menu_map": "Salvare la mappa aperta (.pmap)…",
     "short_project": "Scaricare (.pmap)…",
     "short_map": "Salvare come .pmap…"
+  },
+  "documents": {
+    "strip": "Documenti delle fasi",
+    "title": "Documenti",
+    "count_one": "{{count}} immagine",
+    "count_other": "{{count}} immagini",
+    "thumb": "{{name}}, fase {{code}} {{label}}",
+    "thumb_map": "{{name}}, immagine della mappa",
+    "thumb_held": "{{name}}, documento da sistemare",
+    "pile_one": "Vedere l’immagine della colonna",
+    "pile_other": "Vedere le {{count}} immagini della colonna",
+    "map_lot": "Immagini della mappa",
+    "tray": "Immagini della colonna",
+    "reading": {
+      "previous": "Documento precedente della fase",
+      "next": "Documento successivo della fase",
+      "fit": "Pagina intera",
+      "side": "Cambiare lato (frecce: spostare)",
+      "size": "Ridimensionare (frecce)",
+      "full": "Schermo intero",
+      "close": "Chiudere (Esc)",
+      "view": "Immagine (frecce: spostare)",
+      "empty": "Nessun documento per questa fase.",
+      "add": "Associare un’immagine…",
+      "failed": "Impossibile leggere l’immagine.",
+      "of_map": "immagine della mappa",
+      "held": "documento da sistemare"
+    },
+    "link": {
+      "associate": "Associare un’immagine…",
+      "menu": "Immagine «{{name}}»",
+      "open": "Aprire",
+      "move": "Cambiare fase…",
+      "to_step": "Associare a una fase…",
+      "also": "Anche a un’altra fase…",
+      "document": "Collegare al documento «{{name}}»",
+      "no_document": "Scollegare dal documento",
+      "detach": "Staccare dalla fase",
+      "remove": "Rimuovere l’immagine",
+      "add": "Associare un’immagine a {{code}}",
+      "add_column": "Associare un’immagine a una fase della colonna",
+      "file": "Immagine da associare",
+      "titles": {
+        "choose": "Associare un’immagine",
+        "files": "Associare l’immagine trascinata",
+        "move": "Cambiare fase",
+        "also": "Associare anche a un’altra fase"
+      },
+      "step": "Fase",
+      "step_hint": "Codice o numero: 8, E008",
+      "confirm": "Associare",
+      "unknown": "Nessuna fase con questo codice.",
+      "without_content": "Questa fase non può portare immagini.",
+      "screenshot": "Screenshot",
+      "done": {
+        "associated_one": "Immagine associata a {{code}}.",
+        "associated_other": "{{count}} immagini associate a {{code}}.",
+        "moved": "Immagine spostata sotto {{code}}.",
+        "also": "Immagine associata anche a {{code}}.",
+        "document": "Immagine collegata al documento.",
+        "no_document": "Immagine scollegata dal documento.",
+        "detached": "Immagine staccata dalla sua fase.",
+        "removed": "Immagine rimossa."
+      },
+      "stale": "La mappa è cambiata nel frattempo ed è appena stata riletta. Ripetere l’azione.",
+      "gone": "Questa fase non è più sulla mappa.",
+      "already": "Questa fase mostra già questa immagine."
+    },
+    "map_pile_one": "Vedere l’immagine della mappa",
+    "map_pile_other": "Vedere le {{count}} immagini della mappa"
+  },
+  "photo_detail": {
+    "button": "Dettagliare da una foto",
+    "reason": {
+      "no_step": "Selezionare una sola fase dettagliabile.",
+      "max_depth": "Livello massimo raggiunto: questa fase non può essere dettagliata.",
+      "frame_open": "Completare prima il riquadro aperto su questo dettaglio."
+    },
+    "title": "Dettaglio di «{{label}}» da una foto",
+    "warning": "La lettura di una foto può sbagliare. Rileggere l’anteprima prima di scrivere.",
+    "target": "Fase: {{code}} · {{label}}",
+    "lanes": "Corsie",
+    "lane_matched": "{{name}}: corsia «{{matched}}» della mappa",
+    "lane_new": "{{name}}: nuova corsia",
+    "lane_review": "da verificare",
+    "replaced": "Il dettaglio attuale verrà sostituito. Fasi: {{steps}} · Mappe: {{maps}} · Note: {{notes}} · Immagini: {{images}}. Ctrl+Z lo ripristina, dalla mappa della fase.",
+    "keep_photo_one": "Conservare la foto con il dettaglio",
+    "keep_photo_other": "Conservare le foto con il dettaglio",
+    "photo_refused": "Deselezionare la casella per compilare il dettaglio senza la foto.",
+    "fill": "Compilare il dettaglio",
+    "replace": "Sostituire il dettaglio",
+    "done": "Dettaglio compilato. Fasi: {{steps}}. Per annullare: risalire alla mappa della fase ({{up}}), poi {{undo}}."
   }
 }

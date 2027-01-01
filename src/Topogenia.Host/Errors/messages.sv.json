@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Den här kartan har redan {max} anteckningar. Ta bort en för att lägga till en ny.",
   "NOTES_PROJET_LIMITE": "Det här projektet har redan {max} anteckningar. Ta bort en för att lägga till en ny.",
   "PIECE_TROP_GROSSE": "Bilagan är större än 10 MB. Välj en mindre bild.",
-  "PIECES_LIMITE": "Det här projektet har redan 20 bilagor. Ta bort en för att bifoga en ny.",
+  "PIECES_LIMITE": "Det här projektet har redan {max} bilagor. Ta bort en för att bifoga en ny.",
   "PIECES_VOLUME": "Projektets bilagor skulle bli större än 60 MB, milstolparna inräknade. Välj en mindre bild. En borttagen bilaga behåller sitt utrymme tills den rensas automatiskt.",
   "PIECE_FORMAT": "Bilagan måste vara en PNG-, JPEG- eller WebP-bild. Välj en fil i ett av dessa format.",
   "JALON_ILLISIBLE": "Innehållet i den här milstolpen kan inte läsas igen: det kan ha skadats. De andra milstolparna går fortfarande att använda.",

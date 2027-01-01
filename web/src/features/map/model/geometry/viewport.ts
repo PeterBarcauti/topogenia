@@ -16,19 +16,28 @@ export interface Extent {
   readonly height: number;
 }
 
+/** What a window over the canvas covers of its screen (3.7, lot A): its left up to `left`, its right from `right` pixels before its end. */
+export interface Covered {
+  readonly left: number;
+  readonly right: number;
+}
+
+export const UNCOVERED: Covered = { left: 0, right: 0 };
+
 /**
  * The view bounded to the map, as Visio and Lucidchart hook lanes: the first lane never goes down under the top margin
  * (B-2.2-04); the view goes up past the last lane only when the map is taller than the screen (B-2.2-05); never left of
  * the column 0 (B-2.2-06); right, up to the end of the map, free columns included (B-2.2-07). The zoom is kept (B-2.2-08).
- * A screen not measured yet (0 × 0) leaves the view as it is.
+ * A screen not measured yet (0 × 0) leaves the view as it is. What a window covers of the screen moves the bounds of its
+ * side, so that the first column and the last one can stand beside it (3.7, lot A).
  */
-export function boundView(view: View, map: Extent, screen: Extent): View {
+export function boundView(view: View, map: Extent, screen: Extent, covered: Covered = UNCOVERED): View {
   if (screen.width <= 0 || screen.height <= 0) return view;
   const { zoom } = view;
   const yMax = TOP_MARGIN;
   const yMin = Math.min(yMax, screen.height - map.height * zoom - BOTTOM_MARGIN);
-  const xMax = INITIAL_VIEW.x;
-  const xMin = Math.min(xMax, screen.width - map.width * zoom - RIGHT_MARGIN);
+  const xMax = Math.max(INITIAL_VIEW.x, covered.left);
+  const xMin = Math.min(xMax, screen.width - covered.right - map.width * zoom - RIGHT_MARGIN);
   return { x: Math.min(xMax, Math.max(xMin, view.x)), y: Math.min(yMax, Math.max(yMin, view.y)), zoom };
 }
 

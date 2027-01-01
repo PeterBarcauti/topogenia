@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Diese Karte hat bereits {max} Notizen. Löschen Sie eine, um eine weitere hinzuzufügen.",
   "NOTES_PROJET_LIMITE": "Dieses Projekt hat bereits {max} Notizen. Löschen Sie eine, um eine weitere hinzuzufügen.",
   "PIECE_TROP_GROSSE": "Der Anhang überschreitet 10 MB. Wählen Sie ein kleineres Bild.",
-  "PIECES_LIMITE": "Dieses Projekt hat bereits 20 Anhänge. Entfernen Sie einen, um einen weiteren anzuhängen.",
+  "PIECES_LIMITE": "Dieses Projekt hat bereits {max} Anhänge. Entfernen Sie einen, um einen weiteren anzuhängen.",
   "PIECES_VOLUME": "Die Anhänge dieses Projekts würden 60 MB überschreiten, Meilensteine eingeschlossen. Wählen Sie ein kleineres Bild. Ein entfernter Anhang belegt seinen Platz bis zur automatischen endgültigen Löschung.",
   "PIECE_FORMAT": "Der Anhang muss ein PNG-, JPEG- oder WebP-Bild sein. Wählen Sie eine Datei in einem dieser Formate.",
   "JALON_ILLISIBLE": "Der Inhalt dieses Meilensteins kann nicht erneut gelesen werden: er ist möglicherweise beschädigt. Die anderen Meilensteine bleiben verwendbar.",

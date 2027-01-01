@@ -167,6 +167,25 @@ a.document-name { color: var(--accent-strong); }
 /* The action plan of the pain point (Makigami M7): the action on its line, who and when side by side. */
 .action-plan { display: flex; flex-direction: column; gap: 6px; }
 .action-plan .two { gap: 8px; }
+/* 3.7, lot A: the images of a document under its line and those of the step apart; a thumbnail is a button 24 px wide at least (WCAG 2.5.8), the one the reading window shows ringed */
+.document-images { display: flex; flex-direction: column; gap: 6px; }
+.sheet-step-images { display: flex; flex-direction: column; gap: 6px; }
+.sheet-step-images strong { font-size: 12px; }
+.sheet-image-list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.sheet-image-list li { display: flex; align-items: flex-end; gap: 2px; }
+.sheet-thumb { display: block; min-width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: var(--radius-small); background: none; cursor: pointer; }
+.sheet-thumb img, .sheet-thumb-blank { display: block; border: 1px solid var(--field-border); border-radius: 3px; background: var(--bg-app); box-shadow: var(--shadow-step); object-fit: cover; object-position: top; }
+.sheet-thumb:hover img { border-color: var(--accent); box-shadow: var(--shadow-raised); }
+/* the mark of the image read is an outline of the picture: kept in the forced colours of the system, and beside the focus of its button */
+.sheet-thumb[aria-current="true"] img { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+.sheet-thumb:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
+/* forced colours of the system: the thumbnail read is ringed in the colour of a choice, outside its picture, the focus further out */
+@media (forced-colors: active) {
+  .sheet-thumb[aria-current="true"] img { outline: 2px solid Highlight; outline-offset: 2px; }
+  .sheet-thumb:focus-visible { outline-offset: 5px; }
+}
+.sheet-thumb[aria-disabled="true"], .sheet-image-unlink[aria-disabled="true"], .document-images .add-line[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.sheet-image-choice { padding: 8px; border: 1px dashed var(--field-border); border-radius: var(--radius-ui); }
 .document-form { margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius-ui); }
 .document-form legend { padding: 0 4px; font-size: 12px; font-weight: 600; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }

@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "文書を含める",
+    "documents": "文書",
+    "documents_of": "文書・{{map}}",
+    "fact_step": "ステップ",
+    "fact_image": "画像",
+    "fact_document": "文書",
+    "map_image": "マップの画像",
+    "held_image": "整理待ちの文書の画像",
+    "image_unreadable": "画像を読み込めないため、この PDF に書き込めませんでした。",
+    "reading_image": "画像 {{index}} / {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "ステップの文書"
+    },
+    "document": {
+      "none": "このステップに文書はありません。",
+      "region": "ステップ {{code}} {{label}} の文書",
+      "previous": "前の文書",
+      "next": "次の文書",
+      "close": "文書を閉じる",
+      "position": "{{current}}／{{total}}",
+      "loading": "画像を読み込み中…",
+      "failed": "画像を読み込めませんでした。"
+    }
+  }
+}

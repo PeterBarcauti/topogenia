@@ -179,10 +179,28 @@ public sealed class ApiHost : IAsyncDisposable
     /// <summary>The name of the server mode in the tests, its only allowed host: the clients call it in HTTPS (spec 5.3).</summary>
     public const string ServerHost = "topogenia.test";
 
+    /// <summary>
+    /// How long one call of a test is given, in place of the hundred seconds a client gives by itself: a call runs many
+    /// statements, each given the two minutes of the test bases, and may hold a wait (<see cref="ReadRace.Patience"/>);
+    /// under the whole suite on a loaded machine it ended before any of them was slow. It bounds a call that never
+    /// answers: a call that answers is not slowed.
+    /// </summary>
+    public static readonly TimeSpan CallTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// The client, given <see cref="CallTimeout"/> for each of its calls: every client that calls a host goes through here,
+    /// those of the factories below and those a test makes by itself (a real server, a raw client of the test server).
+    /// </summary>
+    public static HttpClient Patient(HttpClient client)
+    {
+        client.Timeout = CallTimeout;
+        return client;
+    }
+
     /// <summary>A client authenticated as <paramref name="login"/>, or anonymous when it is null.</summary>
     public ApiClient As(string? login)
     {
-        var client = factory.CreateClient();
+        var client = Patient(factory.CreateClient());
         if (login is not null)
             client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
         return new ApiClient(client);
@@ -195,7 +213,7 @@ public sealed class ApiHost : IAsyncDisposable
     /// </summary>
     public ApiClient Unbuffered(string login)
     {
-        var client = new HttpClient(factory.Server.CreateHandler()) { BaseAddress = factory.ClientOptions.BaseAddress };
+        var client = Patient(new HttpClient(factory.Server.CreateHandler()) { BaseAddress = factory.ClientOptions.BaseAddress });
         client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
         return new ApiClient(client);
     }
@@ -208,7 +226,7 @@ public sealed class ApiHost : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(work);
         await using var variant = VariantOf(services);
-        var client = variant.CreateClient();
+        var client = Patient(variant.CreateClient());
         client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
         using var api = new ApiClient(client);
         await work(api);
@@ -225,7 +243,7 @@ public sealed class ApiHost : IAsyncDisposable
         await using var variant = VariantOf(services);
         await work(login =>
         {
-            var client = variant.CreateClient();
+            var client = Patient(variant.CreateClient());
             if (login is not null)
                 client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
             return new ApiClient(client);
@@ -243,7 +261,7 @@ public sealed class ApiHost : IAsyncDisposable
         await using var variant = VariantOf(services);
         await work(login =>
         {
-            var client = new HttpClient(variant.Server.CreateHandler()) { BaseAddress = factory.ClientOptions.BaseAddress };
+            var client = Patient(new HttpClient(variant.Server.CreateHandler()) { BaseAddress = factory.ClientOptions.BaseAddress });
             client.DefaultRequestHeaders.Add(TestAuthentication.Header, login);
             return new ApiClient(client);
         });

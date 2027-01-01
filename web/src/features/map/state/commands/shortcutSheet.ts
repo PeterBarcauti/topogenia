@@ -82,9 +82,17 @@ export const SHORTCUT_SHEET: readonly SheetSection[] = [
       { ids: ['move.Left', 'move.Right', 'move.Up', 'move.Down'], label: 'shortcuts.move_selection' },
       keys('command'),
       keys('note.add'),
+      keys('image.associate'),
     ],
   },
-  { id: 'display', lines: [keys('ribbon'), { ids: ['bpmn'], label: 'bpmn.toolbar' }, keys('assistant')] },
+  {
+    id: 'display',
+    lines: [
+      keys('ribbon'), { ids: ['bpmn'], label: 'bpmn.toolbar' }, keys('assistant'),
+      { ids: ['notes'], label: 'shortcuts.notes', keys: ['N'], note: 'shortcuts.alone_note' },
+      { ids: ['documents'], label: 'shortcuts.documents', keys: ['D'], note: 'shortcuts.alone_note' },
+    ],
+  },
   { id: 'present', lines: [keys('present'), keys('present.from')] },
   {
     id: 'help',

@@ -1,0 +1,29 @@
+{
+  "project_pdf": {
+    "with_documents": "Με τα έγγραφα",
+    "documents": "Έγγραφα",
+    "documents_of": "Έγγραφα · {{map}}",
+    "fact_step": "Βήμα",
+    "fact_image": "Εικόνα",
+    "fact_document": "Έγγραφο",
+    "map_image": "Εικόνα του χάρτη",
+    "held_image": "Εικόνα εγγράφου προς ταξινόμηση",
+    "image_unreadable": "Μη αναγνώσιμη εικόνα: δεν ήταν δυνατό να γραφτεί σε αυτό το PDF.",
+    "reading_image": "Εικόνα {{index}} από {{total}}"
+  },
+  "presenter": {
+    "bar": {
+      "document": "Έγγραφο του βήματος"
+    },
+    "document": {
+      "none": "Αυτό το βήμα δεν έχει έγγραφο.",
+      "region": "Έγγραφα του βήματος {{code}} {{label}}",
+      "previous": "Προηγούμενο έγγραφο",
+      "next": "Επόμενο έγγραφο",
+      "close": "Κλείσιμο του εγγράφου",
+      "position": "{{current}} από {{total}}",
+      "loading": "Ανάγνωση της εικόνας…",
+      "failed": "Δεν ήταν δυνατή η ανάγνωση της εικόνας."
+    }
+  }
+}

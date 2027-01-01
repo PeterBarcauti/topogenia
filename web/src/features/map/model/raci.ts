@@ -36,6 +36,22 @@ const ROLES: readonly RaciRole[] = ['A', 'S', 'C', 'I'];
 export const raciLetters = (map: Pick<MapView, 'raci_letters'>): RaciRole[] =>
   [...new Set(map.raci_letters.toUpperCase())].filter((letter): letter is RaciRole => (ROLES as readonly string[]).includes(letter));
 
+/**
+ * The letters a table of the map explains or lists besides the R (3.7, E.4): those of its setting, in their order, and
+ * any letter its steps carry without it (a map read from a file, a setting changed since), put before the first letter
+ * of the setting that follows it in A, S, C, I, else last. A letter shown in a cell is never left without its name.
+ */
+export function raciLettersShown(map: Pick<MapView, 'raci_letters'>, carried: Iterable<RaciLetter | ''>): RaciRole[] {
+  const letters = raciLetters(map);
+  const present = new Set<string>(carried);
+  for (const role of ROLES) {
+    if (letters.includes(role) || !present.has(role)) continue;
+    const next = letters.findIndex((letter) => ROLES.indexOf(letter) > ROLES.indexOf(role));
+    letters.splice(next === -1 ? letters.length : next, 0, role);
+  }
+  return letters;
+}
+
 /** A badge under a step: a role and the name of its lane. */
 export interface RaciBadge {
   readonly role: RaciRole;

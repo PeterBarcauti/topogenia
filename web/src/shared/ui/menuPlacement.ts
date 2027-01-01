@@ -1,5 +1,5 @@
 // menuPlacement.ts
-// Where a menu stands so that it stays in the window: 240 px wide, rows of 34 px for the reckoning, as the 1.x placed it (B-2.4-01); a menu of the header under its button, scrolling when it is higher than the room under it.
+// Where a menu stands so that it stays in the window: 240 px wide, rows of 34 px for the reckoning, as the 1.x placed it (B-2.4-01); drawn higher or wider than reckoned, moved as much; a menu of the header under its button, scrolling when it is higher than the room under it.
 
 /** The width of a menu and the height of a row, the values of `--menu-width` and `--menu-row-height` (spec 9.5). */
 export const MENU_WIDTH = 240;
@@ -16,6 +16,15 @@ const TOP_GAP = 8;
 export function fitInWindow(drawn: { readonly top: number; readonly bottom: number; readonly height: number }, windowHeight: number): number | null {
   if (drawn.bottom <= windowHeight - TOP_GAP) return null;
   return Math.max(TOP_GAP, windowHeight - drawn.height - TOP_GAP);
+}
+
+/**
+ * The left of a menu drawn whose right side leaves the window (a menu as wide as its longest entry, wider than reckoned):
+ * moved left as much, never past the left side; null when it stays as it is.
+ */
+export function fitAcross(drawn: { readonly right: number; readonly width: number }, windowWidth: number): number | null {
+  if (drawn.right <= windowWidth) return null;
+  return Math.max(0, windowWidth - drawn.width);
 }
 
 /**

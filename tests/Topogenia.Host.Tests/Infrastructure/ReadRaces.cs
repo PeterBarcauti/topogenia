@@ -26,8 +26,11 @@ namespace Topogenia.Host.Tests.Infrastructure;
 /// </summary>
 public sealed class ReadRace(string table, Guid? about, Func<Task> meanwhile) : DbCommandInterceptor
 {
-    /// <summary>How long a writing kept waiting is given: far longer than any writing takes on a loaded machine.</summary>
-    public static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+    /// <summary>
+    /// How long a writing kept waiting is given: far longer than any writing takes on a loaded machine, and longer than
+    /// one statement of the test bases may take (two minutes), so that it never ends before a statement it waits for.
+    /// </summary>
+    public static readonly TimeSpan Patience = TimeSpan.FromMinutes(3);
 
     private DbDataReader? reading;
     private int met;

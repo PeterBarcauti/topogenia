@@ -63,7 +63,7 @@ test('the map, its ribbon, its menus, its command bar, its sheet and its RACI (S
   await openSheetOf(page, 'ACC-E002');
   await expect(page.getByTestId('sheet-panel')).toBeVisible();
   await expectAccessible(page, 'sheet panel');
-  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 600 } });
+  await page.locator('.react-flow__pane').click({ position: { x: 700, y: 350 } });
   await page.getByTestId('ribbon-raci').click();
   await stepOf(page, 'ACC-E002').click();
   await expect(page.getByTestId('raci-panel')).toBeVisible();

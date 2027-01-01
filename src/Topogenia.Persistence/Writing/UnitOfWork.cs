@@ -52,6 +52,22 @@ public sealed class UnitOfWork : IUnitOfWork
         return await project.Select(record => record.StructureVersion).SingleAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// The lock without the move: the row of the project is written with the value it has, which takes the same write
+    /// lock on it until the commit as <see cref="LockProjectAsync"/> does.
+    /// </summary>
+    public async Task<int> HoldProjectAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        var context = OpenContext();
+        var project = context.Set<Project>().Where(record => record.Id == projectId);
+        var held = await Translated(() => project.ExecuteUpdateAsync(
+            row => row.SetProperty(record => record.StructureVersion, record => record.StructureVersion), cancellationToken));
+        if (held == 0)
+            throw DomainException.NotFound();
+        session.LockedProjects.Add(projectId);
+        return await project.Select(record => record.StructureVersion).SingleAsync(cancellationToken);
+    }
+
     public async Task CommitAsync(CancellationToken cancellationToken)
     {
         var transaction = session.Transaction ?? throw new InvalidOperationException("No unit of work is open on this session.");

@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Do {{max}} zdjęć tej samej tablicy (JPEG, PNG lub WebP), zmniejszanych na tym komputerze. Nic nie jest wysyłane przed kliknięciem „Wyślij”.",
+      "details": "Co jest wysyłane ze zdjęcia",
+      "closed": {
+        "no_provider": "Nie skonfigurowano dostawcy AI (ustawienia AI).",
+        "no_images": "Skonfigurowany dostawca AI nie odczytuje obrazów.",
+        "classification_refused": "Ustawienia AI nie zezwalają na wysłanie projektu o klasyfikacji „{{classification}}”."
+      },
+      "paste_help": "Skopiuj prompt, przekaż go ze zdjęciem wybranej AI, a następnie wklej jej odpowiedź. Zdjęcie trafia do tej AI; aplikacja $t(app.name) niczego nie wysyła."
+    }
+  }
+}

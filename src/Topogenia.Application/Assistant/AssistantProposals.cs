@@ -17,13 +17,17 @@ namespace Topogenia.Application.Assistant;
 
 /// <summary>
 /// A change of the preview as the panel lists it: kind, code, text, what becomes of it, the fields changed; for an object
-/// removed, what goes with it (`raci`, `sheet`, `note`, `presentation_comment`, `flow_presentation_comment`); `kept` with the
+/// removed, what goes with it (`raci`, `sheet`, `note`, `attachment`, `presentation_comment`, `flow_presentation_comment`); `kept` with the
 /// field `sheet` for a step that keeps its sheet in the place of the one proposed (<see cref="ProposalTrial"/>).
 /// </summary>
 public sealed record ProposalChangeView(string Kind, string? Code, Guid? Id, string Text, string Action, IReadOnlyList<string> Fields);
 
 /// <summary>A step of the scope that a new project would not carry: its code, label, whether it is detailed and has a sheet.</summary>
-public sealed record ProposalLossView(string Code, string Label, bool Detailed, bool HasSheet);
+public sealed record ProposalLossView(string Code, string Label, bool Detailed, bool HasSheet)
+{
+    /// <summary>The number of images linked to the step (3.7, lot A, cadrage R7), which the new project would not carry either.</summary>
+    public int Attachments { get; init; }
+}
 
 /// <summary>
 /// A text a translation by the assistant writes (ADR 083): its kind (`project`, `lane`, `step`, `flow`, since the 3.6 the
@@ -56,7 +60,7 @@ public sealed record ProposalPreviewView(IReadOnlyList<ProposalChangeView> Chang
             [.. plan.Changes.Where(change => change.Action != PlanAction.Kept || change.Fields.Count > 0)
                 .Select(change => new ProposalChangeView(change.Kind, change.Code, change.Id, change.Text, Codes.Of(change.Action), change.Fields))],
             plan.Warnings, plan.StructureVersion, plan.IsEmpty, Codes.Of(plan.Mode), plan.Reasons,
-            [.. plan.Missing.Select(loss => new ProposalLossView(loss.Code, loss.Label, loss.Detailed, loss.HasSheet))]);
+            [.. plan.Missing.Select(loss => new ProposalLossView(loss.Code, loss.Label, loss.Detailed, loss.HasSheet) { Attachments = loss.Attachments })]);
     }
 }
 

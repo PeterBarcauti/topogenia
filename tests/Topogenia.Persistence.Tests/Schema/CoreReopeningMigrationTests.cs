@@ -23,7 +23,8 @@ namespace Topogenia.Persistence.Tests.Schema;
 /// gone from its table deleted). No actor of the graph bears the name of its lane, so no translation is added either: those
 /// the migration gives are the matter of <see cref="FollowingActorsMigrationTests"/>. A real database of the 3.5 is
 /// migrated and read the same way by <see cref="ReleasedDatabaseUpgradeTests"/> (procedure of `docs/modele-donnees.md`,
-/// section 7.7).
+/// section 7.7). The migration of the reopening is found by its name, not by its rank from the end: the versions after the
+/// 3.6 write their own migrations after it (<see cref="LastOfThe35"/>), and a database of the 3.5 is migrated through all.
 /// </summary>
 public sealed class CoreReopeningMigrationTests
 {
@@ -45,9 +46,7 @@ public sealed class CoreReopeningMigrationTests
             context.AddRange([.. graph.Records, orphan, trashed]);
             await context.SaveChangesAsync(Token);
         }
-        var known = await KnownAsync(database);
-        Assert.EndsWith(Migration, known[^1], StringComparison.Ordinal);
-        await DownToAsync(database, known[^2]);
+        await DownToAsync(database, LastOfThe35(await KnownAsync(database)));
         await UseAsync(database);
         var before = await TableDump.ReadAsync(database, Token);
         Assert.Equal(2, before[TableNames.OperationLog].Rows.Count);
@@ -109,7 +108,8 @@ public sealed class CoreReopeningMigrationTests
         ArgumentNullException.ThrowIfNull(database);
         await using var context = database.Engine.CreateMigrationContext();
         var known = context.Database.GetMigrations().ToList();
-        var ofThe35 = known[..^1];
+        var reopening = IndexOfTheReopening(known);
+        var ofThe35 = known[..reopening];
         Assert.EndsWith("_ProjectMilestones", ofThe35[^1], StringComparison.Ordinal);
         await context.Database.OpenConnectionAsync(Token);
         var connection = context.Database.GetDbConnection();
@@ -121,10 +121,22 @@ public sealed class CoreReopeningMigrationTests
             new DatabaseSchema(applied, history, current), MigrationTransactions.OutsideTransaction(context)));
 
         Assert.Equal(SchemaCodes.NewerDatabase, refusal.Code);
-        Assert.Equal(known[^1], refusal.Migration);
+        // The first migration the post does not know, in the order of the identifiers: the one of the 3.6, whatever came after it.
+        Assert.Equal(known[reopening], refusal.Migration);
         Assert.Equal(SchemaStatus.UpToDate, SchemaVerification.Verify(known, new MigrationSources(database.Engine.MigrationsAssembly),
             new DatabaseSchema(applied, history, current), MigrationTransactions.OutsideTransaction(context)).Status);
     }
+
+    /// <summary>The rank of the migration of the reopening of the core among the migrations a provider knows, in their order.</summary>
+    internal static int IndexOfTheReopening(IReadOnlyList<string> known)
+    {
+        ArgumentNullException.ThrowIfNull(known);
+        var reopening = Assert.Single(known, id => id.EndsWith(Migration, StringComparison.Ordinal));
+        return known.ToList().IndexOf(reopening);
+    }
+
+    /// <summary>The last migration of the 3.5, the one before the reopening of the core: where a database of the 3.5 stands.</summary>
+    internal static string LastOfThe35(IReadOnlyList<string> known) => known[IndexOfTheReopening(known) - 1];
 
     private static async Task<List<string>> KnownAsync(TestDatabase database)
     {
@@ -164,7 +176,7 @@ public sealed class CoreReopeningMigrationTests
         Assert.Equal(await DescribeAsync(fresh), await DescribeAsync(database));
     }
 
-    private static async Task<List<string>> DescribeAsync(TestDatabase database)
+    internal static async Task<List<string>> DescribeAsync(TestDatabase database)
     {
         await using var context = database.Context();
         await context.Database.OpenConnectionAsync(Token);

@@ -5,7 +5,7 @@ import type { Schema } from '../../../api/client.ts';
 import { pointOn, traceOf } from '../presenter/model/route.ts';
 import { STEP_HEIGHT, TOP_MARGIN } from './geometry/constants.ts';
 import type { Point, Rect } from './geometry/grid.ts';
-import type { RoutedFlow } from './geometry/routing/model.ts';
+import { isGateway, type RoutedFlow } from './geometry/routing/model.ts';
 import type { MapLayout } from './mapLayout.ts';
 import { grown, groundOf, isDrawn, linesOf, roomOf, type Ground } from './noteGround.ts';
 
@@ -106,6 +106,16 @@ export const flowMiddle = (route: RoutedFlow): Point => pointOn(traceOf(route), 
 export function flowMark(route: RoutedFlow): Point {
   const { label } = route;
   return label === null ? flowMiddle(route) : { x: label.x + label.width / 2, y: label.y - MARK_RADIUS };
+}
+
+/**
+ * The middle of the mark « to check » of a step: on its right, the warning of the layout on its left, for the seven forms,
+ * so that neither hides the other nor takes its pointer. The upper right corner of a card, right of its badges. A gateway
+ * writes its code above its box and its warning on the upper left side of its diamond: its mark stands on the middle of
+ * the upper right side, off its code whatever its length (3.7, E.3).
+ */
+export function stepMark(type: Schema<'StepView'>['type'], box: Rect): Point {
+  return isGateway({ type }) ? { x: box.x + (3 * box.width) / 4, y: box.y + box.height / 4 } : { x: box.x + box.width, y: box.y };
 }
 
 /** Where the notes of a step are counted from, its centre; those of a flow, the middle of its line. Null for an object not drawn. */

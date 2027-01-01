@@ -20,6 +20,7 @@ namespace Topogenia.Persistence.Tests.Schema;
 /// `ApplicationViewDefinition`) the account sees them, and the start refuses each one as a changed schema; once the change
 /// is undone, the database is accepted again.
 /// </summary>
+[Trait(SqlServerOnly.Trait, SqlServerOnly.MigrationChain)]
 public sealed class AppAccountCatalogTests(MigratedDatabases databases) : IClassFixture<MigratedDatabases>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

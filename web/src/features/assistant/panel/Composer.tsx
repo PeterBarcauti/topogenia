@@ -1,7 +1,7 @@
 // Composer.tsx
-// The field of the request of the panel of the assistant: four lines shown at once, growing with the text up to twelve then scrolling, its icons to join files, copy, paste, read a text file (its encoding named when it is not UTF-8, ADR 149) and clear, the chip of the practice chosen, the pills of the files joined, the files dropped or pasted, Enter to send (spec 3.0 section 3.4, wishes of the owner of the product of 30/10/2026, lot 4).
+// The field of the request of the panel of the assistant: four lines shown at once, growing with the text up to twelve then scrolling, its icons to join files, copy, paste, read a text file (its encoding named when it is not UTF-8, ADR 149) and clear, the chip of the practice chosen, the pills of the files joined, the files dropped or pasted, the offer of the capture of a whiteboard when an image is joined to a creation (3.7, lot D), Enter to send (spec 3.0 section 3.4, wishes of the owner of the product of 30/10/2026, lot 4).
 
-import { useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type RefObject } from 'react';
 import { ArrowUp, ClipboardPaste, Copy, Eraser, FileText, Square, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore, type StoreApi } from 'zustand';
@@ -9,7 +9,9 @@ import { Icon } from '../../../shared/ui/Icon.tsx';
 import { decodeText, UTF8 } from '../../../shared/text/decodeText.ts';
 import { notify } from '../../../shared/ui/toasts.ts';
 import { AttachButton, CopyPasteHint, FilePills, pastedFiles, useFileDrop, useFileJoin } from './Attachments.tsx';
-import { REQUEST_MAX, type AssistantState } from './assistantStore.ts';
+import { REQUEST_MAX, threadFiles, type AssistantState } from './assistantStore.ts';
+import { CaptureOffer } from './CaptureOffer.tsx';
+import { CaptureDialog } from '../../project/files/CaptureDialog.tsx';
 import { copyText } from '../../../shared/ui/clipboard.ts';
 
 /** The lines shown at once and the most shown before the field scrolls. */
@@ -110,15 +112,21 @@ export interface ComposerProps {
   readonly onClose?: () => void;
   /** The identifier of what describes the field: what the AI receives of the people (CONF-02); none by default. */
   readonly describedBy?: string | undefined;
+  /** The person may create a project here: an image joined to « create » offers the capture of a whiteboard (3.7, lot D). */
+  readonly capture?: boolean;
+  /** Nothing but a creation can be asked here (a project yet to create, a map without a step): the offer needs no tile chosen. */
+  readonly creates?: boolean;
 }
 
-export function Composer({ store, disabled = false, placeholder, onClose, describedBy }: ComposerProps) {
+export function Composer({ store, disabled = false, placeholder, onClose, describedBy, capture = false, creates = false }: ComposerProps) {
   const { t } = useTranslation();
   const draft = useStore(store, (state) => state.draft);
   const intent = useStore(store, (state) => state.intent);
   const running = useStore(store, (state) => state.running);
   const files = useStore(store, (state) => state.files);
+  const history = useStore(store, (state) => state.history);
   const copying = useStore(store, (state) => state.mode === 'copy_paste');
+  const [captured, setCaptured] = useState<File[] | null>(null);
   const field = useGrowingField(draft);
   const chooser = useRef<HTMLInputElement>(null);
   const tools = useFieldTools(store, field);
@@ -137,6 +145,7 @@ export function Composer({ store, disabled = false, placeholder, onClose, descri
     }
   };
   return (
+    <>
     <div className={`composer${running ? ' is-running' : ''}${drop.over ? ' is-dropping' : ''}`} data-testid="assistant-composer"
       onDragOver={drop.onDragOver} onDragLeave={drop.onDragLeave} onDrop={drop.onDrop}>
       {drop.over && <div className="composer-drop" data-testid="assistant-drop" aria-hidden="true">{t('assistant.panel.files.drop')}</div>}
@@ -152,6 +161,7 @@ export function Composer({ store, disabled = false, placeholder, onClose, descri
       )}
       <FilePills files={files} onRemove={(id) => { store.getState().removeFile(id); }} />
       {copying && <CopyPasteHint files={files} />}
+      {capture && <CaptureOffer intent={intent} files={threadFiles({ history, files })} creates={creates} disabled={disabled || running} onOpen={setCaptured} />}
       <textarea ref={field} className="composer-field" data-testid="assistant-field" rows={COMPOSER_LINES.min} value={draft} maxLength={REQUEST_MAX}
         placeholder={placeholder} aria-label={t('assistant.panel.field')} aria-describedby={describedBy} disabled={disabled} spellCheck
         onChange={(event) => { store.getState().setDraft(event.target.value); }} onKeyDown={keyDown} onPaste={pastedFiles(join)} />
@@ -173,5 +183,8 @@ export function Composer({ store, disabled = false, placeholder, onClose, descri
               disabled={disabled || draft.trim() === ''} onClick={send}><Icon icon={ArrowUp} size={18} /></button>}
       </div>
     </div>
+    {/* Beside the field, not in it: a file dropped on the capture is not joined to the request. */}
+    {captured !== null && <CaptureDialog photos={captured} onClose={() => { setCaptured(null); }} />}
+    </>
   );
 }

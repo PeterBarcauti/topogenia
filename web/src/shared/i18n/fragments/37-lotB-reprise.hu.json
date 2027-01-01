@@ -1,0 +1,14 @@
+{
+  "capture": {
+    "brief": {
+      "help": "Legfeljebb {{max}} fénykép ugyanarról a tábláról (JPEG, PNG vagy WebP), ezen a számítógépen lekicsinyítve. A „Küldés” megnyomásáig semmi sem távozik.",
+      "details": "Mi távozik egy fényképből",
+      "closed": {
+        "no_provider": "Nincs beállítva MI-szolgáltató (MI-beállítások).",
+        "no_images": "A beállított MI-szolgáltató nem olvas képeket.",
+        "classification_refused": "Az MI-beállítások nem engedélyezik „{{classification}}” besorolású projekt küldését."
+      },
+      "paste_help": "Másolja ki az utasítást, adja át a fényképpel a választott MI-nek, majd illessze be a válaszát. A fénykép ehhez az MI-hez kerül; a $t(app.name) semmit sem küld."
+    }
+  }
+}

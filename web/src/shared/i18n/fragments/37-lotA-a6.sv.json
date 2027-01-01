@@ -1,0 +1,47 @@
+{
+  "ribbon": {
+    "workshop": "Workshop",
+    "documents": "Dokument",
+    "documents_help": "Visar eller döljer dokumentremsan på den här enheten. Inget tas bort.",
+    "notes_none": "Ingen anteckning på den här kartan."
+  },
+  "documents": {
+    "strip": "Stegens dokument",
+    "title": "Dokument",
+    "count_one": "{{count}} bild",
+    "count_other": "{{count}} bilder",
+    "thumb": "{{name}}, steg {{code}} {{label}}",
+    "thumb_map": "{{name}}, kartans bild",
+    "thumb_held": "{{name}}, dokument att placera",
+    "pile_one": "Visa kolumnens bild",
+    "pile_other": "Visa kolumnens {{count}} bilder",
+    "map_lot": "Kartans bilder",
+    "tray": "Kolumnens bilder"
+  },
+  "attachments": {
+    "kinds": {
+      "document": "Dokument"
+    }
+  },
+  "history": {
+    "actions": {
+      "lier_image": "koppling av en bild till ett steg",
+      "associer_image": "bild som visas även vid ett annat steg"
+    }
+  },
+  "assistant": {
+    "panel": {
+      "change_fields": {
+        "attachment": "bilder"
+      },
+      "new_project": {
+        "images_one": "{{count}} bild",
+        "images_other": "{{count}} bilder"
+      }
+    }
+  },
+  "shortcuts": {
+    "notes": "Visa eller dölja anteckningarna",
+    "documents": "Visa eller dölja dokumenten"
+  }
+}

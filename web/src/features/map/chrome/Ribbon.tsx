@@ -11,6 +11,7 @@ import { useShortcutLabel } from '../../../shared/ui/useShortcutLabel.ts';
 import { bpmnView } from '../bpmn/bpmnState.ts';
 import { ribbonGroups } from '../state/commands/mapCommands.ts';
 import { runMapCommand, useCommandContext, useEditor, useMapState } from '../state/EditorContext.tsx';
+import { PhotoButton } from './PhotoButton.tsx';
 
 /** The button that folds or unfolds the ribbon, its name and its shortcut in its tooltip (AR-90). */
 function FoldButton({ folded }: { folded: boolean }) {
@@ -85,7 +86,7 @@ export function Ribbon() {
       </div>
     );
   return (
-    <Toolbar label="ribbon.name" testId="ribbon" groups={ribbonGroups(context, bpmn)} end={<><PresentButton /><AssistantButton /><FoldButton folded={false} /></>}
+    <Toolbar label="ribbon.name" testId="ribbon" groups={ribbonGroups(context, bpmn)} end={<><PhotoButton /><PresentButton /><AssistantButton /><FoldButton folded={false} /></>}
       onRun={(id) => {
         runMapCommand(editor, id);
       }} />

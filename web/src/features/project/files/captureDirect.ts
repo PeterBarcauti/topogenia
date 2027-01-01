@@ -1,15 +1,39 @@
 // captureDirect.ts
 // The direct way of the capture of a whiteboard: whether the AI provider of the settings reads a photo (asked of the host of the product when the dialog opens), the photos chosen and made ready in the page, their sending to that provider through the host as one stream of JSON lines, stopped by the person or by a silence too long, and the answer of the model given back as a text to read like one pasted. The page itself calls nothing but its host (capture directe, lot 13).
 
+import i18next from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 import type { Schema } from '../../../api/client.ts';
 import { isApiError } from '../../../api/errors.ts';
-import { send, sendStream } from '../../../api/request.ts';
+import { send, sendStream, type RequestParts } from '../../../api/request.ts';
+import { sentences } from '../../../shared/i18n/assembly.ts';
 import { messageOf } from '../../../shared/i18n/errorMessage.ts';
+import { CLASSIFICATIONS } from '../classification.ts';
+import { faultsOf } from './fileFaults.ts';
 import { base64Of, prepareImage, type ImageEnv, type PhotoRefusal, type PhotoSize } from './captureImage.ts';
+import { photoFaults, type QualityFault } from './photoQuality.ts';
 import type { Sending } from './useSending.ts';
 
 const ROUTE = '/api/assistant/capture';
+
+/** The same two routes for a map open (3.7, lot B): the photo read to detail a step of it, judged by the role in its project and by the classification of that project. */
+const MAP_ROUTE = '/api/maps/{id}/assistant/capture';
+
+/** Where a reading is asked from a map: the map shown, and the step the answer will detail, which the host judges before anything leaves. */
+export interface DirectPlace {
+  readonly mapId: string;
+  readonly stepId: string;
+}
+
+/** The route of a place and the values of its path: the capture of a new project without a place. */
+const routeOf = (place: DirectPlace | undefined): { readonly route: string; readonly parts: Pick<RequestParts, 'path'> } =>
+  (place === undefined ? { route: ROUTE, parts: {} } : { route: MAP_ROUTE, parts: { path: { id: place.mapId } } });
+
+/** Asks the state of the direct way: the one of the map of a place, the one of a new project without a place. */
+function askStatus(place: DirectPlace | undefined, signal: AbortSignal): Promise<unknown> {
+  const { route, parts } = routeOf(place);
+  return send('get', route, { ...parts, signal });
+}
 
 /** The longest silence of the stream, in milliseconds: the host writes a line every two seconds, so a stream silent that long is cut on the way. */
 export const SILENCE_MAX = 60_000;
@@ -17,7 +41,8 @@ export const SILENCE_MAX = 60_000;
 /**
  * The state of the direct way as the host gives it (`GET /api/assistant/capture`), every part read (`statusOf`):
  * `reason` says why the way is closed (`no_provider`, `no_images`, `classification_refused`), null when it is open;
- * `via_server` that the host runs in server mode, the photos going through it before they go to the provider.
+ * `via_server` that the host runs in server mode, the photos going through it before they go to the provider;
+ * `classification` the one of the project of the map, null for a project yet to create (3.7, lot B).
  */
 export type DirectStatus = Readonly<Required<Schema<'AssistantCaptureStatusView'>>>;
 
@@ -26,6 +51,8 @@ export interface Photo extends PhotoSize {
   readonly id: number;
   readonly blob: Blob;
   readonly url: string | null;
+  /** What may spoil its reading, measured in the page: told before the sending, which it never holds. */
+  readonly faults: readonly QualityFault[];
 }
 
 /** A file refused, by its name; `too_many` names none, `too_heavy` is a photo written heavier than the provider takes. */
@@ -58,9 +85,12 @@ export function statusOf(reply: unknown): DirectStatus {
   return {
     available: read.available === true, reason: text(read.reason), connector: text(read.connector) ?? 'none', model: text(read.model), region: text(read.region),
     max_images: count(read.max_images), image_bytes: count(read.image_bytes), total_bytes: count(read.total_bytes), max_output_tokens: count(read.max_output_tokens),
-    via_server: read.via_server === true,
+    via_server: read.via_server === true, classification: CLASSIFICATIONS.find((level) => level === read.classification) ?? null,
   };
 }
+
+/** A refusal of the host in its own words: its message, then the faults of a file it lists, each as the host writes it. */
+const saidBy = (failure: unknown): string => sentences([messageOf(failure), ...faultsOf(failure).map((fault) => fault.message)], i18next.t);
 
 const aborted = (): DOMException => new DOMException('Aborted', 'AbortError');
 
@@ -71,7 +101,7 @@ type Outcome = { readonly text: string } | DirectFailure;
  * One sending: the photos in base64 to the host, its stream read line by line. Ends at once when the person stops it,
  * whatever the request does then, and after {@link SILENCE_MAX} without a line; both abort the request itself.
  */
-export async function sendPhotos(photos: readonly Photo[], control: AbortController, onProgress: (progress: DirectProgress) => void): Promise<Outcome> {
+export async function sendPhotos(photos: readonly Photo[], control: AbortController, onProgress: (progress: DirectProgress) => void, place?: DirectPlace): Promise<Outcome> {
   // A neutral name, by the rank of the photo and the format it was written in: never the name of the file chosen.
   const files = await Promise.all(photos.map(async (photo, index) => ({ name: `photo-${String(index + 1)}.jpg`, data: await base64Of(photo.blob) })));
   // Kept in an object: what the lines and the watch write is read after the stream, where a variable would be thought unchanged.
@@ -98,13 +128,16 @@ export async function sendPhotos(photos: readonly Photo[], control: AbortControl
   });
   heard();
   try {
-    await Promise.race([sendStream(ROUTE, { body: { files }, signal: control.signal }, onLine), stopped]);
+    const { route, parts } = routeOf(place);
+    // From a map the step comes first, as the host reads it: it is judged before the photos are.
+    const body = place === undefined ? { files } : { step_id: place.stepId, files };
+    await Promise.race([sendStream(route, { ...parts, body, signal: control.signal }, onLine), stopped]);
     // A stream that ends without its reply nor its failure was cut on the way.
     return heardSoFar.outcome ?? { code: 'other', message: null, detail: null };
   } catch (failure) {
     if (heardSoFar.silent) return { code: 'unreachable', message: null, detail: null };
     if (control.signal.aborted) return { code: 'cancelled', message: null, detail: null };
-    return { code: isApiError(failure) ? null : 'other', message: isApiError(failure) ? messageOf(failure) : null, detail: null };
+    return { code: isApiError(failure) ? null : 'other', message: isApiError(failure) ? saidBy(failure) : null, detail: null };
   } finally {
     clearTimeout(watch);
   }
@@ -142,16 +175,19 @@ Promise<{ readonly taken: Photo[]; readonly refusal: FileRefusal | null }> {
     if ('refusal' in result) return { taken, refusal: { kind: result.refusal, name: file.name } };
     // A photo written again heavier than the host takes is refused here, as the host would refuse it.
     if (status.image_bytes > 0 && result.blob.size > status.image_bytes) return { taken, refusal: { kind: 'too_heavy', name: file.name } };
-    taken.push({ id: nextId(), blob: result.blob, width: result.width, height: result.height, url: urlOf(result.blob) });
+    taken.push({ id: nextId(), blob: result.blob, width: result.width, height: result.height, url: urlOf(result.blob), faults: await photoFaults(result, env) });
   }
   return { taken, refusal: null };
 }
 
 /**
  * The direct way of a dialog: its state asked once, the photos chosen, the sending held by the dialog (`sending`), whose
- * answer goes to `onReply`. A dialog taken away stops its sending and frees its photos.
+ * answer goes to `onReply` with the photos it was read from, as they were sent: what the person chooses or takes away
+ * afterwards is not what the answer says. A dialog taken away stops its sending and frees its photos. `place` is the
+ * map and the step of a reading asked from a map; without it, the capture of a new project.
  */
-export function useCaptureDirect(sending: Sending, onReply: (answer: string) => void, env?: ImageEnv): Direct {
+export function useCaptureDirect(sending: Sending, onReply: (answer: string, photos: readonly Photo[]) => void, env?: ImageEnv, place?: DirectPlace): Direct {
+  const { mapId, stepId }: Partial<DirectPlace> = place ?? {};
   const [status, setStatus] = useState<DirectStatus | null>(null);
   const [closed, setClosed] = useState<string | null>(null);
   const [photos, setPhotos] = useState<readonly Photo[]>([]);
@@ -167,7 +203,7 @@ export function useCaptureDirect(sending: Sending, onReply: (answer: string) => 
   useEffect(() => {
     alive.current = true;
     const asked = new AbortController();
-    send('get', ROUTE, { signal: asked.signal }).then(
+    askStatus(mapId === undefined || stepId === undefined ? undefined : { mapId, stepId }, asked.signal).then(
       (reply) => { setStatus(statusOf(reply)); },
       (refused: unknown) => {
         if (!asked.signal.aborted) setClosed(messageOf(refused));
@@ -179,7 +215,7 @@ export function useCaptureDirect(sending: Sending, onReply: (answer: string) => 
       running.current?.abort();
       kept.current.forEach(forget);
     };
-  }, []);
+  }, [mapId, stepId]);
 
   const keep = (next: readonly Photo[]) => {
     kept.current = next;
@@ -215,11 +251,11 @@ export function useCaptureDirect(sending: Sending, onReply: (answer: string) => 
     setProgress({ phase: 'waiting', characters: 0, seconds: 0 });
     await sending.send(() => sendPhotos(sent, control, (told) => {
       if (alive.current) setProgress(told);
-    }), (outcome) => {
+    }, place), (outcome) => {
       setProgress(null);
       if ('text' in outcome) {
         setReceived(true);
-        onReply(outcome.text);
+        onReply(outcome.text, sent);
       } else setFailure(outcome);
     }, () => {
       setProgress(null);

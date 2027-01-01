@@ -1,0 +1,29 @@
+{
+  "photo_detail": {
+    "button": "Fotoğraftan ayrıntılandır",
+    "reason": {
+      "no_step": "Ayrıntılandırılabilecek tek bir adım seçin.",
+      "max_depth": "En yüksek seviyeye ulaşıldı: bu adım ayrıntılandırılamaz.",
+      "frame_open": "Önce bu ayrıntıda açık olan çerçeveyi tamamlayın."
+    },
+    "title": "Fotoğraftan “{{label}}” ayrıntısı",
+    "warning": "Fotoğraftan okuma hata yapabilir. Yazmadan önce önizlemeyi kontrol edin.",
+    "target": "Adım: {{code}} · {{label}}",
+    "lanes": "Kulvarlar",
+    "lane_matched": "{{name}}: haritanın “{{matched}}” kulvarı",
+    "lane_new": "{{name}}: yeni kulvar",
+    "lane_review": "kontrol edilecek",
+    "replaced": "Mevcut ayrıntı değiştirilecek. Adımlar: {{steps}} · Haritalar: {{maps}} · Notlar: {{notes}} · Görseller: {{images}}. Adımın haritasından Ctrl+Z ile geri alınır.",
+    "keep_photo_one": "Fotoğrafı ayrıntıyla birlikte tut",
+    "keep_photo_other": "Fotoğrafları ayrıntıyla birlikte tut",
+    "photo_refused": "Ayrıntıyı fotoğraf olmadan doldurmak için kutunun işaretini kaldırın.",
+    "fill": "Ayrıntıyı doldur",
+    "replace": "Ayrıntıyı değiştir",
+    "done": "Ayrıntı dolduruldu. Adımlar: {{steps}}. Geri almak için: adımın haritasına çıkın ({{up}}), ardından {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "fotoğraftan doldurulan ayrıntı"
+    }
+  }
+}

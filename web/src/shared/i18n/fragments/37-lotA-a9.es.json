@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "images": {
+      "title": "Imágenes del paso",
+      "of": "Imágenes de «{{name}}»",
+      "open": "Abrir la imagen «{{image}}»",
+      "link": "Vincular una imagen",
+      "link_to": "Vincular una imagen a «{{name}}»",
+      "link_this": "Vincular «{{image}}» a «{{name}}»",
+      "choice": "Imágenes del paso sin documento",
+      "unlink": "Desvincular «{{image}}» de «{{name}}»",
+      "add": "Añadir una imagen",
+      "add_to": "Añadir una imagen a «{{name}}»"
+    }
+  }
+}

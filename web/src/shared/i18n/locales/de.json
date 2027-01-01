@@ -676,7 +676,11 @@
     "ime_typing": "Eingabe mit Konvertierung",
     "ime_typing_help": "Wenn „Eingabe mit Konvertierung“ eingeschaltet ist, beginnt ein im gewählten Schritt getippter Buchstabe seinen Namen über die Konvertierung. Diese Einstellung schaltet die Eingabemethode des Systems weder ein noch aus.",
     "notes": "Notizen ({{count}})",
-    "notes_help": "Blendet die Notizen auf diesem Gerät ein oder aus. Es wird nichts gelöscht."
+    "notes_help": "Blendet die Notizen auf diesem Gerät ein oder aus. Es wird nichts gelöscht.",
+    "workshop": "Workshop",
+    "documents": "Dokumente",
+    "documents_help": "Blendet die Dokumentenleiste auf diesem Gerät ein oder aus. Nichts wird gelöscht.",
+    "notes_none": "Keine Notiz auf dieser Karte."
   },
   "menu": {
     "step": "Menü des Schritts",
@@ -832,7 +836,10 @@
       "lever_marque": "Entfernen der Markierung „zu prüfen“",
       "joindre_image": "Neues Bild",
       "retirer_image": "Entfernen eines Bildes",
-      "remplacer_image": "Ersetzen eines Bildes"
+      "remplacer_image": "Ersetzen eines Bildes",
+      "lier_image": "Verknüpfung eines Bildes mit einem Schritt",
+      "associer_image": "Bild auch bei einem weiteren Schritt angezeigt",
+      "detailler_photo": "Detaillierung vom Foto ausgefüllt"
     }
   },
   "command": {
@@ -1184,6 +1191,18 @@
       "correct": "Übersetzung korrigieren: {{text}}",
       "confirm": "Übersetzung bestätigen: {{text}}",
       "follows_lane": "Folgt dem Namen der Bahn, der auf der Karte übersetzt wird."
+    },
+    "images": {
+      "title": "Bilder des Schritts",
+      "of": "Bilder von „{{name}}“",
+      "open": "Bild „{{image}}“ öffnen",
+      "link": "Bild verknüpfen",
+      "link_to": "Bild mit „{{name}}“ verknüpfen",
+      "link_this": "„{{image}}“ mit „{{name}}“ verknüpfen",
+      "choice": "Bilder des Schritts ohne Dokument",
+      "unlink": "Verknüpfung von „{{image}}“ mit „{{name}}“ aufheben",
+      "add": "Bild hinzufügen",
+      "add_to": "Bild zu „{{name}}“ hinzufügen"
     }
   },
   "translations": {
@@ -1472,7 +1491,8 @@
       "other": "Der Anbieter hat die Anfrage abgelehnt.",
       "ceiling_refused": "Der Anbieter lehnt diese Obergrenze der Antwort ab: Senken Sie sie.",
       "invalid_reply": "Der Dienst hat geantwortet, aber nicht wie ein Modell: Konnektor, Port und Modell prüfen.",
-      "declined": "Das Modell hat die Antwort auf den Test abgelehnt."
+      "declined": "Das Modell hat die Antwort auf den Test abgelehnt.",
+      "account_refused": "Der Anbieter verweigert diesem Konto den Zugriff auf das Modell: Das ist beim Anbieter zu klären, nicht in den KI-Einstellungen."
     },
     "save": "Speichern",
     "saved": "KI-Einstellungen gespeichert.",
@@ -1639,7 +1659,8 @@
         "other": "Der Austausch ist fehlgeschlagen: Versuchen Sie es erneut.",
         "ceiling_refused": "Der Anbieter lehnt die Obergrenze der Antwort aus den KI-Einstellungen ab: Der Administrator muss sie senken.",
         "sheet_unsaved": "Eine Eingabe im Steckbrief ist nicht gespeichert: Nichts wird gesendet.",
-        "sheet_lost": "Einige Notizen dieses Steckbriefs wurden nicht gespeichert. Öffnen Sie den Steckbrief erneut, um sie zu prüfen."
+        "sheet_lost": "Einige Notizen dieses Steckbriefs wurden nicht gespeichert. Öffnen Sie den Steckbrief erneut, um sie zu prüfen.",
+        "account_refused": "Der Anbieter verweigert diesem Konto den Zugriff auf das Modell: Das ist beim Anbieter zu klären, nicht in den KI-Einstellungen."
       },
       "retry": "Erneut versuchen",
       "copy_paste_done_one": "Prompt kopiert ({{count}} Zeichen). Fügen Sie ihn in Ihre KI ein und fügen Sie dann deren Antwort unten ein.",
@@ -1692,7 +1713,8 @@
         "share": "Anteil der Vorgänge",
         "headcount": "Mitarbeiterzahl",
         "value_class": "Wert für den Kunden",
-        "needs_review": "zu prüfen"
+        "needs_review": "zu prüfen",
+        "attachment": "Bilder"
       },
       "warnings": {
         "step_kept": "{{code}} ist detailliert: Der Schritt bleibt mit seiner Karte erhalten.",
@@ -1728,7 +1750,9 @@
         "detailed": "detaillierter Schritt",
         "detailed_sheet": "detaillierter Schritt, sein Steckbrief wird nicht übernommen",
         "carried": "Die übernommenen Schritte behalten ihren Steckbrief und ihre Übersetzungen aus der ursprünglichen Karte.",
-        "ask_admin": "Nur ein Administrator kann ein Projekt erstellen: Laden Sie die .pmap herunter und übergeben Sie sie einem Administrator."
+        "ask_admin": "Nur ein Administrator kann ein Projekt erstellen: Laden Sie die .pmap herunter und übergeben Sie sie einem Administrator.",
+        "images_one": "{{count}} Bild",
+        "images_other": "{{count}} Bilder"
       },
       "translation": {
         "summary_one": "{{count}} Text auf {{language}} übersetzt, auf der Karte angezeigt.",
@@ -1748,7 +1772,11 @@
       },
       "open_pain_point": "Steckbrief öffnen, auf dem „{{label}}“ steht",
       "switched_to_copy": "Es wird keine KI mehr aufgerufen: Diese Anfrage läuft über Kopieren und Einfügen.",
-      "file_read_encoding": "„{{name}}“ in das Feld eingelesen ({{encoding}})."
+      "file_read_encoding": "„{{name}}“ in das Feld eingelesen ({{encoding}}).",
+      "capture_offer": {
+        "text": "Foto einer Tafel? Die Tafelerfassung behält auch die Notizen außerhalb der Kästen, auf der Karte eines neuen Projekts.",
+        "open": "Tafelerfassung öffnen"
+      }
     },
     "report": {
       "request": "Verfasse den Bericht dieser Karte.",
@@ -2203,7 +2231,8 @@
       "detail": "Detailkarte zeigen",
       "surface": "Zurück zur übergeordneten Karte",
       "comment": "Kommentar zum Schritt",
-      "comment_flow": "Kommentar zur Übergabe"
+      "comment_flow": "Kommentar zur Übergabe",
+      "document": "Dokument des Schritts"
     },
     "comment": {
       "label": "Präsentationskommentar: {{step}}",
@@ -2328,6 +2357,16 @@
       "silent_other": "{{count}} Sätze werden nicht vorgelesen.",
       "detail": "Einige Sätze werden nicht vorgelesen: Ihr Text mischt zwei Sprachen, ein Kommentar hat keine Zeile in der angezeigten Sprache, oder dieser PC hat keine Stimme für ihre Sprache. Der Untertitel bleibt eingeblendet.",
       "mark": "Dieser Satz wird nicht vorgelesen."
+    },
+    "document": {
+      "none": "Dieser Schritt hat kein Dokument.",
+      "region": "Dokumente des Schritts {{code}} {{label}}",
+      "previous": "Vorheriges Dokument",
+      "next": "Nächstes Dokument",
+      "close": "Dokument schließen",
+      "position": "{{current}} von {{total}}",
+      "loading": "Bild wird gelesen…",
+      "failed": "Das Bild konnte nicht gelesen werden."
     }
   },
   "bpmn": {
@@ -2411,7 +2450,9 @@
     "alone_note": "Ohne einzeln gewählten Schritt (sonst beginnt die Taste seinen Namen)",
     "type_key": "ein Buchstabe",
     "search_keys": "In der Suche: weiter; mit Umschalt zurück; Esc schließt",
-    "saved_shared": "Ein verbundenes Projekt in seiner Datei speichern; sonst daran erinnern, dass alles gespeichert ist"
+    "saved_shared": "Ein verbundenes Projekt in seiner Datei speichern; sonst daran erinnern, dass alles gespeichert ist",
+    "notes": "Notizen ein- oder ausblenden",
+    "documents": "Dokumente ein- oder ausblenden"
   },
   "search": {
     "command_help": "Im Projekt suchen",
@@ -2510,7 +2551,17 @@
     "progress": "Fortschritt",
     "too_many_maps_below": "Mehr als {{max}} Karten: eine tiefer liegende Detailkarte öffnen, dann „{{scope}}“ wählen.",
     "too_many_pages_top": "Mehr als {{max}} Seiten: die Steckbriefe abwählen.",
-    "rules_annex": "Anhang: angeführte Regeln"
+    "rules_annex": "Anhang: angeführte Regeln",
+    "with_documents": "Mit Dokumenten",
+    "documents": "Dokumente",
+    "documents_of": "Dokumente · {{map}}",
+    "fact_step": "Schritt",
+    "fact_image": "Bild",
+    "fact_document": "Dokument",
+    "map_image": "Bild der Karte",
+    "held_image": "Bild eines einzuordnenden Dokuments",
+    "image_unreadable": "Bild nicht lesbar: Es konnte nicht in dieses PDF geschrieben werden.",
+    "reading_image": "Bild {{index}} von {{total}}"
   },
   "rules": {
     "status": {
@@ -3077,6 +3128,22 @@
         "model_no_images": "Das konfigurierte Modell liest keine Bilder: Wählen Sie in den KI-Einstellungen ein anderes aus.",
         "next": "Es wird nichts erstellt: Versuchen Sie es erneut oder nutzen Sie unten Kopieren und Einfügen."
       }
+    },
+    "quality": {
+      "title": "Das Lesen kann ungenauer ausfallen. Senden ist trotzdem möglich.",
+      "small": "Foto {{number}} ist klein: Gehen Sie näher an die Tafel.",
+      "dark": "Foto {{number}} ist dunkel: Beleuchten Sie die Tafel.",
+      "blurred": "Foto {{number}} ist unscharf: Halten Sie das Gerät ruhig."
+    },
+    "brief": {
+      "help": "Bis zu {{max}} Fotos derselben Tafel (JPEG, PNG oder WebP), auf diesem Rechner verkleinert. Vor „Senden“ verlässt nichts den Rechner.",
+      "details": "Was von einem Foto gesendet wird",
+      "closed": {
+        "no_provider": "Kein KI-Anbieter ist konfiguriert (KI-Einstellungen).",
+        "no_images": "Der konfigurierte KI-Anbieter liest keine Bilder.",
+        "classification_refused": "Die KI-Einstellungen erlauben das Senden eines Projekts mit der Klassifizierung „{{classification}}“ nicht."
+      },
+      "paste_help": "Kopieren Sie den Prompt, geben Sie ihn mit dem Foto an die KI Ihrer Wahl und fügen Sie deren Antwort ein. Das Foto geht an diese KI; $t(app.name) sendet nichts."
     }
   },
   "note_export": {
@@ -3140,7 +3207,8 @@
     "none": "An diese Karte ist kein Bild angehängt.",
     "kinds": {
       "photo": "Foto",
-      "diagram": "Schema"
+      "diagram": "Schema",
+      "document": "Dokument"
     },
     "join": {
       "photo": "Foto anhängen…",
@@ -3186,5 +3254,97 @@
     "menu_map": "Geöffnete Karte speichern (.pmap)…",
     "short_project": "Herunterladen (.pmap)…",
     "short_map": "Als .pmap speichern…"
+  },
+  "documents": {
+    "strip": "Dokumente der Schritte",
+    "title": "Dokumente",
+    "count_one": "{{count}} Bild",
+    "count_other": "{{count}} Bilder",
+    "thumb": "{{name}}, Schritt {{code}} {{label}}",
+    "thumb_map": "{{name}}, Bild der Karte",
+    "thumb_held": "{{name}}, einzuordnendes Dokument",
+    "pile_one": "Bild der Spalte anzeigen",
+    "pile_other": "Die {{count}} Bilder der Spalte anzeigen",
+    "map_lot": "Bilder der Karte",
+    "tray": "Bilder der Spalte",
+    "reading": {
+      "previous": "Vorheriges Dokument des Schritts",
+      "next": "Nächstes Dokument des Schritts",
+      "fit": "Ganze Seite",
+      "side": "Seite wechseln (Pfeile: verschieben)",
+      "size": "Größe ändern (Pfeile)",
+      "full": "Vollbild",
+      "close": "Schließen (Esc)",
+      "view": "Bild (Pfeile: verschieben)",
+      "empty": "Kein Dokument für diesen Schritt.",
+      "add": "Bild zuordnen…",
+      "failed": "Das Bild konnte nicht gelesen werden.",
+      "of_map": "Bild der Karte",
+      "held": "einzuordnendes Dokument"
+    },
+    "link": {
+      "associate": "Bild zuordnen…",
+      "menu": "Bild „{{name}}“",
+      "open": "Öffnen",
+      "move": "Schritt ändern…",
+      "to_step": "Einem Schritt zuordnen…",
+      "also": "Auch bei einem weiteren Schritt…",
+      "document": "Mit dem Dokument „{{name}}“ verknüpfen",
+      "no_document": "Verknüpfung mit dem Dokument aufheben",
+      "detach": "Vom Schritt lösen",
+      "remove": "Bild entfernen",
+      "add": "Bild dem Schritt {{code}} zuordnen",
+      "add_column": "Bild einem Schritt der Spalte zuordnen",
+      "file": "Zuzuordnendes Bild",
+      "titles": {
+        "choose": "Bild zuordnen",
+        "files": "Abgelegtes Bild zuordnen",
+        "move": "Schritt ändern",
+        "also": "Auch einem weiteren Schritt zuordnen"
+      },
+      "step": "Schritt",
+      "step_hint": "Code oder Nummer: 8, E008",
+      "confirm": "Zuordnen",
+      "unknown": "Kein Schritt mit diesem Code.",
+      "without_content": "Dieser Schritt kann kein Bild tragen.",
+      "screenshot": "Bildschirmfoto",
+      "done": {
+        "associated_one": "Bild dem Schritt {{code}} zugeordnet.",
+        "associated_other": "{{count}} Bilder dem Schritt {{code}} zugeordnet.",
+        "moved": "Bild zum Schritt {{code}} verschoben.",
+        "also": "Bild auch dem Schritt {{code}} zugeordnet.",
+        "document": "Bild mit dem Dokument verknüpft.",
+        "no_document": "Verknüpfung des Bildes mit dem Dokument aufgehoben.",
+        "detached": "Bild von seinem Schritt gelöst.",
+        "removed": "Bild entfernt."
+      },
+      "stale": "Die Karte hat sich zwischenzeitlich geändert und wurde soeben neu gelesen. Wiederholen Sie die Aktion.",
+      "gone": "Dieser Schritt ist nicht mehr auf der Karte.",
+      "already": "Dieser Schritt zeigt dieses Bild bereits."
+    },
+    "map_pile_one": "Bild der Karte anzeigen",
+    "map_pile_other": "Die {{count}} Bilder der Karte anzeigen"
+  },
+  "photo_detail": {
+    "button": "Vom Foto detaillieren",
+    "reason": {
+      "no_step": "Wählen Sie einen einzelnen detaillierbaren Schritt aus.",
+      "max_depth": "Maximale Ebene erreicht: Dieser Schritt kann nicht detailliert werden.",
+      "frame_open": "Schließen Sie zuerst den offenen Rahmen auf dieser Detaillierung ab."
+    },
+    "title": "Detaillierung von „{{label}}“ vom Foto",
+    "warning": "Das Auslesen eines Fotos kann fehlerhaft sein. Prüfen Sie die Vorschau vor dem Schreiben.",
+    "target": "Schritt: {{code}} · {{label}}",
+    "lanes": "Bahnen",
+    "lane_matched": "{{name}}: Bahn „{{matched}}“ der Karte",
+    "lane_new": "{{name}}: neue Bahn",
+    "lane_review": "zu prüfen",
+    "replaced": "Die aktuelle Detaillierung wird ersetzt. Schritte: {{steps}} · Karten: {{maps}} · Notizen: {{notes}} · Bilder: {{images}}. Strg+Z stellt sie von der Karte des Schritts aus wieder her.",
+    "keep_photo_one": "Foto bei der Detaillierung behalten",
+    "keep_photo_other": "Fotos bei der Detaillierung behalten",
+    "photo_refused": "Deaktivieren Sie das Kontrollkästchen, um die Detaillierung ohne Foto auszufüllen.",
+    "fill": "Detaillierung ausfüllen",
+    "replace": "Detaillierung ersetzen",
+    "done": "Detaillierung ausgefüllt. Schritte: {{steps}}. Zum Rückgängigmachen: Gehen Sie auf die Karte des Schritts nach oben ({{up}}), dann {{undo}}."
   }
 }

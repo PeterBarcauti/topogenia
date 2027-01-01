@@ -341,7 +341,7 @@ public sealed class SpeechRoutesTests : IClassFixture<SpeechHost>, IClassFixture
         var project = await ApiProject.CreateAsync(Host);
         using var reader = project.Reader;
         var server = (Microsoft.AspNetCore.TestHost.TestServer)Host.Services.GetRequiredService<IServer>();
-        using var raw = server.CreateClient();
+        using var raw = ApiHost.Patient(server.CreateClient());
         raw.BaseAddress = new Uri($"http://127.0.0.1:{ApiHost.DesktopPort}");
         raw.DefaultRequestHeaders.Add(TestAuthentication.Header, Logins.Reader);
         using var content = new StringContent(System.Text.Json.JsonSerializer.Serialize(Body()), System.Text.Encoding.UTF8, "application/json");

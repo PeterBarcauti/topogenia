@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Ta mapa ma już {max} notatek. Usuń jedną, aby dodać kolejną.",
   "NOTES_PROJET_LIMITE": "Ten projekt ma już {max} notatek. Usuń jedną, aby dodać kolejną.",
   "PIECE_TROP_GROSSE": "Załącznik przekracza 10 MB. Wybierz mniejszy obraz.",
-  "PIECES_LIMITE": "Ten projekt ma już 20 załączników. Usuń jeden, aby załączyć kolejny.",
+  "PIECES_LIMITE": "Ten projekt ma już {max} załączników. Usuń jeden, aby załączyć kolejny.",
   "PIECES_VOLUME": "Załączniki tego projektu, wraz z kamieniami milowymi, przekroczyłyby 60 MB. Wybierz mniejszy obraz. Usunięty załącznik zajmuje miejsce do czasu automatycznego trwałego usunięcia.",
   "PIECE_FORMAT": "Załącznik musi być obrazem PNG, JPEG lub WebP. Wybierz plik w jednym z tych formatów.",
   "JALON_ILLISIBLE": "Nie można ponownie odczytać treści tego kamienia milowego: mógł zostać uszkodzony. Pozostałe kamienie milowe nadal można używać.",

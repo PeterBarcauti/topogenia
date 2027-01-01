@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "Ezen a térképen már {max} jegyzet van. Töröljön egyet, hogy újat vehessen fel.",
   "NOTES_PROJET_LIMITE": "Ebben a projektben már {max} jegyzet van. Töröljön egyet, hogy újat vehessen fel.",
   "PIECE_TROP_GROSSE": "A melléklet nagyobb, mint 10 MB. Válasszon kisebb képet.",
-  "PIECES_LIMITE": "Ennek a projektnek már 20 melléklete van. Távolítson el egyet, hogy újat csatolhasson.",
+  "PIECES_LIMITE": "Ennek a projektnek már {max} melléklete van. Távolítson el egyet, hogy újat csatolhasson.",
   "PIECES_VOLUME": "A projekt mellékletei a mérföldkövekkel együtt meghaladnák a 60 MB-ot. Válasszon kisebb képet. Az eltávolított melléklet az automatikus végleges törlésig foglalja a helyet.",
   "PIECE_FORMAT": "A mellékletnek PNG-, JPEG- vagy WebP-képnek kell lennie. Válasszon fájlt ezek egyikében.",
   "JALON_ILLISIBLE": "Ennek a mérföldkőnek a tartalma nem olvasható újra: lehet, hogy megsérült. A többi mérföldkő használható marad.",

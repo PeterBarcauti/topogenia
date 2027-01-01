@@ -1,0 +1,30 @@
+{
+  "photo_detail": {
+    "button": "Detaliere dintr-o fotografie",
+    "reason": {
+      "no_step": "Selectați un singur pas care poate fi detaliat.",
+      "max_depth": "Nivel maxim atins: acest pas nu poate fi detaliat.",
+      "frame_open": "Finalizați mai întâi cadrul deschis pe acest detaliu."
+    },
+    "title": "Detaliul pasului „{{label}}” dintr-o fotografie",
+    "warning": "Citirea unei fotografii poate greși. Verificați previzualizarea înainte de scriere.",
+    "target": "Pas: {{code}} · {{label}}",
+    "lanes": "Culoare",
+    "lane_matched": "{{name}}: culoarul „{{matched}}” al hărții",
+    "lane_new": "{{name}}: culoar nou",
+    "lane_review": "de verificat",
+    "replaced": "Detaliul actual va fi înlocuit. Pași: {{steps}} · Hărți: {{maps}} · Notițe: {{notes}} · Imagini: {{images}}. Ctrl+Z îl restabilește, din harta pasului.",
+    "keep_photo_one": "Păstrare fotografie împreună cu detaliul",
+    "keep_photo_few": "Păstrare fotografii împreună cu detaliul",
+    "keep_photo_other": "Păstrare fotografii împreună cu detaliul",
+    "photo_refused": "Debifați caseta pentru a completa detaliul fără fotografie.",
+    "fill": "Completare detaliu",
+    "replace": "Înlocuire detaliu",
+    "done": "Detaliu completat. Pași: {{steps}}. Pentru anulare: urcați pe harta pasului ({{up}}), apoi {{undo}}."
+  },
+  "history": {
+    "actions": {
+      "detailler_photo": "detaliu completat dintr-o fotografie"
+    }
+  }
+}

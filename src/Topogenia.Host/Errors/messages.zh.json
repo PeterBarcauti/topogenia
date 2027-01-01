@@ -159,7 +159,7 @@
   "NOTES_CARTE_LIMITE": "此流程图已有 {max} 条笔记。请删除一条后再添加新的笔记。",
   "NOTES_PROJET_LIMITE": "此项目已有 {max} 条笔记。请删除一条后再添加新的笔记。",
   "PIECE_TROP_GROSSE": "附件超过 10 MB。请选择更小的图片。",
-  "PIECES_LIMITE": "此项目已有 20 个附件。请移除一个后再添加新的附件。",
+  "PIECES_LIMITE": "此项目已有 {max} 个附件。请移除一个后再添加新的附件。",
   "PIECES_VOLUME": "此项目的附件（包括里程碑中的附件）将超过 60 MB。请选择更小的图片。已移除的附件在自动清除前仍会占用空间。",
   "PIECE_FORMAT": "附件必须是 PNG、JPEG 或 WebP 图片。请选择这三种格式之一的文件。",
   "JALON_ILLISIBLE": "无法重新读取此里程碑的内容：它可能已损坏。其他里程碑仍可使用。",

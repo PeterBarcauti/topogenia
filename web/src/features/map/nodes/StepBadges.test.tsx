@@ -43,7 +43,7 @@ describe('the gauge of the sheet (B-2.10-20 to B-2.10-25)', () => {
     await i18next.changeLanguage('en');
     const map = sampleMap();
     await showMap({ ...map, steps: map.steps.map((step) => (step.id === 's2' ? { ...step, sheet: sheetOf({ status: 'validated', completeness: 80 }) } : step)) });
-    expect(within(screen.getByTestId('step-VIS-E002')).getByTestId('step-gauge')).toHaveAttribute('title', 'Sheet validated, 80 % complete');
+    expect(within(screen.getByTestId('step-VIS-E002')).getByTestId('step-gauge')).toHaveAttribute('title', 'Sheet validated, 80% complete');
   });
 });
 

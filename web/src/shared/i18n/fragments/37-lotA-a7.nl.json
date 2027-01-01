@@ -1,0 +1,19 @@
+{
+  "documents": {
+    "reading": {
+      "previous": "Vorig document van de stap",
+      "next": "Volgend document van de stap",
+      "fit": "Hele pagina",
+      "side": "Naar de andere kant (pijlen: verplaatsen)",
+      "size": "Formaat wijzigen (pijlen)",
+      "full": "Volledig scherm",
+      "close": "Sluiten (Esc)",
+      "view": "Afbeelding (pijlen: verplaatsen)",
+      "empty": "Geen document voor deze stap.",
+      "add": "Afbeelding koppelen…",
+      "failed": "De afbeelding kon niet worden gelezen.",
+      "of_map": "afbeelding van de kaart",
+      "held": "in te delen document"
+    }
+  }
+}

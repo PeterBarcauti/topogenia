@@ -21,12 +21,17 @@ namespace Topogenia.EndToEnd;
 /// code of the language before it; a request that says « tradu » gets the way to the button of the
 /// translations; one that says « niveaux » gets the map open in
 /// two levels, one that says « un seul niveau » the project brought back to one level from its schema (ADR 082); a
-/// request that says « lent » takes three seconds and tells its progress, one that says « refus » is declined.
+/// request that says « lent » takes three seconds and tells its progress, one that says « refus » is declined. The reading
+/// of a photo of a whiteboard (3.7, lot B: instructions of its own, no envelope) gets a `.pmap` as raw text: two lanes
+/// named as those of the maps of the journeys, or, for the model <see cref="UnknownLaneModel"/>, one of them unknown.
 /// </summary>
 public sealed class JourneyConnector(AssistantConnector kind) : IAssistantConnector
 {
     /// <summary>The model a journey names to be refused by the provider.</summary>
     public const string RefusedModel = "refused-model";
+
+    /// <summary>The model a journey names for a whiteboard read with a lane the map does not have.</summary>
+    public const string UnknownLaneModel = "capture-unknown-lane";
 
     /// <summary>The usage told for each exchange: a first call that writes the cache.</summary>
     public static readonly AssistantUsage Usage = new(1200, 0, 24000, 350);
@@ -51,6 +56,9 @@ public sealed class JourneyConnector(AssistantConnector kind) : IAssistantConnec
         if (model == RefusedModel)
             return AssistantExchangeOutcome.Failed(AssistantFailures.Refused, 5, null, "invalid x-api-key");
         var request = prompt.Request;
+        // The reading of a whiteboard has instructions of its own and answers a `.pmap` as it is, without envelope.
+        if (prompt.RawSystem is not null)
+            return new AssistantExchangeOutcome(true, model, Whiteboard(model == UnknownLaneModel ? "Magasin" : "Support", prompt.Attachments.Count), Usage, 900, null, null);
         progress.Report(new AssistantProgress(AssistantPhase.Thinking, "Je relis la carte et la demande.", 0));
         if (request.Contains("lent", StringComparison.OrdinalIgnoreCase))
         {
@@ -269,6 +277,28 @@ public sealed class JourneyConnector(AssistantConnector kind) : IAssistantConnec
             },
         });
     }
+
+    /// <summary>
+    /// The whiteboard read from photos (3.7, lot B): four steps in a chain over two lanes, the first named as the first
+    /// lane of a new project, the second as asked; one uncertainty, which tells how many photos were received.
+    /// </summary>
+    private static string Whiteboard(string secondLane, int photos) => JsonSerializer.Serialize(new
+    {
+        format = "topogenia", version = "1.7", generated_by = "Capture de tableau blanc", project = new { name = "Tableau blanc", language = "fr" },
+        map = new
+        {
+            lanes = new[] { new { id = "a", name = "Acteur 1", type = "person" }, new { id = "b", name = secondLane, type = "department" } },
+            steps = new object[]
+            {
+                new { id = "t1", lane = "a", label = "Recevoir le colis", type = "task", column = 0 },
+                new { id = "t2", lane = "a", label = "Contrôler le bon de livraison", type = "task", column = 1 },
+                new { id = "t3", lane = "b", label = "Ranger le colis", type = "task", column = 2 },
+                new { id = "t4", lane = "b", label = "Mettre à jour le stock", type = "task", column = 3 },
+            },
+            flows = new[] { new { source = "t1", target = "t2" }, new { source = "t2", target = "t3" }, new { source = "t3", target = "t4" } },
+        },
+        uncertainties = new[] { $"Photos lues : {photos}. Le mot sous la troisième étape est peu lisible." },
+    });
 
     /// <summary>The process of the screen of reference (spec 3.0 section 8): three lanes, six steps in sequence.</summary>
     public const string ValidPmap = """
